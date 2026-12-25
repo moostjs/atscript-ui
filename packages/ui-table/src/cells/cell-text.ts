@@ -174,7 +174,7 @@ function scalarText(value: unknown): string {
 /**
  * A number as `formatDecimalForDisplay` writes it, with the currency, unit and
  * scale `resolveMeasurement` resolves — the form's rule too. A value that is no
- * number stays visible as it is.
+ * number stays visible, as the text any other column shows for it.
  */
 function numberText(
   column: ColumnDef,
@@ -182,13 +182,15 @@ function numberText(
   row: Record<string, unknown>,
   locale: string | undefined,
 ): string {
-  if (value === "") return "";
+  const number = typeof value === "bigint" ? String(value) : value;
+  if (typeof number !== "number" && typeof number !== "string") return scalarText(value);
+  if (number === "") return "";
   const out = formatDecimalForDisplay({
-    value: value as string | number,
+    value: number,
     locale,
     ...resolveMeasurement(column, column.path, (path) => getCellValue(row, path), locale),
   });
-  return out === "" ? String(value) : out;
+  return out === "" ? String(number) : out;
 }
 
 // ── Dates ────────────────────────────────────────────────────

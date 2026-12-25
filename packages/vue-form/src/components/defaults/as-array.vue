@@ -146,7 +146,12 @@ function handleEnableOptional() {
     :default-open="defaultOpen"
   >
     <template #title-extras>
-      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="locked" />
+      <AsVariantPicker
+        v-if="hasVariantPicker"
+        :union-context="unionCtx!"
+        :path="path"
+        :disabled="locked"
+      />
     </template>
 
     <template #badges>

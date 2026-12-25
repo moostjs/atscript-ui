@@ -6,7 +6,7 @@ export {
   defaultAsIconAliases,
   defaultAsVunorOptions,
 } from "./preset";
-export type { AsBaseUnoConfigOptions, AsPresetVunorOptions } from "./preset";
+export type { AsBaseUnoConfigOptions, AsPresetVunorOptions, AsVunorPresetOptions } from "./preset";
 
 // Node-only (reads/writes the on-disk icon cache) — import it from a build-time
 // config (`uno.config.ts`), never from browser code.

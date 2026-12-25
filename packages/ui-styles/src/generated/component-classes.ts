@@ -2090,6 +2090,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-window-scrollbar-track",
     "as-window-skeleton-cell",
     "as-window-skeleton-row",
+    "as-window-table-outer-wrap",
     "as-window-table-scroll-area",
     "as-window-table-wrapper",
     "i-as-refresh",

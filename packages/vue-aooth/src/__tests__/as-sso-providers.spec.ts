@@ -201,6 +201,19 @@ describe("AsSsoProviders", () => {
   });
 });
 
+// WHY: only `disabled` counted: a press in a read-only field wrote the value and submitted.
+it.each(["disabled", "readonly"] as const)("%s: a press selects nothing", async (flag) => {
+  const action = { id: "sso", label: "Continue" };
+  const props = baseProps({ providers: sampleProviders, formAction: action, [flag]: true });
+  const wrapper = mount(AsSsoProviders, { props });
+  for (const button of wrapper.findAll("button")) {
+    expect(button.attributes("disabled")).toBeDefined();
+    button.element.disabled = false;
+    await button.trigger("click");
+  }
+  expect([props.model.value, wrapper.emitted("action")]).toEqual([undefined, undefined]);
+});
+
 it("its own props are no attributes of its root", () => {
   const wrapper = mount(AsSsoProviders, {
     props: baseProps({ providers: [{ id: "g", text: "Google" }] }),

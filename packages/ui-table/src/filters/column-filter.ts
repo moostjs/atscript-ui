@@ -1,4 +1,4 @@
-import { optionValue, type ColumnDef } from "@atscript/ui";
+import { NUMERIC_VALUE_KINDS, optionValue, type ColumnDef } from "@atscript/ui";
 import {
   conditionsForType,
   isTemporalKind,
@@ -150,7 +150,11 @@ export function coercerOf(
       // A temporal value must be one the grammar knows; a long digit run is epoch ms.
       return (raw) => (EPOCH_DIGITS.test(raw) ? Number(raw) : parseTemporal(raw) ? raw : undefined);
     default:
-      return (raw) => raw;
+      // A reference or a literal keeps its kind for the dropdown; its values are the storage's.
+      if (valueKind === "boolean") return coerceBoolean;
+      return valueKind && NUMERIC_VALUE_KINDS.has(valueKind)
+        ? coercerOf("number", valueKind)
+        : (raw) => raw;
   }
 }
 

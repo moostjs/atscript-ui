@@ -147,7 +147,7 @@ describe("AsRef", () => {
 
   // WHY: Enter picked the first row of the rows before: "bon" wrote "BER".
   it("picks no row of an earlier search with Enter: it searches at once, then picks from what came", async () => {
-    const { input, rows, query, data } = await renderCity();
+    const { shell, input, rows, query, data } = await renderCity();
     input.focus();
     await settle();
     const enter = async () => {
@@ -176,8 +176,12 @@ describe("AsRef", () => {
     answer("fail");
     await settle();
     expect(data.country ?? "").toBe("");
+    // It is not "No results": nobody knows.
+    const status = () => shell.querySelector(".as-ref-status")?.textContent;
+    expect(status()).toBe("The search failed. Press Enter to try again.");
     // Another Enter searches again after a search that failed.
     expect(await enter()).toBe(true);
+    expect(status()).toBeUndefined();
     expect(rows()).toEqual(["BONBonn"]);
     expect(await enter()).toBe(true);
     expect(data.country).toBe("BON");

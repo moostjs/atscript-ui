@@ -91,6 +91,13 @@ export interface FormFieldDef<V = unknown> {
    * server drops, overwrites or refuses a written value).
    */
   derived?: true;
+  /** An object it is in, one shown without a section of its own, is `@meta.readonly`. */
+  inReadonly?: true;
+  /**
+   * The path of the optional object it is in, when that is shown without a section of its own: while
+   * the data does not have it, the field is not validated.
+   */
+  inOptional?: string;
   /**
    * The enclosing prop whose `@ui.literalLabel` labels also apply to this
    * field's values: the array prop of an item field (`flags: boolean[]`) or the

@@ -11,6 +11,7 @@ import {
   type AsQrCodeProps,
   type AsSsoProvider,
   type AsSsoProvidersProps,
+  useAsSsoProviders,
 } from "../index";
 import { SignInForm, TextForm } from "./fixtures/aooth-forms.as";
 import { renderForm } from "./form-helpers";
@@ -211,6 +212,22 @@ describe("AsSsoProviders", () => {
     expect(onAction).toHaveBeenCalledWith("sso", { provider: "discord" });
     // no link for the action beside the buttons
     expect(container.querySelector(".as-field-action-link")).toBeNull();
+  });
+
+  // WHY: only `disabled` counted: a press in a read-only field wrote the value and submitted.
+  it.each(["disabled", "readonly"])("%s: a press selects nothing", async (flag) => {
+    const onAction = vi.fn();
+    let select!: () => void;
+    const Locked = (props: AsSsoProvidersProps) => {
+      const locked = { ...props, providers, [flag]: true };
+      const own = useAsSsoProviders(locked);
+      select = () => own.select(providers[0]!);
+      return <AsSsoProviders {...locked} />;
+    };
+    const { container, data } = await renderForm(SignInForm, Locked, { onAction });
+    expect(container.querySelectorAll(".as-sso-providers button:not(:disabled)")).toHaveLength(0);
+    select();
+    expect([data.provider, onAction.mock.calls]).toEqual([undefined, []]);
   });
 
   it("no divider for one kind alone, nothing without providers", async () => {

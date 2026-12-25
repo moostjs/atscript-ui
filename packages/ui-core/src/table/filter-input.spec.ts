@@ -33,6 +33,16 @@ describe("createFilterInput", () => {
     expect(input.boxText(0)).toBe("7");
   });
 
+  it("a reference to a numeric key filters by nothing for a text that is no number", () => {
+    const column = { type: "ref", valueKind: "integer" } as const;
+    const { input, current } = setup("ref", { type: "eq", value: [] }, column);
+    input.type(0, "Customer 008");
+    expect(current.value.value[0]).toBe("");
+    expect(input.boxText(0)).toBe("Customer 008");
+    input.type(0, "8");
+    expect(current.value.value).toEqual([8]);
+  });
+
   it("the time toggle pads days to midnight and cuts minutes back, and leaves tokens", () => {
     const { input, current } = setup("datetime", { type: "bw", value: ["2026-01-02", "today"] });
     expect(input.temporalInputType.value).toBe("date");

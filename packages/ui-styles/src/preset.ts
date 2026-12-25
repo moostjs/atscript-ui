@@ -1,4 +1,4 @@
-import presetIcons from "@unocss/preset-icons";
+import { presetIcons } from "@unocss/preset-icons";
 import type { Preset } from "unocss";
 import { presetVunor, vunorShortcuts } from "vunor/theme";
 import { createAsExtractor } from "./extractor";
@@ -7,10 +7,9 @@ import type { AsComponentName } from "./generated/component-classes";
 import { allShortcuts } from "./shortcuts";
 
 /**
- * Default semantic icon → Iconify-id (or local-token) mapping. Source of
- * truth for which icons we bake into `dist/`. Internal — consumed only by
- * `scripts/bake-icons.ts`. Consumers override individual entries via
- * `asPresetVunor({ iconOverrides })`.
+ * The Iconify id of each `i-as-<name>` icon; a name without a prefix is an icon of this package.
+ * For a `presetIcons()` of your own: `createIconsLoader({ aliases: defaultAsIconAliases })`. To
+ * replace single icons, `asPresetVunor({ iconOverrides })` is enough.
  */
 export const defaultAsIconAliases: Record<string, string> = {
   search: "ph:magnifying-glass",
@@ -147,7 +146,7 @@ export interface AsPresetVunorOptions extends AsBaseUnoConfigOptions {
    * never resolves. Pass your own loader the `as` collection instead:
    *
    * ```ts
-   * presetIcons({ collections: { as: createIconsLoader({ aliases }) } })
+   * presetIcons({ collections: { as: createIconsLoader({ aliases: defaultAsIconAliases }) } })
    * ```
    *
    * Everything else the preset provides (shortcuts, the component extractor,

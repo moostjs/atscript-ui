@@ -1,5 +1,6 @@
 import type { Unit } from "../reactivity";
 import { staysWithin, type FocusLeave } from "./field-shell";
+import { onceReleased } from "./press";
 
 /** Tells when the user has left a control made of an input and a list or chips. */
 export interface ControlUse {
@@ -58,9 +59,10 @@ export function createGroupUse(onLeave: () => void): GroupUse {
   let focused = false;
   /** The input that had the focus as the window lost it. */
   let away: EventTarget | null = null;
-  let presses: AbortController | undefined;
+  /** Set while the mouse button is down. */
+  let cancelPress: (() => void) | undefined;
   function check() {
-    if (!used || focused || presses) return;
+    if (!used || focused || cancelPress) return;
     used = false;
     onLeave();
   }
@@ -77,23 +79,11 @@ export function createGroupUse(onLeave: () => void): GroupUse {
     },
     onMousedown({ button }) {
       if (button !== 0) return;
-      presses?.abort();
-      const press = (presses = new AbortController());
-      function released(event: Event) {
-        // Of the window, not of an element in it.
-        if (event.type === "blur" && event.target instanceof Node) return;
-        if (event.type.startsWith("mouse") && (event as MouseEvent).buttons & 1) return;
-        // The label focuses its input in the click that follows.
-        setTimeout(() => {
-          if (presses !== press) return;
-          press.abort();
-          presses = undefined;
-          check();
-        });
-      }
-      for (const type of RELEASES) {
-        window.addEventListener(type, released, { capture: true, signal: press.signal });
-      }
+      cancelPress?.();
+      cancelPress = onceReleased(() => {
+        cancelPress = undefined;
+        check();
+      });
     },
     // Safari does not focus a checkbox that is clicked: it could not be left either.
     onChange({ target }) {
@@ -101,16 +91,10 @@ export function createGroupUse(onLeave: () => void): GroupUse {
       if (!focused) (target as HTMLElement).focus();
     },
     start: () => () => {
-      presses?.abort();
-      presses = undefined;
+      cancelPress?.();
+      cancelPress = undefined;
       used = focused = false;
       away = null;
     },
   };
 }
-
-/**
- * What ends a press. The `mouseup` can go missing: to a menu, a drag or another window. The next
- * move of the mouse then comes without its button.
- */
-const RELEASES = ["mouseup", "mousemove", "contextmenu", "dragend", "blur"];

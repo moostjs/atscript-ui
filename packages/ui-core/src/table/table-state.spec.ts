@@ -211,6 +211,7 @@ describe("a table without components", () => {
     table.start()();
     const stop = table.start();
     void state.prompt("Delete?").then((ok) => answers.push(ok));
+    expect(state.confirmRequest.value).not.toBeNull();
     stop();
     const stopAgain = table.start();
     await settle();

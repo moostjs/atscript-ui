@@ -555,6 +555,12 @@ const NEEDS_SERVER = [
   "onUrlQueryChange",
   "forceFilters",
   "forceSorters",
+  "alwaysSelected",
+  "weekStart",
+  "blockQuery",
+  "refreshOnAction",
+  "ignoreSortersWhenSearched",
+  "defaultIgnoreSortersWhenSearched",
   "filters",
   "defaultFilters",
 ] as const;

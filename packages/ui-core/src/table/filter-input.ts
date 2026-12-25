@@ -62,7 +62,8 @@ export function createFilterInput(opts: FilterInputOptions): FilterInput {
 
   /** The value typed text filters by; an empty box or no number: none, never `0`. */
   function parse(text: string): FilterValue {
-    return filterType() === "number" ? (columnFilter(column()).coerce(text) ?? "") : text;
+    const typedAsKey = filterType() === "number" || filterType() === "ref";
+    return typedAsKey ? (columnFilter(column()).coerce(text) ?? "") : text;
   }
   // What was typed into each box. A partial number (`-` on the way to `-5`) filters by nothing but
   // stays in the box, until the condition's value is another one: a reset, a preset.

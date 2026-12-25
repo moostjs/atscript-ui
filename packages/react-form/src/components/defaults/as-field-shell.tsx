@@ -90,7 +90,9 @@ export function AsFieldShell(props: AsFieldShellProps) {
                     )}
                   </label>
                 )}
-            {variant && <AsVariantPicker variant={variant} disabled={!shell.editable} />}
+            {variant && (
+              <AsVariantPicker variant={variant} path={props.path} disabled={!shell.editable} />
+            )}
           </div>
           {(shell.showOptionalClear || shell.showRemove) && (
             <div className="as-field-header-actions">

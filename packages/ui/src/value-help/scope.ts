@@ -1,5 +1,6 @@
 import type { FilterExpr } from "@atscript/db-client";
 import { mergeFilters } from "../shared/merge-filters";
+import { readsField, type ResolvedValueHelp } from "./resolve";
 import type { ValueHelpInfo } from "./types";
 
 /** The scope a picker of a form queries with: the binding's filter with its host values. */
@@ -51,11 +52,18 @@ export function valueHelpScope(
 
 /**
  * What a pick of `row` writes into sibling fields (`@ui.valueHelp.fill`):
- * `row[target]` per fill, in declaration order.
+ * `row[target]` per fill, in declaration order. A field the row does not have is left out, so
+ * its target keeps its value; one that is there and `null` empties the target. With `resolved`,
+ * so is a field the dictionary's `/meta` does not list.
  */
 export function valueHelpFills(
   info: ValueHelpInfo,
   row: Record<string, unknown>,
+  resolved?: ResolvedValueHelp | null,
 ): ValueHelpFillWrite[] {
-  return (info.fill ?? []).map(({ local, target }) => ({ local, value: row[target] }));
+  return (info.fill ?? []).flatMap(({ local, target }) =>
+    Object.hasOwn(row, target) && (!resolved || readsField(resolved, target))
+      ? [{ local, value: row[target] }]
+      : [],
+  );
 }

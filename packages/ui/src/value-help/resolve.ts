@@ -50,8 +50,22 @@ export interface ResolvedValueHelp {
    */
   filterOps?: Record<string, string[]>;
   sortableFields: string[];
+  /** The fields `/meta` lists as readable; `undefined` when it has no `fields`. */
+  readableFields?: string[];
   searchable: boolean;
   targetType: TAtscriptAnnotatedType;
+}
+
+/**
+ * Whether the caller may read `path` of the dictionary, as far as its `/meta` says. The parent of
+ * listed fields counts, and what is inside a listed one.
+ */
+export function readsField({ readableFields }: ResolvedValueHelp, path: string): boolean {
+  return (
+    readableFields?.some(
+      (listed) => listed === path || listed.startsWith(`${path}.`) || path.startsWith(`${listed}.`),
+    ) ?? true
+  );
 }
 
 /** Per meta-cache entry: the dictionary resolved for each binding's label. */
@@ -168,6 +182,9 @@ function buildResolved(
     filterableFields,
     ...(filterOps && { filterOps }),
     sortableFields,
+    ...(listed.length > 0 && {
+      readableFields: listed.flatMap(([name, field]) => (isReadable(field) ? [name] : [])),
+    }),
     searchable: !!meta.searchable,
     targetType,
   };

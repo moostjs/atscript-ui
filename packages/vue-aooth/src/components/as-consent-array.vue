@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onScopeDispose } from "vue";
+import { computed } from "vue";
 import {
   AsFieldShell,
   useAsField,
+  useAsGroupUse,
   useAsModelTexts,
   type TAsComponentProps,
 } from "@atscript/vue-form";
@@ -14,7 +15,6 @@ import {
   toggleConsent,
   type ConsentSegment,
 } from "@atscript/ui-core/aooth";
-import { createGroupUse } from "@atscript/ui-core/form";
 import type { AsConsentArrayItem } from "../types";
 import { shellProps } from "../shell-props";
 
@@ -56,11 +56,10 @@ const { error: localError, onBlur: onRuleBlur } = useAsField<string[]>({
 });
 
 // The checkboxes are one field: it is left once, with the last of them.
-const group = createGroupUse(() => {
+const { groupProps } = useAsGroupUse(() => {
   onRuleBlur();
   props.onBlur();
 });
-onScopeDispose(group.start());
 
 // `localError.value` is the single source of truth for "validation has
 // fired against this field". It captures live rule output, submit-time
@@ -126,13 +125,7 @@ const consentSegments = computed(() => {
     field-class="as-consent-array"
   >
     <template #default>
-      <div
-        class="as-consent-array-group"
-        @focus.capture="group.onFocusin"
-        @blur.capture="group.onFocusout"
-        @mousedown="group.onMousedown"
-        @change="group.onChange"
-      >
+      <div class="as-consent-array-group" v-bind="groupProps">
         <div v-for="row in rows" :key="row.item.id" class="as-consent-array-item">
           <label :for="row.inputId" class="as-consent-array-row">
             <input

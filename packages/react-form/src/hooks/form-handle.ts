@@ -44,7 +44,7 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   readonly formError: string | undefined;
   /** The errors no field on the page shows (hidden ones, a path without a field), each with a label: the form's banner lists them. */
   readonly hiddenErrors: readonly TAsHiddenError[];
-  /** Whether the submit button is disabled (`@ui.form.fn.submitDisabled`, or `loading`). */
+  /** Whether the submit button is disabled (`@ui.form.fn.submit.disabled`, or `loading`). */
   readonly submitDisabled: boolean;
   readonly loading: boolean;
   readonly submitText: string;
@@ -300,7 +300,8 @@ export function createFormHandle<TFormData, TFormContext>(
   let element: HTMLFormElement | null = null;
   let running = false;
   function submit() {
-    // It would be sent without the rules of any field.
+    // The rules of the type are checked all the same, those of a `useAsField()` of the app are not:
+    // it is not on the page.
     if (!running) {
       console.warn(
         "[atscript-ui] submit() of a form that is not on the page: render <AsForm form={form}>, " +

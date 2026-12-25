@@ -224,6 +224,54 @@ describe("main-action fallback", () => {
       expect(actionFn).not.toHaveBeenCalled();
     });
 
+    it("does not run, and says so, when nothing on the page can ask", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const inputForm = { ...block, name: "move", inputForm: "MoveInput" };
+      const { state, actionFn } = startState({ rowActions: [def, inputForm] });
+      const row = { id: "user-1" };
+      vi.useFakeTimers();
+      const settled = async <T>(promise: Promise<T>) => {
+        await vi.runAllTimersAsync();
+        return promise;
+      };
+      const sure = state.actions.trigger({ ...def, promptText: "Sure?" }, { row });
+      expect(await settled(sure)).toBeUndefined();
+      expect(await settled(state.actions.trigger(inputForm, { row }))).toBeUndefined();
+      expect(await settled(state.prompt("Discard?"))).toBe(false);
+      expect(actionFn).not.toHaveBeenCalled();
+      expect(warn.mock.calls.map(([said]) => String(said).split(",")[0])).toEqual([
+        '[atscript-ui] The question "Sure?" is not shown',
+        '[atscript-ui] The form of the action "move" is not shown',
+        '[atscript-ui] The question "Discard?" is not shown',
+      ]);
+
+      // A dialog mounted for the question itself is one.
+      const answer = state.prompt("Discard?");
+      await Promise.resolve();
+      expect(state.confirmRequest.value?.message).toBe("Discard?");
+      await vi.runAllTimersAsync();
+      state.acceptPrompt();
+      expect(await answer).toBe(true);
+      vi.useRealTimers();
+      warn.mockRestore();
+    });
+
+    it("a form that runs is not taken for one that nothing shows", async () => {
+      let done = () => {};
+      const actionImpl = () => new Promise<void>((resolve) => (done = resolve));
+      const inputForm = { ...block, name: "move", inputForm: "MoveInput" };
+      const { state } = startState({ rowActions: [inputForm], actionImpl });
+      vi.useFakeTimers();
+      const result = state.actions.trigger(inputForm, { row: { id: "user-1" } });
+      await Promise.resolve();
+      state.acceptActionForm({ to: "x" });
+      await vi.runAllTimersAsync();
+      vi.useRealTimers();
+      expect(state.actionFormRequest.value).not.toBeNull();
+      done();
+      expect(await result).toMatchObject({ ok: true });
+    });
+
     it("a registered @main-action listener still receives the request (the app decides)", async () => {
       const { state, actionFn } = startState({
         rowActions: [def],

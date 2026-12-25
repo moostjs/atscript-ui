@@ -207,6 +207,7 @@ const props = withDefaults(
      * e.g. `(url) => router.resolve(url).href` for apps served under a
      * router base path. A plain click goes there, too, when the browser
      * loads the page; the Client's `navigate` hook gets the raw path. Default: identity.
+     * Not asked for an address that is no path of the app (`https://…`, `//…`, `mailto:`).
      */
     resolveHref?: (url: string) => string;
     /**
@@ -469,11 +470,22 @@ const listKey = (c: { key?: string; path?: string }) => c.key ?? c.path;
 
 // Dev-only: these are authoring mistakes, and the strings have no business in a production bundle.
 if (DEV && localMode) {
-  const names = ["url", "preset", "queryFn", "forceFilters", "forceSorters"] as const;
+  const names = [
+    "url",
+    "preset",
+    "queryFn",
+    "forceFilters",
+    "forceSorters",
+    "alwaysSelected",
+    "weekStart",
+  ] as const;
   const given = {
     ...Object.fromEntries(names.map((name) => [`:${name}`, () => props[name] !== undefined])),
     // The rows of the app are not filtered: that is done where they come from.
     ":filters": () => Object.keys(filtersModel.value).length > 0,
+    ":blockQuery": () => props.blockQuery === true,
+    ":refreshOnAction": () => props.refreshOnAction === false,
+    ":ignoreSortersWhenSearched": () => ignoreSortersWhenSearched.value,
     "v-model:urlQuery": () => urlQueryActive,
   };
   for (const [name, isGiven] of Object.entries(given)) {
@@ -592,9 +604,14 @@ const hasInputFormActions = computed(() => {
   }
   return false;
 });
+// With `null` nobody shows the form unless the app does: reading the request would say otherwise.
 const everOpenedForm = latchOpened(
-  () => state.actionFormDisplay.value ?? hasInputFormActions.value,
+  () =>
+    props.controls?.actionFormDialog !== null &&
+    (state.actionFormDisplay.value ?? hasInputFormActions.value),
 );
+// The confirm dialog of an app may be loaded later than the first question.
+if (props.controls?.confirmDialog !== null) void state.confirmRequest.value;
 
 const hasErrorListener = useHasEmitListener("onError");
 const app = getCurrentInstance()!.appContext;

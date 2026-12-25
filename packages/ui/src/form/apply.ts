@@ -1,6 +1,7 @@
 import type { FormDef } from "./types";
 import type { FormFieldChange } from "./diff";
-import { deleteByPath, setByPath } from "./path-utils";
+import { getByPath, setByPath } from "./path-utils";
+import { mergeRows, relatedListAt, writeChange } from "./rebase";
 
 // ── Apply a change list onto form data ───────────────────────
 
@@ -27,22 +28,24 @@ import { deleteByPath, setByPath } from "./path-utils";
  * - `kind: 'array'`: whole-array set via `setByPath(data, change.path,
  *   change.after)` (LOCKED Option A — no per-element merge; the diff already
  *   carried the full after-array).
- *
- * The `def` is currently unused by the apply walk (paths fully describe the
- * write target) but is part of the signature for parity with
- * `buildFormDiff`/`buildFormRebase`, so the rebase engine threads one `def`
- * uniformly through diff + apply.
+ * - a list of related rows (`@db.rel.from` / `.via`), when `data` has its rows:
+ *   only what `change` did between `before` and `after` — the rows added, changed
+ *   and removed, by the primary key of their table. Rows `before` does not know of
+ *   stay: it may have been read without them.
  */
 export function applyFormChanges(
-  _def: FormDef,
+  def: FormDef,
   data: Record<string, unknown>,
   changes: FormFieldChange[],
 ): Record<string, unknown> {
   for (const change of changes) {
-    if (change.kind === "set" && change.after === undefined) {
-      deleteByPath(data, change.path);
+    const list = relatedListAt(def, change.path);
+    if (list) {
+      const rows = getByPath(data, change.path);
+      const merged = mergeRows(list, change.before, change.after, rows, "ours");
+      setByPath(data, change.path, merged.rows);
     } else {
-      setByPath(data, change.path, change.after);
+      writeChange(data, change);
     }
   }
   return data;

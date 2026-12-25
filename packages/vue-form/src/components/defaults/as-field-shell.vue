@@ -100,7 +100,12 @@ const { t } = useAsTexts();
         </template>
 
         <!-- Union variant picker — inline next to label -->
-        <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="!editable" />
+        <AsVariantPicker
+          v-if="hasVariantPicker"
+          :union-context="unionCtx!"
+          :path="path"
+          :disabled="!editable"
+        />
       </div>
 
       <div v-if="showOptionalClear || showRemove" class="as-field-header-actions">

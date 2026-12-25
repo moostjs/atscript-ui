@@ -68,7 +68,7 @@ const waiting = await wfStates.findMany({
 ```
 
 - **`schemaId` begins with a slash** and has the `globalPrefix`: `/api/orders/approve`.
-- The argument of `@wf.store.fromContext` is a path with dots, no lists on the way. The column is a `string`, `number` or `boolean`; lists, objects and decimals do not compile. It is optional or has a default. For a missing value, or one of another type, an optional column becomes `null`, one with a default keeps what it had.
+- The argument of `@wf.store.fromContext` is a path with dots, no lists on the way. The column is a `string`, `number` or `boolean`; lists, objects, decimals and unions (`'a' | 'b'` too) do not compile. It is optional or has a default. For a missing value, or one of another type, an optional column becomes `null`, one with a default keeps what it had.
 - Rows from before the column was added: `await wfStore.heal({ filter: { orderId: null } })`, once.
 
 ## End a run from the server

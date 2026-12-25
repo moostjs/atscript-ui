@@ -41,8 +41,12 @@ export function createWindowSize(
     const { rowHeightPx, chromePx } = last;
     const { min, max } = limits();
     const px = (rows: number) => `${rows * rowHeightPx + chromePx + opts.extraHeight.value}px`;
-    container.style.minHeight = min === undefined ? "" : px(min);
-    container.style.maxHeight = max === undefined ? "" : px(max);
+    const { style } = container;
+    style.minHeight = min === undefined ? "" : px(min);
+    // The height for all of `max`, so that a box without one of its own gets it: there the table is
+    // as tall as its rows, which it renders by its height. A lower box makes it lower.
+    style.height = style.flexBasis = max === undefined ? "" : px(max);
+    style.maxHeight = max === undefined ? "" : `min(${px(max)}, 100%)`;
   }
 
   const heightWatcher = createWatcher(opts.extraHeight, applySize);

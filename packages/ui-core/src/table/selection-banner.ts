@@ -34,12 +34,14 @@ export function createSelectionBanner(
     if (kind.value !== "offer") {
       const count = state.selectedCount.value;
       return count === 1
-        ? t("UI_TABLE_SELECTED_MATCHING_ONE")
+        ? t("UI_TABLE_SELECTED_MATCHING_ONE", { count })
         : t("UI_TABLE_SELECTED_MATCHING", { count });
     }
     const page = scope() === "page";
     const count = loadedCount.value;
-    if (count === 1) return t(page ? "UI_TABLE_SELECTED_PAGE_ONE" : "UI_TABLE_SELECTED_LOADED_ONE");
+    if (count === 1) {
+      return t(page ? "UI_TABLE_SELECTED_PAGE_ONE" : "UI_TABLE_SELECTED_LOADED_ONE", { count });
+    }
     return t(page ? "UI_TABLE_SELECTED_PAGE" : "UI_TABLE_SELECTED_LOADED", { count });
   });
   return { kind, loadedCount, text };

@@ -99,7 +99,7 @@ const waiting = await wfStates.findMany({
 ```
 
 - The argument is a path with dots (`address.city`). Arrays on the way are not possible.
-- The column is a `string`, a `number` or a `boolean`. Lists, objects and decimals do not compile.
+- The column is a `string`, a `number` or a `boolean`. Lists, objects, decimals and unions, also `'a' | 'b'`, do not compile.
 - It is optional or has a default, because a run may not have the value yet. An optional column is then `null`. One with
   a default keeps what it had.
 - A value of another type counts as missing. The console says so, once for each column.

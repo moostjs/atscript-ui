@@ -27,6 +27,7 @@ import {
   EXPECT_ARRAY_UNIQUE_ITEMS,
   META_DESCRIPTION,
   META_LABEL,
+  META_READONLY,
   UI_FORM_COMPONENT,
   UI_FORM_FN_OPTIONS,
   UI_FORM_FN_READONLY,
@@ -271,6 +272,8 @@ function collectFields(
   // Paths whose children are not fields of this def: a structured field owns
   // them, or a skipped navigation field drops them. Pre-suffixed with ".".
   const structuredPrefixes = new Set<string>();
+  // The objects rendered inline: what they say holds for the fields in them.
+  const inline: { path: string; prop: TAtscriptAnnotatedType }[] = [];
 
   for (const [path, prop] of flatMap.entries()) {
     if (path === "") continue;
@@ -298,6 +301,7 @@ function collectFields(
       !unwritable(originalProp, write) &&
       !isUnexpandedObject(path, originalProp, flatMap)
     ) {
+      inline.push({ path, prop: originalProp });
       continue;
     }
 
@@ -315,6 +319,11 @@ function collectFields(
 
     const field = createFieldDef(path, originalProp, write);
     if (isValueHelpPicker(originalProp)) field.picker = true;
+    for (const around of inline) {
+      if (!path.startsWith(`${around.path}.`)) continue;
+      if (getFieldMeta(around.prop, META_READONLY) !== undefined) field.inReadonly = true;
+      if (around.prop.optional) field.inOptional = around.path;
+    }
     fields.push({
       field,
       order: (getFieldMeta(originalProp, UI_FORM_ORDER) as number | undefined) ?? Infinity,

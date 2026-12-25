@@ -90,6 +90,7 @@ export {
   focusFirstAfter,
   focusFirstField,
   focusNewFocusableAfter,
+  focusReplacementAfter,
   focusQuietly,
   keepTabInDialog,
   ignoreEnterUntilReleased,

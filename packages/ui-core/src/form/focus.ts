@@ -19,8 +19,12 @@ export async function focusFirstAfter(
   for (let i = 0; i < ticks; i++) await nextTick();
   const root = scope();
   if (!root) return;
-  const target = root.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-  target?.focus();
+  focusFirstShown(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+}
+
+/** Focuses the first of `inputs` that takes it: one of a hidden field does not. */
+function focusFirstShown(inputs: Iterable<HTMLElement>): void {
+  focusFirstTaking([...inputs].filter(isShown), (el) => focusedIn(el) === el);
 }
 
 /**
@@ -42,13 +46,8 @@ export async function focusNewFocusableAfter(
   for (let i = 0; i < ticks; i++) await nextTick();
   const after = scope();
   if (!after) return;
-  const all = after.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
-  for (const el of all) {
-    if (!known || !known.has(el)) {
-      el.focus();
-      return;
-    }
-  }
+  const all = [...after.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
+  focusFirstShown(all.filter((el) => !known?.has(el)));
 }
 
 // A reset or a busy round-trip hands focus back to the first field control of
@@ -62,12 +61,15 @@ const FIELD_CONTROL_SELECTOR = [
 ].join(",");
 
 /** Focus the first of `controls` that takes it (`tabindex="-1"` skipped); `true` once one did. */
-function focusFirstTaking(controls: Iterable<HTMLElement>, taken: () => boolean): boolean {
+function focusFirstTaking(
+  controls: Iterable<HTMLElement>,
+  taken: (el: HTMLElement) => boolean,
+): boolean {
   ignoreEnterUntilReleased();
   for (const el of controls) {
     if (el.tabIndex < 0) continue;
     el.focus(); // a disabled or hidden control refuses it: try the next one
-    if (taken()) return true;
+    if (taken(el)) return true;
   }
   return false;
 }
@@ -153,6 +155,28 @@ export function replacementOf(element: Element | null | undefined): () => HTMLEl
         : parent?.firstElementChild;
     return (now ?? null) as HTMLElement | null;
   };
+}
+
+/**
+ * For a menu that stands in what it replaces, as the one that switches a union to another variant:
+ * runs `change`, then focuses the first input of what stands there now. Without one, or when
+ * `change` replaced nothing, the button of the menu there gets the focus (`button`, a selector).
+ */
+export async function focusReplacementAfter(
+  change: () => void,
+  menu: MaybeElement,
+  button: string,
+  ticks = 1,
+): Promise<void> {
+  /** The elements around the menu, the outermost first. */
+  const around: { element: HTMLElement; now: () => HTMLElement | null }[] = [];
+  for (let element = menu; element; element = element.parentElement) {
+    around.unshift({ element, now: replacementOf(element) });
+  }
+  const place = () => around.find(({ element }) => !element.isConnected)?.now() ?? menu;
+  await focusNewFocusableAfter(change, place, ticks);
+  const now = place();
+  if (now && focusFree(now)) focusQuietly(now.querySelector<HTMLElement>(button));
 }
 
 /** In the order they take the focus; a `[role=button]` is the "Not set" of an input. */

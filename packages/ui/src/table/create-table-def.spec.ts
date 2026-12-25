@@ -4,7 +4,7 @@ import {
   type TSerializedAnnotatedType,
 } from "@atscript/typescript/utils";
 import { serializeMetaType } from "@atscript/db/meta";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getColumn, getFilterableColumns, getSortableColumns } from "./column-resolver";
 import { humanizePath } from "../shared/str";
 import { createTableDef } from "./create-table-def";
@@ -782,6 +782,23 @@ describe("createTableDef — host-computed columns (@db.compute.host)", () => {
     expect(col(def, "ownerName")).toMatchObject({ label: "Owner Name", type: "text" });
     expect(getSortableColumns(def).map((c) => c.path)).not.toContain("unreadCount");
     expect(getFilterableColumns(def).map((c) => c.path)).not.toContain("ownerName");
+  });
+
+  // The view has no @db.http.path of its own.
+  it("says once that a distinct-values picker has nowhere to ask", async () => {
+    const { DistinctCustomer } = await import(D);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const type = serializeMetaType(DistinctCustomer);
+    delete (type.metadata as Record<string, unknown>)["db.http.path"];
+    type.id = "PathlessCustomer";
+    const groupable = { sortable: true, filterable: true, groupable: true };
+    const meta = buildMeta(type, [], { city: groupable, region: groupable });
+    expect(createTableDef(meta).columns.some((c) => c.distinct)).toBe(false);
+    createTableDef(meta);
+    expect(warn.mock.calls).toEqual([
+      [expect.stringMatching(/distinct of "city" does nothing: the type "PathlessCustomer"/)],
+    ]);
+    warn.mockRestore();
   });
 
   it("is fetchable (valid in $select) like any served field", async () => {

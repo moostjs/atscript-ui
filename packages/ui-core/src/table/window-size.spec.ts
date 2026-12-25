@@ -30,11 +30,14 @@ describe("createWindowSize", () => {
     [{ minRows: 15 }, 15, "490px", ""],
     [{ maxRows: 5 }, 5, "", "190px"],
     [{ rows: 8, minRows: 1, maxRows: 2 }, 8, "280px", "280px"],
-  ])("limits them: %o", (limits, rows, min, max) => {
+  ])("limits them: %o", (limits, rows, min, height) => {
     const { state, container, size } = setup(limits);
     size.onMetrics(metrics);
     expect(state.viewportRowCount.value).toBe(rows);
-    expect([container.style.minHeight, container.style.maxHeight]).toEqual([min, max]);
+    const { minHeight, maxHeight, flexBasis } = container.style;
+    expect([minHeight, container.style.height, flexBasis]).toEqual([min, height, height]);
+    // Never taller than a box with a height.
+    expect(maxHeight).toBe(height && `min(${height}, 100%)`);
   });
 
   it("moves the window back into the data when more rows fit", () => {

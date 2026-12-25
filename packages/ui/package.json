@@ -77,6 +77,8 @@
     "@atscript/core": "catalog:",
     "@atscript/db": "catalog:",
     "@atscript/db-client": "catalog:",
+    "@atscript/db-sql-tools": "catalog:",
+    "@atscript/db-sqlite": "catalog:",
     "@atscript/typescript": "catalog:",
     "@uniqu/core": "catalog:",
     "unplugin-atscript": "catalog:",

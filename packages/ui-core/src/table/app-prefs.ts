@@ -43,7 +43,7 @@ export interface UseAppPrefsReturn {
   loading: Ref<boolean>;
   /** Last non-auth error, or `null`. Auth errors flip `available` instead. */
   error: Ref<unknown>;
-  /** False on 401/403 from initial load; UI should hide pref-bound controls. */
+  /** False on 401, 403 or 404 from the initial load; UI should hide pref-bound controls. */
   available: ComputedRef<boolean>;
   reload(): Promise<void>;
   /**

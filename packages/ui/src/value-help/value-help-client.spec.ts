@@ -10,6 +10,7 @@ import {
 import { clientStore } from "./client-store";
 import type { ResolvedValueHelp } from "./resolve";
 import { valueHelpSource } from "./source";
+import type { ValueHelpInfo } from "./types";
 
 function resolved(over: Partial<ResolvedValueHelp> = {}): ResolvedValueHelp {
   return {
@@ -116,7 +117,7 @@ describe("ValueHelpClient.search", () => {
         valueField: "code",
       });
       expect(query.mock.calls[0][0].filter).toEqual({
-        $or: [{ name: { $regex: "/^AB/i" } }, { code: "AB" }],
+        $or: [{ name: { $regex: "/^AB/i" } }, { code: { $regex: "/^AB/i" } }],
       });
     });
 
@@ -137,7 +138,22 @@ describe("ValueHelpClient.search", () => {
       expect(await run("long", "9007199254740993")).toEqual({ $or: [{ id: "9007199254740993" }] });
       expect(await run("decimal", "12.50")).toEqual({ $or: [{ id: "12.50" }] });
       expect(await run("number", "7")).toEqual({ $or: [{ id: 7 }] });
-      expect(await run("string", "7")).toEqual({ $or: [{ id: "7" }] });
+    });
+
+    // WHY: `00` did not find the key `0042`, and `a-7` not `A-7`.
+    it("a key that is a text is matched by its beginning, exactly where the server takes no $regex", async () => {
+      const { query, vh } = setup();
+      const dictionary = {
+        primaryKeys: ["id"],
+        labelField: "id",
+        targetType: target(["id", "string"]),
+      };
+      await vh.search(resolved(dictionary), { text: "a-7" });
+      await vh.search(resolved({ ...dictionary, filterOps: { id: ["$eq"] } }), { text: "a-7" });
+      expect(query.mock.calls.map(([q]) => q.filter.$or)).toEqual([
+        [{ id: { $regex: "/^a-7/i" } }],
+        [{ id: "a-7" }],
+      ]);
     });
 
     it("text no field can match sends no request and finds nothing", async () => {
@@ -235,6 +251,7 @@ describe("a dictionary with fields the server refuses", () => {
   async function source(
     props: Record<string, ReturnType<typeof text>>,
     fields: Record<string, unknown>,
+    binding?: Partial<ValueHelpInfo>,
   ) {
     const type = defineAnnotatedType("object", "Dict");
     for (const name in props) type.prop(name, props[name]!);
@@ -252,7 +269,7 @@ describe("a dictionary with fields the server refuses", () => {
       invalidateMeta: () => {},
     };
     const vh = valueHelpSource(
-      { url: "/dict", targetField: "id" },
+      { url: "/dict", targetField: "id", ...binding },
       { clientFactory: () => client as never },
     );
     return { vh, resolved: await vh.resolve(), request: () => query.mock.calls.at(-1)?.[0], query };
@@ -273,7 +290,28 @@ describe("a dictionary with fields the server refuses", () => {
     await d.vh.search({});
     expect(d.request().controls.$select).toEqual(["id", "name"]);
     await d.vh.search({ text: "jo" });
-    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ name: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
+  });
+
+  it("a column or fill the user may not read is left out of the read, and named once", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const d = await source(
+      { id: text("meta.id"), name: text(), limit: text("db.writeOnly") },
+      { id: open, name: open, limit: setOnly, "address.city": open },
+      {
+        columns: ["name", "margin"],
+        fill: ["limit", "margin", "address"].map((target) => ({ local: target, target })),
+      },
+    );
+    await d.vh.search({});
+    await d.vh.search({ text: "jo" });
+    expect(d.request().controls.$select).toEqual(["id", "name", "address"]);
+    expect(warn.mock.calls).toEqual([
+      [expect.stringContaining('/dict does not list "margin", "limit"')],
+    ]);
+    warn.mockRestore();
   });
 
   it("no readable string field: the key is the text", async () => {
@@ -284,7 +322,7 @@ describe("a dictionary with fields the server refuses", () => {
     expect(d.resolved.labelField).toBe("id");
     await d.vh.search({ text: "jo" });
     expect(d.request()).toEqual({
-      filter: { $or: [{ id: "jo" }] },
+      filter: { $or: [{ id: { $regex: "/^jo/i" } }] },
       controls: { $select: ["id"], $limit: 20 },
     });
   });
@@ -314,7 +352,9 @@ describe("a dictionary with fields the server refuses", () => {
     expect(d.resolved.labelField).toBe("name");
     await d.vh.search({ text: "jo" });
     expect(d.request().controls.$select).toEqual(["id", "name", "descr"]);
-    expect(d.request().filter).toEqual({ $or: [{ descr: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ descr: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
   });
 
   it("a field whose filterOps lack the operator the search sends is left out", async () => {
@@ -349,7 +389,9 @@ describe("a dictionary with fields the server refuses", () => {
     );
     await d.vh.search({ text: "jo" });
     expect(d.request().controls.$select).toEqual(["id", "name"]);
-    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ name: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
   });
 
   // WHY: a value-help controller serves `@ui.dict.filterable` as a hint and filters by any field;
@@ -361,7 +403,11 @@ describe("a dictionary with fields the server refuses", () => {
       descr: text("ui.dict.descr"),
     });
     const all = {
-      $or: [{ name: { $regex: "/^jo/i" } }, { descr: { $regex: "/^jo/i" } }, { id: "jo" }],
+      $or: [
+        { name: { $regex: "/^jo/i" } },
+        { descr: { $regex: "/^jo/i" } },
+        { id: { $regex: "/^jo/i" } },
+      ],
     };
 
     it.each([
@@ -404,7 +450,9 @@ describe("a dictionary with fields the server refuses", () => {
       { id: open, name: {}, descr: unfilterable },
     );
     await d.vh.search({ text: "jo" });
-    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ name: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
   });
 });
 

@@ -37,6 +37,8 @@ export type {
   TableSelection,
   SelectionResetEvent,
   RowActionsColumnPlacement,
+  EnterAction,
+  PresetConfig as AsPresetConfig,
   TableValuePickers,
   CellBindings,
 } from "./types";
@@ -71,6 +73,7 @@ export {
   type ExportCellFormatter,
   type ExportProgress,
   type ExportResult,
+  type ExportResultBase,
   type ExportRowsOptions,
   type UseTableExportReturn,
 } from "./composables/use-table-export";

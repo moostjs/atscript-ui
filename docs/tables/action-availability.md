@@ -17,7 +17,7 @@ For the column of the actions, the table asks the server which actions each row 
 | refuses with `true`                                                                                 | no button                       |
 | this user may not run it at all                                                                     | no button                       |
 
-How to write the rules is in [Allow an Action by the State of a Row](https://db.atscript.dev/http/action-rules), and who may run which action in [Which Actions a Row Allows](https://db.atscript.dev/http/action-availability).
+The rule also needs `requiredFields: ["status"]`, the fields that it reads. Without them the action is not listed. How to write rules is in [Allow an Action by the State of a Row](https://db.atscript.dev/http/action-rules), and who may run which action in [Which Actions a Row Allows](https://db.atscript.dev/http/action-availability).
 
 Give a text for something that the user can change or should understand ("Not paid yet"), and `true` for an action that makes no sense for this row.
 

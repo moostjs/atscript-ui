@@ -48,6 +48,8 @@ describe("every message for a developer starts with [atscript-ui]", () => {
     const ours = sources.filter(([file]) => !others.test(file));
     const thrown = /new (?:Type|Range)?Error\(\s*["'`](?!\[atscript-ui\] ).{0,60}/g;
     expect(found(ours, thrown)).toEqual([]);
+    // Written elsewhere, it could be anything.
+    expect(found(ours, /new (?:Type|Range)?Error\(\s*[A-Z_]{2,}\b/g)).toEqual([]);
   });
 
   it("and with no other name", () => {

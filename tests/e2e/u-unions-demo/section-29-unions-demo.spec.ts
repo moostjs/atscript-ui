@@ -631,4 +631,29 @@ test.describe("Section 29 — unions demo", () => {
     const auth = endpoint.auth as Record<string, unknown>;
     expect(auth).toMatchObject({ kind: "basic", username: "admin", password: "s3cret" });
   });
+
+  // ── The focus after a switch ────────────────────────────────────────
+
+  test("switched by mouse or keyboard, the first input of the new variant has the focus", async ({
+    page,
+  }) => {
+    await switchVariant(page, "Quantity or label", "Number");
+    const qty = section(page).getByLabel(labelRegex("Quantity or label"));
+    await expect(qty).toBeFocused();
+    await expect(qty).toHaveAttribute("type", "number");
+
+    await expandIfClosed(page, "Customer");
+    const trigger = variantTrigger(page, "Customer");
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(trigger).toHaveText("Company");
+    await expect(variantSection(page, "Customer").locator("input").first()).toBeFocused();
+  });
 });

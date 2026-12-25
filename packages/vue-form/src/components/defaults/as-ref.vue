@@ -36,6 +36,7 @@ const { help, open, fallback, ready, selectedKey, rowKey, rowCode, rowText, pick
 const { inputText, valueText, showClear, clear } = picker;
 const results = help?.results;
 const searching = help?.searching;
+const failed = help?.failed;
 
 const inputRef = ref<{ $el: HTMLElement } | null>(null);
 function onSearchInput(e: Event) {
@@ -131,7 +132,9 @@ const { t } = useAsTexts();
                   </span>
                 </span>
               </ComboboxItem>
-              <ComboboxEmpty class="as-ref-status">{{ t("UI_FORM_NO_RESULTS") }}</ComboboxEmpty>
+              <ComboboxEmpty class="as-ref-status">
+                {{ t(failed ? "UI_FORM_SEARCH_FAILED" : "UI_FORM_NO_RESULTS") }}
+              </ComboboxEmpty>
             </template>
           </ComboboxViewport>
           <slot name="list-end" v-bind="slotProps()" />

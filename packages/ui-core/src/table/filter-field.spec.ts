@@ -292,4 +292,16 @@ describe("a field that picks from a dictionary", () => {
     expect(field.rows.value.map(field.rowValueFn)).toEqual(["1"]);
     expect(field.loadingMetadata.value).toBe(false);
   });
+
+  // WHY: Enter before the list had answered sent the typed name as the key, and the server's 400
+  // took the place of the table.
+  it("a typed text that is no key of a numeric reference stays in the input", () => {
+    const { field, filter } = setup({ ...owner, type: "ref", valueKind: "integer" });
+    field.setSearch("Ann");
+    expect(field.commitTyped()).toBe(false);
+    expect([field.search.value, filter()]).toEqual(["Ann", undefined]);
+    field.setSearch("7");
+    expect(field.commitTyped()).toBe(true);
+    expect(filter()).toEqual(eq(7));
+  });
 });

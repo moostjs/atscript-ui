@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive, ref, shallowRef } from "vue";
+import { listenersOn } from "../__tests__/listeners";
 import { createControlUse, createGroupUse } from "./control-use";
 import { createDropdown } from "./dropdown";
 import { createEditingHold, createFieldShell, type FieldShellProps } from "./field-shell";
@@ -30,31 +31,6 @@ function render(html: string): HTMLElement {
   el.innerHTML = html;
   document.body.append(el);
   return el;
-}
-
-/** The listeners on `targets` that were added and not removed. */
-function listenersOn(...targets: (Document | Window)[]) {
-  const on = new Set<unknown>();
-  for (const target of targets) {
-    const add = target.addEventListener.bind(target);
-    const remove = target.removeEventListener.bind(target);
-    vi.spyOn(target, "addEventListener").mockImplementation(((
-      type: string,
-      fn: never,
-      options?: boolean | AddEventListenerOptions,
-    ) => {
-      on.add(fn);
-      add(type, fn, true);
-      if (typeof options === "object") {
-        options.signal?.addEventListener("abort", () => target.removeEventListener(type, fn));
-      }
-    }) as never);
-    vi.spyOn(target, "removeEventListener").mockImplementation(((type: string, fn: never) => {
-      on.delete(fn);
-      remove(type, fn, true);
-    }) as never);
-  }
-  return on;
 }
 
 describe("createDropdown", () => {
@@ -639,6 +615,19 @@ describe("ignoreEnterUntilReleased", () => {
     expect(ignored(input, "Enter")).toBe(true);
     keyup("Enter");
     expect(ignored(input, "Enter")).toBe(false);
+  });
+
+  // WHY: the first field of a line or a variant is often a hidden one (its id, its kind), and an
+  // input that is not shown refuses the focus: it stayed on the button, or was on the page.
+  it.each<[string, (el: HTMLElement, add: () => void) => unknown]>([
+    ["focusNewFocusableAfter", (el, add) => focusNewFocusableAfter(add, () => el)],
+    ["focusFirstAfter", (el, add) => focusFirstAfter(add, () => el)],
+  ])("%s: past an input that is not shown", async (_, move) => {
+    const el = render("<button></button>");
+    el.querySelector("button")!.focus();
+    const line = '<p style="display: none"><input name="id" /></p><input name="product" />';
+    await move(el, () => el.insertAdjacentHTML("beforeend", line));
+    expect(document.activeElement).toBe(el.querySelector("[name=product]"));
   });
 
   it("leaves no more than one pair of listeners behind, however often it is called", () => {

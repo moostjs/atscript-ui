@@ -58,6 +58,12 @@ export interface UseAsValueHelpReturn {
   searchText: Ref<string>;
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
+  /** Whether `results` are not those of `searchText` yet: a search is due or runs. */
+  pending: ComputedRef<boolean>;
+  /** The last search was not answered, so `results` are empty; `true` until one is. */
+  failed: Ref<boolean>;
+  /** Searches for `searchText` at once, when `pending` and no search runs, or when it `failed`. */
+  searchNow: () => void;
   kickoff: () => Promise<void>;
   /**
    * The one pick path: commits `item[info.targetField]`, writes the binding's
@@ -100,10 +106,6 @@ export interface ValueHelpEnvironment {
  * searches it as the text and the scope change, and follows the locale.
  */
 export interface ValueHelp extends UseAsValueHelpReturn, Unit {
-  /** Whether `results` are not those of `searchText` yet: it waits to be searched for, or is. */
-  pending: ComputedRef<boolean>;
-  /** Searches for `searchText` at once, unless it did: also again, after a search that failed. */
-  searchNow: () => void;
   start: (options?: ValueHelpStart) => () => void;
 }
 
@@ -157,6 +159,7 @@ export function createValueHelp(
   const searchText = ref("");
   const results: ShallowRef<Record<string, unknown>[]> = shallowRef([]);
   const searching = ref(false);
+  const failed = ref(false);
   /** The text `results` are for; `undefined` before the first ones. */
   const searchedText = ref<string>();
   const pending = computed(() => searching.value || searchText.value !== searchedText.value);
@@ -229,10 +232,12 @@ export function createValueHelp(
       if (mine !== searchSeq) return;
       results.value = result.items;
       searchedText.value = text;
+      failed.value = false;
     } catch {
       if (mine !== searchSeq) return;
       results.value = [];
       searchedText.value = text;
+      failed.value = true;
       // Not an answer: the next open or search asks again.
       lastSearchedText = undefined;
     } finally {
@@ -304,10 +309,10 @@ export function createValueHelp(
   }
 
   function selectItem(item: Record<string, unknown>) {
-    const val = item[info.targetField];
-    model.value = val;
-    written.clear();
-    for (const fill of valueHelpFills(info, item)) {
+    const fills = valueHelpFills(info, item, resolved.value);
+    // A field that this row does not fill loses what the pick before wrote into it.
+    commit(item[info.targetField], new Set(fills.map(({ local }) => local)));
+    for (const fill of fills) {
       written.set(fill.local, fill.value);
       // committed like an edit (tracked, re-validated); an unchanged value is not rewritten
       if (!Object.is(readSibling(fill.local), fill.value)) data.setSibling(fill.local, fill.value);
@@ -315,11 +320,15 @@ export function createValueHelp(
     onBlur();
   }
 
-  function commitValue(value: unknown) {
+  const commitValue = (value: unknown) => commit(value);
+
+  /** The last pick's fills are cleared, but for `refilled`. */
+  function commit(value: unknown, refilled?: ReadonlySet<string>) {
     model.value = value;
     // Only what this field's last pick wrote, while the target still holds it — never a
     // field the binding reads as a host value (it scopes the picker, the user set it).
     for (const [local, wrote] of written) {
+      if (refilled?.has(local)) continue;
       if (wrote !== undefined && !hostLocals.has(local) && Object.is(readSibling(local), wrote)) {
         // A cleared fill on an edit form holds `null`, so a whole-record update clears it too.
         data.setSibling(local, data.edit.value ? null : undefined);
@@ -342,6 +351,7 @@ export function createValueHelp(
     searchText,
     results,
     searching,
+    failed,
     pending,
     searchNow,
     kickoff,

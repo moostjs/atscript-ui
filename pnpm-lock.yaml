@@ -783,6 +783,12 @@ importers:
       '@atscript/db-client':
         specifier: 'catalog:'
         version: 0.1.250(@atscript/db@0.1.250)(@atscript/typescript@0.2.59)
+      '@atscript/db-sql-tools':
+        specifier: 'catalog:'
+        version: 0.1.250(@atscript/db@0.1.250)(@uniqu/core@0.6.1)
+      '@atscript/db-sqlite':
+        specifier: 'catalog:'
+        version: 0.1.250(@atscript/core@0.2.59)(@atscript/db@0.1.250)(@atscript/typescript@0.2.59)(@uniqu/core@0.6.1)(better-sqlite3@12.11.1)
       '@atscript/typescript':
         specifier: 'catalog:'
         version: 0.2.59(@atscript/core@0.2.59)(@atscript/db@0.1.250)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(wooks@0.8.28)

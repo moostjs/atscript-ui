@@ -90,8 +90,9 @@ export interface FormStateOptions {
 /** The state of a form's fields; while started, it follows a changing `firstValidation`. */
 export interface FormState extends UseAsStateReturn, Unit {
   /**
-   * Judges what the last submit refused once more, as the form's texts are others now: a field that
-   * shows one of its errors, `said`, shows the new text of it. Returns the errors that still hold.
+   * Judges what the last submit refused once more, as the data or the form's texts are others now:
+   * a field that shows one of its errors, `said`, shows what is true now. Returns the errors that
+   * still hold.
    */
   restate: (said: Readonly<Record<string, string>>) => Record<string, string>;
   /**
@@ -132,6 +133,8 @@ export function createFormState(opts: FormStateOptions): FormState {
   // reads), not through Map mutation.
   const fieldsRevision = shallowRef(0);
 
+  /** What the last submit refused and set on the fields; an error of the app is not in it. */
+  let refused: Readonly<Record<string, string>> = {};
   const unplaced = shallowRef<Record<string, string>>({});
   function drop(isDropped: (path: string) => boolean) {
     const dropped = Object.keys(unplaced.value).filter(isDropped);
@@ -215,7 +218,7 @@ export function createFormState(opts: FormStateOptions): FormState {
   }
 
   function clearErrors() {
-    unplaced.value = {};
+    refused = unplaced.value = {};
     formState.firstSubmitHappened = false;
     formState.freshFields.clear();
     for (const reg of fieldsById.values()) {
@@ -251,8 +254,13 @@ export function createFormState(opts: FormStateOptions): FormState {
       if (result !== true && errors[path] === undefined) errors[path] = result as string;
     }
     const entries = Object.entries(errors);
-    if (entries.length === 0) return true;
+    if (entries.length === 0) {
+      for (const reg of showing(refused)) reg.callbacks.setExternalError(undefined);
+      refused = {};
+      return true;
+    }
     place(errors);
+    refused = errors;
     return entries.map(([path, message]) => ({ path, message }));
   }
 
@@ -266,6 +274,7 @@ export function createFormState(opts: FormStateOptions): FormState {
 
   function setErrors(errors: Record<string, string>) {
     place(errors);
+    refused = {};
     unplaced.value = omitPaths(errors, new Set([...registeredPaths.value, FORM_ERROR_KEY]));
   }
 
@@ -275,32 +284,57 @@ export function createFormState(opts: FormStateOptions): FormState {
     }
   }
 
+  const ruleOf = (reg: TValidatedRegistration) => `validation of the field "${reg.path()}"`;
+
+  /** The fields that still show what the last submit `said`: one edited since does not. */
+  function showing(said: Readonly<Record<string, string>>): TValidatedRegistration[] {
+    return [...fieldsById.values()].filter((reg) => {
+      const text = said[reg.path()];
+      return text !== undefined && refused[reg.path()] === text && shownError(reg) === text;
+    });
+  }
+
   function restate(said: Readonly<Record<string, string>>) {
     const paths = Object.keys(said);
     if (paths.length === 0) return {};
-    // The fields that still show it: one edited since, or with an error the app set, does not.
-    const showing = [...fieldsById.values()].filter((reg) => {
-      const text = said[reg.path()];
-      return text !== undefined && shownError(reg) === text;
-    });
-    const judged = opts.submitValidator?.() ?? {};
+    const fields = showing(said);
+    let judged = said;
+    try {
+      judged = opts.submitValidator?.() ?? {};
+    } catch {
+      // A rule that throws says nothing new, and its field tells of it.
+    }
     const now = Object.fromEntries(
       paths.flatMap((path) => (judged[path] === undefined ? [] : [[path, judged[path]]])),
     );
     // A control's own rules are in no validator: they run again.
-    for (const reg of showing) {
+    for (const reg of fields) {
       if (opts.submitValidator && reg.validated) continue;
-      const result = reg.callbacks.validate();
-      if (result !== true) now[reg.path()] ??= result as string;
+      const path = reg.path();
+      const result = ask(ruleOf(reg), () => reg.callbacks.validate(), said[path]!);
+      if (result !== true) now[path] ??= result as string;
     }
-    for (const reg of showing) reg.callbacks.setExternalError(now[reg.path()]);
+    for (const reg of fields) reg.callbacks.setExternalError(now[reg.path()]);
+    // Those of fields that left the page since.
+    const left = paths.filter((path) => unplaced.value[path] === said[path] && path in refused);
+    if (left.length > 0) {
+      const holding = left.flatMap((path) => (path in now ? [[path, now[path]!]] : []));
+      unplaced.value = {
+        ...omitPaths(unplaced.value, new Set(left)),
+        ...Object.fromEntries(holding),
+      };
+    }
+    refused = now;
     return now;
   }
 
   /** What a rule throws is about its field alone. */
   function shownError(reg: TValidatedRegistration): string | undefined {
-    const name = `validation of the field "${reg.path()}"`;
-    const said = ask<string | undefined | null>(name, () => reg.callbacks.getError?.(), null);
+    const said = ask<string | undefined | null>(
+      ruleOf(reg),
+      () => reg.callbacks.getError?.(),
+      null,
+    );
     return said === null ? reg.errorBefore?.() : said;
   }
 

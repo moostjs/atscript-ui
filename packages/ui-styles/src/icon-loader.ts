@@ -2,6 +2,7 @@ import type { CustomIconLoader } from "@iconify/utils";
 import { FileSystemIconLoader } from "@iconify/utils/lib/loader/node-loaders";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { bakedIcons } from "./generated/baked-icons";
 
 /** Where {@link createIconsLoader} reports: `info` for every load, `warn` / `error` for failures. */
 export type IconsLoaderLogger = Pick<Console, "info" | "warn" | "error">;
@@ -76,7 +77,18 @@ const defaultOptions: Required<Omit<IconsLoaderOptions, "logger">> = {
   },
 };
 
+/**
+ * A loader for `presetIcons()` that finds an icon by its name or alias: `prefix:name` in the cache
+ * of `iconsDir`, else at the Iconify API; a name without a prefix as `<name>.svg` in `iconsDir`,
+ * else among the icons of this package (`bakedIcons`).
+ */
 export function createIconsLoader(options: IconsLoaderOptions = {}): CustomIconLoader {
+  const load = createOwnIconsLoader(options);
+  return async (name) => (await load(name)) ?? bakedIcons[options.aliases?.[name] ?? name];
+}
+
+/** {@link createIconsLoader} without the icons of this package, which it makes. */
+export function createOwnIconsLoader(options: IconsLoaderOptions = {}): CustomIconLoader {
   const config = { ...defaultOptions, ...options };
   const { aliases, iconsDir, iconifyApiUrl, enableCache, processLocalSvg } = config;
   const logger = options.logger === false ? silent : (options.logger ?? failuresOnly);

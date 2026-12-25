@@ -142,7 +142,7 @@ describe("useAsValueHelp — @ui.valueHelp scope", () => {
     expect(query).toHaveBeenCalledTimes(1);
     expect(query.mock.calls[0]![0]).toMatchObject({ filter });
 
-    // typed search: scope AND'd with the `$or`; exact match on `value`
+    // typed search: scope AND'd with the `$or`; `value` by its beginning
     const searchText = ref("bl");
     vh.searchText.value = searchText.value;
     await new Promise((r) => setTimeout(r, 400));
@@ -151,8 +151,7 @@ describe("useAsValueHelp — @ui.valueHelp scope", () => {
       filter: { $and: [unknown, { $or: unknown[] }] };
     };
     expect(typed.filter.$and[0]).toEqual(filter);
-    expect(typed.filter.$and[1].$or).toContainEqual({ value: "bl" });
-    expect(typed.filter.$and[1].$or).not.toContainEqual({ attribute: "bl" });
+    expect(typed.filter.$and[1].$or).toContainEqual({ value: { $regex: "/^bl/i" } });
 
     vh.selectItem({ attribute: "color", value: "blue", label: "Blue" });
     expect(model.value).toBe("blue");

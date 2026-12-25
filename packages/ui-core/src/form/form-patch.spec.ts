@@ -3,6 +3,7 @@ import { createFormDef, deepClone, getUiTexts } from "@atscript/ui";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isReactive, reactive, ref } from "vue";
 import { MultiFieldForm } from "../__tests__/fixtures/defaults-form.as";
+import { RelatedOrder } from "../__tests__/fixtures/related-rows.as";
 import { SaveForm, SaveValueForm, SaveVersionedForm } from "../__tests__/fixtures/save-form.as";
 import { createForm } from "./create-form";
 import { createAsFormPatch } from "./form-patch";
@@ -318,5 +319,54 @@ describe("what rebase gets", () => {
     expect(data.value).toEqual({ name: "Bob", age: 31 });
     expect(tracker.handle.isDirty.value).toBe(false);
     expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe("rows of a related table", () => {
+  const jar = { id: 1, orderId: 5, product: "Jar" };
+  const lid = { id: 2, orderId: 5, product: "Lid" };
+  const row = (more: object) => ({ id: 5, note: "a", version: 1, ...more }) as any;
+
+  // WHY: a line added to an order read without its lines replaced all of them on the server.
+  it("read without them: a new one is added, also onto a record that has them", () => {
+    const { data, patch } = editing(RelatedOrder, row({}));
+    data.value.lines = [{ product: "Pot" }];
+    expect(patch.getPatch()).toEqual({
+      lines: { $insert: [{ product: "Pot" }] },
+      $cas: { version: 1 },
+    });
+    const answer = patch.rebaseOnto({ value: row({ version: 2, lines: [jar, lid] }) });
+    expect(answer.conflicts).toEqual([]);
+    expect(data.value.lines).toEqual([jar, lid, { product: "Pot" }]);
+    expect(patch.getPatch()).toEqual({
+      lines: { $insert: [{ product: "Pot" }] },
+      $cas: { version: 2 },
+    });
+  });
+
+  // WHY: with the new record as the baseline the rows known before went out as new ones.
+  it("rebaseOnto a record read without them keeps the edits", () => {
+    const { data, patch } = editing(RelatedOrder, row({ lines: [jar, lid] }));
+    data.value.lines = [{ ...jar, product: "Jug" }];
+    patch.rebaseOnto({ value: row({ note: "b", version: 2 }) });
+    expect(data.value).toEqual(row({ note: "b", version: 2, lines: [{ ...jar, product: "Jug" }] }));
+    expect(patch.getPatch()).toEqual({
+      lines: { $update: [{ id: 1, product: "Jug" }], $remove: [{ id: 2 }] },
+      $cas: { version: 2 },
+    });
+  });
+
+  it("a saved new row takes its key from the record read again", () => {
+    const { data, patch } = editing(RelatedOrder, row({ lines: [jar] }));
+    data.value.lines.push({ product: "Pot" });
+    const sent = deepClone(data);
+    data.value.lines[1].product = "Pan"; // typed during the save
+    patch.rebase(sent);
+    patch.rebaseOnto({ value: row({ version: 2, lines: [jar, { ...lid, product: "Pot" }] }) });
+    expect(data.value.lines).toEqual([jar, { ...lid, product: "Pan" }]);
+    expect(patch.getPatch()).toEqual({
+      lines: { $update: [{ id: 2, product: "Pan" }] },
+      $cas: { version: 2 },
+    });
   });
 });

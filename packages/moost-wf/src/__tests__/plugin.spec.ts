@@ -85,3 +85,52 @@ export type SaveDraft = ui.action
     );
   });
 });
+
+describe("@wf.store.fromContext diagnostics", () => {
+  const field = (type: string) =>
+    diagnostics(`
+export type Choice = 'a' | 'b'
+export interface Row {
+    text?: string
+    @wf.store.fromContext 'x'
+    x?: ${type}
+}`);
+
+  // `fixtures/shadow-types.as` has the same types; the store copies into each.
+  it.each([
+    "string",
+    "string.email",
+    "Row.text",
+    "number",
+    "number.timestamp",
+    "boolean",
+    "'a'",
+    "(string)",
+    "('a')",
+    "5",
+  ])("takes %s, which the store copies", async (type) => {
+    expect(await field(type)).toEqual([]);
+  });
+
+  // WHY: only a named type was looked at, and the store left these columns empty without a word.
+  it.each([
+    "string[]",
+    "{ y: string }",
+    "({ y: string })",
+    "[string, number]",
+    "'a' | 'b'",
+    "string | null",
+    "Choice",
+  ])("refuses %s, which the store skips", async (type) => {
+    expect(await field(type)).toEqual([
+      "E: @wf.store.fromContext: field must be a primitive — got non-primitive type",
+    ]);
+  });
+
+  it.each(["decimal", "long"])("refuses %s by its name", async (type) => {
+    expect(await field(type)).toEqual([
+      `E: @wf.store.fromContext is not compatible with type "${type}" — only string | number | ` +
+        "boolean are supported (no arrays, objects, or decimal)",
+    ]);
+  });
+});

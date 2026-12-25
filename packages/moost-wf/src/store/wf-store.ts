@@ -4,7 +4,7 @@ import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 // so the published declarations import these types instead of inlining them.
 import type { WfState, WfStateStore } from "@moostjs/event-wf";
 
-/** Internal row shape — only the columns the store reads back from the table. */
+/** A row of the table, with the columns the store reads. */
 export type StoredRow = {
   schemaId: string;
   state: Omit<WfState, "schemaId">;

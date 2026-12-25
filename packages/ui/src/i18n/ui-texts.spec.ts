@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AS_UI_MESSAGES } from "../messages";
-import { activateUiTexts, createUiTexts, getUiTexts, setUiLocale, type UiT } from "./ui-texts";
+import {
+  activateUiTexts,
+  createUiTexts,
+  getUiTexts,
+  olderCodeOf,
+  setUiLocale,
+  type UiT,
+} from "./ui-texts";
 
 /** The active UI texts' `t`, read per call. */
 const uiT: UiT = (id, params) => getUiTexts().t(id, params);
@@ -73,6 +80,18 @@ describe("UI texts — lookup order", () => {
     // the translator has no text for one row, the server has: that is the more exact one
     translated.merge("de", { UI_FORM_ITEMS_COUNT_ONE: "{count} Eintrag" });
     expect(one(translated)).toBe("1 Eintrag");
+  });
+
+  it("so does every other text for one, but not a code of the app's own", () => {
+    const { t, merge } = texts("de");
+    const codes = Object.keys(AS_UI_MESSAGES).filter((code) => code.endsWith("_ONE"));
+    expect(codes.length).toBeGreaterThan(5);
+    const many = codes.map((code) => olderCodeOf(code)!);
+    expect(many.filter((code) => !Object.hasOwn(AS_UI_MESSAGES, code))).toEqual([]);
+    expect(olderCodeOf("UI_ACTION_DELETE_ONE")).toBe("UI_ACTION_DELETE_MANY");
+    merge("de", { ...Object.fromEntries(many.map((code) => [code, code])), SHOP: "Laden" });
+    expect(codes.map((code) => t(code))).toEqual(many);
+    expect(t("SHOP_ONE")).toBe("SHOP_ONE");
   });
 
   it("a throwing translator falls back (logged once)", () => {

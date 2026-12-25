@@ -106,7 +106,15 @@ export {
   focusFirstAfter,
   focusNewFocusableAfter,
 } from "./composables/focus-after-toggle";
-export { focusFirstField, rememberFocus, selectOnFocus } from "@atscript/ui-core/form";
+export { useAsGroupUse } from "./composables/use-as-group-use";
+export type { AsGroupUseProps, UseAsGroupUseReturn } from "./composables/use-as-group-use";
+export {
+  focusFirstField,
+  rememberFocus,
+  removeRowKeepingFocus,
+  type RowFocusTargets,
+  selectOnFocus,
+} from "@atscript/ui-core/form";
 
 // Composables — choreography
 export { useAsOptionalAddFlow } from "./composables/use-as-optional-add-flow";

@@ -81,7 +81,12 @@ function handleAddData(): void {
     :default-open="arrayIndex !== undefined"
   >
     <template #title-extras>
-      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="locked" />
+      <AsVariantPicker
+        v-if="hasVariantPicker"
+        :union-context="unionCtx!"
+        :path="path"
+        :disabled="locked"
+      />
     </template>
 
     <template #actions>

@@ -216,6 +216,8 @@ function sayLoop(place: string): void {
  * there. State that other components share may have moved on, as a `<Suspense>` boundary hydrates
  * later than what is around it; this tells to show what was so at first. The component renders
  * again at once with `false`.
+ *
+ * @internal
  */
 export const useHydrating = (): boolean => useSyncExternalStore(neverChanges, no, yes);
 const neverChanges = () => () => {};
@@ -229,6 +231,8 @@ let untold: Set<() => void> | undefined;
  * the render itself. React compares what a component shows with the state only after its layout
  * effects, and would render each of them again. So it hears of the change a moment later, before
  * the browser paints, and renders those that show something else.
+ *
+ * @internal
  */
 export function writeShown(write: () => void): void {
   const told = (untold = new Set());
@@ -306,6 +310,8 @@ const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
  * Starts `unit` before everything that follows in the tree. React runs the effects of children
  * before those of their parent, so a component whose unit has to start before those of its
  * children renders this as its first child, instead of {@link useUnit}.
+ *
+ * @internal
  */
 export function Start({ unit }: { unit: Unit }): null {
   useLayoutEffect(() => unit.start(), [unit]);
@@ -327,6 +333,8 @@ export function useLive<T extends object>(props: T): T {
  * already. The object is another one when a prop is another. Each reads the props it was made for,
  * and the live ones once they are on the page, so one made for a render React dropped changes
  * nothing, and what was made with an older object goes on with it.
+ *
+ * @internal
  */
 export function useHandedDown<T extends object>(props: T): T {
   const [page] = useState(() => onThePage(props));

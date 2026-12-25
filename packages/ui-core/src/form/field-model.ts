@@ -74,6 +74,7 @@ import {
 } from "@atscript/ui";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
 import { computed, nextTick, ref, unref, watch, type ComputedRef, type Unit } from "../reactivity";
+import { fixedAndComputed } from "../fixed-and-computed";
 import { emptyScope } from "./child-fields";
 import type { FieldScope, Flag, FormHandle } from "./context";
 import { computedValueOf, isComputedField } from "./derived-values";
@@ -81,6 +82,7 @@ import { createField, type FieldState } from "./field";
 import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
 import { createOptionalField, noteSwitch } from "./optional-field";
+import { afterPress } from "./press";
 import { isUnchangedField } from "./same-form";
 import { noteOwnWrite } from "./union-field";
 import type { ValueHelpEnvironment } from "./value-help";
@@ -250,22 +252,11 @@ const computedIf = <T>(isDynamic: boolean, dynamicFn: () => T): ComputedRef<T> |
 // an ARRAY of class strings (one per annotation, append-merged) — spreading an
 // array into the object would produce numeric keys ("0", "1") rendered as bogus
 // class names, so normalize it to `{ class: true }` entries first.
-function buildFieldClasses(
-  classValue: unknown,
-  isDisabled: boolean,
-  isRequired: boolean,
-): Record<string, boolean> {
-  const normalized =
-    typeof classValue === "string"
-      ? { [classValue]: true }
-      : Array.isArray(classValue)
-        ? Object.fromEntries(classValue.filter((c) => typeof c === "string").map((c) => [c, true]))
-        : (classValue as Record<string, boolean> | undefined);
-  return {
-    ...normalized,
-    disabled: isDisabled,
-    required: isRequired,
-  };
+function namesOf(classValue: unknown): Record<string, boolean> | undefined {
+  if (typeof classValue === "string") return { [classValue]: true };
+  return Array.isArray(classValue)
+    ? Object.fromEntries(classValue.filter((c) => typeof c === "string").map((c) => [c, true]))
+    : (classValue as Record<string, boolean> | undefined);
 }
 
 /**
@@ -280,6 +271,12 @@ export function createFieldModel(
   before?: FieldModelState,
 ): FieldModel {
   const { t, modelT, normalizedData } = form;
+  if (props.field.inReadonly) {
+    position = {
+      ...position,
+      lock: { disabled: position.lock?.disabled ?? false, readonly: true },
+    };
+  }
   const access = createFieldAccess(form, position);
   const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath } = access;
   const { shownAt, buildScope } = access;
@@ -658,7 +655,7 @@ export function createFieldModel(
 
     styles = maybeComputed(
       hasFn.has("styles"),
-      () => resolveFieldProp(prop, UI_FORM_FN_STYLES, UI_FORM_STYLES, fs.value),
+      () => fixedAndComputed(prop, UI_FORM_FN_STYLES, UI_FORM_STYLES, fs.value),
       getFieldMeta(prop, UI_FORM_STYLES),
     );
 
@@ -758,9 +755,13 @@ export function createFieldModel(
       : computed(() => !shownReadonly.value);
 
   // A plain object unless a fn, the lock or the read-only state can change it.
-  const staticClasses = getFieldMeta(prop, UI_FORM_CLASSES);
-  const classesOf = (isDisabled: boolean, isRequired: boolean) =>
-    buildFieldClasses(fnClasses ? fnClasses() : staticClasses, isDisabled, isRequired);
+  const staticClasses = namesOf(getFieldMeta(prop, UI_FORM_CLASSES));
+  const classesOf = (isDisabled: boolean, isRequired: boolean): Record<string, boolean> => ({
+    ...staticClasses,
+    ...namesOf(fnClasses?.()),
+    disabled: isDisabled,
+    required: isRequired,
+  });
   const classesBase =
     fnClasses || typeof shownDisabled !== "boolean" || typeof shownRequired !== "boolean"
       ? computed(() => classesOf(unref(shownDisabled), unref(shownRequired)))
@@ -783,6 +784,8 @@ export function createFieldModel(
   // it once per data change; the getter keeps it unread (and untracked) by the
   // fields whose rules never read `data`.
   function formRule(v: unknown) {
+    const { inOptional } = props.field;
+    if (inOptional && getByPath(buildPath(inOptional)) == null) return true;
     return validatorNow()(v, {
       get data() {
         return (
@@ -859,7 +862,7 @@ export function createFieldModel(
   }
   const onBlur = () => {
     field.onBlur();
-    optional.switchedOn.value = false;
+    afterPress(() => (optional.switchedOn.value = false));
     const current = model.value;
     if (takeEdited(current)) form.change("update", absolutePath.value, current);
   };
@@ -935,7 +938,7 @@ export function createFieldModel(
       isRoot && env.hideRootTitle
         ? undefined
         : isContainer
-          ? (shownText(META_LABEL, title) ?? props.field.name)
+          ? (shownText(META_LABEL, title ?? (isRoot ? undefined : label)) ?? props.field.name)
           : undefined;
     return {
       field: fieldNow(),

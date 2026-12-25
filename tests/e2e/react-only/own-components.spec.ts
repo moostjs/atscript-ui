@@ -67,11 +67,17 @@ test("adds, fills and removes rows, and refuses an empty one", async ({ page }) 
   await form.getByRole("button", { name: "Add line" }).click();
   const second = form.getByRole("group").nth(2);
   await send.click();
-  await expect(second.getByRole("alert")).toHaveText("SKU is required");
+  // Each message stands right after the input it is about.
+  const errorOf = (label: string) =>
+    second.getByLabel(label).locator("xpath=following-sibling::*[@role='alert']");
+  await expect(errorOf("SKU")).toHaveText("SKU is required");
+  await expect(errorOf("Qty")).toHaveText("Must not be empty");
   expect(await sent()).toBeNull();
   await second.getByLabel("SKU").fill("SKU-2");
-  await expect(second.getByRole("alert")).toHaveCount(0);
+  await expect(errorOf("SKU")).toHaveCount(0);
+  await expect(errorOf("Qty")).toHaveText("Must not be empty");
   await second.getByLabel("Qty").fill("5");
+  await expect(second.getByRole("alert")).toHaveCount(0);
   // The first row goes: the second keeps its data, its input and its place in the patch.
   await form.getByRole("button", { name: "Remove line" }).first().click();
   await expect(form.getByLabel("SKU")).toHaveValue("SKU-2");

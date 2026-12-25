@@ -81,24 +81,26 @@ describe.each(["server", "own"])("a link of the %s: where a plain click goes", (
   });
 
   // WHY: a click with Ctrl, which is the browser's, opened another page.
-  it.each(["/orders/7", "https://example.com/7"])(
-    "without a `navigate` the browser loads what the link of %s shows",
+  it("without a `navigate` the browser loads what the link shows", async () => {
+    const assign = browser();
+    const { run } = table(undefined, undefined, (href) => `/crm${href}`);
+    expect(await run(kind, "/orders/7")).toEqual({ ok: true, kind: "navigate" });
+    expect(assign.mock.calls).toEqual([["/crm/orders/7"]]);
+  });
+
+  it.each(["https://example.com/7", "//example.com/7", "mailto:a@example.com"])(
+    "%s is no path of the app: `resolveHref` is not asked",
     async (to) => {
       const assign = browser();
-      const { state, run } = table(undefined, undefined, (href) => `/crm?to=${href}`);
-      expect(await run(kind, to)).toEqual({ ok: true, kind: "navigate" });
-      expect(assign.mock.calls).toEqual([[state.resolveHref(to)]]);
+      const resolveHref = vi.fn((href: string) => `/crm/${href}`);
+      const { state, run } = table(undefined, undefined, resolveHref);
+      await run(kind, to);
+      expect(assign.mock.calls).toEqual([[to]]);
+      const go = { name: "go", label: "Go", level: "row", processor: "navigate", value: to };
+      expect(state.actions.href(go as TTableActionInfo, { row })).toBe(to);
+      expect(resolveHref).not.toHaveBeenCalled();
     },
   );
-
-  it("an address is what its link shows, also with a `navigate`", async () => {
-    const assign = browser();
-    const went = vi.fn();
-    const { run } = table(went, undefined, (href) => `${href}?from=crm`);
-    await run(kind, "https://example.com/7");
-    expect(assign.mock.calls).toEqual([["https://example.com/7?from=crm"]]);
-    expect(went).not.toHaveBeenCalled();
-  });
 
   it("a `resolveHref` that throws is the action's error, unless `navigate` goes there", async () => {
     const assign = browser();

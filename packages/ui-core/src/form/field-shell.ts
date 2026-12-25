@@ -1,5 +1,6 @@
 import { formatIndexedLabelParts, isTriState, type TOptionalMode } from "@atscript/ui";
 import { computed, ref, type ComputedRef, type Ref, type Unit } from "../reactivity";
+import { afterPress } from "./press";
 
 /** What {@link staysWithin} reads of a `focusout` event. */
 export type FocusLeave = Pick<FocusEvent, "currentTarget" | "relatedTarget">;
@@ -31,8 +32,10 @@ export interface EditingHold extends Unit {
 /** `container`: the same for what swaps this editor for its own placeholder (a union). */
 export function createEditingHold(container?: Ref<boolean>): EditingHold {
   const editing = ref(false);
+  let focused = false;
 
   function set(value: boolean): void {
+    focused = value;
     editing.value = value;
     if (container) container.value = value;
   }
@@ -40,7 +43,11 @@ export function createEditingHold(container?: Ref<boolean>): EditingHold {
   return {
     editing,
     onFocusin: () => set(true),
-    onFocusout: (e) => set(staysWithin(e)),
+    onFocusout: (e) => {
+      focused = staysWithin(e);
+      // The placeholder would move the button the user is pressing. The focus may be back by then.
+      afterPress(() => set(focused));
+    },
     start: () => () => {
       if (editing.value) set(false);
     },

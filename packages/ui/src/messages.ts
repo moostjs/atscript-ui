@@ -58,6 +58,7 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_FORM_REMOVE_VALUE: "Remove {value}",
   UI_FORM_NO_MATCHES: "No matches",
   UI_FORM_NO_RESULTS: "No results",
+  UI_FORM_SEARCH_FAILED: "The search failed. Press Enter to try again.",
   // The reference field's picker dialog (`AsRefPicker`)
   UI_FORM_SEE_ALL: "See all",
   UI_FORM_BROWSE: "Browse {field}",
