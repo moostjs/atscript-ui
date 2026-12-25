@@ -83,6 +83,8 @@ function plainNumber(value: unknown): string | undefined {
 /**
  * A whole number as a field holds it: text for a `long`, else a number. `undefined` when it does
  * not fit: a `long` beyond 64 bits, a number that would lose digits.
+ *
+ * @internal Shared with `@atscript/ui-table`.
  */
 export function storedWhole(text: string, long: boolean): string | number | undefined {
   if (long) return canonicalLong(text);
@@ -98,7 +100,11 @@ const storedOrRefused = (text: string, long: boolean) => storedWhole(text, long)
 
 // ── Form fields ──────────────────────────────────────────────
 
-/** The amount in the smallest unit `field` holds — its own, or that of the list or union around it. */
+/**
+ * The amount in the smallest unit `field` holds — its own, or that of the list or union around it.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
 export function fieldAmount(field: Pick<FormFieldDef, "prop" | "amountFrom">): MeasurementInfo {
   return amountInfo(minorAmountOf(field.amountFrom ?? field.prop));
 }
@@ -113,6 +119,8 @@ function soleItemField(field: FormFieldDef): FormFieldDef | undefined {
 /**
  * Whether the input of `field` takes an amount in the main unit for a stored one in the smallest:
  * one field with a number of its own, not one picked from options or a dictionary.
+ *
+ * @internal Shared with `@atscript/ui-core`.
  */
 export function isTypedAmount(field: FormFieldDef): boolean {
   const inner = soleItemField(field);
@@ -129,7 +137,11 @@ export function isTypedAmount(field: FormFieldDef): boolean {
   );
 }
 
-/** What the input of a {@link isTypedAmount | typed amount} takes, as the number to store. */
+/**
+ * What the input of a {@link isTypedAmount | typed amount} takes, as the number to store.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
 export function typedAmount(field: FormFieldDef, main: unknown, digits: number): unknown {
   const text = toSmallestUnit(main, digits, { cut: true });
   return text === undefined
@@ -140,6 +152,8 @@ export function typedAmount(field: FormFieldDef, main: unknown, digits: number):
 /**
  * Where the currency of the amount at `path` is looked for: next to it, or next to the list or the
  * union it is in (`amountFrom`).
+ *
+ * @internal Shared with `@atscript/ui-core`.
  */
 export function amountPath(field: Pick<FormFieldDef, "amountFrom">, path: string): string {
   return field.amountFrom ? path.replace(/(?:\.\d+)+$/, "") : path;
@@ -150,7 +164,11 @@ function isLong(prop: TAtscriptAnnotatedType): boolean {
   return type.kind === "" && type.designType === "long";
 }
 
-/** An amount of a form whose digits are those of a currency beside it, which may change. */
+/**
+ * An amount of a form whose digits are those of a currency beside it, which may change.
+ *
+ * @internal
+ */
 export interface RefAmount {
   field: FormFieldDef;
   path: string;
@@ -186,6 +204,8 @@ function followsCurrency(field: FormFieldDef): boolean {
  * Calls `visit` for each amount in `data`, a form's container `{ value }`, whose digits follow a
  * currency beside it. A read-only one is left out: the form does not write it, and it follows the
  * stored number. `lists: false`: those in the rows of a list too.
+ *
+ * @internal Shared with `@atscript/ui-core`.
  */
 export function visitRefAmounts(
   def: Pick<FormDef, "rootField">,
@@ -230,6 +250,8 @@ export function visitRefAmounts(
 /**
  * The stored number of an amount whose currency has other digits now: the amount in the main unit
  * stays, cut where the new currency has fewer (19.99 € → 19 ¥). An empty one stays empty.
+ *
+ * @internal Shared with `@atscript/ui-core`.
  */
 export function withDigits(
   { field, value }: Pick<RefAmount, "field" | "value">,
@@ -247,16 +269,21 @@ const LIMIT_CODES = new Set(["MIN", "MAX", "EXCLUSIVE_MIN", "EXCLUSIVE_MAX", "IN
 /** What a value that does not fit its type fails with ({@link storedOrRefused}). */
 const MISFIT_CODES = new Set(["TYPE", "LONG_FORMAT"]);
 
+/** What is read of an error: the validator's own and an entry of a server's answer have it. */
+type AmountFailure = Pick<TError, "path" | "message" | "code" | "params" | "custom">;
+
 /**
  * `error` of an amount in the smallest unit with its numbers as the user sees them ("Expected
  * minimum €1.00, got €0.50"); `value` is what failed. A message of the app's own stays.
+ *
+ * @internal Shared with `@atscript/ui-core`.
  */
-export function amountError(
-  error: TError,
+export function amountError<E extends AmountFailure>(
+  error: E,
   value: unknown,
   amount: { currency?: string; digits: number },
   locale?: string,
-): TError {
+): E {
   const { code, params } = error;
   if (error.custom || code === undefined) return error;
   if (MISFIT_CODES.has(code) && typeof value === "string" && /^-?\d+$/.test(value)) {
@@ -286,13 +313,15 @@ export function amountError(
 /**
  * {@link amountError} for an error at its path in `data`, a value of `type`: the errors of a form,
  * and those a server sends (`error.errors`). An error elsewhere stays as it is.
+ *
+ * @internal Shared with `@atscript/moost-wf`.
  */
-export function amountErrorIn(
-  error: TError,
+export function amountErrorIn<E extends AmountFailure>(
+  error: E,
   type: TAtscriptAnnotatedType,
   data: unknown,
   locale?: string,
-): TError {
+): E {
   const read = (path: string) => getByPath({ value: data }, path);
   const found = error.path ? amountAt(type, error.path) : undefined;
   if (!found) return error;
@@ -319,14 +348,14 @@ export interface TErrorsOf {
  * €0.50", not "100, got 50". For `validatorErrorsToMap(amountErrors(error.errors, { type:
  * def.type, data }))`. An error without its `code`, and a text of the app's own, stay.
  */
-export function amountErrors<E extends TError>(errors: readonly E[], of: TErrorsOf): E[] {
+export function amountErrors<E extends AmountFailure>(errors: readonly E[], of: TErrorsOf): E[] {
   const texts = getUiTexts();
   const { type, data, t = texts.t, locale = texts.locale() } = of;
   return errors.map((error) => {
     const said = amountErrorIn(error, type, data, locale);
     if (said === error) return error;
     const text = t(said.code!, said.params);
-    return { ...error, ...said, message: text === said.code ? said.message : text };
+    return { ...said, message: text === said.code ? said.message : text };
   });
 }
 
