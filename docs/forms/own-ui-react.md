@@ -381,8 +381,32 @@ export function FormSheet(props: { def: FormDef; formData: { value: unknown }; t
 - A form that comes later: call `focusFirstField` again once it is rendered. A user who has gone to a button of the
   dialog meanwhile stays there.
 - Safari gives a clicked button no focus. Pass it on: `rememberFocus(event.currentTarget)` in the click handler.
-- A dialog of a library such as Radix gives the focus back by itself. There, call `focusFirstField` in its
-  `onOpenAutoFocus`, after `event.preventDefault()` and focusing the dialog.
+- A dialog of a library such as Radix gives the focus back by itself when a button opens it. There, call
+  `focusFirstField` in its `onOpenAutoFocus`, after `event.preventDefault()` and focusing the dialog.
+
+A Radix dialog that an entry of a menu opens, such as an action in the menu of a table row, does not find its way back:
+the entry is gone by the time the dialog looks for it. Call `rememberFocus` in the handler of the entry, and give the
+focus back in `onCloseAutoFocus`:
+
+```tsx fragment
+const [open, setOpen] = useState(false);
+const giveBack = useRef<() => void>(undefined);
+
+// `onInvoke` of the action
+const onInvoke = () => {
+  giveBack.current = rememberFocus(); // the menu's button gets the focus back
+  setOpen(true);
+};
+
+<Dialog.Content
+  onCloseAutoFocus={(event) => {
+    event.preventDefault();
+    giveBack.current?.();
+  }}
+>
+  {/* your form */}
+</Dialog.Content>;
+```
 
 ## See also
 
