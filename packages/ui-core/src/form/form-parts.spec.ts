@@ -641,6 +641,19 @@ describe("ignoreEnterUntilReleased", () => {
     expect(ignored(input, "Enter")).toBe(false);
   });
 
+  // WHY: the first field of a line or a variant is often a hidden one (its id, its kind), and an
+  // input that is not shown refuses the focus: it stayed on the button, or was on the page.
+  it.each<[string, (el: HTMLElement, add: () => void) => unknown]>([
+    ["focusNewFocusableAfter", (el, add) => focusNewFocusableAfter(add, () => el)],
+    ["focusFirstAfter", (el, add) => focusFirstAfter(add, () => el)],
+  ])("%s: past an input that is not shown", async (_, move) => {
+    const el = render("<button></button>");
+    el.querySelector("button")!.focus();
+    const line = '<p style="display: none"><input name="id" /></p><input name="product" />';
+    await move(el, () => el.insertAdjacentHTML("beforeend", line));
+    expect(document.activeElement).toBe(el.querySelector("[name=product]"));
+  });
+
   it("leaves no more than one pair of listeners behind, however often it is called", () => {
     const add = vi.spyOn(window, "addEventListener");
     for (let i = 0; i < 3; i++) ignoreEnterUntilReleased();
