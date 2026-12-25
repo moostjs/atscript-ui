@@ -477,7 +477,11 @@ export interface PresetConfig {
   draftScope?: MaybeRefOrGetter<string | undefined>;
 }
 
-export type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange";
+/**
+ * Which request for rows failed: the first one, a query, one for more rows (`"queryNext"`, or
+ * `"loadRange"` in a window table), or a silent refresh (`"refresh"`), which leaves the rows shown.
+ */
+export type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange" | "refresh";
 
 /** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
 export type AsTableErrorKind = QueryErrorKind | "dialog";

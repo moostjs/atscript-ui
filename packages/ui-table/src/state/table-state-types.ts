@@ -98,8 +98,9 @@ export interface QueryOptions {
    * Run one query cycle WITHOUT loading affordances: the `querying` flag is
    * never flipped (toolbar spinners, skeletons and the query overlay all key
    * off it, so they stay quiet), and a failure leaves the currently displayed
-   * rows, `windowCache`, `totalCount` and error state untouched — no blanking,
-   * no error report. Everything else is identical to a normal query: the
+   * rows, `windowCache`, `totalCount` and `queryError` untouched — no blanking.
+   * It is told in `lastError` and the table's error event, with the kind
+   * `"refresh"`. Everything else is identical to a normal query: the
    * generation guard, keep-rows-until-settle swap, and respect of the current
    * filters / sorters / search / pagination. Designed for timer-driven live
    * refresh of the standard list view. A refresh that lands while a filter /

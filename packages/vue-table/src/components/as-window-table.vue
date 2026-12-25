@@ -142,8 +142,8 @@ const emit = defineEmits<{
   (e: "row-dblclick", row: Row, event: MouseEvent): void;
   (e: "main-action", row: Row, absIndex: number, event: KeyboardEvent | MouseEvent): void;
   /**
-   * Fired whenever ANY fetch fails — initial load, refresh, load-more, or
-   * a per-block scroll fetch. The `kind` arg disambiguates so consumers
+   * Fired whenever ANY fetch fails — initial load, refresh (a silent one
+   * too), load-more, or a per-block scroll fetch. The `kind` arg disambiguates so consumers
    * can format toasts differently per source. Sourced from
    * `state.lastError`; one emit per new error.
    */

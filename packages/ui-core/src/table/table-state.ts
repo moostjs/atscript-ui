@@ -1460,8 +1460,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       land(loaded);
     } catch (err) {
       if (thisGen !== generation) return;
-      if (silent) return;
       const error = err instanceof Error ? err : new Error(String(err));
+      if (silent) return reportError(error, "refresh");
       queryError.value = error;
       results.value = [];
       windowCache.value = new Map();

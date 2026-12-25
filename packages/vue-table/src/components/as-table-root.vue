@@ -288,8 +288,9 @@ const emit = defineEmits<{
    */
   (e: "selection-reset", event: SelectionResetEvent): void;
   /**
-   * A request for rows failed: each failure once, also of a block a window table loads. With the
-   * kind `"dialog"`: the code of a dialog could not be loaded, so the dialog did not open; the next
+   * A request for rows failed: each failure once, also of a block a window table loads. The kind
+   * `"refresh"` is a silent refresh: the rows shown stay, and a timer may fail again and again. With
+   * the kind `"dialog"`: the code of a dialog could not be loaded, so the dialog did not open; the next
    * try asks for it again. Unbound → such a failure goes to the app's `errorHandler`, else the
    * console.
    */

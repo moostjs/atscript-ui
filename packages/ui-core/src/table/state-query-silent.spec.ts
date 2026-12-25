@@ -56,7 +56,7 @@ describe("state.query({ silent: true })", () => {
     expect(state.totalCount.value).toBe(10);
   });
 
-  it("leaves rows / cache / totalCount / errors untouched on failure", async () => {
+  it("leaves rows / cache / totalCount / queryError untouched on failure, and reports it", async () => {
     const failPages = vi.fn().mockRejectedValue(new Error("fail"));
     const { state } = setup({ pages: failPages });
     state.results.value = [{ id: 99 }];
@@ -70,7 +70,7 @@ describe("state.query({ silent: true })", () => {
     expect(state.windowCache.value.size).toBe(1);
     expect(state.totalCount.value).toBe(7);
     expect(state.queryError.value).toBeNull();
-    expect(state.lastError.value).toBeNull();
+    expect(state.lastError.value).toEqual({ error: new Error("fail"), kind: "refresh" });
     expect(state.querying.value).toBe(false);
   });
 
