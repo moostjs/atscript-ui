@@ -50,12 +50,11 @@ export interface Basket {
 }
 ```
 
-|                   | [`decimal`](https://atscript.dev/packages/typescript/exact-numbers)  | [Cents](#cents)                                                |
-| ----------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
-| In the type       | `@db.amount.currency` at a `decimal`                                 | `@db.amount.minor` at a `number.int` or a `long`               |
-| At least one euro | [a rule of your own](./validation#limits-of-numbers), in the browser | `@expect.min 100` at a `number.int`, checked by the server too |
-| Parts of a cent   | can be stored and shown, but [not typed](#digits)                    | no                                                             |
-| Take it when      | people read the stored data, or your server computes parts of a cent | your database or your payment service counts cents             |
+|                   | [`decimal`](https://atscript.dev/packages/typescript/exact-numbers)  | [Cents](#cents)                               |
+| ----------------- | -------------------------------------------------------------------- | --------------------------------------------- |
+| At least one euro | [a function](./validation#limits-of-numbers), in the browser only    | `@expect.min 100`, on the server too          |
+| Parts of a cent   | stored and shown, [not typed](#digits)                               | no                                            |
+| Take it when      | people read the stored data, or your server computes parts of a cent | your database or payment service counts cents |
 
 Both are exact. A `number` that holds euros is not: it loses cents in long sums.
 
@@ -74,6 +73,8 @@ export interface Payment {
 ```
 
 The user types `19.99`, and your submit function gets `{ amount: 1999 }`.
+
+The field is a `number.int` or a `long`. A `long` has no limit in size, holds the text `"1999"`, and takes no `@expect.min`.
 
 ::: warning Only the user sees euros. Everything you write is in cents
 `@expect.min 100` is **one euro**. The stored number also counts in `@meta.default`, `@ui.form.validate` and all [functions](./dynamic-fields), in the data of the form and in [patches](./patch-rules#numbers), in the address of a table, and in each request to the API.

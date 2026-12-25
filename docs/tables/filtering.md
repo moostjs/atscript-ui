@@ -96,11 +96,10 @@ With the keyboard, Backspace in the empty input removes the last chip, together 
 
 For an amount that is [stored in cents](/forms/locale#cents), the user types what the cells show: `>=19.99`. Your code and the address have the stored number: `{ type: "gte", value: ["1999"] }` and `total>=1999`.
 
-**If the rows have several currencies, the table asks for one first.** `19.99` would be another number for yen than for euros. So the input says "Filter by one currency first", and takes only "is empty" and "is not empty". It opens when
+**If the rows have several currencies, the table asks for one first.** `19.99` would be another number for yen than for euros. So the input says "Filter by one currency first", and takes only "is empty" and "is not empty". The user can type an amount when
 
-- the user filters the currency, for example by euros;
-- your [forced filter](./forced-scope) does so;
-- all currencies that the type allows have the same number of digits: `'EUR' | 'USD'`.
+- the table is filtered by one currency, by the user or by your [forced filter](./forced-scope);
+- or all currencies that the type allows have the same number of digits: `'EUR' | 'USD'`.
 
 Sorting goes by the stored number. It makes sense within one currency only.
 

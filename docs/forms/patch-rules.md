@@ -127,7 +127,7 @@ An amount in [cents](./locale#cents) goes out as it is stored, `{ amount: 2500 }
 So €25.00 cannot turn into ¥2,500 because somebody else has changed the currency in the meantime.
 
 ::: warning Several amounts with one currency need a version
-Your patch puts the currency back to euros, but the other amounts of the row are already in yen. Only [a version](./saving-edits#optimistic-concurrency-cas) lets the server refuse such a save.
+Somebody else has changed the row from euros to yen, and you save one amount in euros. This puts the currency back to euros, but the other amounts are yen by now: ¥1,999 becomes €19.99. With [a version](./saving-edits#optimistic-concurrency-cas) the server refuses such a save.
 :::
 
 ## A form type that refers to a table {#by-reference}

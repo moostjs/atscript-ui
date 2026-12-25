@@ -91,9 +91,11 @@ export function errorsOf(error: unknown) {
 **With amounts in cents** (`@db.amount.minor`) the server answers "Expected minimum 100, got 50". `amountErrors()` says it as the user typed it, "€1.00, got €0.50":
 
 ```ts fragment
+import type { TError } from "@atscript/typescript/utils";
 import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
 
-const errors = validatorErrorsToMap(amountErrors(error.errors, { type: Order, data: order }));
+const refused = error instanceof ClientError ? (error.errors as TError[]) : [];
+const errors = validatorErrorsToMap(amountErrors(refused, { type: Order, data: order }));
 ```
 
 `data` is the whole record, not a patch. Workflows and the input forms of table actions do it by themselves.

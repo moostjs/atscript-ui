@@ -313,19 +313,19 @@ function useTableFilter(
 
 A copy of the filter of one column, for a dialog. Guide: [A dialog](/tables/own-filters#a-dialog).
 
-| Member                                                                       | What it is                                                                                                                            |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `column`                                                                     | The column to pass to `AsFilterInput`: for an [amount in cents](/tables/filtering#amounts-in-cents) it has the digits of the currency |
-| `hint`                                                                       | What the user has to do first, "Filter by one currency first", or `undefined`                                                         |
-| `filterType`, `availableConditions`, `defaultCondition`                      | What the column can be filtered by                                                                                                    |
-| `shortcuts`, `applyShortcut(shortcut)`                                       | Today, last week and so on, for a date                                                                                                |
-| `pickerMode`                                                                 | Where the values to choose from come from: `"dictionary"`, `"options"`, `"distinct"`, or `undefined` for none                         |
-| `picked`                                                                     | The chosen values, to read and write                                                                                                  |
-| `conditions`                                                                 | The others, at least one empty one, to read and write                                                                                 |
-| `addCondition()`, `removeCondition(index)`, `updateCondition(index, change)` | Change them                                                                                                                           |
-| `filledCount`                                                                | How many have a value                                                                                                                 |
-| `reset()`, `clear()`                                                         | Starts again with the filter of the table, or with none                                                                               |
-| `apply()`                                                                    | Writes it into the table                                                                                                              |
+| Member                                                                       | What it is                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `column`                                                                     | The column to pass to the input for a value: for an [amount in cents](/tables/filtering#amounts-in-cents) it has the digits of the currency |
+| `hint`                                                                       | What the user has to do first, "Filter by one currency first", or `undefined`                                                               |
+| `filterType`, `availableConditions`, `defaultCondition`                      | What the column can be filtered by                                                                                                          |
+| `shortcuts`, `applyShortcut(shortcut)`                                       | Today, last week and so on, for a date                                                                                                      |
+| `pickerMode`                                                                 | Where the values to choose from come from: `"dictionary"`, `"options"`, `"distinct"`, or `undefined` for none                               |
+| `picked`                                                                     | The chosen values, to read and write                                                                                                        |
+| `conditions`                                                                 | The others, at least one empty one, to read and write                                                                                       |
+| `addCondition()`, `removeCondition(index)`, `updateCondition(index, change)` | Change them                                                                                                                                 |
+| `filledCount`                                                                | How many have a value                                                                                                                       |
+| `reset()`, `clear()`                                                         | Starts again with the filter of the table, or with none                                                                                     |
+| `apply()`                                                                    | Writes it into the table                                                                                                                    |
 
 ### `useDistinctPicker()` {#usedistinctpicker}
 

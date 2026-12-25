@@ -266,7 +266,7 @@ When the browser does not allow to copy, a message asks the user to select the t
 
 ### Recovery codes {#recovery-codes}
 
-With `multiline`, `AsCopy` shows a text line by line, for example the codes for a user who has lost the phone:
+With `multiline`, `AsCopy` shows a text line by line, for example the codes for signing in without the phone:
 
 ```atscript
 // src/recovery-codes.as

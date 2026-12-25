@@ -64,6 +64,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `ActivePresetView` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`addTag`](/api/ui-forms#list-keys) ·
 [`allShortcuts`](/api/ui-styles#shortcuts) ·
+[`amountErrors`](/api/ui-forms#amounterrors) ·
 [`aoothShortcuts`](/api/ui-styles#shortcuts) ·
 [`APP_CONF_PREFIX`](/api/ui-table-presets#presets-id-helpers) ·
 [`AppConfData`](/api/ui-table-presets#presets-application-types) ·
@@ -394,6 +395,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`createTableDef`](/api/ui-tables#createtabledef) ·
 [`csvCell`](/api/ui-table#tocsv) ·
 [`CsvOptions`](/api/ui-table) ·
+[`currencyDigits`](/api/ui-values#tomainunit) ·
 [`CurrencyDisplay`](/api/ui-values#decimal-parts) ·
 [`cx`](/api/react-form) (React)
 
@@ -838,6 +840,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TemporalOptions`](/api/ui-table#createcolumnvalueencoder) ·
 [`TemporalShortcut`](/api/ui-table#date-and-time-filters) ·
 [`temporalShortcuts`](/api/ui-table#date-and-time-filters) ·
+[`TErrorsOf`](/api/ui-forms) ·
 [`TFieldEvaluated`](/api/ui-fns#tfieldevaluated) ·
 [`TFieldValidatorOptions`](/api/ui-forms) ·
 [`TFnScope`](/api/ui-fns#tfnscope) ·
@@ -850,7 +853,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`toCsv`](/api/ui-table#tocsv) ·
 [`toDate`](/api/ui-values#todate) ·
 [`togglePk`](/api/ui-table#selection) ·
+[`toMainUnit`](/api/ui-values#tomainunit) ·
 [`TOptionalMode`](/api/ui-forms#setdefaultoptionalmode) ·
+[`toSmallestUnit`](/api/ui-values#tomainunit) ·
 [`toUnoShortcut`](/api/ui-styles#defineshortcuts) ·
 [`toWireSnapshot`](/api/ui-table-presets#towiresnapshot) ·
 [`TResolveOptions`](/api/ui) ·

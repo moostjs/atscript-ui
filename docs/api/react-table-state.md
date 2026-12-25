@@ -388,7 +388,7 @@ function useTableFilter(
 ): UseTableFilterReturn;
 
 interface UseTableFilterReturn {
-  /** The column to pass to `AsFilterInput`: for an amount in cents it has the digits of the currency. */
+  /** The column to pass to the input for a value: for an amount in cents it has the digits of the currency. */
   column: ColumnDef | undefined;
   /** What the user has to do first: "Filter by one currency first". */
   hint: string | undefined;

@@ -114,6 +114,8 @@ interface FormFieldDef<V = unknown> {
   inOptional?: string;
   /** The list or the union around the field, when its `@ui.literalLabel` counts for the field too. */
   labelsFrom?: TAtscriptAnnotatedType;
+  /** The list or the union around the field, when its `@db.amount.minor` is for this value. */
+  amountFrom?: TAtscriptAnnotatedType;
 }
 ```
 
@@ -759,19 +761,22 @@ The title of a row in two parts: `("line", 0)` gives `{ base: "Line", suffix: "#
 
 Exported for the packages for Vue and React, and for an adapter of your own. An app does not need them.
 
-| Export                       | What it does                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| `buildUnionVariants`         | the variants of a union type, as `createFormDef()` makes them                           |
-| `isContainerKind`            | whether a kind of type is `object`, `array` or `tuple`                                  |
-| `isExactNumberText`          | whether a type is a `decimal` or a `long`                                               |
-| `extractFieldLiteralOptions` | `extractLiteralOptions()`, also for a list of such values                               |
-| `iteratePathAncestors`       | a path and all above it: `a.b.c`, `a.b`, `a`                                            |
-| `collectDirtyPaths`          | all paths for which `isPathDirty()` is `true`, as a set                                 |
-| `unionVariantChanged`        | whether a union has another variant in one record than in another                       |
-| `childFields`                | the fields directly below a field                                                       |
-| `heldOptions`                | the options that the values of a multi-select stand for                                 |
-| `isTriState`                 | whether an input can show "Not set"                                                     |
-| `numberStep`                 | the `step` for a number input of the browser                                            |
-| `soleRow`                    | the one row that holds a value                                                          |
-| `tagItem`, `tagItems`        | a typed text as an item of a list, and a list without empty ones                        |
-| `deleteByPath`               | removes a key, where [`setByPath()`](/api/ui#getbypath) would leave it with `undefined` |
+| Export                                                                     | What it does                                                                                                                               |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `buildUnionVariants`                                                       | the variants of a union type, as `createFormDef()` makes them                                                                              |
+| `isContainerKind`                                                          | whether a kind of type is `object`, `array` or `tuple`                                                                                     |
+| `amountError`, `amountErrorIn`                                             | `amountErrors()` for one error                                                                                                             |
+| `fieldAmount`, `amountPath`, `isTypedAmount`, `typedAmount`, `storedWhole` | the `@db.amount.minor` of a field, where its currency is, whether its input takes the main unit, and a typed amount as the number to store |
+| `visitRefAmounts`, `RefAmount`, `withDigits`                               | the amounts in cents that follow a currency beside them, and one with the digits of another currency                                       |
+| `isExactNumberText`                                                        | whether a type is a `decimal` or a `long`                                                                                                  |
+| `extractFieldLiteralOptions`                                               | `extractLiteralOptions()`, also for a list of such values                                                                                  |
+| `iteratePathAncestors`                                                     | a path and all above it: `a.b.c`, `a.b`, `a`                                                                                               |
+| `collectDirtyPaths`                                                        | all paths for which `isPathDirty()` is `true`, as a set                                                                                    |
+| `unionVariantChanged`                                                      | whether a union has another variant in one record than in another                                                                          |
+| `childFields`                                                              | the fields directly below a field                                                                                                          |
+| `heldOptions`                                                              | the options that the values of a multi-select stand for                                                                                    |
+| `isTriState`                                                               | whether an input can show "Not set"                                                                                                        |
+| `numberStep`                                                               | the `step` for a number input of the browser                                                                                               |
+| `soleRow`                                                                  | the one row that holds a value                                                                                                             |
+| `tagItem`, `tagItems`                                                      | a typed text as an item of a list, and a list without empty ones                                                                           |
+| `deleteByPath`                                                             | removes a key, where [`setByPath()`](/api/ui#getbypath) would leave it with `undefined`                                                    |
