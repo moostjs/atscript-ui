@@ -59,21 +59,22 @@ All of them, with the order of the checks: [Validation Rules](https://atscript.d
 
 ### Amounts of money {#limits-of-numbers}
 
-`@expect.min` works on a `number`, not on a `decimal`, a `long` or a date: their values are [texts](https://atscript.dev/packages/typescript/validation-rules#decimal-and-long), and the compiler refuses it. For an amount that must not be negative you have two ways:
+`@expect.min` works on a `number`, not on a `decimal`, a `long` or a date: their values are [texts](https://atscript.dev/packages/typescript/validation-rules#decimal-and-long), and the compiler refuses it. So the rule depends on [how the amount is stored](./locale#money):
 
 ```atscript
-@meta.label 'Shipping'
-@db.column.precision 10, 2
-@expect.min 0, 'Not below zero'
-shipping: number
+@meta.label 'Deposit'
+@db.amount.minor 'EUR'
+@expect.min 100 // one euro // [!code highlight]
+deposit: number.int
 
 @meta.label 'Total'
 @ui.form.validate '(v) => v == null || Number(v) >= 0 || "Not below zero"'
 total: decimal
 ```
 
-- A `number` is checked in the browser and on the server. It is exact for about 15 digits.
-- A `decimal` keeps every digit, but this rule runs in the browser only. Check the value [on the server](https://db.atscript.dev/http/write-rules) as well.
+- **An amount in [cents](./locale#cents) is compared in cents**, also in `@ui.form.validate`. The browser and the server check `@expect.min`. The built-in message says it in euros, "Expected minimum €1.00, got €0.50", while a text of your own is shown as it is.
+- **For a `decimal`** the rule is a function, which runs in the browser only. Check the value [on the server](https://db.atscript.dev/http/write-rules) as well.
+- A `number` that holds euros takes `@expect.min 1` too, but it is exact for about 15 digits only.
 
 ## Your own rule
 

@@ -138,6 +138,7 @@ The file is for a spreadsheet, so it has the words of the cells, but plain value
 | a fixed value, a boolean                            | the [label](./value-labels), "Yes" or "No"                       |
 | a [reference](./filter-pickers#dictionary-bindings) | the text as in the cell: "Ada Lovelace (7)"                      |
 | a number, an amount                                 | the number alone: `1250.5`, without the currency or the unit     |
+| an amount [in cents](./cells#numbers)               | in the main unit, as in the cell: `19.99` for `1999`             |
 | a day, `string.date`                                | `2026-10-05`                                                     |
 | a moment, `number.timestamp`                        | **milliseconds**, `1767225600000`. Give it a formatter, as below |
 | a list                                              | the texts with ", " between them                                 |

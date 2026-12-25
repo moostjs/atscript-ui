@@ -87,17 +87,30 @@ export interface Login {
 }
 ```
 
+Recovery codes, one per line. Show them once, and let the user confirm that they are saved. Only then they count:
+
+```atscript
+@ui.form.submit.text 'I have saved them'
+export interface RecoveryCodes {
+    @meta.label 'Recovery codes'
+    @ui.form.component 'AsCopy'
+    @ui.form.fn.attr 'multiline', '() => true'
+    @ui.form.fn.value '(v, data, context) => context.codes.join("\n")'
+    codes: ui.paragraph
+}
+```
+
 | Component         | Field                               | Attributes, know                                                                                                                                                                                                                                |
 | ----------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AsPasswordRules` | `ui.paragraph`                      | `policies: { rule, description?, errorMessage? }[]`, `password`. A rule sees the password only. **Rules are code**: only from your server; a strict Content-Security-Policy blocks them. Each line has `data-passed`                            |
 | `AsConsentArray`  | `string[]`: ids of the ticked boxes | `pendingConsents: { id, text, required? }[]`. Links in the text: `http`, `https`, `mailto`. A label only with `@meta.label`                                                                                                                     |
 | `AsQrCode`        | `ui.paragraph` or text              | `npm install qrcode`. `size` (192), `errorCorrection` (`'M'`), `manualSecret`: the secret of an `otpauth://` address stands below; `'() => false'` leaves it out                                                                                |
-| `AsCopy`          | `ui.paragraph` or text              | `copyLabel`, `copiedLabel`. Copying needs HTTPS                                                                                                                                                                                                 |
+| `AsCopy`          | `ui.paragraph` or text              | `copyLabel`, `copiedLabel`; `multiline`: a text of several lines, such as recovery codes. Copying needs HTTPS                                                                                                                                   |
 | `AsPasskey`       | `string`                            | `request: { kind: "login" \| "add", options }`, `autofill`: [below](#passkeys)                                                                                                                                                                  |
 | `AsSsoProviders`  | `string`                            | `providers: { id, text, icon?, secondary? }[]`. **One click** writes the id and runs the `@ui.form.action`, whose data has the id. Without the action it only selects. `text` is the whole button; `icon` is a CSS class: safelist it in UnoCSS |
 
 - Without a list, `AsConsentArray`, `AsPasswordRules` and `AsSsoProviders` show nothing; `AsPasskey` neither without a `request`.
-- Texts with `@ui.form.attr 'copyLabel', 'Copy the code'`; numbers and `false` with `@ui.form.fn.attr 'size', '() => 240'`.
+- Texts with `@ui.form.attr 'copyLabel', 'Copy the code'`; numbers, `true` and `false` with `@ui.form.fn.attr 'size', '() => 240'`.
 - `ui.paragraph` sends nothing. To send the value too: a `string` with `@meta.readonly` and `@ui.form.fn.value`. The server must not trust it.
 - **In a workflow** name each value above the form with `@wf.context.pass 'policies'`, else it is missing in the browser; for the providers also `@wf.action.withData 'sso'` next to `@ui.form.action`, so that the id goes to the server.
 

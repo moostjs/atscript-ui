@@ -175,7 +175,7 @@ import Modal from "./Modal.vue";
 const { state } = useTableContext();
 const column = computed(() => state.filterDialogColumn.value);
 const filter = useTableFilter(column, state);
-const { conditions, availableConditions, filterType, shortcuts } = filter;
+const { conditions, availableConditions, filterType, hint, shortcuts } = filter;
 
 function save() {
   filter.apply();
@@ -189,6 +189,7 @@ function setType(index: number, event: Event) {
 
 <template>
   <Modal v-if="column" :key="column.path" :label="column.label" @cancel="state.closeFilterDialog()">
+    <p v-if="hint">{{ hint }}</p>
     <div v-for="(condition, index) in conditions" :key="index">
       <select aria-label="Condition" :value="condition.type" @change="setType(index, $event)">
         <option v-for="type in availableConditions" :key="type" :value="type">
@@ -196,7 +197,7 @@ function setType(index: number, event: Event) {
         </option>
       </select>
       <AsFilterInput
-        :column="column"
+        :column="filter.column.value ?? column"
         :condition="condition"
         :filter-type="filterType!"
         @update:condition="filter.updateCondition(index, $event)"
@@ -247,6 +248,7 @@ function EditFilter({ column }: { column: ColumnDef }) {
 
   return (
     <Modal label={column.label} onCancel={closeFilterDialog}>
+      {filter.hint && <p>{filter.hint}</p>}
       {filter.conditions.map((condition, index) => (
         <div key={index}>
           <select
@@ -261,7 +263,7 @@ function EditFilter({ column }: { column: ColumnDef }) {
             ))}
           </select>
           <AsFilterInput
-            column={column}
+            column={filter.column ?? column}
             condition={condition}
             filterType={filterType}
             onChange={(next) => filter.updateCondition(index, next)}
@@ -288,6 +290,7 @@ Give it to the table as `filterDialog` in `controls`. It opens from the menu of 
 
 - For a column with a [list of values](./filter-pickers), the picked ones are in `picked`, apart from `conditions`. Show both, or the user cannot see all that is set. `apply()` keeps what you do not show.
 - `shortcuts` are the buttons of the [date filters](./date-filters), and empty for other columns.
+- **`hint` and `filter.column` are for [amounts in cents](./filtering#amounts-in-cents).** The hint says "Filter by one currency first" while the column takes no amount. `filter.column` knows the digits of the currency, so that `AsFilterInput` takes `19.99`.
 - `useConditionFormat()` puts a condition into words, as on our chips.
 
 ## What a column can be filtered by {#storage-kind-valuekind}
@@ -301,6 +304,8 @@ These functions of `@atscript/ui-table` tell what our components offer for a col
 | `columnFilterKind(column)`             | which input fits: `"date"`, `"number"`, …                                                                            |
 | `columnDefaultCondition(column)`       | the condition to start with                                                                                          |
 | `parseColumnFilterInput(text, column)` | the condition for [a typed text](./filtering#what-a-user-can-type), or `undefined` if it is none                     |
+
+For an amount in cents, do not pass the `column` itself, but the one that knows the digits of the currency: `state.valuePickers.filterColumn(column)` in Vue, `useTableFilter(column).column` in React. `parseColumnFilterInput("19.99", …)` then gives `1999`.
 
 You need not turn values into the right form: write a text, and the table sends a number for a number column. Only a condition that the column offers is safe. Others are refused by the server.
 

@@ -78,7 +78,7 @@ Sort by a column or filter, and the address follows. Open the same address in an
 
 The marker says that the address is the whole view: see [Links to a View](/tables/url-links#hydration-and-restoration).
 The filters are written in the [query syntax of the server](https://db.atscript.dev/http/query-syntax). A value gets
-quotes only where it would be read as a number without them, such as the decimal in `total>'100'`.
+quotes only where it would be read as a number without them, such as the decimal in `total>'100'`. An amount [in cents](/tables/filtering#amounts-in-cents) stands there in cents: `total>=1999` is €19.99.
 
 **Not in the address** are the page size, the columns with their order and width, the selected rows, and the
 [filters the user cannot remove](/tables/forced-scope). So somebody with 50 rows on a page who opens `$skip=25` gets page

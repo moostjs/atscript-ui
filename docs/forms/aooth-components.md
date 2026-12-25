@@ -11,7 +11,7 @@ description: Five field components for sign-in and accounts in Vue and React - c
 | `AsConsentArray`  | a checkbox for each text that the user has to accept     |
 | `AsPasswordRules` | the rules of a password, ticked off while the user types |
 | `AsQrCode`        | a QR code, for example for an authenticator app          |
-| `AsCopy`          | a text with a button that copies it                      |
+| `AsCopy`          | a text, or a list of codes, with a button that copies it |
 | `AsSsoProviders`  | buttons such as "Continue with Google"                   |
 
 A sixth one, `AsPasskey`, signs in with a fingerprint, a face or a PIN. It has a page of its own: [Passkeys](./passkeys).
@@ -257,11 +257,36 @@ In a call with a shared screen the secret can be read. `@ui.form.fn.attr 'manual
 | `size`                     | `AsQrCode` | the width in pixels. Default `192`                                         |
 | `errorCorrection`          | `AsQrCode` | `'L'`, `'M'`, `'Q'` or `'H'`: how much of it may be covered. Default `'M'` |
 | `manualSecret`             | `AsQrCode` | `false` leaves the secret out. Default `true`                              |
+| `multiline`                | `AsCopy`   | `true` shows the text line by line. Default `false`: one line              |
 | `copyLabel`, `copiedLabel` | `AsCopy`   | the text of the button, before and after. Default "Copy" and "Copied"      |
 
-Set them with `@ui.form.attr 'copyLabel', 'Copy the code'`, and a number or `false` with `@ui.form.fn.attr`, as above.
+Set them with `@ui.form.attr 'copyLabel', 'Copy the code'`, and a number, `true` or `false` with `@ui.form.fn.attr`, as above.
 
 When the browser does not allow to copy, a message asks the user to select the text. A page without HTTPS never allows it.
+
+### Recovery codes {#recovery-codes}
+
+With `multiline`, `AsCopy` shows a text line by line, for example the codes for a user who has lost the phone:
+
+```atscript
+// src/recovery-codes.as
+@meta.label 'Save your recovery codes'
+@meta.description 'They are shown only this once: save or print them now.'
+@ui.form.submit.text 'I have saved them'
+export interface RecoveryCodes {
+    @meta.label 'Recovery codes'
+    @ui.form.component 'AsCopy'
+    @ui.form.fn.attr 'multiline', '() => true'
+    @ui.form.fn.value '(v, data, context) => context.codes.join("\n")'
+    codes: ui.paragraph
+}
+```
+
+The codes stand in two columns where there is room. The button copies all of them, one per line. On paper they are black on white, without the button.
+
+::: warning Show such codes once, and let the user confirm that they are saved
+Here the submit button does it. Let the codes count only after it, and keep only their hashes on the server.
+:::
 
 ### Show a value without storing it {#phantom-vs-data-bound}
 

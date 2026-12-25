@@ -180,6 +180,8 @@ A form on the type of a table reads these too. They belong to [Atscript DB](http
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `@db.amount.currency 'EUR'`                 | shows the sign of the currency, and as many digits as it has                                                                    | [Money](./locale#money)                                                       |
 | `@db.amount.currency.ref 'currency'`        | the same, with the currency in another field                                                                                    | [The currency from another field](./locale#the-currency-from-another-field)   |
+| `@db.amount.minor 'EUR'`                    | for an amount stored in cents: shows and takes `19.99`, stores `1999`. For another number of digits: `'BTC', 8`                 | [Amounts in cents](./locale#cents)                                            |
+| `@db.amount.minor.ref 'currency'`           | the same, with the currency in another field. The digits may follow here too                                                    | [The currency from another field](./locale#the-currency-from-another-field)   |
 | `@db.unit 'kg'`                             | shows the unit                                                                                                                  | [Units](./locale#units)                                                       |
 | `@db.unit.ref 'unit'`                       | the same, with the unit in another field                                                                                        | [Units](./locale#units)                                                       |
 | `@db.column.precision 10, 2`                | the second number is the number of digits after the point                                                                       | [Digits](./locale#digits)                                                     |
@@ -201,4 +203,4 @@ A form on the type of a table reads these too. They belong to [Atscript DB](http
 - `@meta.required`, `@meta.readonly`, `@meta.default`
 - `@ui.form.hidden`, `@ui.form.disabled`, `@ui.form.order`, `@ui.form.optionalMode`
 - `@ui.form.prefix.ref`, `@ui.form.suffix.ref`, `@ui.valueHelp.fill`, `@ui.valueLabel`, all `@ui.dict.*`
-- all `@db.*` except `@db.amount.currency` and `@db.unit`. What this means for a save is in [What the Patch Holds](./patch-rules#by-reference).
+- all `@db.*` except `@db.amount.currency`, `@db.amount.minor` and `@db.unit`. What this means for a save is in [What the Patch Holds](./patch-rules#by-reference).

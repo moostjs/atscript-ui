@@ -214,6 +214,8 @@ Before the user leaves the page with unsaved changes, `isDirty` tells your route
 
 In the example the form is on the page before the order has arrived. As long as the user has changed nothing, data that you put into the form counts as loaded, not as changed.
 
+Always put in the whole record, and do not copy it into the old one with `Object.assign()`. The form would take a new currency for a choice of the user, and [change the amounts in cents](./locale#the-currency-from-another-field).
+
 ::: warning New data on a form with changes
 When the user has typed something, data that you put in replaces it, and the form goes on comparing with the order from before. The next patch then also has everything in which the two rows differ. To bring in a newer version of the same order, use [`rebaseOnto()`](./saving-edits#folding-in-fresh-server-data-rebaseonto). For another order, make another form, with a `key` of its id.
 :::

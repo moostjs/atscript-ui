@@ -133,7 +133,7 @@ React: the same options, `<AsTableRoot<Line> rows={lines} columns={columns} sear
 - React: `forceFilters={{ customerId: customerId ?? 0 }} blockQuery={customerId === undefined}`.
 - **`blockQuery` holds the table back while the value is unknown**; without a filter the table shows the orders of all.
 - Another value loads the rows again from page 1 and keeps what the user has set. An equal new object is no change, so write it into the template.
-- It is written as a filter of Atscript DB, `{ status: { $in: ["open", "paid"] }, total: { $gte: "100" } }`, with values as the column stores them: `decimal` as text, timestamps in milliseconds. `"today"` does not work here.
+- It is written as a filter of Atscript DB, `{ status: { $in: ["open", "paid"] }, total: { $gte: "100" } }`, with values as the column stores them: `decimal` as text, amounts in cents as `1999`, timestamps in milliseconds. `"today"` does not work here.
 - The user sees no sign of it: say it in the title of the page.
 - A field that a user may not read makes the server refuse the request: use fields that every role reads.
 

@@ -114,9 +114,21 @@ Do not log patches or lists of changes, and do not keep them in the browser. The
 The server leaves the whole list out of its answers. So the form starts with an empty one, and a save can replace the stored rows. Give the secret a field of its own.
 :::
 
-## Numbers
+## Numbers and amounts {#numbers}
 
 A `decimal` and a `long` are compared by their value: `"36"` and `"36.00"` are equal. Text is compared as text: in a `string` field the two differ.
+
+An amount in [cents](./locale#cents) goes out as it is stored, `{ amount: 2500 }`. If its currency stands in another field, **the currency goes along**, also when only the amount was changed:
+
+```js
+{ amount: 2500, currency: "EUR" }
+```
+
+So €25.00 cannot turn into ¥2,500 because somebody else has changed the currency in the meantime.
+
+::: warning Several amounts with one currency need a version
+Your patch puts the currency back to euros, but the other amounts of the row are already in yen. Only [a version](./saving-edits#optimistic-concurrency-cas) lets the server refuse such a save.
+:::
 
 ## A form type that refers to a table {#by-reference}
 

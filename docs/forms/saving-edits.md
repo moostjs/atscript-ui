@@ -125,6 +125,7 @@ Without a row nothing changes, and during development the console says so.
 
 `conflicts` has the paths of the last kind, such as `note` or `shipTo.city`. The user wins, unless you write `rebaseOnto(…, { conflict: "theirs" })`: then the new row wins, and `conflicts` still names what the user has lost. So show the list in both cases.
 
+- **An amount in [cents](./locale#cents) that the user has changed** stays the amount that was typed, also when the new row has another currency: €25.00 becomes ¥25.
 - **A list is one field.** When both have changed the lines of an order, one of the two lists wins as a whole. Ask the user to compare them.
 - An object that the user has removed stays removed. It is a conflict when somebody else has changed something in it.
 - The new values are validated at once.

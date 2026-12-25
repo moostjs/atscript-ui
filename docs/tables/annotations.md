@@ -111,6 +111,7 @@ The server reads these and says in `/meta` what follows from them. They belong t
 | Annotation                                                        | Above     | What the table does with it                                                                                             | More                                                                            |
 | ----------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `@db.amount.currency 'EUR'`, `@db.amount.currency.ref 'currency'` | field     | shows an amount of this currency, or of the one in another field. That field is asked for with the column               | [Built-in Cells](./cells)                                                       |
+| `@db.amount.minor 'EUR'`, `@db.amount.minor.ref 'currency'`       | field     | the same for an amount stored in cents: shows `1999` as €19.99, and filters by `19.99`                                  | [Numbers](./cells#numbers), [Filters](./filtering#amounts-in-cents)             |
 | `@db.unit 'kg'`, `@db.unit.ref 'unit'`                            | field     | shows the unit                                                                                                          | [Built-in Cells](./cells)                                                       |
 | `@db.column.precision 10, 2`                                      | field     | the second number is the number of digits after the point                                                               | [Built-in Cells](./cells)                                                       |
 | `@db.index.fulltext 'orders_search'`                              | field     | the search box looks into this column                                                                                   | [Search](./search)                                                              |
@@ -132,4 +133,4 @@ An [index](https://db.atscript.dev/api/indexes) (`@db.index.plain`) changes noth
 - `@meta.id`
 - `@ui.table.order`, `@ui.table.fill`, `@ui.table.exclude`, `@ui.table.selectWith`
 - `@ui.valueLabel`, all `@ui.dict.*`
-- all `@db.*` except `@db.amount.currency` and `@db.unit`
+- all `@db.*` except `@db.amount.currency`, `@db.amount.minor` and `@db.unit`

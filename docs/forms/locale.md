@@ -33,11 +33,62 @@ Tables show the same currency and unit in [their cells](/tables/cells).
 
 ## Money
 
-Use [`decimal`](https://atscript.dev/packages/typescript/exact-numbers) for money. It is stored as text and stays exact, where a `number` loses cents in long sums. `@db.amount.currency` is only for `decimal`. On the server, a currency or a unit from another field also keeps [totals](https://db.atscript.dev/api/quantities#totals) from adding euros to dollars.
+Your data can hold 19.99 euros in two ways: as the text `"19.99"`, or as the number of cents, `1999`. The user sees and types `19.99` with both.
+
+```atscript
+// src/basket.as
+export interface Basket {
+    // the data holds "19.99"
+    @meta.label 'Total'
+    @db.amount.currency 'EUR'
+    total: decimal
+
+    // the data holds 1999
+    @meta.label 'Shipping'
+    @db.amount.minor 'EUR'
+    shipping: number.int
+}
+```
+
+|                   | [`decimal`](https://atscript.dev/packages/typescript/exact-numbers)  | [Cents](#cents)                                                |
+| ----------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| In the type       | `@db.amount.currency` at a `decimal`                                 | `@db.amount.minor` at a `number.int` or a `long`               |
+| At least one euro | [a rule of your own](./validation#limits-of-numbers), in the browser | `@expect.min 100` at a `number.int`, checked by the server too |
+| Parts of a cent   | can be stored and shown, but [not typed](#digits)                    | no                                                             |
+| Take it when      | people read the stored data, or your server computes parts of a cent | your database or your payment service counts cents             |
+
+Both are exact. A `number` that holds euros is not: it loses cents in long sums.
 
 The currency sets how many digits come after the separator: two for euros and dollars, none for yen. The input has two parts, before and after the separator. The user can paste an amount with any separators: `1.234,50` and `1,234.50` are both understood.
 
+### Amounts in cents {#cents}
+
+```atscript
+// src/payment.as
+export interface Payment {
+    @meta.label 'Amount'
+    @db.amount.minor 'EUR'
+    @expect.min 100 // [!code highlight]
+    amount: number.int
+}
+```
+
+The user types `19.99`, and your submit function gets `{ amount: 1999 }`.
+
+::: warning Only the user sees euros. Everything you write is in cents
+`@expect.min 100` is **one euro**. The stored number also counts in `@meta.default`, `@ui.form.validate` and all [functions](./dynamic-fields), in the data of the form and in [patches](./patch-rules#numbers), in the address of a table, and in each request to the API.
+:::
+
+- A built-in message says what the user sees: "Expected minimum €1.00, got €0.50". A message of your own stays as you wrote it.
+- The errors that your server sends need one call, [`amountErrors()`](./errors#amounts-in-cents).
+- "Cents" stands for the smallest unit of any currency, by the list of ISO 4217: `1999` is €19.99, ¥1,999 or KWD 1.999.
+- **For a code that is not in this list, write the digits:** `@db.amount.minor 'BTC', 8`, or `@db.amount.minor 'MILES', 0` for points.
+
+More about such fields on the server: [Amounts in cents](https://db.atscript.dev/api/quantities#minor) in the docs of Atscript DB.
+
 ### The currency from another field
+
+`.ref` names a field next to the amount. It works in both ways of storing:
 
 ```atscript
 // src/invoice.as
@@ -49,14 +100,26 @@ export interface Invoice {
     @db.amount.currency.ref 'currency'
     @db.column.precision 12, 2
     total: decimal
+
+    @meta.label 'Paid'
+    @db.amount.minor.ref 'currency'
+    paid: number.int
 }
 ```
 
-`.ref` names a field next to the amount. The sign follows when the user picks another currency.
+**When the user picks another currency, the amount stays:** €19.99 becomes $19.99. There is no exchange rate.
+
+In cents, the stored number changes then, because yen have no cents: ¥1,999 becomes €1,999.00, and `1999` in the data becomes `199900`.
 
 ::: warning A currency with fewer digits cuts the amount
-When the user changes from euros to yen, `1,234.50` becomes `1,234`, and that is stored. It is not rounded, and nothing is converted. An amount that is loaded with its currency stays as it is stored.
+When the user changes from euros to yen, `1,234.50` becomes `1,234`, and that is stored. It is not rounded. An amount that is loaded with its currency stays as it is stored.
 :::
+
+**Without a currency, nobody can type an amount in cents.** The input is locked, shows the stored number, and says "Choose a currency first". So put the currency above the amount.
+
+With the digits in the annotation, `@db.amount.minor.ref 'currency', 2`, they are the same for every currency. Then nothing is locked, and the stored number never changes with the currency.
+
+On the server, a currency or a unit from another field also keeps [totals](https://db.atscript.dev/api/quantities#totals) from adding euros to dollars. A table with several currencies [asks for one](/tables/filtering#amounts-in-cents) before it filters an amount in cents. If two people may edit the same row, [give it a version](./patch-rules#numbers).
 
 ## Units
 
@@ -80,7 +143,8 @@ A text that is no currency or unit goes in front with `@ui.form.prefix 'https://
 - **A `decimal` keeps two digits** unless its currency or `@db.column.precision` says something else. More digits are cut while typing, so a rate like `0.1234` needs `@db.column.precision 5, 4`.
 - **The smaller number counts** when there is a currency too: euros with a precision of `12, 4` are typed with two digits.
 - **Stored digits are not cut.** An amount that was stored as `"0.1234"` shows all its digits, unless `@db.column.precision` allows fewer.
-- **A new amount is filled up:** `12` is stored as `"12.00"`.
+- **An amount in cents has the digits of its currency.** `@db.column.precision` does not go with it.
+- **A new `decimal` amount is filled up:** `12` is stored as `"12.00"`.
 
 The form does not check the number of digits in all. That is up to [your database](https://db.atscript.dev/api/exact-numbers#precision). For a smallest and a largest amount see [Limits of numbers](./validation#limits-of-numbers).
 

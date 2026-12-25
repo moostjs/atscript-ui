@@ -39,6 +39,10 @@ Enter makes a condition of the text, shown as a chip. A text that is no value fo
 
 Numbers have a point (`12.50`) in every language, dates the order year-month-day. A label works too: `on its way`.
 
+### Amounts in cents
+
+For `@db.amount.minor` the user types `>=19.99`; code, addresses and saved views hold `1999`. **With a currency for each row (`.ref`) the table first asks for one** ("Filter by one currency first") and takes only "is empty" until then. A filter on one currency, a forced filter, or a type whose currencies have equal digits (`'EUR' | 'USD'`) opens it. Sorting goes by the stored number: right within one currency only.
+
 ## How conditions combine
 
 - Several columns: all have to match. Several conditions on one column: **one is enough**. "Is not" and "is not empty" always have to hold.
@@ -62,7 +66,7 @@ state.setFieldFilter("createdAt", [{ type: "bw", value: ["today-6", "today"] }])
 state.addFilterField("total"); // shows its input, too
 ```
 
-- Write values as texts; the table sends what the column stores (number, boolean, milliseconds, a `decimal` as text).
+- Write values as texts; the table sends what the column stores (number, boolean, milliseconds, a `decimal` as text). An amount in cents is `["1999"]`.
 - **Never store worked-out dates.** `today-6` stays relative in links and saved views; a number of milliseconds is that one moment.
 - At the start: Vue `:filters="{ status: [{ type: 'eq', value: ['open'] }] }"`, React `defaultFilters`. Name the path in `filterFields` as well, or nobody sees it. With `preset` a view decides instead: [presets.md](presets.md#views-of-your-app).
 - The user must not remove it: [data.md](data.md#filters-the-user-cannot-remove).

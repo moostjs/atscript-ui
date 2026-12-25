@@ -391,11 +391,12 @@ if (Object.keys(errors).length === 0) await orders.insert(formPayload(def, order
 
 #### `TFormValidatorCallOptions`
 
-| Option    | Default                 | Meaning                                                                      |
-| --------- | ----------------------- | ---------------------------------------------------------------------------- |
-| `data`    | required                | The record itself, not the container                                         |
-| `context` | `{}`                    | What the rules in `@ui.form.validate` get as their `context`                 |
-| `t`       | the language of the app | The [texts](/api/ui-values#setuilocale) for the messages and for these rules |
+| Option    | Default                 | Meaning                                                                                |
+| --------- | ----------------------- | -------------------------------------------------------------------------------------- |
+| `data`    | required                | The record itself, not the container                                                   |
+| `context` | `{}`                    | What the rules in `@ui.form.validate` get as their `context`                           |
+| `t`       | the language of the app | The [texts](/api/ui-values#setuilocale) for the messages and for these rules           |
+| `locale`  | that of the browser     | How the amounts in the messages of [amounts in cents](/forms/locale#cents) are written |
 
 The `opts` of `getFormValidator()` are those of the [validator of Atscript](https://atscript.dev/packages/typescript/validation-reference#options). Unlike there, unknown properties are ignored unless you set `unknownProps`.
 
@@ -489,6 +490,25 @@ function buildDescendantErrorCounts(
   errors: Record<string, string | undefined>,
 ): Map<string, number>;
 ```
+
+### `amountErrors()` {#amounterrors}
+
+```typescript
+function amountErrors<E extends TError>(errors: readonly E[], of: TErrorsOf): E[];
+```
+
+The errors that a server sends, with the numbers of [amounts in cents](/forms/locale#cents) as the user sees them: "Expected minimum €1.00, got €0.50" in place of "Expected minimum 100, got 50". It changes nothing in other errors, in texts of your own, and in errors without a `code`. A form words its own errors by itself.
+
+#### `TErrorsOf`
+
+| Option   | Default                 | Meaning                                                                           |
+| -------- | ----------------------- | --------------------------------------------------------------------------------- |
+| `type`   | required                | The type of the record, or `def.type`                                             |
+| `data`   | required                | The record that was refused, not the container. Its currency says how many digits |
+| `t`      | the language of the app | The [texts](/api/ui-values#setuilocale)                                           |
+| `locale` | the language of the app | How numbers are written: `"de-DE"`                                                |
+
+Guide: [Errors from the Server](/forms/errors#amounts-in-cents).
 
 ## Changes and patches {#form-diff-engine}
 

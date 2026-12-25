@@ -50,7 +50,7 @@ export function CustomerOrders({ customerId }: { customerId: number }) {
 
 :::
 
-It is written like a filter of [Atscript DB](https://db.atscript.dev/api/filters), so it can say more than one value: `{ status: { $in: ["open", "paid"] }, total: { $gte: "100" } }`. Give each value as the column stores it: a `decimal` as a text, a timestamp in milliseconds. "Today" and the like do not work here.
+It is written like a filter of [Atscript DB](https://db.atscript.dev/api/filters), so it can say more than one value: `{ status: { $in: ["open", "paid"] }, total: { $gte: "100" } }`. Give each value as the column stores it: a `decimal` as a text, a timestamp in milliseconds, an [amount in cents](./filtering#amounts-in-cents) in cents. "Today" and the like do not work here.
 
 ## What the user can do with it
 

@@ -196,6 +196,8 @@ curl -X POST http://localhost:5173/api/orders \
   -H "Content-Type: application/json" -d '{ "due": "2027-01-15", "status": "open", "total": "12.50" }'
 ```
 
+The API takes and sends each value as it is stored: a `decimal` as a text, and an [amount in cents](/forms/locale#cents) as `1999`, not 19.99.
+
 [`/api/orders/meta`](https://db.atscript.dev/http/meta) describes the table and the form, [`/api/orders/pages`](https://db.atscript.dev/http/crud#get-pages) has the rows.
 
 | File                   | What it says                                                                 | More                                                                                                             |
