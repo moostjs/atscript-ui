@@ -97,6 +97,7 @@ export function isSameField(a: FormFieldDef, b: FormFieldDef): boolean {
     a.derived === b.derived &&
     a.picker === b.picker &&
     a.inReadonly === b.inReadonly &&
+    a.inOptional === b.inOptional &&
     deepEqual(a.valueHelpInfo, b.valueHelpInfo) &&
     isSameProp(a.prop, b.prop) &&
     (!isUnionField(a) ||

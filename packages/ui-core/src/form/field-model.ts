@@ -789,6 +789,8 @@ export function createFieldModel(
   // it once per data change; the getter keeps it unread (and untracked) by the
   // fields whose rules never read `data`.
   function formRule(v: unknown) {
+    const { inOptional } = props.field;
+    if (inOptional && getByPath(buildPath(inOptional)) == null) return true;
     return validatorNow()(v, {
       get data() {
         return (

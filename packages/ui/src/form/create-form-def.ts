@@ -322,6 +322,7 @@ function collectFields(
     for (const around of inline) {
       if (!path.startsWith(`${around.path}.`)) continue;
       if (getFieldMeta(around.prop, META_READONLY) !== undefined) field.inReadonly = true;
+      if (around.prop.optional) field.inOptional = around.path;
     }
     fields.push({
       field,
