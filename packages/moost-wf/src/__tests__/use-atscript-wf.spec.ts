@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { WfAction } from "../wf-io/wf-action.decorator";
 import { WfInput } from "../wf-io/wf-input.decorator";
 import { useAtscriptWf } from "../wf-io/use-atscript-wf";
-import { getCachedValidator } from "../wf-io/validator-cache";
+import { getCachedValidator, SUBMIT_OPTS } from "../wf-io/validator-cache";
 
 /**
  * Seed the wooks/wf event context with the slots the wf composables read:
@@ -181,8 +181,8 @@ describe("useAtscriptWf().resolveInput() — pure, no action awareness", () => {
     const { LoginForm } = await import("./fixtures/wf-forms.as");
     // Probe the cache directly: same (type, opts) must hand back the same
     // validator instance — the perf contract the cache exists to enforce.
-    const v1 = getCachedValidator(LoginForm, { unknownProps: "strip" });
-    const v2 = getCachedValidator(LoginForm, { unknownProps: "strip" });
+    const v1 = getCachedValidator(LoginForm, SUBMIT_OPTS);
+    const v2 = getCachedValidator(LoginForm, SUBMIT_OPTS);
     expect(v1).toBe(v2);
 
     // And exercising resolveInput hits the same cached instance — spy on

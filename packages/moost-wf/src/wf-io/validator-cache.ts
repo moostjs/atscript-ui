@@ -1,30 +1,46 @@
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type { TAtscriptAnnotatedType, TValidatorPlugin } from "@atscript/typescript/utils";
 
-type ValidatorOpts = Parameters<TAtscriptAnnotatedType["validator"]>[0];
+export type ValidatorOpts = NonNullable<Parameters<TAtscriptAnnotatedType["validator"]>[0]>;
 type ValidatorInstance = ReturnType<TAtscriptAnnotatedType["validator"]>;
 
-const cache = new WeakMap<TAtscriptAnnotatedType, Map<string, ValidatorInstance>>();
+/** Whether `value` is what a form sends for a field of type `def` nobody filled in: `""` or `null`. */
+function isNotFilled(def: TAtscriptAnnotatedType, value: "" | null): boolean {
+  const { type } = def;
+  if (type.kind === "union") return type.items.some((item) => isNotFilled(item, value));
+  if (type.kind !== "") return false;
+  // `""` is a wrong value of a number or a boolean; a decimal and a long are texts.
+  return value === null || (type.designType !== "number" && type.designType !== "boolean");
+}
 
-/**
- * Memoize `type.validator(opts)` by `(type, opts)`. Outer WeakMap keyed by the
- * atscript type identity; inner Map keyed by the two opts we care about
- * (`partial`, `unknownProps`). Returns the same validator instance for the
- * same `(type, opts)` pair.
- */
+const passNotFilled: TValidatorPlugin = (_ctx, def, value: unknown) =>
+  (value === "" || value === null) && isNotFilled(def, value) ? true : undefined;
+
+/** The check of a submit. */
+export const SUBMIT_OPTS: ValidatorOpts = { unknownProps: "strip" };
+
+/** The check of a half-filled form: only what is filled in has to be right. */
+export const DRAFT_OPTS: ValidatorOpts = {
+  partial: "deep",
+  unknownProps: "strip",
+  plugins: [passNotFilled],
+};
+
+const cache = new WeakMap<TAtscriptAnnotatedType, Map<ValidatorOpts, ValidatorInstance>>();
+
+/** Memoize `type.validator(opts)` by `type` and `opts` (both by identity). */
 export function getCachedValidator(
   type: TAtscriptAnnotatedType,
-  opts?: ValidatorOpts,
+  opts: ValidatorOpts,
 ): ValidatorInstance {
-  const key = `${String(opts?.partial ?? "-")}|${String(opts?.unknownProps ?? "-")}`;
   let perType = cache.get(type);
   if (!perType) {
     perType = new Map();
     cache.set(type, perType);
   }
-  let validator = perType.get(key);
+  let validator = perType.get(opts);
   if (!validator) {
     validator = type.validator(opts);
-    perType.set(key, validator);
+    perType.set(opts, validator);
   }
   return validator;
 }

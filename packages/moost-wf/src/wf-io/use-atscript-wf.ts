@@ -11,7 +11,7 @@ import { StepRetriableError } from "@wooksjs/event-wf";
 import { extractPassContext, getFormActions } from "./context";
 import { currentTranslation, translateText } from "./i18n";
 import { serializeFormSchema, type SerializeFormSchemaOpts } from "./serialize";
-import { getCachedValidator } from "./validator-cache";
+import { DRAFT_OPTS, getCachedValidator, SUBMIT_OPTS, type ValidatorOpts } from "./validator-cache";
 
 interface RequireInputOpts {
   errors?: Record<string, string>;
@@ -38,7 +38,9 @@ function isValidatorError(err: unknown): err is { errors: TError[] } {
  * - `resolveInput(opts?)` normalizes the current step input (`@normalize.*`),
  *   validates it against the type schema and returns it typed; throws
  *   `StepRetriableError` when input is missing or invalid. Does NOT look at the
- *   wf action.
+ *   wf action. With `partial: "deep"` (the draft of a half-filled form) a field
+ *   that is not filled in is no error: a missing one, an empty text `""` and an
+ *   empty value `null`. They are returned as they were sent.
  * - `resolveAction()` returns the current wf action name (or `undefined`),
  *   throwing `StepRetriableError` when the action is unknown to the schema.
  *   Does NOT look at the wf input.
@@ -46,7 +48,7 @@ function isValidatorError(err: unknown): err is { errors: TError[] } {
  *   schema + whitelisted context. Exposed so callers (composables, the
  *   `@WfInput` decorator) can throw their own custom failures.
  *
- * Validator instances are cached per `(type, opts)` pair.
+ * Validator instances are cached per type.
  *
  * Served in the request's language (moost's `setTranslator`): the form
  * schema (see {@link SerializeFormSchemaOpts.translate}), validation errors
@@ -94,10 +96,7 @@ export function useAtscriptWf<T extends TAtscriptTypeDef>(
   }
 
   /** `input` normalized (`@normalize.*`), once it is valid. */
-  function validateOrThrow(
-    input: unknown,
-    validatorOpts: Parameters<TAtscriptAnnotatedType["validator"]>[0],
-  ): unknown {
+  function validateOrThrow(input: unknown, validatorOpts: ValidatorOpts): unknown {
     const validator = getCachedValidator(type, validatorOpts);
     const normalized = normalizeForType(type, input, validatorOpts);
     try {
@@ -128,9 +127,7 @@ export function useAtscriptWf<T extends TAtscriptTypeDef>(
     // too, not the raw one with its unknown properties.
     envelope.formData = validateOrThrow(
       envelope.formData,
-      opts?.partial === "deep"
-        ? { partial: "deep", unknownProps: "strip" }
-        : { unknownProps: "strip" },
+      opts?.partial === "deep" ? DRAFT_OPTS : SUBMIT_OPTS,
     );
     return envelope.formData as InferDataType<T>;
   }

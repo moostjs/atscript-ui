@@ -12,7 +12,8 @@ import { actionRefused, useAtscriptWf, type UseAtscriptWfOpts } from "./use-atsc
  *
  * Policy:
  * - No action fired → strict full validation.
- * - With-data action → input required, partial-deep validation.
+ * - With-data action → input required, partial-deep validation: only what is filled in is
+ *   checked (see `resolveInput` of {@link useAtscriptWf}).
  * - No-data action → input must be absent; returns `undefined` only when
  *   `pass: true` opts the step into ignoring the no-data action.
  * - Unknown action → `StepRetriableError` (propagated from `resolveAction`).
