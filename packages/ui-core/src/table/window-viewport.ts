@@ -112,15 +112,22 @@ export function createWindowViewport(
   }
 
   let pressed = -1;
+  /** The active row that was brought into view last. */
+  let followed = -1;
   // `viewportRowCount` too: real rows can be taller than the placeholders they replace, and the
   // smaller viewport may leave out the active row (`aria-activedescendant` needs it rendered).
+  // Only a row that was in view: the user may have scrolled away from it.
   const activeRow = createWatcher(
     [state.activeIndex, state.viewportRowCount],
-    ([index, viewport]) => {
+    ([index, viewport], [, viewportBefore]) => {
       const inView = viewport + (index === pressed ? 1 : 0);
       pressed = -1;
-      if (index < 0 || viewport <= 0) return;
+      if (index >= 0 && viewport <= 0) return;
+      const moved = index !== followed;
+      followed = index;
+      if (index < 0) return;
       const top = currentTop();
+      if (!moved && (index < top || index >= top + viewportBefore)) return;
       if (index < top) moveTo(index);
       else if (index >= top + inView) moveTo(index - viewport + 1);
     },

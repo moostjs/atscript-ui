@@ -145,6 +145,55 @@ describe("createWindowViewport", () => {
     expect(state.topIndex.value).toBe(0);
   });
 
+  // WHY: placeholders are lower than real rows, so the count changes at each step into rows that
+  // are not loaded. The table went back to the clicked row each time.
+  it("another number of rows does not bring back an active row the user scrolled away from", async () => {
+    const { state, viewport } = setup();
+    viewport.start();
+    state.setActive(2);
+    await nextTick();
+    state.topIndex.value = 50;
+    for (const rows of [14, 10]) {
+      state.viewportRowCount.value = rows;
+      await nextTick();
+      frames.frame();
+      expect(state.topIndex.value).toBe(50);
+    }
+    // Its next move does.
+    state.setActive(3);
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(3);
+  });
+
+  it("an active row that was in view stays in it when fewer rows fit", async () => {
+    const { state, viewport } = setup();
+    viewport.start();
+    state.viewportRowCount.value = 14;
+    await nextTick();
+    state.setActive(13);
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(0);
+    state.viewportRowCount.value = 10;
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(4);
+  });
+
+  it("a row made active before the box is measured is scrolled to once it is", async () => {
+    const { wrapper, state, viewport } = setup(0);
+    viewport.start();
+    state.setActive(30);
+    await nextTick();
+    sized(wrapper, { clientHeight: HEAD + 10 * ROW, offsetHeight: HEAD + 10 * ROW });
+    sizes.resize(wrapper);
+    await nextTick();
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(21);
+  });
+
   it("undoes a scroll the browser makes in the box", () => {
     const { wrapper, viewport } = setup();
     viewport.start();
