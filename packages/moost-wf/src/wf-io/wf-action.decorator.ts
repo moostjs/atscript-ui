@@ -18,13 +18,16 @@ import { useAtscriptWf, type UseAtscriptWfOpts } from "./use-atscript-wf";
  * ```ts
  * @Step('mfa-verify')
  * async mfaVerify(
- *   @WfInput() input: PincodeForm,
+ *   @WfInput({ pass: true }) input: PincodeForm | undefined,
  *   @WfAction(PincodeForm) action: string | undefined,
  * ) {
  *   if (action === 'resend') return this.sendOtp()
- *   await this.verifyCode(input.code)
+ *   await this.verifyCode(input!.code)
  * }
  * ```
+ *
+ * `{ pass: true }` lets the step run for an action without data, such as `resend`: `input` is then
+ * `undefined`. Without it `@WfInput()` refuses the action.
  */
 export function WfAction<T extends TAtscriptTypeDef>(
   type: TAtscriptAnnotatedType<T>,
