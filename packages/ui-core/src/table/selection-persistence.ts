@@ -1,5 +1,5 @@
 import type { Unit } from "../reactivity";
-import { trimSelection } from "@atscript/ui-table";
+import { arraysEqual, trimSelection } from "@atscript/ui-table";
 import type { ReactiveTableState } from "./types";
 import { createWatcher } from "../units";
 
@@ -19,7 +19,8 @@ export type SelectionPersistence = "clear" | "trim" | "persist";
  *
  * Mode semantics on results-replacement:
  * - `"persist"` — no-op; the consumer's ref is untouched.
- * - `"trim"` (default) — keep the subset of selected PKs still present in the new results.
+ * - `"trim"` (default) — keep the subset of selected PKs still present in the new results; a
+ *   selected row is replaced by the new one with the same key.
  * - `"clear"` — drop everything.
  */
 export function createTableSelection(
@@ -61,11 +62,18 @@ export function createTableSelection(
         state.selectedRows.value = [];
         return;
       }
-      // mode === "trim" — trimSelection returns the same reference when nothing
-      // was dropped, so a no-op assignment is harmless (Vue dedupes on identity).
-      const presentPks = new Set<unknown>();
-      for (const r of newArr) presentPks.add(state.rowValueFn(r));
-      state.selectedRows.value = trimSelection(state.selectedRows.value, presentPks);
+      // mode === "trim"
+      const present = new Set(newArr);
+      const presentPks = new Set(newArr.map((row) => state.rowValueFn(row)));
+      const selected = state.selectedRows.value;
+      const asNow = selected.map((pk) => {
+        // Only a row held itself can be another object now.
+        if (typeof pk !== "object" || presentPks.has(pk)) return pk;
+        const row = state.rowOf(pk);
+        return row && present.has(row) ? state.rowValueFn(row) : pk;
+      });
+      const kept = trimSelection(asNow, presentPks);
+      if (!arraysEqual(kept, selected)) state.selectedRows.value = kept;
     },
   );
 }

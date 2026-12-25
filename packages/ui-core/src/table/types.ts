@@ -748,10 +748,13 @@ export interface ReactiveTableState extends TableStateMethods {
   ignoreSortersWhenSearched: Ref<boolean>;
   configDialogOpen: Ref<boolean>;
   configTab: Ref<ConfigTab>;
-  /** Selected row values (PKs extracted via `rowValueFn`). */
+  /**
+   * The selected rows, each as `rowValueFn` gives it: the row itself without one. A refresh of the
+   * rows puts the new ones in, unless the selection persists.
+   */
   selectedRows: ShallowRef<unknown[]>;
   selectedCount: ComputedRef<number>;
-  /** Extract unique value from a row for selection tracking. */
+  /** The value a selected row is held as: the row itself, or what the app's function gives. */
   rowValueFn: (row: Record<string, unknown>) => unknown;
   /**
    * Every loaded row (`windowCache`) keyed by its `rowValueFn` value.
@@ -760,9 +763,10 @@ export interface ReactiveTableState extends TableStateMethods {
    */
   rowByValue: ComputedRef<ReadonlyMap<unknown, Record<string, unknown>>>;
   /**
-   * The row behind a selection value: an object value IS the row; a scalar
-   * (a `rowValueFn` returning the PK) is looked up in {@link rowByValue} —
-   * `undefined` when that row is not loaded.
+   * The row behind a selection value: for an object, the loaded row with the
+   * same key, else the object itself; a scalar (a `rowValueFn` returning the
+   * PK) is looked up in {@link rowByValue} — `undefined` when that row is not
+   * loaded.
    */
   rowOf: (value: unknown) => Record<string, unknown> | undefined;
   /**

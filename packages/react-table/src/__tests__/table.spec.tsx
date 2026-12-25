@@ -17,7 +17,7 @@ import {
   type AsTableHandle,
 } from "../index";
 import { click, input, press, render, settle } from "./helpers";
-import { server } from "./server";
+import { products, server } from "./server";
 
 afterEach(() => vi.restoreAllMocks());
 const complaints = () => {
@@ -239,4 +239,44 @@ it.each([
   };
   expect(await tooltips()).toEqual(["", "Without tax", "", "", undefined]);
   expect(await tooltips({ price: () => "Own" })).toEqual(["", undefined, "", "", undefined]);
+});
+
+// WHY: each answer has new objects for its rows. The page held those of before, and the selection
+// was gone with the first refresh, though `@meta.id` says which row is which.
+it("a selection without `rowValueFn` holds rows, known by their key: a refresh keeps them", async () => {
+  const rows = products(3);
+  const { url, clientFactory } = server(rows);
+  let table!: AsTableHandle;
+  let held: unknown[] = [];
+  function Page() {
+    const [selected, setSelected] = useState<unknown[]>([]);
+    const own = useTable({
+      url,
+      clientFactory,
+      selectedRows: selected,
+      onSelectedRowsChange: setSelected,
+    });
+    useEffect(() => {
+      table = own;
+      held = selected;
+    });
+    return (
+      <AsTableRoot table={own} types={types}>
+        <AsTable select="multi" />
+      </AsTableRoot>
+    );
+  }
+  const { container } = await render(<Page />);
+  const selected = () =>
+    [...container.querySelectorAll("tbody tr")].map((tr) => tr.getAttribute("aria-selected"));
+  await click(container.querySelector("tbody tr:nth-child(2)"));
+  expect(held).toEqual([rows[1]]);
+
+  rows.splice(0, 3, { ...rows[1]!, name: "Renamed" }, { ...rows[0]! }, { ...rows[2]! });
+  table.query({ silent: true });
+  await settle();
+  expect(selected()).toEqual(["true", "false", "false"]);
+  expect(held).toEqual([rows[0]]);
+  await click(container.querySelector("tbody tr"));
+  expect(held).toEqual([]);
 });

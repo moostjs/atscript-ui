@@ -4,6 +4,7 @@ import {
   nextTick,
   ref,
   shallowRef,
+  toRaw,
   toValue,
   watch,
   type MaybeRefOrGetter,
@@ -72,7 +73,6 @@ import {
   type UrlQuerySync,
   compileRowActionsConfig,
   extractIdentifier,
-  identifierFieldsOf,
   weekStartOf,
   type ConfigTab,
   type RowActionsConfig,
@@ -1191,24 +1191,28 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   }
 
   /**
-   * A query selection's exclusions compare row objects (the default
-   * `rowValueFn`) by their identifier — a refetch replaces every row object.
+   * The selection compares row objects (the default `rowValueFn`) by their
+   * key — a refetch replaces every row object. A row without one (a type
+   * without `@meta.id`, rows of the app) is only the same as itself.
    */
-  // Memoised per row object (checked per row on every render / scroll while a
-  // query selection is held); reading `tableDef.value` first keeps callers
+  // Memoised per row object (checked per row on every render / scroll); reading `tableDef.value` first keeps callers
   // reactive to it, and a new definition starts a new cache.
   let identityDef: TableDef | null = null;
   let identityCache = new WeakMap<object, unknown>();
-  function selectionIdentity(value: unknown): unknown {
+  function selectionIdentity(given: unknown): unknown {
     const def = tableDef.value;
+    // A model that is a `ref` of the app hands out proxies of the rows.
+    const value = toRaw(given);
     if (value === null || typeof value !== "object") return value;
     if (def !== identityDef) {
       identityDef = def;
       identityCache = new WeakMap();
     }
     if (identityCache.has(value)) return identityCache.get(value);
-    const id = extractIdentifier(value, identifierFieldsOf(def));
-    const key = id ? JSON.stringify(Object.values(id)) : value;
+    const fields = def?.preferredId ?? [];
+    const isWhole =
+      fields.length > 0 && fields.every((path) => getCellValue(value as Row, path) != null);
+    const key = isWhole ? stableValueKey(extractIdentifier(value, fields)) : value;
     identityCache.set(value, key);
     return key;
   }
@@ -1225,6 +1229,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     selectedCount,
     rowValueFn,
     rowByValue,
+    rowByIdentity,
     rowOf,
     selectedRowObjects,
     isPkSelected,
@@ -1313,15 +1318,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // the loaded row each identifier points at (compared like a query
   // selection's exclusions) lends its label; a map built only for a table
   // whose rows declare one.
-  const rowsByIdentity = computed(() => {
-    const map = new Map<unknown, Row>();
-    for (const row of windowCache.value.values()) map.set(selectionIdentity(row), row);
-    return map;
-  });
   function identifierText(id: Record<string, unknown>): string {
     const key = formatIdentifier(id, tableDef.value?.preferredId ?? []);
     const label = tableDef.value?.label;
-    const row = label && rowsByIdentity.value.get(selectionIdentity(id));
+    const row = label && rowByIdentity.value.get(selectionIdentity(id));
     return row ? arrangeText(key, getCellValue(row, label.field), label.arrangement) : key;
   }
   const actionForm = createActionForm({

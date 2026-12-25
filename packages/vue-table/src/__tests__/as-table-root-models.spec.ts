@@ -57,7 +57,7 @@ async function page(models: Record<string, unknown>, props: Record<string, unkno
       search: (query as { controls?: { $search?: string } }).controls?.$search,
       page: `${String(no)}/${String(size)}`,
     }));
-  return { held, own, state, asked };
+  return { held, own, state, asked, pagesFn };
 }
 
 const status = (value: string): FieldFilters => ({ status: [{ type: "eq", value: [value] }] });
@@ -165,4 +165,26 @@ it("`weekStart` moves what a `week` filter asks for, live", async () => {
   own.weekStart = 7;
   await settle();
   expect([asked().length, firstDay()]).toEqual([3, 0]);
+});
+
+// WHY: each answer has new objects for its rows. The model held those of before, and the selection
+// was gone with the first refresh, though `@meta.id` says which row is which.
+it("`selectedRows` without `rowValueFn` holds rows, known by their key: a refresh keeps them", async () => {
+  const { held, state, pagesFn } = await page({ selectedRows: [] });
+  const load = async (...rows: { id: string; status: string }[]) => {
+    pagesFn.mockResolvedValue({ data: rows, count: rows.length });
+    state.query({ silent: true });
+    await settle();
+  };
+  await load({ id: "1", status: "open" }, { id: "2", status: "open" });
+  state.toggleRow(state.results.value[1]!, 1, "multi");
+  await settle();
+  expect(held.selectedRows).toEqual([{ id: "2", status: "open" }]);
+
+  await load({ id: "2", status: "paid" }, { id: "1", status: "open" });
+  expect(held.selectedRows).toEqual([{ id: "2", status: "paid" }]);
+  expect(state.results.value.map((row) => state.isPkSelected(row))).toEqual([true, false]);
+  state.toggleRow(state.results.value[0]!, 0, "multi");
+  await settle();
+  expect(held.selectedRows).toEqual([]);
 });

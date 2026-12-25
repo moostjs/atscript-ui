@@ -42,7 +42,11 @@ import { startUnits } from "../units";
 export interface TableOptions {
   /** Default page size. */
   limit?: number;
-  /** Extract unique value from a row for selection tracking. */
+  /**
+   * The value a selected row is held as, e.g. its key. Default: the row itself, which is known by
+   * its key (`@meta.id`): it stays selected after a refresh. Rows of a type without a key are
+   * known as objects only.
+   */
   rowValueFn?: (row: Record<string, unknown>) => unknown;
   /**
    * Selection write policy applied on every results-replacement.

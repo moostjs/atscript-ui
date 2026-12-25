@@ -175,6 +175,11 @@ const props = withDefaults(
       options?: { signal: AbortSignal },
     ) => Promise<PageResult<Record<string, unknown>>>;
     blockQuery?: boolean;
+    /**
+     * The value a selected row is held as, e.g. its key. Default: the row itself, which is known by
+     * its key (`@meta.id`): it stays selected after a refresh. Rows of a type without a key are
+     * known as objects only.
+     */
     rowValueFn?: (row: Record<string, unknown>) => unknown;
     /**
      * Selection write policy applied on every results-replacement.
