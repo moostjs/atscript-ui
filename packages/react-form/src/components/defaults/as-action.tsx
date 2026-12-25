@@ -11,7 +11,7 @@ export interface AsActionProps extends AsComponentProps {
 
 /** A button of the form that is no submit (`ui.action`). */
 export function AsAction(props: AsActionProps) {
-  const { text, align = "left", formAction, onAction, className, hidden } = props;
+  const { text, align = "left", formAction, onAction, className, hidden, disabled } = props;
   return (
     <div
       className={cx("as-action-field", className, `as-action-${align}`)}
@@ -21,6 +21,7 @@ export function AsAction(props: AsActionProps) {
       <button
         type="button"
         className="as-field-action-link"
+        disabled={disabled}
         onClick={() => formAction && onAction(formAction.id)}
       >
         {formAction?.label}
