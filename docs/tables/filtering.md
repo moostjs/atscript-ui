@@ -92,6 +92,17 @@ In an input of the bar, Enter turns the text into a condition, shown as a chip. 
 
 With the keyboard, Backspace in the empty input removes the last chip, together with Ctrl or Cmd all of them, and F4 opens the dialog.
 
+### Amounts in cents {#amounts-in-cents}
+
+For an amount that is [stored in cents](/forms/locale#cents), the user types what the cells show: `>=19.99`. Your code and the address have the stored number: `{ type: "gte", value: ["1999"] }` and `total>=1999`.
+
+**If the rows have several currencies, the table asks for one first.** `19.99` would be another number for yen than for euros. So the input says "Filter by one currency first", and takes only "is empty" and "is not empty". The user can type an amount when
+
+- the table is filtered by one currency, by the user or by your [forced filter](./forced-scope);
+- or all currencies that the type allows have the same number of digits: `'EUR' | 'USD'`.
+
+Sorting goes by the stored number. It makes sense within one currency only.
+
 ## How conditions combine {#combination-rules}
 
 - **Several columns:** a row has to match all of them.
@@ -216,6 +227,7 @@ export function LargeOrders() {
 
 - `setFieldFilter` replaces all conditions of the column. An empty list removes them.
 - `resetFilters()` clears all columns and [the conditions no field can hold](./custom-conditions). The inputs stay, and so does a [forced filter](./forced-scope).
+- An [amount in cents](#amounts-in-cents) is given in cents: `value: ["1999"]` for €19.99.
 - `openFilterDialog(column)` opens the dialog of a column from `allColumns`.
 
 ## Which columns can be filtered {#filterable-columns}

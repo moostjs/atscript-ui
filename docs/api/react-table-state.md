@@ -199,12 +199,14 @@ interface AsGrid {
   getHeaderProps: (view: AsHeaderCellView) => ComponentPropsWithoutRef<"th">;
   /** For the handle in the `<th>` that changes the width. */
   resizeProps: ComponentPropsWithoutRef<"div">;
-  /** `onSort`, `onHide`, `onFilter`, `onFiltersOff`, `onResetWidth`. */
+  /** `onSort`, `onHide`, `onFilter`, `onFiltersOff`, `onResetWidth`; `onFitWidth` where columns can be resized. */
   getColumnHandlers: (column: ColumnDef) => AsColumnHandlers;
 }
 ```
 
-`<AsTable>` without its markup, one for each table. The options are the props of [`<AsTable>`](/api/react-table#astable) that say how it behaves, from `select` to `virtualOverscan` (types `AsGridOptions` and `UseAsTableGridOptions`). The hooks below read what the grid shows:
+`<AsTable>` without its markup, one for each table. `onFitWidth` finds the header by `getHeaderProps`, inside the element with `containerProps`.
+
+The options are the props of [`<AsTable>`](/api/react-table#astable) that say how it behaves, from `select` to `virtualOverscan` (types `AsGridOptions` and `UseAsTableGridOptions`). The hooks below read what the grid shows:
 
 | Hook                                            | Returns                                                                                                                                                 |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -306,7 +308,7 @@ The same for `<AsWindowTable>`, with its props as options. `useAsWindowScrollbar
 function useAsColumnMenu(options: UseAsColumnMenuOptions): UseAsColumnMenuReturn;
 ```
 
-The menu of one column. It takes the [props of `columnMenu`](/api/react-table#astablecontrols), and has `isOpen` and `setOpen(open)`; `showSort`, `showFilters`, `showResetWidth` and `showHide`, the entries to show; `hasAnyItem`; `filledCount`, the number of conditions; `sort(direction)`.
+The menu of one column. It takes the [props of `columnMenu`](/api/react-table#astablecontrols), and has `isOpen` and `setOpen(open)`; `showSort`, `showFilters`, `showFitWidth`, `showResetWidth` and `showHide`, the entries to show; `hasAnyItem`; `filledCount`, the number of conditions; `sort(direction)`.
 
 ### `useTableNavBridge()` {#usetablenavbridge}
 
@@ -388,6 +390,10 @@ function useTableFilter(
 ): UseTableFilterReturn;
 
 interface UseTableFilterReturn {
+  /** The column to pass to the input for a value: for an amount in cents it has the digits of the currency. */
+  column: ColumnDef | undefined;
+  /** What the user has to do first: "Filter by one currency first". */
+  hint: string | undefined;
   filterType: ColumnFilterType | undefined;
   availableConditions: readonly FilterConditionType[];
   defaultCondition: FilterConditionType;
@@ -480,18 +486,18 @@ The words for a chip. With `{ draft: true }` it loads no texts of codes, for con
 
 What our filter bar and dialogs are made of. All members are in the types, such as `UseAsFilterFieldReturn`.
 
-| Hook                                                            | What it has                                                                                                                                                                                                                                                                 |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsFilterBar({ fields, maxVisible }?)`                       | `visible` and `overflow`, the columns in the bar and behind the button; `activeOverflowCount`; `residualFilters`                                                                                                                                                            |
-| `useAsFilterField(column)`                                      | One input. Text: `search`, `setSearch(text)`, `commitTyped()`. Chips: `chips`, `removeChip(chip)`, `removeLast()`, `clear()`. List: `hasPicker`, `isOpen`, `setOpen(open)`, `openPicker()`, `shown`, `isPicked(row)`, `toggle(row)`, `pending`, `noMatches`. `openDialog()` |
-| `useAsFilterDialog()`                                           | The filter dialog: `column`, `filter` (as `useTableFilter()`), `hasPicker`, `activeTab`, `chips`, `visibleChips`, `hiddenChipCount`, `keys` for the list of conditions, `apply()`, `cancel()`, `set({ activeTab })`                                                         |
-| `useAsFilterInput({ column, condition, filterType, onChange })` | The value of one condition: `needsInput`, `isBetween`, `texts`, `type(index, text)`, `inputAttrs`. Date: `isTemporal`, `temporalInputType`, `setValue(index, value)`, `timeOn`, `toggleTime()`. Yes or no: `boolOptions`, `selectBool(key)`                                 |
-| `useAsTemporalValue(column, value, inputType)`                  | One date, also a relative one: `text` for an input, `editable`, `label` in words, `resolve()` makes it a fixed date                                                                                                                                                         |
-| `useAsFilterValues({ column, value, onChange })`                | `table`, with the values to choose from, and `isDictionary`                                                                                                                                                                                                                 |
-| `useAsValuePicker(column)`                                      | `mode`, where the values come from, and `column`, the one to choose with                                                                                                                                                                                                    |
-| `useAsValueHelpToolbar()`                                       | Above such a table: `searchable`, `showFilters`, `hasFilterFields`, `hasActiveFilters`, `recordCount`, `set({ showFilters })`                                                                                                                                               |
-| `useAsResidualFilter(expr, index)`                              | `text`, the condition in words, and `remove()`                                                                                                                                                                                                                              |
-| `useAsDragScroll()`                                             | `ref` for a line of chips that the user can drag sideways, and `scrollToEnd()`                                                                                                                                                                                              |
+| Hook                                                            | What it has                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useAsFilterBar({ fields, maxVisible }?)`                       | `visible` and `overflow`, the columns in the bar and behind the button; `activeOverflowCount`; `residualFilters`                                                                                                                                                                                                                                                                |
+| `useAsFilterField(column)`                                      | One input. Text: `search`, `setSearch(text)`, `commitTyped()`; `hint` and `locked`, while an [amount in cents](/tables/filtering#amounts-in-cents) takes no value. Chips: `chips`, `removeChip(chip)`, `removeLast()`, `clear()`. List: `hasPicker`, `isOpen`, `setOpen(open)`, `openPicker()`, `shown`, `isPicked(row)`, `toggle(row)`, `pending`, `noMatches`. `openDialog()` |
+| `useAsFilterDialog()`                                           | The filter dialog: `column`, `filter` (as `useTableFilter()`), `hasPicker`, `activeTab`, `chips`, `visibleChips`, `hiddenChipCount`, `keys` for the list of conditions, `apply()`, `cancel()`, `set({ activeTab })`                                                                                                                                                             |
+| `useAsFilterInput({ column, condition, filterType, onChange })` | The value of one condition: `needsInput`, `isBetween`, `texts`, `type(index, text)`, `inputAttrs`. Date: `isTemporal`, `temporalInputType`, `setValue(index, value)`, `timeOn`, `toggleTime()`. Yes or no: `boolOptions`, `selectBool(key)`                                                                                                                                     |
+| `useAsTemporalValue(column, value, inputType)`                  | One date, also a relative one: `text` for an input, `editable`, `label` in words, `resolve()` makes it a fixed date                                                                                                                                                                                                                                                             |
+| `useAsFilterValues({ column, value, onChange })`                | `table`, with the values to choose from, and `isDictionary`                                                                                                                                                                                                                                                                                                                     |
+| `useAsValuePicker(column)`                                      | `mode`, where the values come from, and `column`, the one to choose with                                                                                                                                                                                                                                                                                                        |
+| `useAsValueHelpToolbar()`                                       | Above such a table: `searchable`, `showFilters`, `hasFilterFields`, `hasActiveFilters`, `recordCount`, `set({ showFilters })`                                                                                                                                                                                                                                                   |
+| `useAsResidualFilter(expr, index)`                              | `text`, the condition in words, and `remove()`                                                                                                                                                                                                                                                                                                                                  |
+| `useAsDragScroll()`                                             | `ref` for a line of chips that the user can drag sideways, and `scrollToEnd()`                                                                                                                                                                                                                                                                                                  |
 
 ## Selection {#selection}
 

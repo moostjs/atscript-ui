@@ -58,7 +58,7 @@ Label, icon, color and order come from the [options of the action](https://db.at
 
 ## Tell the user what happened {#the-action-emit}
 
-**The table shows no message.** After an action that worked, it loads the rows again. If the server refuses, the button does nothing that a user could see. So listen, and say it:
+**The table shows no message.** After an action that worked, it loads the rows again. If only that fails, the old rows stay, and the [listener for errors](./refresh#when-a-request-fails) gets the kind `"refresh"`: say there that the rows are old. If the server refuses the action, the button does nothing that a user could see. So listen, and say it:
 
 ::: vue
 

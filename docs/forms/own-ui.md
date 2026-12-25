@@ -438,6 +438,8 @@ export function FormDialog(props: {
 Render it only while it is open. The Escape key and the button call "close", and your page takes it away.
 
 - **Focus the dialog first**, as above. `focusFirstField()` does nothing when something in the dialog has the focus already, so that it never takes it from the user.
+- **It passes over a picker that holds a value**, so a stored record opens on the next field. The picker gets the focus only if there is no other field.
+- **A form that is on the page before the dialog opens:** the browser focuses its first input by itself, and a picker opens its list. Set `dialog.inert = true` before `showModal()`, and `false` right after it.
 - **A form that comes later:** call `focusFirstField()` again when it is there.
 - **Safari** gives a clicked button no focus. Hand the button over: `rememberFocus(event.currentTarget)` in the click handler.
 

@@ -83,6 +83,7 @@ A server has no `matchMedia`. If it renders the page, ask after the page has loa
 | checkboxes and headers in a table, the × that empties or removes a field                                | look the same. An invisible area around them takes the tap                                                                   |
 | the grip and the move buttons of a row in the [settings of a table](/tables/config-dialog#the-settings) | become as large as the rule says. A row always shows "Move up" and "Move down". With a mouse it shows four buttons, on hover |
 | the edge of a column head, which changes the width                                                      | looks the same. The padding of the head takes the finger                                                                     |
+| the scrollbar of [`<AsWindowTable>`](/tables/window-table)                                              | looks the same. An invisible area around its thumb takes the finger                                                          |
 | the × of a chip, the decimals of a price, links such as "Clear all"                                     | get a large enough area on touch screens only                                                                                |
 
 ## Other sizes for everybody

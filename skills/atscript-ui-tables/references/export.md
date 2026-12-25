@@ -52,7 +52,7 @@ React: the same hook, `exporting` and `progress` are plain values; keep the `Abo
 | `format`                            | `"csv"`                                                | `"rows"`: `{ columns, columnPaths, rows }`, lists of values for a library that writes Excel files                                    |
 
 - One export at a time: a second call rejects. One failed request fails the whole export, no half file.
-- **A `number.timestamp` comes as milliseconds**: `createdAt: (value) => new Date(Number(value)).toISOString()`. Amounts are bare numbers without currency; labels, Yes / No and the texts of codes as in the cell; lists joined by ", ".
+- **A `number.timestamp` comes as milliseconds**: `createdAt: (value) => new Date(Number(value)).toISOString()`. Amounts are bare numbers without currency, those in cents in the main unit (`19.99`); labels, Yes / No and the texts of codes as in the cell; lists joined by ", ".
 - Cells of your own play no part. A [display column](columns.md#a-column-the-server-does-not-have) needs a formatter to be in the file.
 - Texts that start with `=`, `+`, `-`, `@` get a `'` in front, against formulas that run on the computer of the reader; `+49 …` too. `escapeFormulas: false` only for a file that a program reads.
 - `downloadExport` takes only CSV and returns `false` without a browser.

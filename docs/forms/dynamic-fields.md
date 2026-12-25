@@ -72,6 +72,8 @@ A function above the type itself, such as for the title, is called with `(data, 
 
 **A value can be missing.** An empty number is `undefined`, and so is an optional object. Write `data.pieces ?? 0` and `data.shipTo?.city`. A `decimal` is a text: `Number(data.price ?? 0)`.
 
+**An amount in [cents](./locale#cents) is the stored number,** `1999` for €19.99. A function that computes such an amount returns cents too, as a whole number: `Math.round((data.net ?? 0) * 1.19)`.
+
 ## Show or hide {#show-or-hide}
 
 ```atscript

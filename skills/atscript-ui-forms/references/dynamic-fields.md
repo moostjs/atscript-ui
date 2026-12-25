@@ -26,7 +26,7 @@ Above a field `(v, data, context, entry, t)`, above the interface of the form (`
 | `entry`   | what the form knows of the field: `name`, `field` (its path), `type`, `component`, `optional`, `hidden`, `disabled`, `readonly`, `options` |
 | `t`       | `t("Hello {name}", { name })`: a text in the language of the user                                                                          |
 
-**Values can be missing:** `data.pieces ?? 0`, `data.shipTo?.city`. A `decimal` is a text: `Number(data.price ?? 0)`.
+**Values can be missing:** `data.pieces ?? 0`, `data.shipTo?.city`. A `decimal` is a text: `Number(data.price ?? 0)`. An [amount in cents](fields.md#amounts-in-cents) is the stored number, and a function returns whole cents: `Math.round((data.net ?? 0) * 1.19)`.
 
 The names (`hidden`, `readonly`, `value`, `options`, `label`, `attr`, …) with what each returns: [annotations.md](../../atscript-ui/references/annotations.md#forms-functions). A function wins over the fixed annotation; classes and styles add up. A field with an `attr` of its own does not get those of its type.
 

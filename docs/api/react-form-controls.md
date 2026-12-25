@@ -281,7 +281,7 @@ interface AsPickerOptionProps {
   "data-state": "checked" | "unchecked";
   /** The marked option, which Enter picks. */
   "data-highlighted": "" | undefined;
-  onPointerDown: (event: PointerEvent) => void;
+  onMouseDown: (event: MouseEvent) => void;
   onPointerMove: () => void;
   onClick: () => void;
 }
@@ -543,7 +543,7 @@ function ignoreHeldEnter(event: globalThis.KeyboardEvent): void;
 function replacementOf(element: Element | null | undefined): () => HTMLElement | null;
 ```
 
-- **`focusFirstField()`** waits for a picker that is loading. In a form that is only read it takes the first button. It moves the focus only when the dialog itself or nothing has it.
+- **`focusFirstField()`** waits for a picker that is loading. It passes over one that holds a value, unless there is no other field. In a form that is only read it takes the first button. It moves the focus only when the dialog itself or nothing has it.
 - **`rememberFocus()`** gives the focus to `opener`, else to what had it. Safari gives a clicked button no focus, so pass the button there. For an entry of a menu that is gone, the button of the menu gets it.
 
 Guides: [A dialog of your own](/forms/own-ui#a-dialog-of-your-own), [Your Own Array, Union or Tuple](/forms/own-structures).

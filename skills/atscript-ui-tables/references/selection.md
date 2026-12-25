@@ -25,7 +25,7 @@ React: `rowValueFn={(row) => row.id} selectedRows={ids} onSelectedRowsChange={se
 
 ## After a new request
 
-`selectionPersistence` of the root: `"trim"` (default) keeps the rows that are there again, `"persist"` everything, to collect from several pages, `"clear"` nothing. With `"persist"` rows stay selected that a filter hides or that are deleted: show the number and a button for `clearSelection()`. A change of `select` to `"none"` empties the selection.
+`selectionPersistence` of the root: `"trim"` (default) keeps the rows that are there again, `"persist"` everything, to collect from several pages, `"clear"` nothing. With `"persist"` rows stay selected that a filter hides, or that somebody else or an action of the server has deleted (the table's own Delete takes its row out): show the number and a button for `clearSelection()`. In a window table `"trim"` keeps only the rows around the view after a refresh, also after an action: take `"persist"` there to collect rows. A change of `select` to `"none"` empties the selection.
 
 ## Clicks and rows that cannot be picked
 

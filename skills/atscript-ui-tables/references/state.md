@@ -151,19 +151,19 @@ Changes made together are one request. Order and width of columns and the select
 ## Load again
 
 - `query()`: the data on the server have changed, for example a form next to the table has saved. A window table goes to the top.
-- `query({ silent: true })`: the user sees only the new values, no sign of loading; page and place stay. For a timer, `if (!document.hidden)`, cleared when the component goes. So does the selection ([rows without a key](selection.md) need `rowValueFn`). If it fails, the old rows stay, `queryError` stays empty, and the listener below gets the kind `"refresh"`: say there that the numbers are old.
+- `query({ silent: true })`: the user sees only the new values, no sign of loading; page and place stay. For a timer, `if (!document.hidden)`, cleared when the component goes. So does the selection ([rows without a key](selection.md) need `rowValueFn`). If it fails, the old rows stay, `queryError` stays empty, and the listener below gets the kind `"refresh"`: say there that the numbers are old. The table does the same after each action and Delete. **With endless scrolling (`queryNext()`) it reads all loaded rows again, one request for each block**: ten blocks are ten requests, also at each tick of a timer. A window table reads only the blocks in view.
 - `queryImmediate()`: also ends the wait of 500 ms (search on Enter), and its promise ends when the rows are there. It never rejects: look at `queryError`.
 
 ## Failures
 
 `<AsTable>` and `<AsWindowTable>` show the message in place of the rows, with a button to try again. The listener `@error` / `onError` gets `(error, kind)` once for each failure, for a toast or a log:
 
-| `kind`                       |                                                                                                                                                       |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `"initial"`, `"query"`       | the first request for rows, a later one                                                                                                               |
-| `"queryNext"`, `"loadRange"` | a block of a window table. The other rows stay                                                                                                        |
-| `"refresh"`                  | a silent refresh. The rows stay. Of several that fail in a row only the first is told, until rows load or a request that is not silent goes out       |
-| `"dialog"`                   | the code of a dialog did not load (no network, or a new version of the app without the old files). With Vite only loading the page anew helps: say so |
+| `kind`                       |                                                                                                                                                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"initial"`, `"query"`       | the first request for rows, a later one                                                                                                                                                                          |
+| `"queryNext"`, `"loadRange"` | a block of a window table. The other rows stay                                                                                                                                                                   |
+| `"refresh"`                  | a silent refresh, also the one after an action. The rows stay. For a timer that fails again and again only the first is told, until rows load or a request that is not silent goes out; after an action each one |
+| `"dialog"`                   | the code of a dialog did not load (no network, or a new version of the app without the old files). With Vite only loading the page anew helps: say so                                                            |
 
 - `/meta` failed: **no call**. `metadataError` has it, and only a new table (`key`) asks again.
 - An error of the server is a `ClientError` of `@atscript/db-client` with `status` and, often, `body.code`.

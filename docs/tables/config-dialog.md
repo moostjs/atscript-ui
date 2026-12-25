@@ -103,7 +103,7 @@ export interface Order {
 }
 ```
 
-The user pulls the edge of a head, down to 48 pixels (`columnMinWidth`). A double click on the edge makes the column as wide as the longest text that is on the screen. "Reset width" in the menu brings back yours.
+The user pulls the edge of a head, down to 48 pixels (`columnMinWidth`). A double click on the edge makes the column as wide as the longest text that is on the screen. So does "Fit width" in the menu of the column, also on a touch screen. "Reset width" there brings back yours.
 
 If the columns need more than there is, the table scrolls sideways. A text that does not fit ends with "…".
 
@@ -136,7 +136,7 @@ Props of `<AsTable>` and `<AsWindowTable>` take away what the user should not ch
 | `:resizable="false"`   | `resizable={false}`   | no edge can be pulled                       |
 | `:column-menu="{ … }"` | `columnMenu={{ … }}`  | the menu has only the entries that you name |
 
-The entries are `sort`, `filters`, `hide` and `resetWidth`. **Name all that you want to keep:** `{ sort: true }` leaves only the sorting, and `{}` takes away the menu. The settings are not limited by this. Without a button for them, nobody gets there.
+The entries are `sort`, `filters`, `hide` and `resetWidth`. **Name all that you want to keep:** `{ sort: true }` leaves only the sorting, and `{}` takes away the menu. `resetWidth` stands for both entries of the width, "Fit width" and "Reset width". "Fit width" is there only while columns can be resized. The settings are not limited by this. Without a button for them, nobody gets there.
 
 A table [without a head](./customization#headless) has none of these.
 

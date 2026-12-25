@@ -69,6 +69,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FORM_SWITCH`             | `Switch`                                        |
 | `UI_FORM_SWITCH_TYPE`        | `Switch type — current: {type}`                 |
 | `UI_FORM_DECIMALS_OF`        | `decimals of {field}`                           |
+| `UI_FORM_CHOOSE_CURRENCY`    | `Choose a currency first`                       |
+| `UI_FORM_UNKNOWN_CURRENCY`   | `The currency {currency} is not known here`     |
+| `UI_FORM_AMOUNT_TOO_LARGE`   | `This amount is too large`                      |
 | `UI_FORM_HIDDEN_PLACEHOLDER` | `(hidden — enter a value to replace)`           |
 | `UI_FORM_TYPE_OBJECT`        | `Object`                                        |
 | `UI_FORM_TYPE_STRING`        | `String`                                        |
@@ -114,6 +117,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_TABLE_ASCENDING`             | `Ascending`                                                                                                 |
 | `UI_TABLE_DESCENDING`            | `Descending`                                                                                                |
 | `UI_TABLE_FILTER_MENU`           | `Filter...`                                                                                                 |
+| `UI_TABLE_FIT_WIDTH`             | `Fit width`                                                                                                 |
 | `UI_TABLE_RESET_WIDTH`           | `Reset width`                                                                                               |
 | `UI_TABLE_HIDE_COLUMN`           | `Hide column`                                                                                               |
 | `UI_TABLE_SETTINGS`              | `Table Settings`                                                                                            |
@@ -164,6 +168,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FILTER_HIDE_FILTERS`      | `Hide filters`                                        |
 | `UI_FILTER_CUSTOM`            | `Custom filter`                                       |
 | `UI_FILTER_REMOVE_CUSTOM`     | `Remove custom filter`                                |
+| `UI_FILTER_ONE_CURRENCY`      | `Filter by one currency first`                        |
 | `UI_FILTER_COND_EQ`           | `equals`                                              |
 | `UI_FILTER_COND_NE`           | `not equals`                                          |
 | `UI_FILTER_COND_GT`           | `greater than`                                        |

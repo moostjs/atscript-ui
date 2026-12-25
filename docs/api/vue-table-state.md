@@ -313,17 +313,19 @@ function useTableFilter(
 
 A copy of the filter of one column, for a dialog. Guide: [A dialog](/tables/own-filters#a-dialog).
 
-| Member                                                                       | What it is                                                                                                    |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `filterType`, `availableConditions`, `defaultCondition`                      | What the column can be filtered by                                                                            |
-| `shortcuts`, `applyShortcut(shortcut)`                                       | Today, last week and so on, for a date                                                                        |
-| `pickerMode`                                                                 | Where the values to choose from come from: `"dictionary"`, `"options"`, `"distinct"`, or `undefined` for none |
-| `picked`                                                                     | The chosen values, to read and write                                                                          |
-| `conditions`                                                                 | The others, at least one empty one, to read and write                                                         |
-| `addCondition()`, `removeCondition(index)`, `updateCondition(index, change)` | Change them                                                                                                   |
-| `filledCount`                                                                | How many have a value                                                                                         |
-| `reset()`, `clear()`                                                         | Starts again with the filter of the table, or with none                                                       |
-| `apply()`                                                                    | Writes it into the table                                                                                      |
+| Member                                                                       | What it is                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `column`                                                                     | The column to pass to the input for a value: for an [amount in cents](/tables/filtering#amounts-in-cents) it has the digits of the currency |
+| `hint`                                                                       | What the user has to do first, "Filter by one currency first", or `undefined`                                                               |
+| `filterType`, `availableConditions`, `defaultCondition`                      | What the column can be filtered by                                                                                                          |
+| `shortcuts`, `applyShortcut(shortcut)`                                       | Today, last week and so on, for a date                                                                                                      |
+| `pickerMode`                                                                 | Where the values to choose from come from: `"dictionary"`, `"options"`, `"distinct"`, or `undefined` for none                               |
+| `picked`                                                                     | The chosen values, to read and write                                                                                                        |
+| `conditions`                                                                 | The others, at least one empty one, to read and write                                                                                       |
+| `addCondition()`, `removeCondition(index)`, `updateCondition(index, change)` | Change them                                                                                                                                 |
+| `filledCount`                                                                | How many have a value                                                                                                                       |
+| `reset()`, `clear()`                                                         | Starts again with the filter of the table, or with none                                                                                     |
+| `apply()`                                                                    | Writes it into the table                                                                                                                    |
 
 ### `useDistinctPicker()` {#usedistinctpicker}
 
@@ -406,6 +408,8 @@ interface TableValuePickers {
   mode: (column: ColumnDef) => ValuePickerMode | undefined;
   /** The column to choose with: for `"options"` it has the `options`. */
   boundColumn: (column: ColumnDef) => ColumnDef;
+  /** The column to read and to word its conditions with. Another one only for an amount in cents: with `minorDigits`. */
+  filterColumn: (column: ColumnDef) => ColumnDef;
   /** The values of a column, page by page. */
   distinctPager: (column: ColumnDef) => DistinctPager;
   /** A request of yours has failed. After a 4xx the column has no list any more. */
@@ -414,6 +418,8 @@ interface TableValuePickers {
 ```
 
 `"options"` lists `boundColumn(column).options`, `"distinct"` takes `useDistinctPicker()`, `"dictionary"` takes `useValueHelpTable()`.
+
+`filterColumn(column)` is for `parseColumnFilterInput()` and `formatColumnCondition()`. Without it, an [amount in cents](/tables/filtering#amounts-in-cents) whose currency is in another field takes no value.
 
 The parts of our filter bar and dialogs have no composables of their own. Replace a part in [`controls`](/api/vue-table#tastablecontrols), or build on those above.
 

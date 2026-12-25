@@ -44,7 +44,7 @@ export interface Order {
 }
 ```
 
-- `@expect.min` / `.max` do not compile on `decimal`, `long` and dates: a rule as at `total`, repeated on the server, or a `number` with `@db.column.precision`.
+- `@expect.min` / `.max` do not compile on `decimal`, `long` and dates: a rule as at `total`, repeated on the server, or a `number` with `@db.column.precision`. On an amount in cents (`@db.amount.minor` at a `number.int`) they work, in cents: `@expect.min 100` is one euro.
 - `@normalize.*`: rules and submit see the clean text, the input keeps what was typed.
 - Texts of your own in another language, built-in messages: [i18n.md](../../atscript-ui/references/i18n.md).
 
@@ -87,6 +87,17 @@ export function errorsOf(error: unknown) {
   return found;
 }
 ```
+
+**With amounts in cents** (`@db.amount.minor`) the server answers "Expected minimum 100, got 50". `amountErrors()` says it as the user typed it, "€1.00, got €0.50":
+
+```ts fragment
+import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
+
+const refused = error instanceof ClientError ? error.errors : [];
+const errors = validatorErrorsToMap(amountErrors(refused, { type: Order, data: order }));
+```
+
+`data` is the whole record, not a patch. Workflows and the input forms of table actions do it by themselves.
 
 A new record, Vue:
 

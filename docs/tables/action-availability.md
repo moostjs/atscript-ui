@@ -33,7 +33,7 @@ The table only asks while `rowActionsColumn` is set and has something to show. W
 
 ## How a disabled button behaves {#disabled-with-a-reason}
 
-It is pale, and does nothing on a click, on Enter and in a new tab. But it can be reached with the keyboard, so that everybody can find out why: the reason is its tooltip and stands below its label in a menu, and a screen reader reads it with the name, "Ship, Already shipped".
+It is pale and never runs. A click, a tap, Enter or Space on it opens a small menu that says why. In a menu with several actions, the reason stands below the name. The reason is also the tooltip of the button, and a screen reader reads it with the name, "Ship, Already shipped".
 
 A disabled action is never a link. In [a button of your own](./run-actions) look at `action.disabledReason`.
 

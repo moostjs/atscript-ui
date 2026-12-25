@@ -10,17 +10,18 @@ description: Reference for the patch of a form with change tracking - what is se
 
 The loaded order has version 7. The second column is the patch, without the version:
 
-| The user                                     | The patch                                            |
-| -------------------------------------------- | ---------------------------------------------------- |
-| changes nothing, or types the old value back | `{}`                                                 |
-| changes the discount from 5 to 6             | `{ discount: 6 }`                                    |
-| empties the note                             | `{ note: "" }`, or `null`: see [below](#empty)       |
-| changes the city in `shipTo`                 | `{ shipTo: { street: "3 Park", city: "Rome" } }`     |
-| the same, with `@db.patch.strategy 'merge'`  | `{ shipTo: { city: "Rome" } }`                       |
-| removes `shipTo`                             | `{ shipTo: null }`                                   |
-| changes one line of the order                | `{ lines: { $update: [ … ] } }`: see [Lists](#lists) |
-| chooses another variant of `payment`         | `{ payment: { kind: "invoice", … } }`, always whole  |
-| changes one number of the tuple `parcel`     | `{ parcel: [1, 5, 3] }`, always whole                |
+| The user                                             | The patch                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------ |
+| changes nothing, or types the old value back         | `{}`                                                         |
+| changes the discount from 5 to 6                     | `{ discount: 6 }`                                            |
+| changes an amount whose currency is in another field | `{ total: "25.00", currency: "EUR" }`: see [below](#numbers) |
+| empties the note                                     | `{ note: "" }`, or `null`: see [below](#empty)               |
+| changes the city in `shipTo`                         | `{ shipTo: { street: "3 Park", city: "Rome" } }`             |
+| the same, with `@db.patch.strategy 'merge'`          | `{ shipTo: { city: "Rome" } }`                               |
+| removes `shipTo`                                     | `{ shipTo: null }`                                           |
+| changes one line of the order                        | `{ lines: { $update: [ … ] } }`: see [Lists](#lists)         |
+| chooses another variant of `payment`                 | `{ payment: { kind: "invoice", … } }`, always whole          |
+| changes one number of the tuple `parcel`             | `{ parcel: [1, 5, 3] }`, always whole                        |
 
 With `@db.column.version` in the type, a patch that is not empty also has `$cas: { version: 7 }`: see [Notice a second user](./saving-edits#optimistic-concurrency-cas).
 
@@ -114,9 +115,29 @@ Do not log patches or lists of changes, and do not keep them in the browser. The
 The server leaves the whole list out of its answers. So the form starts with an empty one, and a save can replace the stored rows. Give the secret a field of its own.
 :::
 
-## Numbers
+## Numbers and amounts {#numbers}
 
 A `decimal` and a `long` are compared by their value: `"36"` and `"36.00"` are equal. Text is compared as text: in a `string` field the two differ.
+
+An amount in [cents](./locale#cents) goes out as it is stored, `{ amount: 2500 }`.
+
+If the [currency of an amount](./locale#the-currency-from-another-field) or the [unit of a number](./locale#units) stands in another field, **it goes along**, also when only the number was changed. This is so for `@db.amount.currency.ref`, `@db.amount.minor.ref` and `@db.unit.ref`:
+
+```js
+{ price: "25.00", currency: "EUR" }
+{ weight: 5, weightUnit: "kg" }
+```
+
+So €25.00 cannot turn into ¥25.00 because somebody else has changed the currency in the meantime.
+
+- `changes` does not list the currency or unit, as the user has not changed it.
+- It is not sent when the user has emptied the number, when the row has no currency or unit, or when the server does not take it in an update, as with `@db.writable.create`.
+
+If the currency or unit is a reference to a table, and your roles in Aooth [check references](https://aooth.moost.org/moost/db-relations#check-refs), a user who changes such numbers must be allowed to read that table. Otherwise the save is refused with `403`.
+
+::: warning Several numbers with one currency or unit need a version
+Somebody else has changed the row from euros to yen, and you save one amount in euros. This puts the currency back to euros, but the other amounts are yen by now: ¥1,999 becomes €1,999.00, or €19.99 if it is stored in cents. With [a version](./saving-edits#optimistic-concurrency-cas) the server refuses such a save.
+:::
 
 ## A form type that refers to a table {#by-reference}
 
@@ -137,7 +158,7 @@ export interface ProductForm {
 | `@db.json` or `@db.encrypted` | the patch has list operators, and the save is refused with `ARRAY_OP_ON_JSON`          |
 | `@db.patch.strategy 'merge'`  | a field that the user has emptied is missing in the object, so the old value **stays** |
 
-The compiler warns about both.
+The compiler warns about both. A currency or a unit from another field is lost too: see [A field that refers to another one](./annotations#by-reference).
 
 ## Next steps
 
