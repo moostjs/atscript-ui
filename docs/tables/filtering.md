@@ -85,7 +85,7 @@ In an input of the bar, Enter turns the text into a condition, shown as a chip. 
 | `/^tea/`                         | a regular expression                                 | texts                            |
 
 - Upper and lower case do not matter for "contains", "begins" and "ends". For "exactly" they do, on most databases.
-- Numbers have a point, `12.50`, in every language. What is no value for the column, such as "abc" for a number, becomes no condition: the text stays in the input, and nothing is sent.
+- Numbers have a point, `12.50`, in every language. What is no value for the column, such as "abc" for a number, becomes no condition: the text stays in the input, and nothing is sent. The same goes for a [reference](./filter-pickers) with a number as its key: `7` filters, and a name only finds the entry in the list.
 - `*`, `%`, quotes and other signs inside a text are looked for as they are.
 - Which regular expressions work depends on the [database](https://db.atscript.dev/api/filters#text-patterns). SQLite knows only simple ones and refuses the others with an error.
 - Where the column has [values to choose from](./filter-pickers), the input opens a list, and Enter takes the marked entry.

@@ -54,7 +54,7 @@ If you [sign the requests](/forms/references#authenticated-fetches-clientfactory
 
 ### An app below a base path {#base-path}
 
-If your app lives at `/crm/`, the router adds this by itself, but the link in the page has to have it too. `resolveHref` of the table writes it. Leave other sites alone:
+If your app lives at `/crm/`, the router adds this by itself, but the link in the page has to have it too. `resolveHref` of the table writes it. The table asks it for paths of your app only, not for `https://…` or `mailto:`. Begin these paths with `/`:
 
 ::: vue
 
@@ -65,7 +65,7 @@ import { useRouter } from "vue-router";
 import { AsTable, AsTableRoot } from "@atscript/vue-table";
 
 const router = useRouter();
-const resolveHref = (url: string) => (url.startsWith("/") ? router.resolve(url).href : url);
+const resolveHref = (url: string) => router.resolve(url).href;
 </script>
 
 <template>
@@ -87,7 +87,7 @@ import { AsTable, AsTableRoot } from "@atscript/react-table";
 export function OrdersPage() {
   const base = useHref("/").replace(/\/$/, ""); // "/crm"
   return (
-    <AsTableRoot url="/api/orders" resolveHref={(url) => (url.startsWith("/") ? base + url : url)}>
+    <AsTableRoot url="/api/orders" resolveHref={(url) => base + url}>
       <AsTable rowActionsColumn="last" />
     </AsTableRoot>
   );

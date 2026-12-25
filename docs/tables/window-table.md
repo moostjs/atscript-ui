@@ -25,8 +25,6 @@ import { AsFilters, AsTableRoot, AsWindowTable } from "@atscript/vue-table";
 
 <style scoped>
 .all-orders {
-  display: flex;
-  flex-direction: column;
   height: 70vh;
 }
 </style>
@@ -44,7 +42,7 @@ export function AllOrders() {
   return (
     <AsTableRoot url="/api/orders" defaultFilterFields={["status"]}>
       <AsFilters />
-      <div style={{ display: "flex", flexDirection: "column", height: "70vh" }}>
+      <div style={{ height: "70vh" }}>
         <AsWindowTable />
       </div>
     </AsTableRoot>
@@ -56,13 +54,13 @@ export function AllOrders() {
 
 ## The height
 
-The table fills the box around it. **This box needs a height, and `display: flex` in a column**, as above. The height can also come from the layout of the page, for example `flex: 1; min-height: 0`. Without both, the table may show no rows at all. Or say the height in rows:
+The table fills the box around it. **This box needs a height**, as above. It can also come from the layout of the page, for example `flex: 1; min-height: 0` in a flex column. Without a height, the table shows few rows or none. Or say the height in rows:
 
 | Option      | The table is                                                                                                                        |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `rows`      | exactly so many rows high, also when it is empty. It needs no box with a height, and wins over the next two                         |
 | `minRows`   | at least so many, also without such a box. For a dialog that should not become smaller with fewer rows                              |
-| `maxRows`   | at most so many, in a box with a height that has room for more                                                                      |
+| `maxRows`   | so many rows high, also with fewer rows. The box needs no height. If it has a lower one, the table is as low as the box             |
 | `rowHeight` | the least height of a row, in pixels. Default `32`. A row is higher when its text needs it, but all alike: a cell cannot grow alone |
 
 A box rarely fits a whole number of rows. The last one is then cut off, and the arrow keys bring it into view.

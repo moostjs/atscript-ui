@@ -96,7 +96,7 @@ export function LiveRefresh() {
 :::
 
 - The page and the place in the table stay. So does the [selection](./selection), but only if you gave the table a `rowValueFn` that returns the key of a row. Without it, each new answer clears the selection.
-- **If it fails, nothing happens:** the old rows stay, and no error is reported. To tell the user that the numbers are old, wait for `queryImmediate({ silent: true })` and compare, or watch the network yourself.
+- **If it fails, nothing happens:** the old rows stay, and no error is reported. To tell the user that the numbers are old, wait for `queryImmediate({ silent: true })`: if `results` is the same list object as before, the request has failed.
 - It disturbs nobody who is typing: an open filter dialog keeps its input, and a filter that waits to be sent is sent with this request.
 
 `queryImmediate()` does the same as `query()`, and returns a promise that is done when the rows are there. It does not fail: look at `queryError` afterwards.

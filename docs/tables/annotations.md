@@ -65,11 +65,13 @@ A function is written as a text and is called for each cell as `(row, ctx, t)`: 
 Load types only from servers you trust, and never put a text there that a user has written. A strict Content-Security-Policy blocks them. See [Security](/forms/dynamic-fields#security).
 :::
 
-| Annotation                                                         | Above       | Returns                                                             | In place of                       |
+| Annotation                                                         | Above       | Returns                                                             | Together with                     |
 | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------- | --------------------------------- |
 | `@ui.table.fn.classes '(row) => ({ late: row.total > 500 })'`      | field, type | a text, or an object with `true` for each class that is on          | `@ui.table.classes`               |
 | `@ui.table.fn.styles '(row) => ({ opacity: row.note ? 1 : 0.6 })'` | field, type | a text, or an object                                                | `@ui.table.styles`                |
 | `@ui.table.fn.attr 'title', '(row) => row.note'`                   | field, type | the value of one attribute, whose name comes first. Can be repeated | the `@ui.table.attr` of this name |
+
+Classes and styles of a function **add to** the fixed ones. Where both set the same style, that of the function counts. An attribute of a function replaces the fixed one of the same name.
 
 They need the package `@atscript/ui-fns` and a call of `installDynamicResolver()` in the browser: [Install the resolver](/forms/dynamic-fields#install-the-resolver). Without it they do nothing, without a message. A row has the fields of the visible columns only: name the ones that a function needs in `@ui.table.selectWith`.
 

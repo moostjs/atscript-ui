@@ -97,6 +97,7 @@ A cell shows the words for a value where the type has them: the label of a fixed
 | HTML in a text                                                                    | is shown as text, never run                                                  |
 | a value that is no date, an impossible day such as `2026-02-30`, in a date column | is empty                                                                     |
 | a text in a number column                                                         | is shown as it is                                                            |
+| another kind of value in a number column                                          | shows as text: Yes or No for `true` and `false`, JSON for an object          |
 | a value that has no label                                                         | is shown as it is                                                            |
 
 An empty cell does not say why it is empty. If a date column is empty in all rows, look at what the server sends: a time in seconds in place of milliseconds shows a day in January 1970.

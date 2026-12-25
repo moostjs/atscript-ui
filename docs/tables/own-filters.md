@@ -4,7 +4,7 @@ description: Show fewer inputs in the filter bar of a table, put your own date p
 
 # Filter Controls of Your Own
 
-Our filter bar and filter dialog work for every column. This page is for the parts that should look or work differently:
+Our filter bar and filter dialog work for every column. This page is for the parts that should look or work differently. Some examples take a type or a function from `@atscript/ui-table`: install it for them.
 
 | You want                                       | Take                                                                                                                                                                                    |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -26,16 +26,16 @@ Today, Yesterday, Last 7 days, Last 30 days, This week, Last week, This month, L
 
 In the [filter bar](./filtering) a user can type it. Enter makes a condition of it, and a text that is no date does nothing:
 
-| Typed                       | Means                                  |
-| --------------------------- | -------------------------------------- |
-| `2026-10-05`                | this day                               |
-| `2026-10`                   | the whole month                        |
-| `2026-10-05T14:30`          | this minute, not for `string.date`     |
-| `today`, `today-1`          | today, yesterday                       |
-| `week`, `month-1`, `year`   | this week, last month, this year       |
-| `>=2026-10-01`, `<today-30` | since October 1, older than 30 days    |
-| `2026-10-01...2026-10-05`   | these five days, the last one included |
-| `today-6...today`           | the last 7 days                        |
+| Typed                       | Means                                   |
+| --------------------------- | --------------------------------------- |
+| `2026-10-05`                | this day                                |
+| `2026-10`                   | the whole month                         |
+| `2026-10-05T14:30`          | this minute. For `string.date`, the day |
+| `today`, `today-1`          | today, yesterday                        |
+| `week`, `month-1`, `year`   | this week, last month, this year        |
+| `>=2026-10-01`, `<today-30` | since October 1, older than 30 days     |
+| `2026-10-01...2026-10-05`   | these five days, the last one included  |
+| `today-6...today`           | the last 7 days                         |
 
 The order is always year, month, day: `5.10.2026` and `10/05/2026` are no dates here.
 
@@ -99,7 +99,7 @@ The table turns a day into two moments, its start and its end, in this time zone
 
 Cells, chips and filters always use the same one. When it changes, the table asks for the rows again if a date is filtered. A day on which the clocks change has 23 or 25 hours, and the filter takes all of them.
 
-The first day of the week follows the language of the cells, and is Monday if none is set. `weekStart` of `<AsTableRoot>` says it for sure: `1` is Monday, `7` is Sunday.
+The first day of the week follows the [language of the cells](./cells#cell-locale), and without one, that of the browser: Sunday for `en-US`, Monday for `de`. A browser that does not know it takes Monday. `weekStart` of `<AsTableRoot>` says it for sure: `1` is Monday, `7` is Sunday.
 
 ::: vue
 

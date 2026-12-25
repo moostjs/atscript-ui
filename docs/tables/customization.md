@@ -242,7 +242,7 @@ All rows are shown, and only the row in question goes without the answer:
 | `sortValue` of a [display column](/tables/display-columns) | is sorted like one without a value                                                   |
 | `enabled` of an [own action](/tables/row-actions)          | does not have the action                                                             |
 | `href` of an own action, also an empty address             | has the action without a link: it runs `onInvoke`. Without `onInvoke` it is left out |
-| [`@ui.table.fn.*`](/tables/annotations)                    | has no such class, style or attribute                                                |
+| [`@ui.table.fn.*`](/tables/annotations)                    | has no such class, style or attribute. The fixed ones of the type stay               |
 
 ::: vue
 
@@ -315,6 +315,8 @@ export const Orders = () => (
 | `sortersConfig`    | the list of the sorting in the settings                                |
 
 How to write them is in [Dialogs of Your Own](/tables/own-dialogs). `null` for a dialog leaves it out.
+Without the first two, an action that asks or has a form does not run: after a second without a dialog it counts as
+cancelled, and the console says so in development. Set `null` only if a dialog of yours elsewhere in the table does the work.
 
 The bigger dialogs are loaded when they are opened for the first time. One that you give in `controls` is in the file that
 imports it, so it is there at once. This works with ours too: the form of an action is `AsActionFormDialog`, from

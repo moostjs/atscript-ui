@@ -13,6 +13,7 @@ are there on every device.
 ```vue
 <!-- src/UserSettings.vue -->
 <script setup lang="ts">
+import { ref } from "vue";
 import { provideCellLocale, useAppPrefs } from "@atscript/vue-table";
 
 const { prefs, save } = useAppPrefs({ url: "/api/presets" });
@@ -21,19 +22,27 @@ provideCellLocale(() => ({
   language: prefs.value.language,
   timezone: prefs.value.timezone,
 }));
+
+const failed = ref(false);
+async function setLanguage(event: Event) {
+  failed.value = false;
+  try {
+    await save({ language: (event.target as HTMLSelectElement).value });
+  } catch {
+    failed.value = true; // the old language is back
+  }
+}
 </script>
 
 <template>
   <label>
     Language
-    <select
-      :value="prefs.language ?? 'en'"
-      @change="save({ language: ($event.target as HTMLSelectElement).value })"
-    >
+    <select :value="prefs.language ?? 'en'" @change="setLanguage">
       <option value="en">English</option>
       <option value="de">Deutsch</option>
     </select>
   </label>
+  <p v-if="failed" role="alert">The language is not saved.</p>
   <slot />
 </template>
 ```
@@ -47,23 +56,34 @@ Put your tables into the slot of this component. The name of the app comes from
 
 ```tsx
 // src/UserSettings.tsx
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AsCellLocaleProvider, useAppPrefs } from "@atscript/react-table";
 
 export function UserSettings({ children }: { children: ReactNode }) {
   const { prefs, save } = useAppPrefs({ url: "/api/presets" });
+  const [failed, setFailed] = useState(false);
+
+  async function setLanguage(language: string) {
+    setFailed(false);
+    try {
+      await save({ language });
+    } catch {
+      setFailed(true); // the old language is back
+    }
+  }
   return (
     <AsCellLocaleProvider locale={prefs.language} timeZone={prefs.timezone}>
       <label>
         Language{" "}
         <select
           value={prefs.language ?? "en"}
-          onChange={(event) => void save({ language: event.target.value })}
+          onChange={(event) => void setLanguage(event.target.value)}
         >
           <option value="en">English</option>
           <option value="de">Deutsch</option>
         </select>
       </label>
+      {failed && <p role="alert">The language is not saved.</p>}
       {children}
     </AsCellLocaleProvider>
   );
@@ -91,7 +111,8 @@ Now numbers and dates in all cells follow the choice. This does not translate th
 | `customJson`     | a text of yours, at most 1024 characters              |
 
 **Nothing happens by itself.** The package stores them, and your app uses them: `language` and `timezone` for the cells as
-above, `appearance` for your theme, `firstDayOfWeek` for [filters like "this week"](/tables/date-filters).
+above, `appearance` for your theme, `firstDayOfWeek` for [filters like "this week"](/tables/date-filters#time-zone). There,
+`weekStart` counts Sunday as `7`: pass `prefs.firstDayOfWeek === 0 ? 7 : prefs.firstDayOfWeek`.
 
 `save()` changes only the settings you pass. The page shows the new value at once. When the server refuses, the old one
 comes back and `save()` rejects. All components with the same app and `url` share the settings and one request. When the

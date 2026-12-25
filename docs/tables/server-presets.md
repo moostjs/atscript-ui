@@ -146,24 +146,14 @@ settings do not count, and a view has no maximum size. Against that, limit the r
 
 The routes are those of every [table controller](https://db.atscript.dev/http/routes), with these differences:
 
-- `GET /capabilities?app=shop&tableKey=orders` is new. It answers `{ canPublish, presetLimit, userId }`, so that the menu
+- `GET /capabilities?app=shop&tableKey=orders` comes in addition. It answers `{ canPublish, presetLimit, userId }`, so that the menu
   can hide what this user may not do.
 - A list needs `app`, and `tableKey` too, except for `type=appConf`.
 - `PUT`, and `POST` or `PATCH` with a list, are refused.
 
-| Status | `code`                                 | When                                                        |
-| ------ | -------------------------------------- | ----------------------------------------------------------- |
-| `400`  | `missing_scope`                        | `app` or `tableKey` is missing                              |
-| `400`  | `reserved_id`                          | an id that begins with `sys:`, `uc:` or `ac:`               |
-| `400`  | `invalid_type`                         | `type` is not `preset`, `userConf` or `appConf`             |
-| `400`  | `type_immutable`, `identity_immutable` | a change of the kind, or of the app, the table or the owner |
-| `400`  | `missing_id`                           | a change without an id                                      |
-| `403`  | `publish_forbidden`                    | `canPublishPresets()` said no                               |
-| `404`  | `preset_not_found`                     | there is no such view, or it belongs to somebody else       |
-| `405`  | `action_unsupported`                   | `PUT`, or several records at once                           |
-| `409`  | `public_name_conflict`                 | another public view has this name                           |
-| `409`  | `CONFLICT`                             | the same, when two were saved at the same moment            |
-| `409`  | `preset_limit_reached`                 | too many views. `limit` and `count` are in the answer       |
+What it refuses has a status and a `code`, such as `403 publish_forbidden`, `409 public_name_conflict` or
+`409 preset_limit_reached`. All of them, with what to do, are in [Messages & Error Codes](/api/errors#presets). A record of
+somebody else answers `404`, as if it did not exist.
 
 When the endpoint answers `401`, `403` or `404` to the list, the menu of views is hidden, without a message. So if it
 does not appear, look at the requests of the page.

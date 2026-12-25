@@ -255,7 +255,7 @@ function navigateHrefFor(
 
 The address that an action with `processor: "navigate"` leads to, to show it as a link. `id` is the row, or the fields that name it, and `preferredId` is `def.preferredId`. In an action for one row, they take the place of `$1`.
 
-`undefined` when there is no address: the action does something else, or the row has no id. Show a button then. Guide: [Navigate actions](/tables/actions#navigate-actions).
+`undefined` when there is no address: the action does something else, or the row has no id. Show a button then. Guide: [Actions That Are Links](/tables/action-links).
 
 ## Routes from your models
 

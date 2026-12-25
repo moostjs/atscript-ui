@@ -327,11 +327,11 @@ For an input outside of the table, such as a search box: the arrow keys move thr
 
 `onKeyDown` takes them for one key too (type `NavKeyOptions`).
 
-| Option        | Default         | Meaning                                     |
-| ------------- | --------------- | ------------------------------------------- |
-| `mode`        | `"none"`        | `select` of your table                      |
-| `selectOn`    | `"row"`         | `selectOn` of your table                    |
-| `enterAction` | `"main-action"` | [What Enter does](/api/react-table#astable) |
+| Option        | Default         | Meaning                                                          |
+| ------------- | --------------- | ---------------------------------------------------------------- |
+| `mode`        | `"none"`        | `select` of your table                                           |
+| `selectOn`    | `"row"`         | `selectOn` of your table                                         |
+| `enterAction` | `"main-action"` | [What Enter does](/api/react-table#astable) (type `EnterAction`) |
 
 ### `useTableRenderer()` {#usetablerenderer}
 
@@ -840,18 +840,18 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 
 #### `ExportRowsOptions`
 
-| Option       | Default        | Meaning                                                                                                           |
-| ------------ | -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them |
-| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                        |
-| `filename`   | `"export.csv"` | The name of the file                                                                                              |
-| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                            |
-| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                |
-| `formatCell` | —              | The same for all others                                                                                           |
-| `pageSize`   | `500`          | Rows per request                                                                                                  |
-| `maxRows`    | all            | Stops after so many rows                                                                                          |
-| `signal`     | —              | An `AbortSignal`. When it aborts, the promise rejects with an `ExportAbortError`, whose `name` is `"AbortError"`  |
-| `onProgress` | —              | `(done, total?)`                                                                                                  |
+| Option       | Default        | Meaning                                                                                                                                      |
+| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                            |
+| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                                                   |
+| `filename`   | `"export.csv"` | The name of the file                                                                                                                         |
+| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                       |
+| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                                           |
+| `formatCell` | —              | The same for all others                                                                                                                      |
+| `pageSize`   | `500`          | Rows per request                                                                                                                             |
+| `maxRows`    | all            | Stops after so many rows                                                                                                                     |
+| `signal`     | —              | An `AbortSignal`. When it aborts, the promise rejects after the request in flight with an `ExportAbortError`, whose `name` is `"AbortError"` |
+| `onProgress` | —              | `(done, total?)`                                                                                                                             |
 
 ```typescript
 type ExportResult = ExportResultBase &

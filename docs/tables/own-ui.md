@@ -113,8 +113,7 @@ function Cards() {
 ```
 
 Select one value for each `useTableState`, or a new object of several. The component renders again when that value changes.
-Do not select `state` or `state.preset` as a whole: they are always the same object, so the component would never render
-again.
+If you select the whole `state`, it renders again at every change of the table.
 
 :::
 

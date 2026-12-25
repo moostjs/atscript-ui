@@ -76,15 +76,15 @@ Holds a table and brings its dialogs. It draws nothing around its slot. Everythi
 
 **Selection, actions, views.**
 
-| Prop                   | Default           | Meaning                                                                                                           |
-| ---------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `rowValueFn`           | the row           | `(row) => row.id`: what the selection holds for a row                                                             |
-| `selectionPersistence` | `"trim"`          | What new rows do to the selection. `"trim"` keeps what is loaded again, `"clear"` nothing, `"persist"` everything |
-| `selectAllMatching`    | `false`           | Offers to [select all matching rows](/tables/select-all-matching)                                                 |
-| `rowActions`           | all of the server | [`RowActionsConfig`](#rowactionsconfig): which actions a row has                                                  |
-| `refreshOnAction`      | `true`            | Loads the rows again after an action                                                                              |
-| `resolveHref`          | as it is          | `(url) => string`: [the address in a link](/tables/action-links), for a router with a base path                   |
-| `preset`               | —                 | [Its options](#preset-option): turns on [saved views](/tables/presets#turn-them-on)                               |
+| Prop                   | Default           | Meaning                                                                                                                                    |
+| ---------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rowValueFn`           | the row           | `(row) => row.id`: what the selection holds for a row                                                                                      |
+| `selectionPersistence` | `"trim"`          | What new rows do to the selection. `"trim"` keeps what is loaded again, `"clear"` nothing, `"persist"` everything                          |
+| `selectAllMatching`    | `false`           | Offers to [select all matching rows](/tables/select-all-matching)                                                                          |
+| `rowActions`           | all of the server | [`RowActionsConfig`](#rowactionsconfig): which actions a row has                                                                           |
+| `refreshOnAction`      | `true`            | Loads the rows again after an action                                                                                                       |
+| `resolveHref`          | as it is          | `(url) => string`: [the address in a link](/tables/action-links#base-path), for a router with a base path. Asked only for paths of the app |
+| `preset`               | —                 | [`AsPresetConfig`](#preset-option): turns on [saved views](/tables/presets#turn-them-on)                                                   |
 
 **What your page holds.** Each part has a `v-model`, such as `v-model:sorters`. Without it, `:sorters="…"` says only how the table starts. Write a new array or object, do not change the old one. The table applies a change before it tells you, so ignoring it undoes nothing.
 
@@ -106,14 +106,14 @@ Holds a table and brings its dialogs. It draws nothing around its slot. Everythi
 
 **What the table tells you.**
 
-| Event                 | With                            | When                                                                                                                                                                                                                          |
-| --------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@action`             | `(action, ids, result, event?)` | [An action has run](/tables/actions#the-action-emit) or has failed. One with the processor `"custom"` is run by you, here. `ids` are objects: `{ id: 1024 }`                                                                  |
-| `@main-action`        | `(row, index, event)`           | A row was opened, by a double click or Enter. With a listener, the default action of the row does not run                                                                                                                     |
-| `@error`              | `(error, kind)`                 | [A request failed](/tables/refresh#when-a-request-fails). `kind`: `"initial"` for the definition of the table, `"query"`, `"queryNext"`, `"loadRange"` for rows, `"dialog"` for the code of a dialog. Type `AsTableErrorKind` |
-| `@unsupported-filter` | `(issue)`                       | [A part of a link](/tables/url-links#links-the-filter-model-cannot-hold) could not be used: the table shows more rows than was meant                                                                                          |
-| `@fields-dropped`     | `(report)`                      | A view or a link names [fields this user may not see](/tables/hidden-fields#the-report). `report` is a [`DroppedFields`](/api/ui-table-presets#droppedfields) with `source` and `presetId` (type `DroppedFieldsReport`)       |
-| `@selection-reset`    | `({ reason: "scope" })`         | The selection of all matching rows [was dropped](/tables/select-all-matching#when-it-is-dropped), because the filter or the search has changed                                                                                |
+| Event                 | With                            | When                                                                                                                                                                                                                                                                     |
+| --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@action`             | `(action, ids, result, event?)` | [An action has run](/tables/actions#the-action-emit) or has failed. One with the processor `"custom"` is run by you, here. `ids` are objects: `{ id: 1024 }`                                                                                                             |
+| `@main-action`        | `(row, index, event)`           | A row was opened, by a double click or Enter. With a listener, the default action of the row does not run                                                                                                                                                                |
+| `@error`              | `(error, kind)`                 | [A request failed](/tables/refresh#when-a-request-fails). `kind`: `"initial"` for the first request for rows, `"query"`, `"queryNext"`, `"loadRange"` for later ones, `"dialog"` for the code of a dialog. Not for `/meta`: see `metadataError`. Type `AsTableErrorKind` |
+| `@unsupported-filter` | `(issue)`                       | [A part of a link](/tables/url-links#links-the-filter-model-cannot-hold) could not be used: the table shows more rows than was meant                                                                                                                                     |
+| `@fields-dropped`     | `(report)`                      | A view or a link names [fields this user may not see](/tables/hidden-fields#the-report). `report` is a [`DroppedFields`](/api/ui-table-presets#droppedfields) with `source` and `presetId` (type `DroppedFieldsReport`)                                                  |
+| `@selection-reset`    | `({ reason: "scope" })`         | The selection of all matching rows [was dropped](/tables/select-all-matching#when-it-is-dropped), because the filter or the search has changed                                                                                                                           |
 
 #### The slot and the `ref` {#root-slot}
 
@@ -132,33 +132,33 @@ A `ref` to the component has `state` and `navBridge`.
 Only `rows`, `forceFilters`, `forceSorters`, `alwaysSelected`, `timeZone`, `weekStart`, `blockQuery`, `refreshOnAction`, `rowActions`, `selectAllMatching` and the models can change later. For another `url`, give the component another `:key`. See [Options that can change later](/tables/state#which-options-follow-the-last-render).
 
 ::: warning Not everything works with `rows`
-`url`, `preset`, `queryFn`, the filters, `forceFilters`, `forceSorters` and the address do nothing for rows of your own, and the console says so in development. `alwaysSelected`, `blockQuery`, `refreshOnAction`, `weekStart` and `ignoreSortersWhenSearched` do nothing either. Filter the list before you pass it.
+`url`, `preset`, `queryFn`, the filters, `forceFilters`, `forceSorters`, `alwaysSelected`, `blockQuery`, `refreshOnAction`, `weekStart`, `ignoreSortersWhenSearched` and the address do nothing for rows of your own. The console says so in development. Filter the list before you pass it.
 :::
 
 ### `<AsTable>` {#astable}
 
 The rows of one page, as a `<table>`.
 
-| Prop               | Default          | Meaning                                                                                                                                                                |
-| ------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rows`             | the loaded ones  | Other rows to show, for example sorted by you                                                                                                                          |
-| `columns`          | the visible ones | Other columns                                                                                                                                                          |
-| `select`           | `"none"`         | `"single"`, or `"multi"` with checkboxes: [Select Rows](/tables/selection)                                                                                             |
-| `selectOn`         | `"row"`          | `"control"`: only the checkbox selects, a click on the row does not                                                                                                    |
-| `rowSelectable`    | all rows         | `(row, context) => true`, `false`, or a text that says why not                                                                                                         |
-| `enterAction`      | `"main-action"`  | What Enter does. `"main-action"`: the same as a click selects the row, or opens it if clicks do not select. `"toggle-select"` always selects. `"passthrough"`: nothing |
-| `rowDelete`        | `false`          | Adds an action that deletes the row. `true`, or a [`RowDeleteOpt`](#rowdeleteopt)                                                                                      |
-| `rowActionsColumn` | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                  |
-| `rowClass`         | —                | `(row, context) => ({ late: row.due < today })`: all that `:class` takes                                                                                               |
-| `rowAttrs`         | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                    |
-| `columnMenu`       | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                        |
-| `reorderable`      | `true`           | Users can drag columns to another place                                                                                                                                |
-| `resizable`        | `true`           | Users can drag the width of a column                                                                                                                                   |
-| `columnMinWidth`   | `48`             | The smallest width in px                                                                                                                                               |
-| `stickyHeader`     | `true`           | The header stays while the rows scroll                                                                                                                                 |
-| `virtualRowHeight` | —                | The height of a row in px. With it only the rows in view are drawn: for [very long pages](/tables/pagination#very-long-pages)                                          |
-| `virtualOverscan`  | `5`              | Then: how many rows more are drawn above and below                                                                                                                     |
-| `headless`         | `false`          | No [header](/tables/customization#headless)                                                                                                                            |
+| Prop               | Default          | Meaning                                                                                                                                                                                     |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`             | the loaded ones  | Other rows to show, for example sorted by you                                                                                                                                               |
+| `columns`          | the visible ones | Other columns                                                                                                                                                                               |
+| `select`           | `"none"`         | `"single"`, or `"multi"` with checkboxes: [Select Rows](/tables/selection)                                                                                                                  |
+| `selectOn`         | `"row"`          | `"control"`: only the checkbox selects, a click on the row does not                                                                                                                         |
+| `rowSelectable`    | all rows         | `(row, context) => true`, `false`, or a text that says why not                                                                                                                              |
+| `enterAction`      | `"main-action"`  | What Enter does (type `EnterAction`). `"main-action"`: the same as a click selects the row, or opens it if clicks do not select. `"toggle-select"` always selects. `"passthrough"`: nothing |
+| `rowDelete`        | `false`          | Adds an action that deletes the row. `true`, or a [`RowDeleteOpt`](#rowdeleteopt)                                                                                                           |
+| `rowActionsColumn` | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                       |
+| `rowClass`         | —                | `(row, context) => ({ late: row.due < today })`: all that `:class` takes                                                                                                                    |
+| `rowAttrs`         | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                         |
+| `columnMenu`       | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                             |
+| `reorderable`      | `true`           | Users can drag columns to another place                                                                                                                                                     |
+| `resizable`        | `true`           | Users can drag the width of a column                                                                                                                                                        |
+| `columnMinWidth`   | `48`             | The smallest width in px                                                                                                                                                                    |
+| `stickyHeader`     | `true`           | The header stays while the rows scroll                                                                                                                                                      |
+| `virtualRowHeight` | —                | The height of a row in px. With it only the rows in view are drawn: for [very long pages](/tables/pagination#very-long-pages)                                                               |
+| `virtualOverscan`  | `5`              | Then: how many rows more are drawn above and below                                                                                                                                          |
+| `headless`         | `false`          | No [header](/tables/customization#headless)                                                                                                                                                 |
 
 `context` is a [`RowHookContext`](#rowhookcontext). The rows have only the fields that were loaded: see [Fields a Cell Needs](/tables/extra-fields).
 
@@ -188,12 +188,12 @@ All rows with one scrollbar, loaded while the user scrolls. Guide: [Scroll Thous
 
 It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDelete`, `rowActionsColumn`, `rowClass`, `rowAttrs`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth` and `headless` of [`<AsTable>`](#astable), and has its events (`@row-click`, `@row-dblclick`, `@main-action`) and its slots, also `selection-banner` and `query-loading`, but not `last-row`. The columns are always those of the table. In addition:
 
-| Prop                 | Default | Meaning                                               |
-| -------------------- | ------- | ----------------------------------------------------- |
-| `rows`               | —       | The height, as a number of rows. Else that of its box |
-| `minRows`, `maxRows` | —       | It is as high as its rows, within these limits        |
-| `rowHeight`          | `32`    | The height of a row in px. All are the same           |
-| `wheelRowsPerTick`   | `1`     | How many rows one step of the mouse wheel moves       |
+| Prop                 | Default | Meaning                                                |
+| -------------------- | ------- | ------------------------------------------------------ |
+| `rows`               | —       | The height, as a number of rows. Else that of its box  |
+| `minRows`, `maxRows` | —       | The least and the greatest height, as a number of rows |
+| `rowHeight`          | `32`    | The height of a row in px. All are the same            |
+| `wheelRowsPerTick`   | `1`     | How many rows one step of the mouse wheel moves        |
 
 `@error`, with `(error, kind)`, tells of its failures, as at `<AsTableRoot>`.
 
@@ -269,9 +269,9 @@ interface LocalRowAction<TRow extends Record<string, any> = Record<string, unkno
 }
 ```
 
-### The prop `preset` {#preset-option}
+### `AsPresetConfig` {#preset-option}
 
-It is read once. The view of the user replaces the filters, the sorting and the columns that your page starts with.
+The prop `preset`. It is read once. The view of the user replaces the filters, the sorting and the columns that your page starts with.
 
 | Name            | Default                                     | Meaning                                                                                                                               |
 | --------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |

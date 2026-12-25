@@ -109,7 +109,7 @@ for the time of the visit:
 ```ts
 import { setMetaCacheIdentity } from "@atscript/ui";
 
-setMetaCacheIdentity(user.id); // after every sign-in, sign-out and reload of the user
+setMetaCacheIdentity(user && `${user.id}:${user.role}`); // after every sign-in, sign-out and reload of the user
 ```
 
 - A table that appears again shows its view at once, without a request. Views older than 30 seconds are loaded again in
@@ -202,7 +202,7 @@ export function SaveView() {
 
 `preset.batch(async () => { … })` puts several writes together: the views are loaded once at the end, and a failure stays
 in `lastError` until the whole batch is over. The codes of the answers are in
-[Saved Views on the Server](/tables/server-presets#answers).
+[Messages & Error Codes](/api/errors#presets).
 
 ## Next steps
 

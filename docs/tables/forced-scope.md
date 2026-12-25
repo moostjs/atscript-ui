@@ -145,4 +145,4 @@ While `blockQuery` is `true`, the table sends no request for rows, whatever the 
 
 - [Filters](./filtering#start-with-a-filter): a filter at the start that the user **can** remove
 - [Limit Rows](https://db.atscript.dev/http/row-access): the part that protects
-- [Edit Forms](./edit-form-occ) and other pages for one record
+- [Edit Forms](./edit-form-occ): the page of one order

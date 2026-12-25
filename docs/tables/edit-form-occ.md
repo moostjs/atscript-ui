@@ -66,6 +66,7 @@ const types = createDefaultTypes();
 const formData = ref<{ value: Order }>();
 const error = ref("");
 const isOutdated = ref(false);
+const isSaving = ref(false);
 
 async function load() {
   formData.value = undefined;
@@ -85,6 +86,7 @@ watch(() => props.id, load, { immediate: true });
 
 async function save(order: Order) {
   error.value = "";
+  isSaving.value = true;
   try {
     await client.update(order);
     emit("saved");
@@ -93,6 +95,8 @@ async function save(order: Order) {
     error.value = isOutdated.value
       ? "Somebody else has changed this order. Load it again and repeat your changes."
       : (reason as Error).message;
+  } finally {
+    isSaving.value = false;
   }
 }
 </script>
@@ -102,7 +106,14 @@ async function save(order: Order) {
     {{ error }}
     <button v-if="isOutdated || !formData" type="button" @click="load">Load again</button>
   </p>
-  <AsForm v-if="formData" :def="def" :form-data="formData" :types="types" @submit="save" />
+  <AsForm
+    v-if="formData"
+    :def="def"
+    :form-data="formData"
+    :types="types"
+    :loading="isSaving"
+    @submit="save"
+  />
 </template>
 ```
 
@@ -133,6 +144,7 @@ export function EditOrder({ id, onSaved }: EditOrderProps) {
   const [formData, setFormData] = useState<{ value: Order }>();
   const [error, setError] = useState("");
   const [isOutdated, setOutdated] = useState(false);
+  const [isSaving, setSaving] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
@@ -158,6 +170,7 @@ export function EditOrder({ id, onSaved }: EditOrderProps) {
 
   async function save(order: Order) {
     setError("");
+    setSaving(true);
     try {
       await client.update(order);
       onSaved();
@@ -169,6 +182,8 @@ export function EditOrder({ id, onSaved }: EditOrderProps) {
           ? "Somebody else has changed this order. Load it again and repeat your changes."
           : (reason as Error).message,
       );
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -179,7 +194,9 @@ export function EditOrder({ id, onSaved }: EditOrderProps) {
           {error} {(isOutdated || !formData) && <button onClick={loadAgain}>Load again</button>}
         </p>
       )}
-      {formData && <AsForm def={def} formData={formData} types={types} onSubmit={save} />}
+      {formData && (
+        <AsForm def={def} formData={formData} types={types} loading={isSaving} onSubmit={save} />
+      )}
     </>
   );
 }
@@ -190,8 +207,10 @@ export function EditOrder({ id, onSaved }: EditOrderProps) {
 - **`mode: "edit"`** says that the row exists already. Fields that the server sets at every change, such as
   `number.timestamp.updated`, are then read-only and not sent. A field that the user empties is sent as empty, so that the
   old value goes away.
+- **`loading`** holds the form while the change is on its way. Without it a double click on the button sends it twice, and
+  the second one is refused as if somebody else had changed the order.
 - **"Load again" drops what the user has typed.** So the message asks for it, and nothing happens by itself. To keep the
-  changes and bring in the new row, use [change tracking](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto).
+  changes and bring in the new row, use [change tracking](/forms/saving-edits#folding-in-fresh-server-data-rebaseonto).
 - `currentVersion` of the error is the version the row has now.
 
 ## After the save {#after-the-save}
@@ -201,7 +220,7 @@ anything. So do one of these:
 
 - Leave the page after the save, as with `saved` above.
 - Load the row again.
-- Keep the form open with [change tracking](/forms/change-tracking#after-a-successful-save-rebase). It sends only the
+- Keep the form open with [change tracking](/forms/saving-edits#after-a-successful-save-rebase). It sends only the
   fields that have changed, takes over the new version, and keeps what the user types during the save.
 
 A save without any change counts up the version too, and refuses everybody else who has the row open. Change tracking
@@ -234,5 +253,5 @@ With `metaFields`, a field that this user may not write is read-only and not sen
 ## Next steps
 
 - [Change Tracking](/forms/change-tracking): send only what has changed
-- [Errors of the Server](/forms/validation): show them at the fields
+- [Errors of the Server](/forms/errors): show them at the fields
 - [`createFormDef`](/api/ui-forms#createformdef)

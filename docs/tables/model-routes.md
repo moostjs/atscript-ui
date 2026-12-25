@@ -232,11 +232,11 @@ The `key` makes a new table for another model: a table belongs to one address.
 - **Path:** `@db.http.path`, else the name in `@db.table` or `@db.view`, else the id of the type. Slashes at the start and
   at the end go away. A controller that is made with `@TableController(Order)` uses the same rule, so the path fits. When the
   controller names another path, or your app has a global prefix, add it yourself.
-- **Label:** `@meta.label`, else the last part of the path in words: `openOrders` becomes "Open Orders".
+- **Label:** `@meta.label`, else the last part of the path in words: `openOrders` becomes "Open Orders", and `open_orders` "Open orders".
 - **Order:** by `@ui.nav.order`. Models without it come last, in the order of the list.
 
 ## Next steps
 
 - [Your First Table](/tables/hello-world)
-- [`buildModelRoutes`](/api/ui#model-nav-routes): all fields of an entry
+- [`buildModelRoutes`](/api/ui-tables#buildmodelroutes): all fields of an entry
 - [Permissions](https://db.atscript.dev/http/permissions)

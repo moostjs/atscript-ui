@@ -72,7 +72,7 @@ Makes a table without `<AsTableRoot>`, for the component that calls it and those
 - `provideContext: false` keeps it from the components inside, for a second table in one component. Default `true`.
 
 ::: warning It brings no dialogs
-Without them, an action with a question waits forever. Put `<AsConfirmDialog />` and the others that you need beside your table.
+Put `<AsConfirmDialog />` and the others that you need beside your table. A question or a form that nothing shows counts as cancelled after a second: the action does not run, and `prompt()` returns `false`. In development the console says so.
 :::
 
 Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLocale()` in a component **above** the one that calls `useTable()`: it does not see what its own component provides.
@@ -264,7 +264,7 @@ For an input outside of the table, such as a search box: the arrow keys move thr
 | -------------- | --------------- | ------------------------------------------------------------------------- |
 | `mode`         | `"none"`        | `select` of your table. In the options of the composable, also a function |
 | `selectOn`     | `"row"`         | `selectOn` of your table (type `SelectOn`)                                |
-| `enterAction`  | `"main-action"` | [What Enter does](/api/vue-table#astable)                                 |
+| `enterAction`  | `"main-action"` | [What Enter does](/api/vue-table#astable) (type `EnterAction`)            |
 
 ## Texts and language {#value-texts}
 
@@ -723,18 +723,18 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 
 #### `ExportRowsOptions`
 
-| Option       | Default        | Meaning                                                                                                           |
-| ------------ | -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them |
-| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                        |
-| `filename`   | `"export.csv"` | The name of the file                                                                                              |
-| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                            |
-| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                |
-| `formatCell` | —              | The same for all others                                                                                           |
-| `pageSize`   | `500`          | Rows per request                                                                                                  |
-| `maxRows`    | all            | Stops after so many rows                                                                                          |
-| `signal`     | —              | An `AbortSignal`. When it aborts, the promise rejects with an `ExportAbortError`, whose `name` is `"AbortError"`  |
-| `onProgress` | —              | `(done, total?)`                                                                                                  |
+| Option       | Default        | Meaning                                                                                                                                      |
+| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                            |
+| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                                                   |
+| `filename`   | `"export.csv"` | The name of the file                                                                                                                         |
+| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                       |
+| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                                           |
+| `formatCell` | —              | The same for all others                                                                                                                      |
+| `pageSize`   | `500`          | Rows per request                                                                                                                             |
+| `maxRows`    | all            | Stops after so many rows                                                                                                                     |
+| `signal`     | —              | An `AbortSignal`. When it aborts, the promise rejects after the request in flight with an `ExportAbortError`, whose `name` is `"AbortError"` |
+| `onProgress` | —              | `(done, total?)`                                                                                                                             |
 
 ```typescript
 type ExportResult =
@@ -774,7 +774,7 @@ This package exports the types of its props and results. Those of columns, filte
 - **Rows and actions**: `RowSelectableVerdict`, `SelectAllState`, `SelectionResetEvent`, `SelectionQuery`, `MainActionRequest`, `ActionQueryTarget`, `ActionBuckets`.
 - **Filters**: `UnsupportedFilter`, `UnsupportedFilterReason`.
 - **Views**: `PresetSnapshot`, `PresetSnapshotWire`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `SystemPreset`, `SystemPresetInput`, `UserConfData` ([Presets & Preferences](/api/ui-table-presets)); `ActivePresetView`, the type of `activePreset`.
-- **Export**: `ExportCellFormatter`, `ExportScalar`, `CsvOptions`.
+- **Export**: `ExportResultBase`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`.
 
 ## For adapters {#for-adapters}
 

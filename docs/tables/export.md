@@ -37,7 +37,7 @@ async function run() {
 <template>
   <button v-if="!exporting" type="button" @click="run">Export</button>
   <button v-else type="button" @click="cancel.abort()">
-    Cancel ({{ progress?.done }} of {{ progress?.total }})
+    Cancel ({{ progress?.done }} rows so far)
   </button>
   <span v-if="failed" role="alert">The export did not work. Try again.</span>
 </template>
@@ -74,7 +74,7 @@ export function ExportButton() {
   if (exporting) {
     return (
       <button type="button" onClick={() => cancel.current?.abort()}>
-        Cancel ({progress?.done} of {progress?.total})
+        Cancel ({progress?.done} rows so far)
       </button>
     );
   }
@@ -99,19 +99,19 @@ The filter, the search, the sorting and `forceFilters` of that moment count, [se
 
 All are optional:
 
-| Option                     | Default        | What it does                                                                                                      |
-| -------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `columns`                  | `"visible"`    | the visible columns in their order, or [a list of paths](#columns)                                                |
-| `filename`                 | `"export.csv"` | `.csv` is added if it is missing                                                                                  |
-| `csv.bom`                  | `false`        | `true` writes a mark at the start of the file. Without it, Excel shows "Müller" as "MÃ¼ller"                      |
-| `csv.delimiter`            | `","`          | Excel expects `";"` in countries that write `1,5`                                                                 |
-| `csv.escapeFormulas`       | `true`         | [formulas](#formula-escaping) become texts                                                                        |
-| `formatters`, `formatCell` |                | [other values](#cell-values) for one column, or for all                                                           |
-| `maxRows`                  |                | stops after so many rows. **The file does not say that it is cut:** compare `rowCount` of the result with `total` |
-| `pageSize`                 | `500`          | rows in one request                                                                                               |
-| `signal`                   |                | cancels. `exportRows` then fails with an error whose `name` is `"AbortError"`                                     |
-| `onProgress`               |                | is called with `(done, total)` after each page. `progress` has the same                                           |
-| `format`                   | `"csv"`        | `"rows"` gives [lists of values](#format-rows) in place of a text                                                 |
+| Option                     | Default        | What it does                                                                                                                            |
+| -------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                  | `"visible"`    | the visible columns in their order, or [a list of paths](#columns)                                                                      |
+| `filename`                 | `"export.csv"` | `.csv` is added if it is missing                                                                                                        |
+| `csv.bom`                  | `false`        | `true` writes a mark at the start of the file. Without it, Excel shows "Müller" as "MÃ¼ller"                                            |
+| `csv.delimiter`            | `","`          | Excel expects `";"` in countries that write `1,5`                                                                                       |
+| `csv.escapeFormulas`       | `true`         | [formulas](#formula-escaping) become texts                                                                                              |
+| `formatters`, `formatCell` |                | [other values](#cell-values) for one column, or for all                                                                                 |
+| `maxRows`                  |                | stops after so many rows. **The file does not say that it is cut:** compare `rowCount` of the result with `total`                       |
+| `pageSize`                 | `500`          | rows in one request                                                                                                                     |
+| `signal`                   |                | cancels, as soon as the request that is on its way has its answer. `exportRows` then fails with an error whose `name` is `"AbortError"` |
+| `onProgress`               |                | is called with `(done, total)` after each page. `progress` has the same. `total` is missing until the first answer                      |
+| `format`                   | `"csv"`        | `"rows"` gives [lists of values](#format-rows) in place of a text                                                                       |
 
 - One export runs at a time. A second call fails until the first one has ended, so hide or disable the button while `exporting` is `true`.
 - If one request fails, the whole export fails, and there is no half file.
@@ -119,7 +119,7 @@ All are optional:
 
 ## The columns {#columns}
 
-`columns: ["id", "due", "total"]` writes these, in this order, whether they are visible or not. Take paths of the table's own columns. Any other field, such as one with `@ui.table.exclude`, comes out **empty**, unless [`alwaysSelected`](./extra-fields#alwaysselected) asks for it.
+`columns: ["id", "due", "total"]` writes these, in this order, whether they are visible or not. Take paths of the table's own columns. Any other field, such as one with `@ui.table.exclude`, comes out **empty**, unless [`alwaysSelected`](./extra-fields#alwaysselected) asks for it. In development the console names such paths.
 
 [Columns that the server does not know](./display-columns) are left out, until you say what to write:
 
@@ -242,7 +242,7 @@ The method for the action has to be one with `@DbAction`: the server never hears
 
 ### The CSV writer alone {#writing-csv-on-the-server}
 
-`@atscript/ui-table/csv` has the writer without the table. It needs no other package, quotes the values, and treats formulas in the same way:
+`@atscript/ui-table/csv` has the writer without the table. Install `@atscript/ui-table` on the server. The writer needs no other package, quotes the values, and treats formulas in the same way:
 
 ```ts
 import { toCsv } from "@atscript/ui-table/csv";

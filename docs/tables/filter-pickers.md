@@ -85,7 +85,7 @@ export interface Order {
 ```
 
 ::: warning The table needs `@db.http.path` for this
-The list is read from this address. Without it there is no list, and no message.
+The list is read from this address. Without it there is no list. The console says so in development.
 :::
 
 - The bar shows the first 10 values, the dialog loads more while the user scrolls. If the server cannot sort by the column, the dialog has the first 100.

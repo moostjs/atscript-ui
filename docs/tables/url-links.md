@@ -39,7 +39,7 @@ then by `total`. To sort by `total` alone, write a link with the marker.
 
 ::: vue
 
-`stateToUrlQueryRecord` makes the `query` of a route, as the table would write it. It is in `@atscript/ui-table`:
+`stateToUrlQueryRecord` makes the `query` of a route, as the table would write it. Install `@atscript/ui-table` for it:
 
 ```vue
 <script setup lang="ts">
@@ -71,7 +71,7 @@ By hand, a link for the whole view gets the key without a value: `{ status: 'ope
 
 ::: react
 
-`stateToUrlQueryString` makes the query string, as the table would write it. It is in `@atscript/ui-table`:
+`stateToUrlQueryString` makes the query string, as the table would write it. Install `@atscript/ui-table` for it:
 
 ```tsx
 import { stateToUrlQueryString } from "@atscript/ui-table";
@@ -145,8 +145,12 @@ Tell the user:
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
-import type { UnsupportedFilter } from "@atscript/ui-table";
-import { AsTable, AsTableRoot, useTableUrlQuery } from "@atscript/vue-table";
+import {
+  AsTable,
+  AsTableRoot,
+  useTableUrlQuery,
+  type UnsupportedFilter,
+} from "@atscript/vue-table";
 import { useRoute, useRouter } from "vue-router";
 
 const urlQuery = useTableUrlQuery(useRoute(), useRouter());

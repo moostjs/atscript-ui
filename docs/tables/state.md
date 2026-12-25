@@ -180,6 +180,8 @@ When the page needs a part all the time, for example to store the sorting, let t
 
 ::: vue
 
+The type of the filters is in `@atscript/ui-table`. Install it to name the type:
+
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
