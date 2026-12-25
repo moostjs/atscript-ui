@@ -119,7 +119,7 @@ interface UseWfFormOptions {
   path: string;
   /** The workflow to start: `"auth/login"`. */
   name: string;
-  /** Goes out with the start request, for the first step. */
+  /** Start data of a new run, for its first step. Not sent when a run is resumed. */
   input?: Record<string, unknown>;
   /** Default `true`: start when the component is on the page. */
   autoStart?: boolean;
@@ -174,10 +174,12 @@ interface AsWfFormHandle {
 
 They can be called at any time, and `start`, `restart` and `retry` can be a handler as they are: `onClick={wf.restart}`. While rendering, read the form with [`useWfFormState`](#usewfformstate-select-wf).
 
+`input` goes out with a new run only. To answer the waiting step of a resumed run from code, await `start()`, then call `submit(data)`.
+
 | Function                   | What it does                                                                                                      |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `start`                    | Starts the workflow, or goes on with its run: [What `start()` sends](/workflows/client#what-start-sends)          |
-| `restart`                  | Starts over with a new run: [Expired runs](/workflows/client#expired-runs)                                        |
+| `restart`                  | Starts over, with the link or with a new run: [Expired runs](/workflows/client#expired-runs)                      |
 | `retry`                    | Sends the last request again; the same as `restart` when the run is dead                                          |
 | `submit`                   | Submits the step                                                                                                  |
 | `dispatchAction`           | Runs an action of the step the way it is declared, with or without the form's data: [Actions](/workflows/actions) |

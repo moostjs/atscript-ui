@@ -2,7 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getUiTexts } from "@atscript/ui";
 import { watch } from "../reactivity";
 import { createWfSession, type UseWfFormOptions } from "./session";
-import { flushPromises, mockFinished, mockInputRequired } from "../__tests__/wf-helpers";
+import {
+  flushPromises,
+  form,
+  gone,
+  mockFinished,
+  offline,
+  ok,
+  server,
+  type Answer,
+} from "../__tests__/wf-helpers";
 
 // Why: after a 410 the old step stayed on screen with working buttons, and with
 // `persistToken` a reopened link resent the dead token instead of the link.
@@ -18,38 +27,6 @@ beforeEach(() => {
   history.replaceState(null, "", "/invite");
 });
 afterEach(() => history.replaceState(null, "", "/"));
-
-/** `status` 0: a network error, the request got no answer. */
-type Answer = { status: number; body: unknown };
-const ok = (body: unknown): Answer => ({ status: 200, body });
-const gone = (extra?: Record<string, unknown>): Answer => ({
-  status: 410,
-  body: { message: "Gone", code: "WF_EXPIRED", ...extra },
-});
-
-const offline: Answer = { status: 0, body: null };
-
-async function form(token?: string): Promise<Answer> {
-  const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
-  const { wfs, ...body } = mockInputRequired(LoginForm, { token });
-  return ok(token ? { ...body, wfs } : body);
-}
-
-/** Answers the requests in turn, at once — or, with none left, when the spec does. */
-function server(...answers: Answer[]) {
-  const bodies: Record<string, unknown>[] = [];
-  const pending: ((answer: Answer) => void)[] = [];
-  const signals: AbortSignal[] = [];
-  const fetch = async (_url: string, init: RequestInit) => {
-    bodies.push(JSON.parse(init.body as string));
-    signals.push(init.signal!);
-    const { status, body } =
-      answers.shift() ?? (await new Promise<Answer>((resolve) => pending.push(resolve)));
-    if (!status) throw new Error("offline");
-    return { ok: status < 400, status, json: async () => body } as Response;
-  };
-  return { fetch: fetch as unknown as typeof globalThis.fetch, bodies, pending, signals };
-}
 
 function sessionOf(options: Partial<UseWfFormOptions>) {
   // The same object, like a component's props: a spec may change them later.
@@ -615,18 +592,22 @@ describe("a stop and a start around it", () => {
     expect(api.bodies).toHaveLength(2);
   });
 
-  it.each(["body", "cookie"] as const)(
-    "%s: a restart in flight is not sent twice; one aborted before its answer goes out again",
-    async (tokenTransport) => {
+  it.each([
+    ["body", "a link", { ...LINK }],
+    ["body", "no link", { ...FRESH, input: { formData: { plan: "b" } } }],
+    ["cookie", "a link", { ...LINK }],
+  ] as const)(
+    "%s, %s: a restart in flight is not sent twice; one aborted before its answer goes out again",
+    async (tokenTransport, _, sent) => {
       const api = server(await form("run-1"), gone());
-      const options = { initialToken: "link", tokenTransport, fetch: api.fetch };
+      const initialToken = "wfs" in sent ? sent.wfs : undefined;
+      const options = { initialToken, tokenTransport, fetch: api.fetch };
       const { session, stop } = await started(options);
       await session.wf.submit({});
       void session.wf.restart({ plan: "b" });
       stop();
       const stopAgain = session.start();
       await flushPromises();
-      const sent = { ...LINK, input: { formData: { plan: "b" } } };
       expect(api.bodies.slice(2)).toEqual([sent]);
 
       stopAgain();

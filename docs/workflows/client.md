@@ -93,7 +93,7 @@ interface AsWfFormProps {
   onLinkUsed?: () => void;
 
   // ── HTTP options ───────────────────────────────────────────
-  /** Initial form data, sent as the first request's `input.formData`. */
+  /** Start data of a new run, sent as `input.formData`. Not sent when a run is resumed. */
   input?: Record<string, unknown>;
   /**
    * Custom fetch options (headers, credentials), read at each request: a header
@@ -293,7 +293,7 @@ override a `#wf.finish.*` sub-slot instead. See
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `path`, `name`          | The endpoint, and the workflow to start (the id of `@Workflow` on the server)                                                                                                                 |
 | `types`                 | The components of the fields, as for any form                                                                                                                                                 |
-| `input`                 | Data for the first request                                                                                                                                                                    |
+| `input`                 | Start data of a new run; not sent when a run is resumed. See [What `start()` sends](#what-start-sends)                                                                                        |
 | `tokenTransport`        | How the token of the run travels: `"body"` (default), `"cookie"` or `"query"`. [`"cookie"`](/workflows/outlets-resume#option-c-tokentransport-cookie) is for a flow open in one tab at a time |
 | `initialToken`          | The token of a link, to go on with its run                                                                                                                                                    |
 | `persistToken`          | `"session"`: a reload goes on with the run. See [The address of the page](#the-address-of-the-page)                                                                                           |
@@ -378,8 +378,8 @@ button calls `restart()`, which gives a fresh form without a page reload:
   with a `410`: the current `initialToken` (or the URL's), else the one the
   run started from, even if it has left the URL.
 - **Otherwise it sends no token**, so the server starts a new run.
-- **`input`** defaults to the `input` prop. Call `restart({ … })` to send
-  something else.
+- **`input`** goes out with the new run only, not with the link. It defaults to
+  the `input` prop. Call `restart({ … })` to send something else.
 - **While a restart is under way**, another call joins it and sends nothing: a
   different `input` or a changed link is ignored.
 
@@ -598,7 +598,7 @@ const wf = useWfForm({
 
 // Programmatic kick-off.
 async function login() {
-  await wf.start({/* optional initial input */});
+  await wf.start({/* optional start data for a new run */});
 }
 ```
 
@@ -650,18 +650,59 @@ export function LoginOnDemand() {
 
 ### What `start()` sends
 
-`start(input?)` posts the workflow id, `input` (as `input.formData`) and
-a token:
+`start(input?)` posts the workflow id with a token or with `input`. The token
+is:
 
 - **The start token** (`initialToken`, or the URL's with
   `tokenTransport: "query"`), until a request carrying it has been
   answered, or after its value changes.
 - **Otherwise the run's current token.** Mid-run, `start()` resumes the
-  current pause, and `input` reaches the paused step as its `formData`.
-- **Nothing once the run is over** (finished, or paused out of band), so
+  current pause.
+- **None once the run is over** (finished, or paused out of band), so
   `start()` begins a new run. With cookie transport the browser still
   sends the run's cookie until the server clears it. Once the run is
   [expired](#expired-runs), `start()` is `restart()`.
+
+**`input` is the start data of a new run.** It goes out as `input.formData` with a
+start that has no token. A start with a token resumes a run, and it goes out
+without `input`, also at the automatic start and after a reload. The server
+would take it as the answer to the step that waits, and `input` often holds values
+from the address bar. Such a value must never answer a step: a link from another
+site could approve a consent step that the user has not seen.
+
+With cookie transport, the form can't see whether the cookie holds a run. A start
+without a link always sends `input` there, so don't fill it from the address bar.
+
+Retry after a failed first step sends the start data again, because no step waits
+for an answer yet.
+
+With `persistToken`, a saved run goes on even if `input` has changed since. Where
+each value needs a run of its own, such as each plan of a signup, make the value
+a part of `persistTokenKey`.
+
+To answer the waiting step from code, resume the run first and submit the data
+then, with values that your app knows to be right:
+
+::: vue
+
+```ts fragment
+await wf.start();
+if (wf.formDef.value) await wf.submit({ code });
+```
+
+:::
+
+::: react
+
+```ts fragment
+await wf.start();
+if (wf.getState().formDef) await wf.submit({ code });
+```
+
+:::
+
+The check leaves the submit out when the start was refused and there is no step to
+answer.
 
 ::: vue
 
@@ -892,9 +933,9 @@ The component also aborts on unmount, unless another form takes over at once.
 A form that is replaced by one with the same start (another `key`, a `v-if`, the
 same page rendered by another route) hands its request on: the start of a run
 with a token goes out once, and the new form shows the answer. The two have to
-ask the same: the same `path`, headers, token, `name` and `input`; with cookie
-transport the same `fetch` function, too. A start after the answer, or later than
-the unmount, sends its own request.
+ask the same: the same `path`, headers, token and `name`; with cookie
+transport the same `input` and the same `fetch` function, too. A start after the
+answer, or later than the unmount, sends its own request.
 
 ::: react
 

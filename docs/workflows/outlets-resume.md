@@ -557,7 +557,9 @@ A resuming `start()` posts the workflow id and the token. With a token
 present, the engine resumes it and ignores `wfid`. A token that comes
 only from the cookie is resumed when its run was started with the same
 `wfid`; otherwise a new run starts. Later requests (submit,
-action) carry only the token.
+action) carry only the token. The form's `input` option is start data for a new
+run, so a resuming start leaves it out: see
+[What `start()` sends](/workflows/client#what-start-sends).
 
 ```http
 POST /wf

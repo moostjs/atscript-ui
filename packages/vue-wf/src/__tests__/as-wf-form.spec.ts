@@ -519,6 +519,20 @@ describe("AsWfForm", () => {
   });
 });
 
+// WHY: a value of the address bar in `input` answered the step that waits, unseen by the user.
+it.each([
+  ["a link", { initialToken: "link" }, "link"],
+  ["a saved run", { persistToken: "session" }, "saved"],
+])("%s: the first request resumes the run without `input`", async (_, props, token) => {
+  const { LoginForm } = await import("./fixtures/login-form.as");
+  sessionStorage.setItem("run", JSON.stringify({ token: "saved" }));
+  const { calls } = mockFetch([mockInputRequired(LoginForm, { token })]);
+  mountAsWfForm({ ...props, persistTokenKey: "run", input: { authz: "x" } });
+  await flushPromises();
+  sessionStorage.clear();
+  expect(calls.map(({ body }) => body)).toEqual([{ wfid: "auth/login", wfs: token }]);
+});
+
 // WHY: with the token of a run anybody goes on with it; scripts and recordings read attributes.
 it("neither a token nor a typed password is in the page", async () => {
   const { LoginForm } = await import("./fixtures/login-form.as");

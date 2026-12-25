@@ -41,10 +41,11 @@ interface AsWfFormProps {
   /** Workflow id to start (e.g. "auth/login"). */
   name: string;
   /**
-   * Initial form data for the start request, sent as `input.formData` (the
+   * Start data of a new run, sent as `input.formData` (the
    * workflow protocol envelope). The start step reads it with
    * `useWfState().input().formData`, or validated via
    * `useAtscriptWf(Form).resolveInput()` (unknown keys stripped).
+   * Not sent with a token: a start that resumes a run goes out without it.
    */
   input?: Record<string, unknown>;
   /**
@@ -224,7 +225,7 @@ function useWfForm(options: UseWfFormOptions): UseWfFormReturn;
 interface UseWfFormOptions {
   path: string;
   name: string;
-  input?: Record<string, unknown>;
+  input?: Record<string, unknown>; // start data of a new run; not sent when a run is resumed
   tokenTransport?: "body" | "cookie" | "query";
   tokenName?: string;
   wfidName?: string;
@@ -277,11 +278,15 @@ interface UseWfFormReturn {
    */
   token: Readonly<Ref<string | undefined>>;
 
-  /** Begin the workflow, or resume: from the start token until it is answered, else the current token. */
+  /**
+   * Begin the workflow, or resume: from the start token until it is answered, else the current token.
+   * `input` goes out with a new run only.
+   */
   start: (input?: Record<string, unknown>) => Promise<void>;
   /**
    * Start over without a page reload: with the link, unless it has itself been
-   * answered with a `410`, else as a new run. `input` defaults to the `input` option.
+   * answered with a `410`, else as a new run. Only the new run gets `input`, by
+   * default the `input` option.
    * A call while a restart is under way joins it (a different `input` is ignored).
    */
   restart: (input?: Record<string, unknown>) => Promise<void>;
@@ -317,7 +322,7 @@ interface UseWfFormReturn {
 - **`initialToken`** takes precedence over `tokenTransport: "query"` auto-detection so Router-level params win over query strings.
 - **`token`** starts as the start token, so watching it (or `@token`) reports only the changes the run makes: `undefined` after a finish or an out-of-band pause, the handed-over token after an in-band pause that carries a `wfs`. See [Keeping the current token across reloads](/workflows/outlets-resume#keeping-the-current-token-across-reloads) for the full table.
 - **`expired`** and **`restart()`**: see [Expired runs](/workflows/client#expired-runs) for what ends a run and what a restart sends in each transport.
-- **`start()`** sends the start token until a request carrying it is answered, or after `initialToken` changes value; otherwise the current token. Mid-run it resumes the current pause; once the run is over it begins a new run. With cookie transport the browser still sends the run's cookie until the server clears it. See [What `start()` sends](/workflows/client#what-start-sends).
+- **`start()`** sends the start token until a request carrying it is answered, or after `initialToken` changes value; otherwise the current token. Mid-run it resumes the current pause; once the run is over it begins a new run. `input` goes out only without a token; to answer the waiting step from code, await `start()`, then call `submit(data)`. With cookie transport the browser still sends the run's cookie until the server clears it. See [What `start()` sends](/workflows/client#what-start-sends).
 
 ### Custom-shell example
 

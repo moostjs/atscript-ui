@@ -49,14 +49,15 @@ const form = () =>
 const gone = { message: "Invalid or expired workflow state", code: "WF_EXPIRED" };
 
 describe("one start for two forms that ask the same at the same time", () => {
-  it.each<[string, Partial<UseWfFormOptions>]>([
+  it.each<[string, Partial<UseWfFormOptions>, Partial<UseWfFormOptions>?]>([
     ["a link", {}],
     ["a saved run", { persistToken: "session" }],
     ["a link, with cookie transport", { tokenTransport: "cookie" }],
     ["the cookie", { tokenTransport: "cookie", initialToken: undefined }],
-  ])("%s: the form that takes over has the answer", async (_, options) => {
+    ["a link, the first form with an input", {}, { input: { plan: "b" } }],
+  ])("%s: the form that takes over has the answer", async (_, options, ofFirst = {}) => {
     const { fetch, requests } = manualServer();
-    const first = open({ ...options, fetch });
+    const first = open({ ...options, ...ofFirst, fetch });
     first.stop();
     const second = open({ ...options, fetch });
     await flushPromises();
@@ -133,7 +134,6 @@ describe("what is asked anew", () => {
 
   it.each<[string, Partial<UseWfFormOptions>]>([
     ["another link", { initialToken: "other" }],
-    ["another input", { input: { plan: "b" } }],
     ["another workflow", { name: "auth/login" }],
     ["another endpoint", { path: "/api/other" }],
     ["another user", { fetchOptions: { headers: { Authorization: "Bearer b" } } }],
@@ -141,6 +141,14 @@ describe("what is asked anew", () => {
     const { fetch, requests } = manualServer();
     open({ fetch });
     open({ fetch, ...options });
+    expect(requests).toHaveLength(2);
+  });
+
+  it("the cookie's run with another input: it may be a new run, and its start data goes out", () => {
+    const { fetch, requests } = manualServer();
+    const cookie = { fetch, tokenTransport: "cookie", initialToken: undefined } as const;
+    open(cookie);
+    open({ ...cookie, input: { plan: "b" } });
     expect(requests).toHaveLength(2);
   });
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { HandleStateStrategy, WfStateStoreMemory } from "@moostjs/event-wf";
+import { HandleStateStrategy, StepRetriableError, WfStateStoreMemory } from "@moostjs/event-wf";
 import { createHttpApp } from "@wooksjs/event-http";
-import { createWfApp } from "@wooksjs/event-wf";
+import { createWfApp, useWfState } from "@wooksjs/event-wf";
 import { createAsHttpOutlet, handleAsOutletRequest, useAtscriptWf } from "@atscript/moost-wf";
 import { getUiTexts } from "@atscript/ui";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +16,11 @@ import { createWfSession, type UseWfFormOptions } from "./session";
 
 const NAME = "race/login";
 const LOGIN = { username: "ann", password: "x" };
+/** Its first step reads the start data, and fails as long as `down`. */
+const WITH_DATA = "race/with-data";
+let down = false;
+/** The input each run of that step got. */
+const got: unknown[] = [];
 
 /** While set, every step waits for it: a slow server. */
 let slow: Promise<void> | undefined;
@@ -41,10 +46,17 @@ function realServer() {
   wf.step("race-login", { handler: step(LoginForm) });
   wf.step("race-code", { handler: step(MfaForm) });
   wf.flow(NAME, ["race-login", "race-code"]);
+  wf.step("race-data", {
+    handler: () => {
+      got.push(useWfState().input<{ formData?: unknown }>()?.formData);
+      if (down) throw new StepRetriableError(new Error("Down"));
+    },
+  });
+  wf.flow(WITH_DATA, ["race-data", "race-login"]);
   http.post("/wf", () =>
     handleAsOutletRequest(
       {
-        allow: [NAME],
+        allow: [NAME, WITH_DATA],
         state,
         outlets: [createAsHttpOutlet()],
         token: { read: ["body"], write: "body", name: "wfs" },
@@ -221,4 +233,20 @@ describe("createWfSession against the real trigger: a request while another one 
     await page.wf.submit(LOGIN);
     expect(page.wf.expired.value).toBe(true);
   });
+});
+
+it("against the real trigger: a first step that failed gets the start data again", async () => {
+  down = true;
+  const { wf } = await open({ name: WITH_DATA, input: { plan: "a" } });
+  expect(wf.error.value).toMatchObject({ message: "Down" });
+  await wf.retry();
+  down = false;
+  await wf.retry();
+  expect(got).toEqual([{ plan: "a" }, { plan: "a" }, { plan: "a" }]);
+  expect(field({ wf })).toBe("username");
+  // Now the login step waits: the start data is no answer to it.
+  await wf.retry();
+  expect(wf.error.value).toBeNull();
+  expect(wf.errors.value).toEqual({});
+  expect(field({ wf })).toBe("username");
 });

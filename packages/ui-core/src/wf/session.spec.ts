@@ -581,7 +581,6 @@ describe("createWfSession — token", () => {
     expect(calls[2]!.body).toEqual({
       wfid: "users/invite",
       wfs: "rotated",
-      input: { formData: { hint: "x" } },
     });
     expect(result.token.value).toBe("rotated");
   });

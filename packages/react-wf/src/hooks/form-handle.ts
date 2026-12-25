@@ -44,11 +44,14 @@ export interface AsWfFormHandle extends Pick<
   SessionState,
   "submit" | "action" | "actionWithData" | "dispatchAction" | "retry" | "supportsAction"
 > {
-  /** Starts the workflow, or goes on with its run. For `autoStart: false`. */
+  /**
+   * Starts the workflow, or goes on with its run. For `autoStart: false`. `input` goes out only with
+   * a new run; to answer the step of a run that goes on, await this and call `submit(data)`.
+   */
   start: (input?: Record<string, unknown> | SyntheticEvent) => Promise<void>;
   /**
-   * Starts over with a new run: with `input`, else the one of the options, and with the link unless
-   * that is dead. As a handler (`onClick={wf.restart}`) it ignores the event.
+   * Starts over: with the link, unless that is dead, else with a new run. Only the new run gets
+   * `input`, or the one of the options. As a handler (`onClick={wf.restart}`) it ignores the event.
    */
   restart: (input?: Record<string, unknown> | SyntheticEvent) => Promise<void>;
   /** What the form shows now. For an event handler; while rendering, `useWfFormState`. */

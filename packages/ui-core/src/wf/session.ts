@@ -65,10 +65,16 @@ export interface UseWfFormOptions {
   /** Workflow ID to start (e.g., 'auth/login') */
   name: string;
   /**
-   * Initial form data for the start request. Sent as the first request's
-   * `input.formData` (the workflow protocol envelope), so the start step
-   * reads it with `useWfState().input().formData` — or validated, with
-   * unknown keys stripped, via `useAtscriptWf(Form).resolveInput()`.
+   * Start data of a new run. Sent as the start request's `input.formData` (the
+   * workflow protocol envelope), so the start step reads it with
+   * `useWfState().input().formData` — or validated, with unknown keys stripped,
+   * via `useAtscriptWf(Form).resolveInput()`. A start that resumes a run (it has
+   * a token: `initialToken`, the URL's, a saved run's) goes out without it: the
+   * server would take it as the answer to the step that waits. Only a retry of a new
+   * run whose first step failed has it again. To answer that
+   * step from code, await `start()`, then call `submit(data)`. With cookie
+   * transport the client cannot see whether the cookie holds a run: a start
+   * without a link always has it.
    */
   input?: Record<string, unknown>;
   /**
@@ -100,7 +106,8 @@ export interface UseWfFormOptions {
    * Pre-existing workflow state token to resume from. Use when the token lives
    * outside `window.location.search` — e.g. in a path param of a route
    * (`/invite/:token`) or pulled from app state. Included in the first request
-   * so the server resumes the paused workflow instead of starting a new one.
+   * so the server resumes the paused workflow instead of starting a new one;
+   * that request goes out without `input`.
    * Takes precedence over `tokenTransport: "query"` auto-detection. `start()`
    * sends it until a request carrying it is answered, or after its value
    * changes; otherwise the run's current token (none once the run is over).
@@ -210,14 +217,16 @@ export interface UseWfFormReturn {
   token: Readonly<Ref<string | undefined>>;
   /**
    * Starts the workflow, or resumes its run; the same as `restart` once `expired`. The finish of
-   * the last run is gone at once.
+   * the last run is gone at once. `input` goes out only with a new run, not with a token (see the
+   * `input` option).
    */
   start: (input?: Record<string, unknown>) => Promise<void>;
   /**
    * Starts over, as a reload would: the run's token, form and error are dropped,
    * and a start goes out with `input` (default: the `input` option) and the link —
    * the given one, else the one the run started from — unless that link has itself
-   * been answered with a `410`; then with no token, a new run. With cookie
+   * been answered with a `410`; then with no token, a new run. `input` goes out
+   * with the new run only, not with the link. With cookie
    * transport a run the cookie still holds is resumed. A call while a restart is
    * under way joins it (its `input` and a changed link are ignored) — unless that
    * one has just found its link dead.
@@ -328,6 +337,12 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   const unanswered = new Set<string>();
   /** The tokens sent again since: the next `410` for one is not final. */
   const unsure = new Set<string>();
+  /**
+   * The token of a new run whose start failed with no form to show: the step that
+   * failed runs again under it, and the server gives it the input of that request.
+   * Good for the next request only.
+   */
+  let failedStart: string | undefined;
   /** Whether the last write of the entry went through (no entry: nothing to hold). */
   let runSaved = true;
 
@@ -499,12 +514,27 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     history.replaceState(history.state, "", url);
   }
 
+  /**
+   * The body as it goes out. A start with a token resumes a run, and the server
+   * would take its `input` (which may come from the address bar) as the answer to
+   * the step that waits: it is left out here, and stays in `payload` for a later
+   * request without a token, or one that runs a failed start again.
+   */
   function buildBody(payload: Record<string, unknown>): Record<string, unknown> {
     const body = { ...payload };
     if (token.value) {
       body[tokenName] = token.value;
     }
+    const resumes = wfidName in body && body[tokenName];
+    if (resumes && body[tokenName] !== failedStart) delete body.input;
     return body;
+  }
+
+  /** A step failed and none waits: an error with the run's token, and no form. */
+  function isFailedStep(res: Response, data: unknown): boolean {
+    const answer = data as Record<string, unknown> | null;
+    // Without the token it may be of a proxy, while the server goes on to a step that waits.
+    return !!answer?.[tokenName] && !answer.inputRequired && (!res.ok || !!answer.error);
   }
 
   function extractToken(data: Record<string, unknown>): void {
@@ -676,6 +706,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     const { signal } = abortController;
     const sentIn = runId;
     const payload = buildBody(body);
+    failedStart = undefined;
     const sent = payload[tokenName] as string | undefined;
     // The run it spends, if any. With cookie transport the link and the cookie are one.
     const spends = transport === "cookie" ? "" : sent;
@@ -740,6 +771,9 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       else afterAnswer(usedLink, res);
       if (superseded) return;
       settleAuto();
+      if (wfidName in payload && payload.input && isFailedStep(res, data)) {
+        failedStart = token.value;
+      }
 
       if (gone) {
         runId++;

@@ -109,7 +109,8 @@ function onFinished(response: unknown) {
 
 ```
 Client → server:
-  start          { wfid, wfs?, input?: { formData } }
+  start          { wfid, input?: { formData } }
+  resume         { wfid, wfs }                  (never with `input`)
   submit         { wfs, input: { formData } }
   action         { wfs, input: { action } }
   actionWithData { wfs, input: { action, formData } }

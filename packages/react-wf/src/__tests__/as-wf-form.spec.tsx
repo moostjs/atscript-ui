@@ -245,6 +245,21 @@ describe("the props of <AsWfForm>", () => {
     expect(onFinishAction.mock.calls).toEqual([[{ type: "redirect", target: "/home" }]]);
   });
 
+  // WHY: a value of the address bar in `input` answered the step that waits, unseen by the user.
+  it.each<[string, Partial<AsWfFormOptionsProps>, string]>([
+    ["a link", { initialToken: "link" }, "link"],
+    ["a saved run", { persistToken: "session" }, "saved"],
+  ])("%s: the first request resumes the run without `input`", async (_, props, token) => {
+    sessionStorage.setItem("run", JSON.stringify({ token: "saved" }));
+    const { requests } = await open([step(LoginForm, { token })], {
+      ...props,
+      persistTokenKey: "run",
+      input: { authz: "x" },
+    });
+    sessionStorage.clear();
+    expect(requests.map(({ body }) => body)).toEqual([{ wfid: "login", wfs: token }]);
+  });
+
   it("neither a token nor a typed password is in the page", async () => {
     const { container, input } = await open([step(LoginForm, { token: "run-token" })], {
       initialToken: "link-token",
