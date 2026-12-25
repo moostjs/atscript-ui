@@ -300,7 +300,8 @@ export function createFormHandle<TFormData, TFormContext>(
   let element: HTMLFormElement | null = null;
   let running = false;
   function submit() {
-    // It would be sent without the rules of any field.
+    // The rules of the type are checked all the same, those of a `useAsField()` of the app are not:
+    // it is not on the page.
     if (!running) {
       console.warn(
         "[atscript-ui] submit() of a form that is not on the page: render <AsForm form={form}>, " +
