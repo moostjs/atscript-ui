@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
+import {
+  defineAnnotatedType,
+  serializeAnnotatedType,
+  type TAtscriptAnnotatedType,
+} from "@atscript/typescript/utils";
+import * as formats from "../__tests__/fixtures/value-help-formats.as";
 import { resetMetaCache } from "../shared/meta-cache";
+import { escapeRegex } from "../shared/str";
 import {
   ValueHelpClient,
   invalidateValueHelpCache,
@@ -154,6 +160,72 @@ describe("ValueHelpClient.search", () => {
         [{ id: { $regex: "/^a-7/i" } }],
         [{ id: "a-7" }],
       ]);
+    });
+
+    // WHY: `Ac` was compared with a GUID key; the server refused the whole search (400), and the
+    // matches by label with it.
+    describe("a key with a format, where the server takes no $regex for it", () => {
+      const UUID = "5a1ad000-0000-4000-8000-000000000001";
+      const byName = (text: string) => ({ name: { $regex: `/^${text}/i` } });
+
+      async function searched(targetType: TAtscriptAnnotatedType, text: string, ops?: string[]) {
+        const { query, vh } = setup();
+        const dictionary = { primaryKeys: ["id"], labelField: "name", targetType };
+        await vh.search(resolved({ ...dictionary, ...(ops && { filterOps: { id: ops } }) }), {
+          text,
+        });
+        return query.mock.calls[0][0].filter.$or;
+      }
+
+      it.each([
+        ["UuidKeyed", UUID, ["Ac", UUID.slice(0, 8), `${UUID}0`]],
+        ["UuidKeyed", UUID.toUpperCase(), []],
+        ["NullableUuidKeyed", UUID, ["Ac"]],
+        ["DateKeyed", "2026-02-28", ["2026", "2026-02-30", "02/28/2026", "28 February 2026"]],
+        ["IsoDateKeyed", "1970-01-01T00:00:00Z", ["2026-02-28", "2026-02-30T00:00:00Z"]],
+        ["IsoDateKeyed", "2026-02-28T10:00:00.5+02:00", ["2026-02-28T25:00:00Z"]],
+        ["Ipv4Keyed", "10.0.0.1", ["10.0", "Ac"]],
+        ["IpKeyed", "fe80::1", ["Ac"]],
+      ] as const)("%s: `%s` whole, else by the label alone", async (name, whole, others) => {
+        const type = formats[name];
+        expect(await searched(type, whole, ["$eq"])).toContainEqual({ id: whole });
+        expect(await searched(type, ` ${whole} `, ["$eq"])).toContainEqual({ id: whole });
+        for (const text of others) {
+          expect(await searched(type, text, ["$eq"])).toEqual([byName(escapeRegex(text))]);
+        }
+      });
+
+      it.each(["UuidKeyed", "DateKeyed"] as const)(
+        "%s: by its beginning where the server takes $regex, as any text",
+        async (name) => {
+          expect(await searched(formats[name], "20")).toEqual([
+            byName("20"),
+            { id: { $regex: "/^20/i" } },
+          ]);
+        },
+      );
+
+      it.each(["PatternKeyed", "EmailKeyed"] as const)(
+        "%s: a text for the database, compared as typed",
+        async (name) => {
+          expect(await searched(formats[name], "Ac", ["$eq"])).toEqual([
+            byName("Ac"),
+            { id: "Ac" },
+          ]);
+        },
+      );
+
+      // MongoDB keeps it as an ObjectId, which no pattern matches; its `/meta` does not say so.
+      it("an ObjectId: whole, never by its beginning", async () => {
+        const id = defineAnnotatedType().designType("string").tags("objectId", "mongo");
+        id.annotate("expect.pattern", { pattern: "^[a-fA-F0-9]{24}$" }, true);
+        const type = defineAnnotatedType("object")
+          .prop("id", id.$type)
+          .prop("name", prop("string")).$type;
+        const whole = "507f1f77bcf86cd799439011";
+        expect(await searched(type, "Ac")).toEqual([byName("Ac")]);
+        expect(await searched(type, whole)).toEqual([byName(whole), { id: whole }]);
+      });
     });
 
     it("text no field can match sends no request and finds nothing", async () => {

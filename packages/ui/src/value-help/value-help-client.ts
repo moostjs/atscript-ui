@@ -1,7 +1,9 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type { TAtscriptAnnotatedType, TAtscriptTypeFinal } from "@atscript/typescript/utils";
+import { soleValueMember } from "../form/db-column";
 import { mergeFilters } from "../shared/merge-filters";
 import { escapeRegex, quoted } from "../shared/str";
+import { utcDay } from "../shared/to-date";
 import { inferValueKind } from "../table/create-table-def";
 import type { ColumnValueKind } from "../table/types";
 import { coerceNumericText } from "../table/value-kind";
@@ -271,7 +273,7 @@ const TEXT_MATCHED: ReadonlySet<ColumnValueKind | undefined> = new Set([...TEXTS
  * a case-insensitive prefix `$regex` on each field the server matches text
  * against, a key that is a text included. Any other key is matched exactly — typed by its storage
  * kind, and only when `text` is a value of it (the server refuses `"Acme"` against a
- * numeric key, and the whole `$or` with it). Only fields `/meta` lists as
+ * numeric key or a UUID, and the whole `$or` with it). Only fields `/meta` lists as
  * filterable (when it marks any), with the operator sent (`filterOps`), take
  * part, for the same reason. `undefined` when no condition is
  * left. A field `targetType` does not describe keeps the old typing: regex, and
@@ -300,7 +302,13 @@ function buildOrFilter(
   }
 
   const keyProp = props?.get(keyField);
-  if (keyProp && TEXTS.includes(inferValueKind(keyProp)) && takes(keyField, "$regex")) {
+  if (
+    keyProp &&
+    TEXTS.includes(inferValueKind(keyProp)) &&
+    takes(keyField, "$regex") &&
+    // MongoDB matches no pattern against an ObjectId, and its `/meta` does not tell.
+    formatOf(keyProp) !== "objectId"
+  ) {
     conditions.push(beginsWith(keyField));
   } else {
     const key = takes(keyField, "$eq") ? keyComparand(text, keyProp) : undefined;
@@ -326,7 +334,35 @@ function keyComparand(text: string, prop: TAtscriptAnnotatedType | undefined): u
       return coerceNumericText(text, kind);
     case "boolean":
       return undefined;
-    default:
-      return text;
+    default: {
+      const format = formatOf(prop);
+      return format ? formattedText(text, prop, format) : text;
+    }
   }
+}
+
+/** The formats of a text for which databases have a type of their own (the tag of the primitive). */
+const TYPED_FORMATS = ["uuid", "date", "isoDate", "ipv4", "ipv6", "ip", "objectId"] as const;
+type TypedFormat = (typeof TYPED_FORMATS)[number];
+
+/** Such a format of a field; `undefined` for any other text, one with a pattern of the app included. */
+function formatOf(prop: TAtscriptAnnotatedType): TypedFormat | undefined {
+  const type = (soleValueMember(prop) ?? prop).type as Partial<TAtscriptTypeFinal>;
+  const tags = type.tags as ReadonlySet<string> | undefined;
+  return TYPED_FORMATS.find((format) => tags?.has(format));
+}
+
+/** `text` when it is a whole value of the format of `prop`: such a column refuses any other. */
+function formattedText(
+  text: string,
+  prop: TAtscriptAnnotatedType,
+  format: TypedFormat,
+): string | undefined {
+  const value = text.trim();
+  if (!prop.validator().validate(value, true)) return undefined;
+  if (format !== "date" && format !== "isoDate") return value;
+  // The pattern of a date takes `2026-02-30`, and spellings only a text column holds.
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  const real = day && utcDay(+day[1]!, +day[2]!, +day[3]!) && !Number.isNaN(Date.parse(value));
+  return real ? value : undefined;
 }
