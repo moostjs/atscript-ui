@@ -58,8 +58,12 @@ export interface UseAsValueHelpReturn {
   searchText: Ref<string>;
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
+  /** Whether `results` are not those of `searchText` yet: a search is due or runs. */
+  pending: ComputedRef<boolean>;
   /** The last search was not answered, so `results` are empty; `true` until one is. */
   failed: Ref<boolean>;
+  /** Searches for `searchText` at once, when `pending` and no search runs, or when it `failed`. */
+  searchNow: () => void;
   kickoff: () => Promise<void>;
   /**
    * The one pick path: commits `item[info.targetField]`, writes the binding's
@@ -102,10 +106,6 @@ export interface ValueHelpEnvironment {
  * searches it as the text and the scope change, and follows the locale.
  */
 export interface ValueHelp extends UseAsValueHelpReturn, Unit {
-  /** Whether `results` are not those of `searchText` yet: it waits to be searched for, or is. */
-  pending: ComputedRef<boolean>;
-  /** Searches for `searchText` at once, unless it did: also again, after a search that failed. */
-  searchNow: () => void;
   start: (options?: ValueHelpStart) => () => void;
 }
 

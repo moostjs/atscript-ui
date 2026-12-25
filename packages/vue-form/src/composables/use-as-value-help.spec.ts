@@ -166,3 +166,30 @@ describe("useAsValueHelp clear", () => {
     unmount();
   });
 });
+
+describe("useAsValueHelp: a search on demand", () => {
+  // WHY: the type had neither, so a picker of the app could not ask again after a failed search.
+  it("`pending` until the text is answered, and `searchNow` asks again after a failure", async () => {
+    const meta = buildAuthorMeta();
+    const query = vi.fn(async (): Promise<unknown> => [{ id: 1, name: "Ann" }]);
+    setDefaultClientFactory(makeFactory({ meta: async () => meta, query }).factory);
+    const { ret, unmount } = withComposable(() =>
+      useAsValueHelp({
+        info: { url: "/authors", targetField: "id" },
+        model: { value: undefined },
+        onBlur: () => {},
+      }),
+    );
+    const { pending, failed, results, searchText, searchNow } = ret;
+    await vi.waitFor(() => expect([pending.value, results.value.length]).toEqual([false, 1]));
+
+    query.mockRejectedValueOnce(new Error("offline"));
+    searchText.value = "ann";
+    expect(pending.value).toBe(true);
+    searchNow();
+    await vi.waitFor(() => expect([failed.value, pending.value]).toEqual([true, false]));
+    searchNow();
+    await vi.waitFor(() => expect([failed.value, results.value.length]).toEqual([false, 1]));
+    unmount();
+  });
+});
