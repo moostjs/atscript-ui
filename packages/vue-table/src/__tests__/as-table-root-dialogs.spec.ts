@@ -123,8 +123,7 @@ describe("@error of <AsTableRoot>", () => {
 });
 
 describe("`null` in `controls`", () => {
-  it("leaves the dialog out, and what would ask is cancelled", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("leaves the dialog out", async () => {
     const { state } = await page(
       { controls: { configDialog: null, confirmDialog: null, actionFormDialog: null } },
       [approve],
@@ -136,7 +135,7 @@ describe("`null` in `controls`", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(document.querySelector("[role=dialog], [role=alertdialog]")).toBeNull();
     expect(state.configDialogOpen.value).toBe(true);
-    expect(state.confirmDisplay.value).toBeNull();
-    expect(state.actionFormDisplay.value).toBeNull();
+    expect(state.confirmDisplay.value).not.toBeNull();
+    expect(state.actionFormDisplay.value).not.toBeNull();
   });
 });

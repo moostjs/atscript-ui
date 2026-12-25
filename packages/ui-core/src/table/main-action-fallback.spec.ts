@@ -229,9 +229,15 @@ describe("main-action fallback", () => {
       const inputForm = { ...block, name: "move", inputForm: "MoveInput" };
       const { state, actionFn } = startState({ rowActions: [def, inputForm] });
       const row = { id: "user-1" };
-      expect(await state.actions.trigger({ ...def, promptText: "Sure?" }, { row })).toBeUndefined();
-      expect(await state.actions.trigger(inputForm, { row })).toBeUndefined();
-      expect(await state.prompt("Discard?")).toBe(false);
+      vi.useFakeTimers();
+      const settled = async <T>(promise: Promise<T>) => {
+        await vi.runAllTimersAsync();
+        return promise;
+      };
+      const sure = state.actions.trigger({ ...def, promptText: "Sure?" }, { row });
+      expect(await settled(sure)).toBeUndefined();
+      expect(await settled(state.actions.trigger(inputForm, { row }))).toBeUndefined();
+      expect(await settled(state.prompt("Discard?"))).toBe(false);
       expect(actionFn).not.toHaveBeenCalled();
       expect(warn.mock.calls.map(([said]) => String(said).split(",")[0])).toEqual([
         '[atscript-ui] The question "Sure?" is not shown',
@@ -243,10 +249,26 @@ describe("main-action fallback", () => {
       const answer = state.prompt("Discard?");
       await Promise.resolve();
       expect(state.confirmRequest.value?.message).toBe("Discard?");
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await vi.runAllTimersAsync();
       state.acceptPrompt();
       expect(await answer).toBe(true);
+      vi.useRealTimers();
       warn.mockRestore();
+    });
+
+    it("a form that runs is not taken for one that nothing shows", async () => {
+      let done = () => {};
+      const actionImpl = () => new Promise<void>((resolve) => (done = resolve));
+      const inputForm = { ...block, name: "move", inputForm: "MoveInput" };
+      const { state } = startState({ rowActions: [inputForm], actionImpl });
+      vi.useFakeTimers();
+      const result = state.actions.trigger(inputForm, { row: { id: "user-1" } });
+      await Promise.resolve();
+      state.acceptActionForm({ to: "x" });
+      await vi.runAllTimersAsync();
+      vi.useRealTimers();
+      done();
+      expect(await result).toMatchObject({ ok: true });
     });
 
     it("a registered @main-action listener still receives the request (the app decides)", async () => {

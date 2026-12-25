@@ -443,16 +443,20 @@ interface RequestSlot<TBody, TResolved> {
    * never wipe a request raised while the old surface was still leaving.
    */
   release: () => void;
-  /** `source` for a dialog: reading it tells the slot that there is one. */
+  /** Something can answer: a dialog has read the request, or an answer came. */
+  seen: () => void;
+  /** `source` for a dialog, which is `seen` by reading it. */
   shown: <T extends Ref<unknown>>(source: T) => T;
 }
+
+const UNSEEN_MS = 1000;
 
 /**
  * Promise-based dialog slot. A second `request()` while one is open
  * auto-resolves the prior one with `cancelValue` (the user couldn't have
  * answered both). `dismiss()` is the same path; `accept(v)` resolves with `v`.
  *
- * A dialog has to read the request to open. When nobody ever has, a moment after it was raised,
+ * A dialog has to read the request to open. When nobody ever has, `UNSEEN_MS` after it was raised,
  * nothing can answer it: it is dismissed, and `unseen` is told.
  */
 function createRequestSlot<TBody, TResolved>(
@@ -466,10 +470,13 @@ function createRequestSlot<TBody, TResolved>(
   const r = shallowRef<Req | null>(null) as Ref<Req | null>;
   const display = shallowRef<Req | null>(null) as Ref<Req | null>;
   let isSeen = false;
+  const seen = () => {
+    isSeen = true;
+  };
   const shown = <T extends Ref<unknown>>(source: T) =>
     customRef(() => ({
       get() {
-        isSeen = true;
+        seen();
         return source.value;
       },
       set(value) {
@@ -487,32 +494,31 @@ function createRequestSlot<TBody, TResolved>(
     const raised = r.value;
     display.value = raised;
     if (!isSeen) {
-      // A dialog may be mounted for this very request.
+      // A dialog may be mounted, or loaded, for this very request.
       setTimeout(() => {
         if (isSeen || r.value !== raised) return;
-        dismiss();
+        settle(cancelValue);
         release();
         unseen(body);
-      });
+      }, UNSEEN_MS);
     }
     return promise;
   }
-  function accept(value: TResolved) {
+  function settle(value: TResolved) {
     const req = r.value;
     if (!req) return;
     r.value = null;
     req.resolve(value);
   }
-  function dismiss() {
-    const req = r.value;
-    if (!req) return;
-    r.value = null;
-    req.resolve(cancelValue);
+  function accept(value: TResolved) {
+    if (r.value) seen();
+    settle(value);
   }
+  const dismiss = () => accept(cancelValue);
   function release() {
     if (r.value === null) display.value = null;
   }
-  return { ref: r, display, request, accept, dismiss, release, shown };
+  return { ref: r, display, request, accept, dismiss, release, seen, shown };
 }
 
 function warnUnseen(what: string, name: string, hook: string): void {
@@ -756,6 +762,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   function acceptActionForm(input: unknown): void {
     const request = actionFormRequest.value;
     if (!request?.run) return formSlot.accept(input);
+    formSlot.seen();
     if (actionFormRun.value?.request === request && actionFormRun.value.busy) return;
     actionFormRun.value = { request, busy: true };
     // The run never rejects: a failure is a result (`ok: false`).
