@@ -2,6 +2,7 @@ import { computed, ref, type ComputedRef, type Ref } from "../reactivity";
 import type { ColumnDef } from "@atscript/ui";
 import {
   collectExportRows,
+  DEV,
   getCellValue,
   resolveExportValue,
   toCsv,
@@ -96,8 +97,8 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
   function resolveColumns(selection: ExportRowsOptions["columns"], opts: ExportRowsOptions) {
     if (selection && selection !== "visible") {
       const byPath = new Map(state.allColumns.value.map((c) => [c.path, c]));
-      // An unknown path still exports — as a raw `row[path]` read under its own
-      // name — so an app can pull out a field it never renders as a column.
+      // A path that is no column is read from the rows as it is, under its own name: they have it
+      // when `alwaysSelected` asks for it, or when they are the app's own.
       return selection.map((path) => byPath.get(path) ?? rawColumn(path));
     }
     // A client-owned column has no server field behind it, so the default set
@@ -152,6 +153,9 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
       state.tableDef.value?.primaryKeys ?? [],
     );
     const resolvers = resolversFor(columns, opts);
+    // The paths that are no column, until a row has something for them.
+    const known = new Set(state.allColumns.value.map((c) => c.path));
+    const missing = new Set(DEV ? columnPaths.filter((path) => !known.has(path)) : []);
 
     progress.value = { done: 0 };
     try {
@@ -169,12 +173,26 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
           // a lower bound is no total: the export goes on until a short page
           return result.more ? { data: result.data } : result;
         },
-        mapRow: (row) => resolvers.map((resolve) => resolve(row)),
+        mapRow: (row) => {
+          const cells = resolvers.map((resolve) => resolve(row));
+          for (const path of missing) {
+            if ((cells[columnPaths.indexOf(path)] ?? "") !== "") missing.delete(path);
+          }
+          return cells;
+        },
         onProgress: (done, reported) => {
           progress.value = { done, total: reported };
           opts.onProgress?.(done, reported);
         },
       });
+
+      if (missing.size > 0 && matrix.length > 0) {
+        const names = [...missing].map((path) => `"${path}"`).join(", ");
+        console.warn(
+          `[atscript-ui] The export has nothing for ${names}: no column of the table has this path, ` +
+            "and the rows come without it. `alwaysSelected` fetches a field that is no column.",
+        );
+      }
 
       const header = columns.map((c) => c.label || c.path);
       const base: ExportResultBase = {

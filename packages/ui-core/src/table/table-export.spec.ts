@@ -197,6 +197,19 @@ describe("createTableExport", () => {
     expect(explicit.columnPaths).toEqual(["score"]);
   });
 
+  it("names a path that is no column and has nothing in any row", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { exportRows } = createTableExport(setup({ total: 2 }).state);
+    const formatters = { total: () => 1 };
+    const columns = ["id", "nmae", "city.name", "total"];
+    const result = await exportRows({ format: "rows", columns, formatters });
+    expect(result.format === "rows" && result.rows[0]).toEqual([0, null, null, 1]);
+    expect(warn.mock.calls.map(([said]) => String(said).split(":")[0])).toEqual([
+      '[atscript-ui] The export has nothing for "nmae", "city.name"',
+    ]);
+    warn.mockRestore();
+  });
+
   it("refuses a second run while one is in flight", async () => {
     const { state } = setup({ total: 2 });
     const { exportRows, exporting, progress } = createTableExport(state);
