@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { build } from "@atscript/core";
 import dbPlugin from "@atscript/db/plugin";
 import wfPlugin from "@atscript/moost-wf/plugin";
@@ -11,50 +11,14 @@ import tsPlugin from "@atscript/typescript";
 import { prepareFixtures } from "@atscript/typescript/test-utils";
 import uiFnsPlugin from "@atscript/ui-fns/plugin";
 import uiPlugin from "@atscript/ui/plugin";
+import { blocksOf, byName, docs, home } from "./pages.mjs";
 
-const docs = fileURLToPath(new URL("..", import.meta.url));
 const out = join(docs, ".examples");
 const only = process.argv.slice(2);
 const asked = (page) => !only.length || only.some((part) => page.includes(part));
 const plugins = [dbPlugin(), uiPlugin(), uiFnsPlugin(), wfPlugin()];
 
 // ── The blocks of a page ────────────────────────────────────
-
-/** @typedef {{ lang: string, words: string[], line: number, code: string, framework?: string, page: string, near: string }} Block */
-
-/** The examples of the home page are files of their own. They belong together like those of a page. */
-const home = ".vitepress/theme/home/snippets/";
-
-/** @returns {Block[]} */
-function blocksOf(page) {
-  const lines = readFileSync(join(docs, page), "utf8").split("\n");
-  const [, own = /^\.\..*\/react[^/]*$/.test(page) ? "react" : undefined] =
-    /^framework: (\w+)$/m.exec(lines.slice(0, 12).join("\n")) ?? [];
-  const blocks = [];
-  const containers = [];
-  let block;
-  lines.forEach((text, index) => {
-    const [, indent, ticks, lang, info = ""] = /^(\s*)(`{3,})(\w*)(.*)$/.exec(text) ?? [];
-    if (block) {
-      if (ticks && !lang && ticks.length >= block.ticks) block = undefined;
-      else block.lines.push(text.slice(block.indent));
-      return;
-    }
-    if (ticks) {
-      const framework = containers.findLast((name) => name === "vue" || name === "react") ?? own;
-      const words = info.trim().split(/\s+/);
-      const near = page.startsWith(home) ? home : page;
-      block = { page, near, lang, words, framework, line: index + 1, lines: [] };
-      Object.assign(block, { ticks: ticks.length, indent: indent.length });
-      blocks.push(block);
-      return;
-    }
-    const [, name] = /^:{3,}\s*(\w*)/.exec(text) ?? [];
-    if (name) containers.push(name);
-    else if (name === "") containers.pop();
-  });
-  return blocks.map((b) => ({ ...b, code: b.lines.join("\n") }));
-}
 
 function ofDocs(block) {
   return !block.page.startsWith("..");
@@ -67,7 +31,6 @@ function isExample({ lang, words, framework, code }) {
   return framework === "react" && (lang === "tsx" || lang === "ts");
 }
 
-const byName = (a, b) => a.localeCompare(b);
 const pages = [
   ...globSync("**/*.md", { cwd: docs, exclude: ["node_modules/**", ".vitepress/**"] }).filter(
     (page) => page !== "README.md",

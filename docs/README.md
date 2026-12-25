@@ -3,6 +3,9 @@
 The site is `ui.atscript.dev`, built with VitePress: `pnpm docs:dev`, `pnpm docs:build`. This page is
 for its authors and is not on the site.
 
+`pnpm docs:check` runs all checks and the build, after `pnpm build`. It stops at the first that fails; each
+one has its own command below.
+
 ## Vue and React
 
 A reader chooses Vue or React once, and every page follows. So write a page for both wherever only the
@@ -91,3 +94,47 @@ So write an example that a reader can copy as a whole:
 - What is only a piece of code gets the word `fragment` after its language: ` ```tsx fragment `. Use it
   where the whole example would hide the point.
 - A signature in the API reference is `typescript`, not `ts`.
+
+## The API reference
+
+`pnpm docs:api` compares `docs/api/*.md` with the types of the built packages, in a few seconds.
+`pnpm docs:api vue-form` shows the problems of one page. It goes by these rules:
+
+- **Package.** A page is about the package in its title (`# @atscript/ui`). With another title it says so in
+  the frontmatter: `package: "@atscript/ui"`. Several pages can share a package.
+- **Exports.** Each export is named on one of the pages of its package. A mention is enough, such as a line
+  "For adapters". `Use…Options` or `as*Shortcuts`, in backticks, stands for all names like it. Exports marked
+  `@internal` are not asked for.
+- **Signatures** are ` ```typescript ` blocks: interfaces, types, functions, constants. All members are there,
+  or the comment `// …` says that it is a part. Code that runs is skipped, and so is a block with the word
+  `fragment`.
+- **Components.** Below a heading with its name, the section names all props, events and slots of a component,
+  in a table or in the text, or the type that has them (`UseTableOptions`). `// …` in a block of the section
+  turns this off.
+- **Tables** are checked by the head of their first column: Prop, Event, Slot, Option, Function, Method, Member,
+  Field, State, Export, Hook, Composable, Component, Type. The nearest heading above with the name of an
+  export says whose they are.
+- **Defaults** are written "Default `25`". They are compared with the props of the Vue components, and with the
+  comments in the types where these say it in the same way.
+
+It does not read the prose, and it runs no example.
+
+## Links
+
+`pnpm docs:links` checks the built site (`pnpm docs:build` first): every link and `#heading` of the pages, and
+each `https://ui.atscript.dev/…` in this repo, the skills and the READMEs too. For other repos name their
+folders: `pnpm docs:links ../aoothjs ../moostjs`.
+
+### A heading or a page that moves
+
+Old links stay in use, so say where they lead:
+
+- **A heading** goes to another page, or gets another id: `.vitepress/moved-headings.ts`, the old page with the
+  id → the new address. The site follows it in the browser. Links with `-vue` or `-react` at the end need no
+  entry of their own. A heading that is still on the page wins, so take it off the old one.
+- **A page** goes: `public/_redirects`, one line for Netlify. The `#…` stays in the address, so an entry for a
+  heading of that page has the **new** page on its left side.
+
+`pnpm docs:links` also checks both files. To try a moved heading, open the old address in `pnpm docs:dev`, or in
+the built site (`pnpm --filter docs run serve`). Neither of them knows `_redirects`: only a deploy does, so try
+such an address on a preview deploy.

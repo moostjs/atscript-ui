@@ -2,9 +2,11 @@
 import DefaultTheme from "vitepress/theme";
 import { useFrameworkOfPage } from "./framework";
 import FrameworkSwitch from "./FrameworkSwitch.vue";
+import { useMovedHeadings } from "./moved-headings";
 
 const { Layout } = DefaultTheme;
 useFrameworkOfPage();
+useMovedHeadings();
 </script>
 
 <template>

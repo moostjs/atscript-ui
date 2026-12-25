@@ -1,0 +1,4 @@
+# Pages that went (Netlify): the old address, the new one, 301. The `#…` of a link stays, so a heading
+# with another id on the new page is in `.vitepress/moved-headings.ts`, below the new address.
+#
+# /tables/old-page    /tables/new-page    301
