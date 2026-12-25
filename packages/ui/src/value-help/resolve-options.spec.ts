@@ -61,6 +61,11 @@ describe("parseStaticOptions", () => {
     expect(parseStaticOptions([{ label: "Option A" }])).toEqual(["Option A"]);
   });
 
+  // WHY: a field without the annotation got one option, "undefined".
+  it("gives no options for no value", () => {
+    expect([parseStaticOptions(undefined), parseStaticOptions(null)]).toEqual([[], []]);
+  });
+
   it("converts non-string primitives to strings", () => {
     expect(parseStaticOptions([42, true])).toEqual(["42", "true"]);
   });
