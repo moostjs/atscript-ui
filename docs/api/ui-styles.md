@@ -5,11 +5,13 @@ outline: [2, 3]
 
 # @atscript/ui-styles
 
-The look of all components for forms, tables and workflows, in Vue and React: a preset for [UnoCSS](/guide/installation#unocss), or [finished CSS files](#pre-built-css-subpaths) without it.
+The look of all components for forms, tables and workflows, in Vue and React: a preset for [UnoCSS](https://unocss.dev), or [finished CSS files](#pre-built-css-subpaths) without it.
 
 ```bash
 npm install @atscript/ui-styles
 ```
+
+The [setup](/guide/installation#unocss) in short:
 
 ```ts
 // uno.config.ts
@@ -34,7 +36,7 @@ Import from it in config files only. `/vite` has the [resolver for Vue](#asresol
 function asPresetVunor(options?: AsPresetVunorOptions): Preset[];
 ```
 
-The presets for `uno.config.ts`: the theme of [Vunor](https://vunor.atscript.dev), our icons, and what finds the components that you use. **The styles themselves are not in it:** they come with `allShortcuts`, as above.
+The presets for `uno.config.ts`: the [theme of Vunor](https://vunor.atscript.dev/guide/theme-settings), our icons, and what finds the components that you use. **The styles themselves are not in it:** they come with `allShortcuts`, as above.
 
 #### `AsPresetVunorOptions`
 
@@ -47,7 +49,7 @@ The presets for `uno.config.ts`: the theme of [Vunor](https://vunor.atscript.dev
 | `icons`             | `true`    | `false` leaves our icons out, for a [`presetIcons()` of your own](/styling/icons#own-preset). `iconOverrides` then has no effect                  |
 | `excludeComponents` | none      | [Components without styles](/guide/bundle-optimization#excludecomponents), such as `"as-config-dialog"`. The type `AsComponentName` has all names |
 
-All other [options of Vunor](https://vunor.atscript.dev/guide/theme-settings) are taken too. Their type is `AsVunorPresetOptions`. Guide: [Theme & Palette](/styling/theme).
+All other [options of Vunor](https://vunor.atscript.dev/reference/options) are taken too. Their type is `AsVunorPresetOptions`. A theme of the [Theme Builder](https://vunor.atscript.dev/theme-builder) goes in as it is: [how to](/styling/theme#theme-builder). Guide: [Theme & Palette](/styling/theme).
 
 ### `defaultAsVunorOptions` {#defaultasvunoroptions}
 
@@ -79,7 +81,7 @@ Presets and shortcuts in one object, without the search for components. Take it 
 
 ## The styles {#shortcuts}
 
-A style is a **shortcut**: a name such as `as-form-title`, with the utility classes behind it. How to change one: [Change the Style of a Part](/styling/shortcuts).
+A style is a [**shortcut**](https://vunor.atscript.dev/guide/shortcuts): a name such as `as-form-title`, with the utility classes behind it. How to change one: [Change the Style of a Part](/styling/shortcuts).
 
 ```typescript
 /** All of them, for `uno.config.ts`. */
@@ -148,7 +150,7 @@ function mergeVunorShortcuts(sc: TVunorShortcut[]): TVunorShortcut;
 function toUnoShortcut(obj: TVunorShortcut): string;
 ```
 
-Exported again from `vunor/theme`, with the type `TVunorShortcut`: a map of names, each with its states. The other functions, such as `vunorShortcuts()`, `replaceShortcut()` and `whenHover`, come from `vunor/theme`.
+Exported again from `vunor/theme`, with the type `TVunorShortcut`: a map of names, each with its states. The other functions, such as `vunorShortcuts()`, `replaceShortcut()` and `whenHover`, [come from `vunor/theme`](https://vunor.atscript.dev/reference/shortcuts#functions). How maps are merged: [Change and Merge Shortcuts](https://vunor.atscript.dev/guide/custom-styles#how-it-merges).
 
 ## Icons
 
@@ -170,7 +172,7 @@ All built-in icons as SVG texts, by name. The class is `i-as-` with the name:
 function createIconsLoader(options?: IconsLoaderOptions): CustomIconLoader;
 ```
 
-A collection for `presetIcons()` that reads SVG files from a folder, and loads icons by the names of [Iconify](https://iconify.design), such as `ph:truck`. It needs Node.js: use it in `uno.config.ts`, never in the browser.
+A collection for [`presetIcons()`](https://unocss.dev/presets/icons) that reads SVG files from a folder, and loads icons by the names of [Iconify](https://iconify.design), such as `ph:truck`. It needs Node.js: use it in `uno.config.ts`, never in the browser.
 
 ```ts fragment
 const shop = createIconsLoader({ iconsDir: "icons", aliases: { truck: "ph:truck" } });

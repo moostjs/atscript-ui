@@ -23,7 +23,7 @@ const de = {
 };
 ```
 
-There is nothing to switch on. A text without a translation stays as you wrote it. A server that translates types uses the same ids, so one file of translations serves both.
+There is nothing to switch on. A text without a translation stays as you wrote it. A server that [translates types](https://atscript.dev/packages/typescript/i18n#serving-a-translated-type) uses the same ids, so one file of translations serves both.
 
 These texts are translated:
 
@@ -53,7 +53,7 @@ const meta = await client.meta();
 const def = createFormDef(deserializeServedType(meta.type));
 ```
 
-If a translated type reaches you in another way, for example through `client.getActionForm()` in a dialog of your own, call `markServedType(type)` on it.
+If a translated type reaches you in another way, for example through [`client.getActionForm()`](https://db.atscript.dev/http/client-actions#get-action-form) in a dialog of your own, call `markServedType(type)` on it.
 
 ## A served form in another language {#a-served-form-in-another-language}
 

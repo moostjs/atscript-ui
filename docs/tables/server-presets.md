@@ -84,9 +84,10 @@ import { PresetsController } from "./presets.controller";
 await syncSchema(db, [Order, AsPresetEntry], { logger: console });
 
 const app = new Moost({ globalPrefix: "api" });
-void app.adapter(new MoostHttp()).listen(3000);
+const http = app.adapter(new MoostHttp());
 app.registerControllers(OrdersController, PresetsController);
 await app.init();
+await http.listen(3000);
 ```
 
 The endpoint is now at `/api/presets`, and its table in the database is `as_presets`. If you sync with a

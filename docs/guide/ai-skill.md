@@ -16,6 +16,6 @@ The command asks which skills and which agents you want, and installs them. Rest
 
 You do not have to call a skill. The agent loads it when your task is about a form, a table, a workflow or their look, and reads only the parts that this task needs.
 
-[Atscript](https://atscript.dev/ai-skill), [Atscript DB](https://db.atscript.dev) and [Moost](https://moost.org) have skills of their own.
+[Atscript](https://atscript.dev/ai-skill), [Vunor](https://vunor.atscript.dev/resources/ai-skill), [Atscript DB](https://db.atscript.dev), [Moost](https://moost.org/#ai-agent-skill) and [Aooth](https://aooth.moost.org) have skills of their own.
 
 For agents without skills there is the whole documentation as text: [llms.txt](https://ui.atscript.dev/llms.txt) lists the pages, and [llms-full.txt](https://ui.atscript.dev/llms-full.txt) has them in one file.

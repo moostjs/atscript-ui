@@ -4,7 +4,7 @@ description: One finished stylesheet for all forms and tables, without UnoCSS - 
 
 # Pre-built CSS
 
-One import gives all forms, tables and workflows their default look. You need no UnoCSS and no config.
+One import gives all forms, tables and workflows their default look. You need no [UnoCSS](https://unocss.dev) and no config.
 
 It fits when the default look is fine for you, or when your app has its own CSS and you want no second tool. The colors, the radius and the icons are fixed in it. To change them, take the [setup with UnoCSS](/guide/installation#unocss): the components stay the same.
 
@@ -46,7 +46,7 @@ Without a bundler, copy both files from `node_modules` and link them, the reset 
 
 ## The reset
 
-The styles need a CSS reset. Without one, the lines between the sections of a form are missing, and buttons have the black border of the browser. `@unocss/reset` has only CSS files in it and does not need UnoCSS.
+The styles need a CSS reset. Without one, the lines between the sections of a form are missing, and buttons have the black border of the browser. [`@unocss/reset`](https://unocss.dev/guide/style-reset) has only CSS files in it and does not need UnoCSS.
 
 **Tailwind 3** brings a reset, so you need no second one. **Tailwind 4** brings one too, but gives borders the color of the text. Set ours in your stylesheet:
 
@@ -81,7 +81,7 @@ UnoCSS makes about the same size for the same components. The reason to take it 
 They have the classes that our components use, and nothing else. For your own markup, write plain CSS. These need UnoCSS:
 
 - the classes on [Styles for Your Own Markup](/styling/own-markup), such as `as-status-badge`, `as-page-header` and `c8-progress`
-- classes of [Vunor](https://vunor.atscript.dev) and utilities of UnoCSS, such as `c8-filled` or `px-$m`
+- [classes of Vunor](https://vunor.atscript.dev/reference/classes) and utilities of UnoCSS, such as `c8-filled` or `px-$m`
 - icons that our components do not show
 
 ## Dark mode

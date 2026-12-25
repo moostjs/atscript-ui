@@ -22,11 +22,11 @@ address(@WfInput() input: AddressForm, @WorkflowParam("context") ctx: CheckoutCo
 - Without an answer, the page gets the form and the run waits. The body of the step does not run.
 - With an answer that breaks a rule, the page gets the form again, with the errors at their fields. The body does not
   run either.
-- With a valid answer, the body runs. `input` is normalized (`@normalize.*`), and fields that the type does not have are
+- With a valid answer, the body runs. `input` is normalized ([`@normalize.*`](https://atscript.dev/packages/typescript/annotations-reference#normalize-annotations-normalize)), and fields that the type does not have are
   removed.
 
 ::: warning What the server does not check
-The server checks the rules of the type: `@meta.required`, `@expect.*`, formats such as `string.email`.
+The server checks the [rules of the type](https://atscript.dev/packages/typescript/validation-rules): `@meta.required`, `@expect.*`, formats such as `string.email`.
 **`@ui.form.validate` runs in the browser only.** A client can skip the browser, so repeat such a rule in the step.
 :::
 
@@ -59,7 +59,7 @@ Without options, `requireInput()` shows the form again without an error.
 
 ::: warning Throw it, and throw only it
 `requireInput()` makes an error. Without `throw`, the step goes on. Any other error, such as `new Error("wrong zip")`,
-ends the run: the user would start from the beginning because of a typing mistake.
+[ends the run](https://moost.org/wf/errors#fail-the-run): the user would start from the beginning because of a typing mistake.
 :::
 
 ## Give a confirmation something to answer
@@ -107,7 +107,7 @@ async address(@WorkflowParam("context") ctx: CheckoutContext) {
 | `resolveAction()`     | Returns the name of the [action](/workflows/actions), or `undefined`. Throws for an unknown one    |
 | `requireInput(opts?)` | Makes the error that shows the form again                                                          |
 
-The raw answer is `@WorkflowParam("input")`: `{ action?, formData? }`, as the client has sent it, unchecked.
+The raw answer is [`@WorkflowParam("input")`](https://moost.org/wf/steps#read-the-context-and-the-input): `{ action?, formData? }`, as the client has sent it, unchecked.
 
 ## In the user's language
 

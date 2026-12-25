@@ -4,6 +4,7 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { defaultAsVunorOptions } from "@atscript/ui-styles";
 import ts from "typescript";
 import { indexOf } from "./api-index.mjs";
 import { blocksOf, byName, chosen, docs, generated } from "./pages.mjs";
@@ -921,6 +922,19 @@ for (const name of documented) checkNames(name);
 for (const page of pages) {
   if (page.name) checkPage(page);
   checkImports(page);
+}
+
+// The link that opens the Theme Builder of Vunor with our defaults.
+const theme = readFileSync(join(docs, "styling/theme.md"), "utf8");
+const [, opened = ""] = /theme-builder#theme=([\w-]+)/.exec(theme) ?? [];
+const defaults = JSON.stringify(defaultAsVunorOptions);
+if (Buffer.from(opened, "base64url").toString() !== defaults) {
+  const right = Buffer.from(defaults).toString("base64url");
+  report(
+    "styling/theme.md",
+    1,
+    `the link to the Theme Builder has other defaults, right: ${right}`,
+  );
 }
 
 const check = !process.argv.includes("--write");

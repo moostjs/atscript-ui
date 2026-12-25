@@ -5,7 +5,7 @@ framework: react
 
 # Next.js
 
-A form in a Next.js app with the app router. Next compiles the `.as` types, a client component shows the form, a server component gives it the data, and a server action saves it.
+A form in a Next.js app with the [app router](https://nextjs.org/docs/app). Next compiles the `.as` types, a client component shows the form, a server component gives it the data, and a server action saves it.
 
 ## 1. Install and compile
 
@@ -53,7 +53,7 @@ export default config;
 }
 ```
 
-Without the flag Next takes Turbopack. `asc` writes the types for TypeScript, which `next build` checks.
+Without the flag Next takes Turbopack. [`asc`](https://atscript.dev/packages/typescript/cli) writes the types for TypeScript, which `next build` checks.
 
 ### With Turbopack
 
@@ -186,7 +186,7 @@ export async function saveOrder(order: Order): Promise<Record<string, string> | 
 }
 ```
 
-`validate(order, true)` answers `false` for wrong data and does not throw. Keep the answer in state, as in the form above, so that `errors` is a new object only when there is a new answer.
+`validate(order, true)` [answers `false`](https://atscript.dev/packages/typescript/validation#return-false-or-throw) for wrong data and does not throw. Keep the answer in state, as in the form above, so that `errors` is a new object only when there is a new answer.
 
 Do not use `<form action={…}>` with `FormData` for these forms. Their data has objects, lists, numbers and dates in it, and `onSubmit` gives it to you as typed.
 

@@ -6,7 +6,7 @@ description: A complete small server for a table and a form - one .as type, an S
 
 A table reads its columns and rows from an address, and a form saves a row there. This page has a complete small server for both. It runs inside the Vite dev server of your app, so there is one command to start and one port. It goes on from the app of the [Quick Start](./quick-start).
 
-The server is made with [Atscript DB](https://db.atscript.dev) and [Moost](https://moost.org). This page takes the shortest way through them; their docs have the rest. If you have a server of another kind, see [Rows from Your Own Server](/tables/query-function).
+The server is made with [Atscript DB](https://db.atscript.dev/http/setup) and [Moost](https://moost.org/webapp/). This page takes the shortest way through them; their docs have the rest. If you have a server of another kind, see [Rows from Your Own Server](/tables/query-function).
 
 ## 1. Install
 
@@ -49,7 +49,7 @@ export default {
 };
 ```
 
-`moostVite` runs your server in the dev server. Requests that start with `/api` go to it, all others to your app:
+[`moostVite`](https://moost.org/webapp/vite#middleware-mode) runs your server in the dev server. Requests that start with `/api` go to it, all others to your app:
 
 ::: vue
 
@@ -91,7 +91,7 @@ export default defineConfig({
 
 :::
 
-The controllers use decorators. Turn them on in the `tsconfig` that covers `src`, here `tsconfig.app.json`:
+The [controllers](https://moost.org/moost/controllers) use decorators. [Turn them on](https://moost.org/webapp/vite#prepare-an-existing-project) in the `tsconfig` that covers `src`, here `tsconfig.app.json`:
 
 ```json
 {
@@ -145,7 +145,7 @@ export interface Order {
 }
 ```
 
-Every column can be sorted and filtered without an index. `@db.index.fulltext` names the columns in which the search box looks for a text.
+Every column can be sorted and filtered without an [index](https://db.atscript.dev/api/indexes). `@db.index.fulltext` names the columns in which the search box [looks for a text](https://db.atscript.dev/search/). `@db.default.…` lets the database [fill a column](https://db.atscript.dev/api/defaults), and more about `@db.column.version` is in [Row Versions](https://db.atscript.dev/api/versioning).
 
 Run `npx asc` to write the types.
 
@@ -183,9 +183,10 @@ import { OrdersController } from "./orders.controller";
 await syncSchema(db, [Order], { logger: console });
 
 const app = new Moost({ globalPrefix: "api" });
-void app.adapter(new MoostHttp()).listen(3000);
+const http = app.adapter(new MoostHttp());
 app.registerControllers(OrdersController);
 await app.init();
+await http.listen(3000);
 ```
 
 Start it with `npm run dev`, and add an order:
@@ -195,23 +196,23 @@ curl -X POST http://localhost:5173/api/orders \
   -H "Content-Type: application/json" -d '{ "due": "2027-01-15", "status": "open", "total": "12.50" }'
 ```
 
-`/api/orders/meta` describes the table and the form, `/api/orders/pages` has the rows.
+[`/api/orders/meta`](https://db.atscript.dev/http/meta) describes the table and the form, [`/api/orders/pages`](https://db.atscript.dev/http/crud#get-pages) has the rows.
 
-| File                   | What it says                                                                 | More                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `db.ts`                | which database, which tables                                                 | [Adapters](https://db.atscript.dev/adapters/)                            |
-| `orders.controller.ts` | the address, and what goes out. Its hooks limit rows, columns and operations | [HTTP API](https://db.atscript.dev/http/)                                |
-| `main.ts`              | the schema sync and the start                                                | [Schema Sync](https://db.atscript.dev/sync/), [Moost](https://moost.org) |
+| File                   | What it says                                                                 | More                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `db.ts`                | which database, which tables                                                 | [Connect to the Database](https://db.atscript.dev/guide/connect)                                                 |
+| `orders.controller.ts` | the address, and what goes out. Its hooks limit rows, columns and operations | [Serve a Table](https://db.atscript.dev/http/setup)                                                              |
+| `main.ts`              | the schema sync and the start                                                | [Sync When the App Starts](https://db.atscript.dev/sync/at-startup), [Startup](https://moost.org/moost/app-init) |
 
 ::: danger Before it goes online
-As it stands, everybody who reaches the address can read, change and delete every row. See [Permissions](https://db.atscript.dev/http/permissions) and [Limit Rows](https://db.atscript.dev/http/row-access).
+As it stands, everybody who reaches the address can read, change and delete every row. See [Permissions](https://db.atscript.dev/http/permissions), [Limit Rows](https://db.atscript.dev/http/row-access) and [Hide Fields](https://db.atscript.dev/http/field-access). Sign-in and roles that do this for you: [Aooth](https://aooth.moost.org/moost/db-controllers).
 
-Also run the schema sync once per release, with `npx asc db sync`, and not at each start of a server with several processes.
+**Name every table in `syncSchema()`.** One that it has created before and that is missing in the list [is deleted](https://db.atscript.dev/sync/at-startup), with its rows. With several processes, run the sync [once per release](https://db.atscript.dev/sync/ci-cd) instead, with `npx asc db sync`: while an old and a new version run side by side, each would remove what only the other one knows.
 :::
 
 ## 5. The table and the form
 
-The table needs only the address. The form sends its order there with a client:
+The table needs only the address. The form sends its order there with the [client of Atscript DB](https://db.atscript.dev/http/client):
 
 ::: vue
 
@@ -300,11 +301,11 @@ export default function App() {
 
 :::
 
-`errors` shows what the server refused, each message at its field. The table gets a new `key` after each save, so it loads again, and its filters start over; [Refresh and Failures](/tables/refresh) has the finer ways. To change a stored order, take [An Edit Page from Start to End](/forms/canonical-example).
+`errors` shows [what the server refused](https://db.atscript.dev/http/errors), each message at its field. The table gets a new `key` after each save, so it loads again, and its filters start over; [Refresh and Failures](/tables/refresh) has the finer ways. To change a stored order, take [An Edit Page from Start to End](/forms/canonical-example).
 
 ## 6. For production
 
-`npx vite build` builds the app and the server, and `node dist/server/server.js` runs both. The port is in `PORT`. See [the Vite plugin of Moost](https://moost.org/webapp/vite).
+`npx vite build` builds the app and the server, and `node dist/server/server.js` runs both. The port is in `PORT`. See [Production Server](https://moost.org/webapp/production-server) in the Moost docs.
 
 If your own setup renders pages on the server with Vite, keep the driver of the database out of the bundle, in the Vite config: `ssr: { external: ["better-sqlite3"] }`.
 

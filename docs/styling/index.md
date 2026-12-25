@@ -36,13 +36,17 @@ export default defineConfig({
 });
 ```
 
-The styles are built on [Vunor](https://vunor.atscript.dev), a theme for UnoCSS. You can use its classes in your own pages too.
+::: tip Find your theme on the screen
+In the [**Theme Builder**](https://vunor.atscript.dev/theme-builder) you change colors, corners and sizes, see them at once on buttons, fields and a small app, in light and dark, and take the result along as a file. [How it gets into your config](/styling/theme#theme-builder)
+:::
+
+The styles are built on [Vunor](https://vunor.atscript.dev/guide/what-is-vunor), a theme for UnoCSS. You can use [its classes](/styling/own-markup) in your own pages too.
 
 Fonts are yours: the components take the font of the page around them.
 
 ## What each page covers
 
-- [Theme & Palette](/styling/theme): colors, radius, sizes and dark mode
+- [Theme & Palette](/styling/theme): colors, radius, sizes, the Theme Builder and dark mode
 - [Touch Screens](/styling/touch): controls that are large enough for a finger
 - [Change the Style of a Part](/styling/shortcuts): the title of a form, the mark of a required field, a hover
 - [Styles for Your Own Markup](/styling/own-markup): match your own parts to ours

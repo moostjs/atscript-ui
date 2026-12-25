@@ -107,7 +107,7 @@ The second form helps in a test runner or a dev server that would load the whole
 
 ## Styles with UnoCSS
 
-With [UnoCSS](./installation#unocss), only the styles of components that you use are generated. A component counts as used when one of these stands in a file that UnoCSS reads:
+With [UnoCSS](https://unocss.dev) in your [setup](./installation#unocss), only the styles of components that you use are generated. A component counts as used when one of these stands in a file that UnoCSS reads:
 
 - an import of it, by name or by its file
 - its tag, `<AsForm>`

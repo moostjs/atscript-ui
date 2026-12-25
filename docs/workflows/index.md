@@ -13,7 +13,7 @@ a plain [form](/forms/) is enough.
 
 ## An example
 
-The steps, on the server:
+The steps, on the server, as methods of a class with the decorators of [Moost](https://moost.org/wf/):
 
 ```ts fragment
 @Workflow("checkout")
@@ -67,9 +67,9 @@ page                              server
 ```
 
 - Each form is an `.as` type. The server sends it with the answer, so the page needs no code for a new step.
-- One user going through the workflow is a **run**. The **token** stands for the waiting run. Whoever has it can go on
+- One user going through the workflow is a **run**. The [**token**](https://wooks.moost.org/wf/tokens#what-a-token-is) stands for the waiting run. Whoever has it can go on
   with the run.
-- The **context** is the data of the run. It stays on the server, or travels encrypted, and the page sees only
+- The [**context**](https://moost.org/wf/steps#read-the-context-and-the-input) is the data of the run. It stays on the server, or travels encrypted, and the page sees only
   [what a form asks for](/workflows/context).
 
 The server part runs on [Moost](https://moost.org/wf/), with `@atscript/moost-wf`. The page uses
@@ -93,5 +93,5 @@ The server part runs on [Moost](https://moost.org/wf/), with `@atscript/moost-wf
 | Use markup of my own                       | [Your Own Workflow UI](/workflows/own-ui)                                                          |
 | See all of it in one place                 | [A Checkout from Start to End](/workflows/recipes)                                                 |
 
-Sign-in, sign-up, codes and invitations are ready-made workflows of [Aooth](https://aooth.moost.org/moost/login),
+Sign-in, sign-up, codes and invitations are ready-made [workflows of Aooth](https://aooth.moost.org/moost/workflows),
 which use the same component.

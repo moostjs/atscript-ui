@@ -5,7 +5,7 @@ outline: [2, 3]
 
 # @atscript/moost-wf
 
-Workflows with forms on a [Moost](https://moost.org) server: a step asks for a form and gets the checked answer. The guide is [Workflows](/workflows/). The page in the browser is made with [`@atscript/vue-wf`](/api/vue-wf) or [`@atscript/react-wf`](/api/react-wf).
+Workflows with forms on a server with [Moost](https://moost.org/wf/): a [step](https://moost.org/wf/steps) asks for a form and gets the checked answer. The guide is [Workflows](/workflows/). The page in the browser is made with [`@atscript/vue-wf`](/api/vue-wf) or [`@atscript/react-wf`](/api/react-wf).
 
 ```bash
 npm install @atscript/moost-wf @moostjs/event-wf @moostjs/event-http moost
@@ -47,7 +47,7 @@ What comes in, and what the step gets:
 For an action with data, texts can be `""`, numbers `null`, and any field can be missing, although TypeScript says otherwise. Check before you use a value.
 :::
 
-`@WfInput()` is the check of this parameter. A global `validatorPipe()` of `@atscript/moost-validator` leaves it alone. The type must be there at run time: import the form without `type`, and do not write `Form | undefined`. Guide: [Form Input & Errors](/workflows/form-input).
+`@WfInput()` is the check of this parameter. A global `validatorPipe()` of [`@atscript/moost-validator`](https://atscript.dev/packages/moost-validator/) leaves it alone. The type must be there at run time: import the form without `type`, and do not write `Form | undefined`. Guide: [Form Input & Errors](/workflows/form-input).
 
 ### `@WfAction()` {#wfaction-form}
 
@@ -120,7 +120,7 @@ What it adds is `finished: true` in the answer of a finished run, by which `<AsW
 | `{ waiting: true }`                       | The same, from an [outlet of your own](/workflows/outlets-resume#other-ways-out) without a response |
 | `{ error }`                               | A failure                                                                                           |
 
-Next to it stands the new token (`wfs`), if there is one. A list, a text or `null` as the result of a run goes out as it is, and `<AsWfForm>` does not take it for an end. For a client that is not ours, use `handleWfOutletRequest()` and `createHttpOutlet()` of Moost.
+Next to it stands the new token (`wfs`), if there is one. A list, a text or `null` as the result of a run goes out as it is, and `<AsWfForm>` does not take it for an end. For a client that is not ours, use `handleWfOutletRequest()` and [`createHttpOutlet()`](https://moost.org/wf/outlets-api#createhttpoutlet-options) of Moost.
 
 ### `createAsHttpOutlet()` {#createashttpoutlet}
 
@@ -205,7 +205,7 @@ function isWfFinished(v: unknown): v is WfFinished;
 
 ## Send a form yourself
 
-For a step that returns `outletHttp()`, or an outlet of your own. A step with `@WfInput()` needs none of these.
+For a step that returns [`outletHttp()`](https://moost.org/wf/outlets-api#outlethttp-form-context), or an outlet of your own. A step with `@WfInput()` needs none of these.
 
 ### `serializeFormSchema()` {#serializeformschema}
 
@@ -303,7 +303,7 @@ interface AsWfStoreOptions {
 }
 ```
 
-Keeps the waiting runs in a table of your [Atscript DB](https://db.atscript.dev). Give it to `HandleStateStrategy` of Moost. Guide, with the options: [Store Runs in Your Database](/workflows/store).
+Keeps the waiting runs in a [table](https://db.atscript.dev/api/tables) of your Atscript DB. Give it to [`HandleStateStrategy`](https://moost.org/wf/outlets-api#handlestatestrategy) of Moost. Guide, with the options: [Store Runs in Your Database](/workflows/store).
 
 - `handle` is the text that the strategy passes in. With `hashHandles: true` it is a hash, so the table has [no working token](/workflows/state-persistence#handles-hashed-at-rest).
 - **`cleanup()` is your part**: nothing deletes all expired rows by itself. `retention` keeps them so many milliseconds longer, default `0`. `Infinity` deletes nothing.

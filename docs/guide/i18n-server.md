@@ -4,7 +4,7 @@ description: Serve tables, workflow forms and errors in the language of each use
 
 # Translations on the Server
 
-A table and a workflow get their texts from your server: labels, options, messages and errors. The browser only says which language it wants, with the header `Accept-Language`. It sends the [locale that you gave](./i18n#provideaslocale-getter-translate). This page is for a server with [Moost](https://moost.org).
+A table and a workflow get their texts from your server: labels, options, messages and errors. The browser only says which language it wants, with the header `Accept-Language`. It sends the [locale that you gave](./i18n#provideaslocale-getter-translate). This page is for a server with [Moost](https://moost.org/moost/what).
 
 ## Give the server its translations
 
@@ -25,9 +25,9 @@ setTranslator({
 });
 ```
 
-Import this file where your server starts, before it listens. `setTranslator` also takes a function, for a library such as i18next. That, and how the language of a request is chosen, is in the [Moost docs](https://moost.org/moost/i18n).
+Import this file where your server starts, before it listens. `setTranslator` also takes a function, for [a library such as i18next](https://moost.org/moost/i18n#use-a-translation-library). How Moost chooses [the language of a request](https://moost.org/moost/i18n#the-language-of-a-request) is in its docs, too.
 
-`registerMessages(AS_UI_MESSAGES)` makes the server send the [built-in texts](./i18n#what-there-is-to-translate) too, so that you translate them in one place. With `@atscript/moost-wf` in your server you can leave it out: that package does it.
+[`registerMessages(AS_UI_MESSAGES)`](https://moost.org/moost/i18n-templates#give-the-messages-to-a-client) makes the server send the [built-in texts](./i18n#what-there-is-to-translate) too, so that you translate them in one place. With `@atscript/moost-wf` in your server you can leave it out: that package does it.
 
 ::: danger Registered templates are public
 Every text registered with `registerMessages` is sent to the browser, with each table and each form. Register only texts that every user may see.
@@ -35,13 +35,13 @@ Every text registered with `registerMessages` is sent to the browser, with each 
 
 ## What is translated
 
-| What                                                                                   | Looked up by                         |
-| -------------------------------------------------------------------------------------- | ------------------------------------ |
-| Texts of a type: `@meta.label`, `@meta.description`, `@ui.*` texts, messages of rules  | the text                             |
-| Validation errors                                                                      | the code of the error, such as `MIN` |
-| Titles and questions of [table actions](https://db.atscript.dev/http/i18n#message-ids) | the text                             |
-| `requireInput({ errors, formMessage })` in a workflow                                  | the text that you pass               |
-| Message and buttons of [`finishWf` and `abortWf`](/workflows/finish-screens)           | the text that you pass               |
+| What                                                                                   | Looked up by                                                                                                      |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Texts of a type: `@meta.label`, `@meta.description`, `@ui.*` texts, messages of rules  | the text                                                                                                          |
+| Validation errors                                                                      | the [code](https://atscript.dev/packages/typescript/validation-reference#error-codes) of the error, such as `MIN` |
+| Titles and questions of [table actions](https://db.atscript.dev/http/i18n#message-ids) | the text                                                                                                          |
+| `requireInput({ errors, formMessage })` in a workflow                                  | the text that you pass                                                                                            |
+| Message and buttons of [`finishWf` and `abortWf`](/workflows/finish-screens)           | the text that you pass                                                                                            |
 
 Not translated are:
 

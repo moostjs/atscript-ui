@@ -142,7 +142,7 @@ hidden({ data: { gift: false }, context: {} }); // true
 function uiFnsValidatorPlugin(): TValidatorPlugin;
 ```
 
-Runs `@ui.form.validate` in a [validator of Atscript](https://atscript.dev/packages/typescript/validation) that you make yourself. In forms it works already. A rule passes only with `true`. A text that it returns is the message, anything else gives "Validation failed".
+A [validator plugin](https://atscript.dev/packages/typescript/validator-plugins). Runs `@ui.form.validate` in a [validator of Atscript](https://atscript.dev/packages/typescript/validation) that you make yourself. In forms it works already. A rule passes only with `true`. A text that it returns is the message, anything else gives "Validation failed".
 
 ```ts
 import { uiFnsValidatorPlugin } from "@atscript/ui-fns";

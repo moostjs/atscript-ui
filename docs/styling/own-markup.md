@@ -4,21 +4,23 @@ description: Give your own markup the look of the forms and tables around it - V
 
 # Styles for Your Own Markup
 
-With [UnoCSS](/guide/installation#unocss) your own markup can use the same colors, sizes and dark mode as our components. The [pre-built stylesheet](/styling/prebuilt-css#what-the-files-hold) does not have the classes on this page: write plain CSS there.
+With the [setup](/guide/installation#unocss) for [UnoCSS](https://unocss.dev) your own markup can use the same colors, sizes and dark mode as our components. The [pre-built stylesheet](/styling/prebuilt-css#what-the-files-hold) does not have the classes on this page: write plain CSS there.
 
 ## Classes that follow the theme
 
-These classes come from [Vunor](https://vunor.atscript.dev), and work in both modes:
+These classes come from [Vunor](https://vunor.atscript.dev/guide/what-is-vunor), and work in both modes:
 
-| For             | Class                                                                                                                               |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| color of a part | `scope-primary`, `scope-error`, `scope-good`: [all that is inside takes its color from it](https://vunor.atscript.dev/guide/colors) |
-| background      | `layer-0`, `layer-1`, `surface-50`: [layers and surfaces](https://vunor.atscript.dev/guide/layers)                                  |
-| buttons         | `btn` with `c8-filled`, `c8-flat`, `c8-outlined`, `c8-light` or `c8-chrome`: [buttons](https://vunor.atscript.dev/guide/buttons)    |
-| gaps            | `p-$m`, `gap-$s`, `mt-$l`: [spacing](https://vunor.atscript.dev/guide/spacing)                                                      |
-| text and height | `text-body`, `text-callout`, `h-fingertip-m`                                                                                        |
+| For             | Class                                                                                                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| color of a part | `scope-primary`, `scope-error`, `scope-good`: [all that is inside takes its color from it](https://vunor.atscript.dev/guide/colors)                                                                 |
+| background      | `layer-0`, `layer-1`, `surface-50`: [layers and surfaces](https://vunor.atscript.dev/guide/layers)                                                                                                  |
+| buttons         | `btn` with `c8-filled`, `c8-flat`, `c8-outlined`, `c8-light` or `c8-chrome`: [buttons](https://vunor.atscript.dev/guide/buttons)                                                                    |
+| gaps            | `p-$m`, `gap-$s`, `mt-$l`: [spacing](https://vunor.atscript.dev/guide/spacing)                                                                                                                      |
+| text and height | `text-body`, `text-callout`: [text styles](https://vunor.atscript.dev/guide/typography#the-styles). `h-fingertip-m`: as high as [an input](https://vunor.atscript.dev/guide/spacing#control-height) |
 
-Give a combination that you use often a name of its own, next to [your other changes](/styling/shortcuts#overriding-a-built-in-as-shortcut):
+[All classes](https://vunor.atscript.dev/reference/classes) are in the Vunor docs.
+
+Give a combination that you use often a name of its own, a [shortcut](https://vunor.atscript.dev/guide/shortcuts#write-your-own), next to [your other changes](/styling/shortcuts#overriding-a-built-in-as-shortcut):
 
 ```ts
 import { defineShortcuts } from "@atscript/ui-styles";
@@ -28,7 +30,7 @@ export const changes = defineShortcuts({
 });
 ```
 
-`border-1` alone is enough: the color of the line comes from the background.
+`border-1` alone is enough: the color of the line [comes from the background](https://vunor.atscript.dev/guide/layers#quiet-text-and-borders). `rounded-r2` follows the [`baseRadius`](https://vunor.atscript.dev/guide/spacing#rounding) of your theme.
 
 ## Ready parts for a page
 

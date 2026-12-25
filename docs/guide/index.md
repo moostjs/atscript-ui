@@ -17,7 +17,7 @@ These are the words the rest of the documentation uses. Each has its own page wi
 
 ## Type and annotation
 
-A **type** is an interface in an `.as` file. An **annotation** is a line that starts with `@` and adds a fact to what stands below it: a label, a rule, a column width.
+A **type** is an interface in an `.as` file; the Atscript docs call it a [model](https://atscript.dev/packages/typescript/#model). An [**annotation**](https://atscript.dev/packages/typescript/annotations) is a line that starts with `@` and adds a fact to what stands below it: a label, a rule, a column width.
 
 ```atscript
 @meta.label 'Order'
@@ -70,7 +70,7 @@ A table has an address, `/api/orders` for example. It first asks `/api/orders/me
 
 ## Run and token
 
-A [workflow](/workflows/) is a form of several steps that the server leads. One user going through it is a **run**. Between two steps the run waits, and the browser holds a **token** that says which run it is. The state of the run is in your database, or inside the token in encrypted form. The choice has consequences for security: see [Choose Where the State Lives](/workflows/state-persistence).
+A [workflow](/workflows/) is a form of several steps that the server leads. One user going through it is a **run**. Between two steps the run waits, and the browser holds a [**token**](https://wooks.moost.org/wf/tokens#what-a-token-is) that says which run it is. The state of the run is in your database, or inside the token in encrypted form. The choice has consequences for security: see [Choose Where the State Lives](/workflows/state-persistence).
 
 ## Next steps
 

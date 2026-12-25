@@ -113,7 +113,7 @@ export interface Order {
 }
 ```
 
-A line that starts with `@` is an annotation: it adds a fact to the field or type below it. Then let the compiler write the TypeScript types:
+A line that starts with `@` is an [annotation](https://atscript.dev/packages/typescript/annotations): it adds a fact to the field or type below it. Then let the compiler write the TypeScript types:
 
 ```bash
 npx asc

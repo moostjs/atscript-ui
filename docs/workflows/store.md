@@ -4,7 +4,7 @@ description: Keep waiting workflow runs in a table of your database - the table,
 
 # Store Runs in Your Database
 
-`AsWfStore` keeps the waiting runs in a table of your [Atscript DB](https://db.atscript.dev). They survive a restart,
+`AsWfStore` keeps the waiting runs in a table of your [Atscript DB](https://db.atscript.dev/guide/what). They survive a restart,
 all processes of the server see them, and you can look for a run by a value of its context.
 
 ## The table
@@ -45,7 +45,7 @@ export const wfStore = new AsWfStore({ table: wfStates });
 ```
 
 Give `wfStore` to [`HandleStateStrategy`](/workflows/state-persistence#store-the-state), and create the table with the
-[schema sync](https://db.atscript.dev/sync/), like your other tables.
+[schema sync](https://db.atscript.dev/sync/), in one list with your other tables: a table that is missing in it [is deleted](https://db.atscript.dev/sync/at-startup).
 
 | Option  | Default    | Meaning                                                                                                |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------ |
@@ -66,7 +66,7 @@ app.addInitHook(() => {
 });
 ```
 
-`app` is your `Moost`. `retention` keeps the rows for a while after they have expired, here for a day. The default is
+`app` is your `Moost`, and the second hook stops the timer at the [shutdown](https://moost.org/moost/app-dispose#programmatic-hooks-app-adddisposehook). `retention` keeps the rows for a while after they have expired, here for a day. The default is
 `0`, and `Infinity` deletes nothing. The result is the number of rows. A state without an end is never deleted, so set
 a `defaultTtl`.
 
@@ -90,7 +90,7 @@ export interface WfStateRow extends AsWfStateRecord {
 }
 ```
 
-Now you can ask for the approvals that wait for an order:
+Now you can ask for the approvals that wait for an order, with a [filter](https://db.atscript.dev/api/filters):
 
 ```ts fragment
 const waiting = await wfStates.findMany({
@@ -121,7 +121,8 @@ moment, one gets the run and the other a `410`. So two clicks on a link approve 
 context also counts tries that come in parallel.
 
 This holds for one **run**. The same order can be approved through two runs, or placed from two tabs. That is a rule of
-your data: change `status` with a condition, and look at the result.
+your data: change `status` with a condition, and look at the result. Atscript DB does this with a version:
+[a code that works only once](https://db.atscript.dev/api/versioning#a-code-that-works-only-once).
 
 ## Several customers in one table
 

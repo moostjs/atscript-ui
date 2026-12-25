@@ -4,7 +4,7 @@ description: Replace a built-in icon, add your own, use a whole icon collection 
 
 # Icons
 
-Our components use about forty icons, by names such as `i-as-search` and `i-as-close`. They are part of the package, so nothing is loaded while you build. With [UnoCSS](/guide/installation#unocss) you can replace them, add others, and use them as classes in your own markup:
+Our components use about forty icons, by names such as `i-as-search` and `i-as-close`. They are part of the package, so nothing is loaded while you build. With the [setup](/guide/installation#unocss) for [UnoCSS](https://unocss.dev) you can replace them, add others, and use them as classes in your own markup:
 
 ```html
 <span class="i-as-search" aria-hidden="true"></span>
@@ -44,7 +44,7 @@ The names of all built-in icons: `Object.keys(bakedIcons)`, with `bakedIcons` fr
 
 ## A whole icon collection {#own-preset}
 
-To use a collection such as Lucide, you need the icon preset of UnoCSS, and only one of them can be in a config. So switch ours off, and give yours our icons too:
+To use a collection of [Iconify](https://icon-sets.iconify.design), such as Lucide, you need the [icon preset](https://unocss.dev/presets/icons) of UnoCSS, and only one of them can be in a config. So switch ours off, and give yours our icons too:
 
 ```bash
 npm install -D @iconify-json/lucide
@@ -90,7 +90,7 @@ A field can have an icon in its input:
 city: string
 ```
 
-UnoCSS generates an icon only when it finds the name in a file that it reads. The `include` above has `as` in it for this reason. A type that comes from a server is not in your files, so list its icons in the config: `safelist: ["i-as-truck"]`.
+UnoCSS generates an icon only when it finds the name in a file that it reads. The `include` above has `as` in it for this reason. A type that comes from a server is not in your files, so list its icons in the [`safelist`](https://unocss.dev/guide/extracting#safelist) of the config: `safelist: ["i-as-truck"]`.
 
 ## Size
 
@@ -99,5 +99,5 @@ Our icons grow with the text around them, as their size is in `em`. Do the same 
 ## Next steps
 
 - [Change the Style of a Part](/styling/shortcuts)
-- [Icons preset](https://unocss.dev/presets/icons) of UnoCSS
+- [Icons](https://vunor.atscript.dev/guide/icons#icons-from-your-own-files) in the Vunor docs: a folder of SVG files as a collection
 - [`@atscript/ui-styles`](/api/ui-styles): `createIconsLoader`, which reads icons from a folder while you build

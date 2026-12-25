@@ -130,13 +130,13 @@ Opening the link runs the waiting step **again**. Without `linkSent`, each click
 never sees the form.
 :::
 
-`@StepTTL` is the life of the link, in milliseconds, and the forms behind the link do not make it longer. To give the
+[`@StepTTL`](https://moost.org/wf/state#how-long-a-run-can-wait) is the life of the link, in milliseconds, and the forms behind the link do not make it longer. To give the
 person more time once the link is open, call
 [`renewStateToken()`](https://moost.org/wf/state#give-out-a-new-token) in a step behind it.
 
 ## The endpoint
 
-Register the class, allow the workflow, and add the outlet that sends:
+Register the class, allow the workflow, and add the [outlet that sends](https://moost.org/wf/outlets-api#createemailoutlet-send):
 
 ```ts fragment
 import { createEmailOutlet } from "@moostjs/event-wf";
@@ -216,7 +216,8 @@ This page cannot send the email again or see whether the link was opened: its to
 
 ## The page of the link
 
-It hands the token to the form, and the run goes on:
+It hands the token to the form, and the run goes on. The example reads the address with [Vue Router](https://router.vuejs.org) or
+[React Router](https://reactrouter.com):
 
 ::: vue
 

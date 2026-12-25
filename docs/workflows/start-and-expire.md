@@ -135,7 +135,7 @@ answer cannot reach the next step. Retry runs the failed step again, without the
 
 ## Expired runs {#expired-runs}
 
-The server answers `410` when a run cannot go on: the token has expired, was used, or a step refuses with that status.
+The server answers `410` when a run cannot go on: the token [has expired](https://wooks.moost.org/wf/tokens#expiry), was used, or a step refuses with that status.
 The form then goes away, and the error screen shows the message with a **Start over** button. The button calls
 `restart()`:
 

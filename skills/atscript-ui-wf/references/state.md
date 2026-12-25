@@ -47,15 +47,15 @@ export const wfState = new HandleStateStrategy({
 });
 ```
 
-| #   | Rule                                                                                                                                                                              |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Create the table with the schema sync, like the others: `await syncSchema(db, [WfStateRow])`. Compiler: `dbPlugin()` and `wfPlugin()`.                                            |
-| 2   | **Nothing deletes expired rows by itself**: `setInterval(() => void wfStore.cleanup().catch(console.error), 5 * 60_000).unref()`. `cleanup({ retention: ms })` keeps them longer. |
-| 3   | **`defaultTtl`** in milliseconds counts from each pause. Without it a state never expires and is never cleaned up. One step: `@StepTTL(ms)`.                                      |
-| 4   | **`hashHandles: true`**, off by default: the table then has no working tokens. Turning it on later is safe.                                                                       |
-| 5   | The context stands in `state` in plain text: no passwords, no card numbers in it.                                                                                                 |
-| 6   | Of two requests with one token, one gets the run, the other a `410`. That holds for one run: that an order is approved or placed once is a rule of your data.                     |
-| 7   | `WfStateStoreMemory` is for development: empty after a restart, not shared between processes.                                                                                     |
+| #   | Rule                                                                                                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Create the table with the schema sync, like the others: `await syncSchema(db, [Order, WfStateRow])`. **Name every table of the database:** one that an earlier sync created and that is missing in the list is deleted, with its rows. Compiler: `dbPlugin()` and `wfPlugin()`. |
+| 2   | **Nothing deletes expired rows by itself**: `setInterval(() => void wfStore.cleanup().catch(console.error), 5 * 60_000).unref()`. `cleanup({ retention: ms })` keeps them longer.                                                                                               |
+| 3   | **`defaultTtl`** in milliseconds counts from each pause. Without it a state never expires and is never cleaned up. One step: `@StepTTL(ms)`.                                                                                                                                    |
+| 4   | **`hashHandles: true`**, off by default: the table then has no working tokens. Turning it on later is safe.                                                                                                                                                                     |
+| 5   | The context stands in `state` in plain text: no passwords, no card numbers in it.                                                                                                                                                                                               |
+| 6   | Of two requests with one token, one gets the run, the other a `410`. That holds for one run: that an order is approved or placed once is a rule of your data.                                                                                                                   |
+| 7   | `WfStateStoreMemory` is for development: empty after a restart, not shared between processes.                                                                                                                                                                                   |
 
 Options: `table`, `actor: () => string | undefined` (fills `createdBy`, `lastUpdatedBy`), `clock` for tests.
 

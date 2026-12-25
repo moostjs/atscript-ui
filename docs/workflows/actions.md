@@ -95,7 +95,7 @@ What the step does then is up to you: return to go on, throw `requireInput()` to
 
 ### Go back
 
-"Back" is a loop around the steps:
+"Back" is a [loop](https://moost.org/wf/schemas#repeat-steps) around the steps:
 
 ```ts fragment
 @WorkflowSchema<CheckoutContext>([

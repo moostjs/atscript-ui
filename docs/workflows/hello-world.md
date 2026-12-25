@@ -47,7 +47,7 @@ export default {
 };
 ```
 
-Add the server to the plugins in `vite.config.ts`. It answers everything below `/api`:
+Add the server to the plugins in `vite.config.ts`. [`moostVite`](https://moost.org/webapp/vite#middleware-mode) runs it in the dev server, and it answers everything below `/api`:
 
 ```ts fragment
 import { moostVite } from "@moostjs/vite";
@@ -131,6 +131,9 @@ export class CheckoutWorkflow {
 `@WfInput()` asks for the form of its type. The body of `address` runs only when a valid answer is there. What the
 next steps need goes into the context.
 
+`@Controller`, `@Workflow`, `@WorkflowSchema` and `@Step` come from Moost: the class is a [controller](https://moost.org/moost/controllers), a method
+with `@Step` [one piece of work](https://moost.org/wf/steps), and the [schema](https://moost.org/wf/schemas) says in which order the steps run.
+
 ## 4. The endpoint
 
 ```ts
@@ -168,11 +171,14 @@ import { CheckoutWorkflow } from "./checkout.workflow";
 import { WfController } from "./wf.controller";
 
 const app = new Moost();
-void app.adapter(new MoostHttp()).listen(3000);
+const http = app.adapter(new MoostHttp());
 app.adapter(new MoostWf());
 app.registerControllers(WfController, CheckoutWorkflow);
 await app.init();
+await http.listen(3000);
 ```
+
+`HandleStateStrategy` [keeps a waiting run](https://moost.org/wf/state) on the server. More about the start of an app: [Startup](https://moost.org/moost/app-init).
 
 Do you have a server already, with `globalPrefix: "api"`? Then write `@Controller()` in place of
 `@Controller("api")`, and the name of the workflow is

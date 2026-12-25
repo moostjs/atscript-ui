@@ -73,12 +73,12 @@ export interface Order {
 
 - **The form** of an order has a search field for the customer, a date and an amount in euros side by side, a select, and a text area. It asks for a customer, a date and a total, and refuses a note of 501 characters.
 - **The table** has a column for each field but the note. The status is filtered with a list of its values, the total as a number, the dates by a period.
-- **The search field** asks the address in `@db.http.path`. Without that line the form has a plain input for the number of the customer.
+- **The search field** asks the address in [`@db.http.path`](https://db.atscript.dev/http/routes). Without that line the form has a plain input for the number of the customer.
 - **The server** checks the same rules when the order is saved.
 
 ## The type comes first
 
-Much needs no annotation. The type of a field decides which input it gets, and which rules hold:
+Much needs no annotation. The [type of a field](https://atscript.dev/packages/typescript/primitives) decides which input it gets, and which rules hold:
 
 | Type                              | In a form                             |
 | --------------------------------- | ------------------------------------- |
@@ -114,8 +114,8 @@ Two points to know:
 
 You import the type from the file itself: `import { Order } from "./order.as"`. Two tools make that work:
 
-- The bundler plugin `unplugin-atscript` compiles the file as your app is served or built.
-- `npx asc` writes `order.as.d.ts`, the types for TypeScript and your editor. Run it when a type has changed, and in CI.
+- The bundler plugin [`unplugin-atscript`](https://atscript.dev/packages/typescript/build-setup) compiles the file as your app is served or built.
+- [`npx asc`](https://atscript.dev/packages/typescript/cli) writes `order.as.d.ts`, the types for TypeScript and your editor. Run it when a type has changed, and in CI.
 
 Nothing else is generated, and there is no code of a form or table that you would have to keep up to date. More: [Generated Files](https://atscript.dev/packages/typescript/code-generation).
 

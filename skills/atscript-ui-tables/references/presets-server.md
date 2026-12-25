@@ -41,7 +41,7 @@ Three more lines in the files you have:
 // db.ts; AsPresetEntry comes from "@atscript/moost-ui-presets"
 export const presets = db.getTable(AsPresetEntry);
 // main.ts: its table in the database is `as_presets`
-await syncSchema(db, [Order, AsPresetEntry]);
+await syncSchema(db, [Order, AsPresetEntry]); // every table of the database: a missing one is deleted
 app.registerControllers(OrdersController, PresetsController);
 ```
 

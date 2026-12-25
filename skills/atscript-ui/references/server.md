@@ -83,12 +83,14 @@ import { Order } from "../order.as";
 import { db } from "./db";
 import { OrdersController } from "./orders.controller";
 
-await syncSchema(db, [Order]); // creates and changes the tables
+// Name EVERY table: one that an earlier sync created and that is missing here is deleted, with its rows.
+await syncSchema(db, [Order]);
 
 const app = new Moost({ globalPrefix: "api" });
-void app.adapter(new MoostHttp()).listen(3000);
+const http = app.adapter(new MoostHttp());
 app.registerControllers(OrdersController);
 await app.init();
+await http.listen(3000);
 ```
 
 `npx asc`, `npm run dev`; then `/api/orders/meta` describes the table, `/api/orders/pages` has the rows, and in the browser `new Client<typeof Order>("/api/orders")` of `@atscript/db-client` writes: `insert(order)`, `update({ id, ...patch })`, `replace(order)`. A write that the server refuses rejects with a `ClientError`; its `errors` are `{ path, message }[]` for the fields of the form.

@@ -10,8 +10,8 @@ With Atscript UI the [type](./the-as-file) is the list. A field that you add the
 
 ## What is different
 
-- **One description for more than forms.** The same `.as` file makes the form, the table, the filters and, with [Atscript DB](https://db.atscript.dev), the table in the database and its API.
-- **The browser and the server check the same rules.** `@expect.min 1` counts in the form and on your server.
+- **One description for more than forms.** The same `.as` file makes the form, the table, the filters and, with [Atscript DB](https://db.atscript.dev/guide/what), the table in the database and its API.
+- **The browser and the server check the same rules.** `@expect.min 1` counts in the form and [on your server](https://atscript.dev/packages/typescript/validation).
 - **Tables work with many rows.** Sorting, filtering and paging happen on the server, and a [scrolling table](/tables/window-table) loads more rows as the user scrolls.
 - **You can leave the defaults one step at a time.** Change the [colors](/styling/theme), then [one part](/styling/shortcuts), then [one field](/forms/custom-components), up to [markup that is all yours](/forms/own-ui).
 - **Vue and React get the same features** from the same types.
@@ -29,7 +29,7 @@ With Atscript UI the [type](./the-as-file) is the list. A field that you add the
 ## When to choose it
 
 - Your app has many forms and tables over its own data: a back office, an admin area, a business app.
-- You use [Atscript DB](https://db.atscript.dev) or [Moost](https://moost.org), or start a server anyway.
+- You use Atscript DB or [Moost](https://moost.org/moost/what), or start a server anyway.
 - Several people build screens, and all of them should look and behave alike.
 
 ## When not to
@@ -38,7 +38,7 @@ With Atscript UI the [type](./the-as-file) is the list. A field that you add the
 - **Your forms are few, and each is unlike the others.** A sign-up page with its own design is written faster by hand.
 - **Your forms are data.** If users build forms while the app runs, a library for JSON Schema fits better.
 - **You need the components of a certain design system.** The default look can be changed, but to use Material UI or Ant Design everywhere you would wrap their components yourself.
-- **You cannot have a build step.** `.as` files are compiled.
+- **You cannot have a build step.** `.as` files [are compiled](https://atscript.dev/packages/typescript/code-generation).
 - **Your server is not made with Atscript.** Tables then need [a function of yours](/tables/query-function) that answers their queries. Workflows need a Node.js server with Moost.
 - **Your tables must be in the HTML of the server.** A table asks for its rows in the browser. [Forms are rendered](./nextjs#in-the-html) on the server.
 - **Your React app must not load a second library for state.** The React packages bring the package `vue` along for their [state](./installation-react#pick-your-packages).

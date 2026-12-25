@@ -4,7 +4,7 @@ description: One CSS rule that makes the buttons, inputs and other controls of f
 
 # Touch Screens
 
-Buttons, inputs and menu items are made for a mouse. One rule in your CSS makes them 44 pixels high on a touch screen, and leaves other screens as they are. It works with UnoCSS and with the [pre-built stylesheet](/styling/prebuilt-css):
+Buttons, inputs and menu items are made for a mouse. One rule in your CSS makes them 44 pixels high on a touch screen, and leaves other screens as they are. It works with [UnoCSS](https://unocss.dev) and with the [pre-built stylesheet](/styling/prebuilt-css):
 
 ```css
 @media (pointer: coarse) {
@@ -22,7 +22,7 @@ Buttons, inputs and menu items are made for a mouse. One rule in your CSS makes 
 The stylesheet sets the same variables on `:root`. If it loads after your rule, a plain `:root` has no effect.
 :::
 
-Set all five: each belongs to other controls, down to `-xs` for the small icon buttons and the rows of a table.
+A "fingertip" is the [height of a control](https://vunor.atscript.dev/guide/spacing#control-height) in Vunor, in five sizes. Set all five variables: each belongs to other controls, down to `-xs` for the small icon buttons and the rows of a table.
 
 ## Tables that scroll {#row-height}
 

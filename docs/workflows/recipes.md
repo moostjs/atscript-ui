@@ -108,7 +108,7 @@ export function currentCustomer(): number {
 ```
 
 ::: danger Everybody is customer 1
-As it stands, all visitors share one cart. Put your sign-in into `currentCustomer()` before anybody else can reach it.
+As it stands, all visitors share one cart. Put your sign-in into `currentCustomer()` before anybody else can reach it. If you have none yet: [Authentication](https://moost.org/webapp/auth) in Moost, or [Aooth](https://aooth.moost.org/moost/auth-guard) with everything ready.
 :::
 
 ## The workflow
@@ -271,16 +271,22 @@ import { WfController } from "./wf.controller";
 import { WfStateRow } from "./wf-state.as";
 import { db, wfStore } from "./wf-store";
 
-await syncSchema(db, [WfStateRow]); // creates the table
+await syncSchema(db, [WfStateRow]); // name all tables of this database here
 
 const app = new Moost();
-void app.adapter(new MoostHttp()).listen(3000);
+const http = app.adapter(new MoostHttp());
 app.adapter(new MoostWf());
 app.registerControllers(WfController, CheckoutWorkflow);
 await app.init();
+await http.listen(3000);
 
 setInterval(() => void wfStore.cleanup().catch(console.error), 5 * 60_000).unref();
 ```
+
+::: danger Name every table of the database
+`syncSchema()` deletes a table that it has created before and that is missing in its list, with all rows. If the runs are in the
+database of your app, add its types to the list: [Sync When the App Starts](https://db.atscript.dev/sync/at-startup).
+:::
 
 ## The page
 

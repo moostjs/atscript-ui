@@ -143,7 +143,7 @@ and the built-in screen is empty, so show a text of your own there.
 
 ## Routing {#routing}
 
-`navigate` hands a redirect to your router:
+`navigate` hands a redirect to your router, such as [Vue Router](https://router.vuejs.org) or [React Router](https://reactrouter.com):
 
 ::: vue
 
@@ -164,7 +164,7 @@ and the built-in screen is empty, so show a text of your own there.
 <AsWfForm path="/api/wf" name="orders/checkout" types={types} navigate={(url) => navigate(url)} />
 ```
 
-`navigate` comes from `useNavigate()` of React Router. With Next.js it is `(url) => router.push(url)`.
+`navigate` comes from [`useNavigate()`](https://reactrouter.com/api/hooks/useNavigate) of React Router. With Next.js it is `(url) => router.push(url)`.
 
 :::
 
@@ -187,7 +187,7 @@ from a list, or accept a path only after a check on the server.
 
 ## Set a cookie at the end
 
-`finishWf()` cannot set cookies. For that, hand the same answer to Moost yourself:
+`finishWf()` cannot set cookies. For that, hand the same answer to Moost yourself, with [`useWfFinished()`](https://moost.org/wf/outlets-api#usewffinished):
 
 ```ts fragment
 import { useWfFinished } from "@moostjs/event-wf";

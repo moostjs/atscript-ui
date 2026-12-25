@@ -52,7 +52,7 @@ A request with a token goes on with its run, so nothing else of the page is sent
 ## Take the link out of the address {#the-address-of-the-page}
 
 A token in the address stays in the history, and people copy addresses. Keep it in the tab instead, and remove the link
-when the form says that it is used:
+when the form says that it is used, here with [Vue Router](https://router.vuejs.org) or [React Router](https://reactrouter.com):
 
 ::: vue
 
@@ -139,7 +139,7 @@ the page [an error screen without "Start over"](/workflows/outlets-resume#the-pa
 :::
 
 ::: danger Do not write a token back into the address
-The server can change the token as the run goes on, for example after a person has set a password. The current one can do
+The server [can change the token](https://wooks.moost.org/wf/tokens#when-the-token-changes) as the run goes on, for example after a person has set a password. The current one can do
 more than the link could.
 :::
 

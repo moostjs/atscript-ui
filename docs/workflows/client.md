@@ -58,6 +58,8 @@ export function Checkout() {
 
 :::
 
+The example uses [Vue Router](https://router.vuejs.org) or [React Router](https://reactrouter.com); any router will do.
+
 `path` is the endpoint, `name` the [name of the workflow](/workflows/server-authoring#the-name-of-a-workflow), and `types`
 the map of components, as for any form. The rest is optional:
 

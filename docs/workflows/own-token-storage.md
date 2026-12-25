@@ -10,7 +10,8 @@ state of your app or in the storage of a mobile shell, listen to the changes of 
 ## An example
 
 The rules in short: save the start token before the first request, save every change, delete the entry when there is no
-token left, and remove the link only after it is saved.
+token left, and remove the link only after it is saved. The page uses [Vue Router](https://router.vuejs.org) or
+[React Router](https://reactrouter.com).
 
 ::: vue
 

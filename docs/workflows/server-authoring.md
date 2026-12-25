@@ -4,7 +4,7 @@ description: Write a workflow as a class - steps, branches, the context, ending 
 
 # Write the Workflow
 
-A workflow is a class with a list of steps and one method for each step. This page shows how to write it, how to
+A workflow is a [controller](https://moost.org/moost/controllers) of Moost: a class with a list of steps and one method for [each step](https://moost.org/wf/steps). This page shows how to write it, how to
 branch, how to end it early, and how to set up the endpoint. It goes on from the
 [Quick Start](/workflows/hello-world).
 
@@ -54,7 +54,7 @@ export class CheckoutWorkflow {
 - **`checkout()` stays empty.** The list in `@WorkflowSchema` says which steps run, and in which order.
 - **A `condition` is checked right before its step.** Here nobody is asked how to pay for a free order. Groups, loops
   and `break` are in [Schemas](https://moost.org/wf/schemas).
-- **The context is the memory of the run.** All steps share it. It is stored as JSON while the run waits, so keep it
+- **[The context](https://moost.org/wf/steps#read-the-context-and-the-input) is the memory of the run.** All steps share it. It is stored as JSON while the run waits, so keep it
   to strings, numbers, booleans, arrays and plain objects.
 - **Import the form as a value.** With `import type`, `@WfInput()` finds no type while the server runs, and the step fails.
 
@@ -107,7 +107,7 @@ loadCart(@WorkflowParam("context") ctx: CheckoutContext) {
 }
 ```
 
-Without the `break`, a refused checkout goes on to `place`. A `break` ends the list it stands in. Inside a loop it
+Without the `break`, a refused checkout goes on to `place`. A `break` [ends the list it stands in](https://moost.org/wf/schemas#leave-a-loop-a-group-or-the-workflow). Inside a loop it
 ends only the loop, so put a second one after it.
 
 ## The endpoint
@@ -146,11 +146,11 @@ export class WfController {
 ```
 
 - **`allow`** lists the workflows that this route starts and resumes. Without it, a client can run every workflow of
-  the app. `[]` allows none. Another workflow answers `403` with the code `WF_FORBIDDEN`, and its token stays usable.
+  the app. `[]` allows none. Another workflow answers `403` with the code [`WF_FORBIDDEN`](https://moost.org/wf/access#the-errors-of-a-trigger), and its token stays usable.
 - **`state`** says [where a waiting run is kept](/workflows/state-persistence).
 - **`outlets`** are the ways a question can go out. `createAsHttpOutlet()` sends forms in the shape that `<AsWfForm>`
   reads. Add one for [emails](/workflows/outlets-resume).
-- **`beforeResume`** ties a run to its owner, so that a stolen token alone is not enough. With `410` the page forgets
+- **[`beforeResume`](https://moost.org/wf/access#refuse-a-single-run)** ties a run to its owner, so that a stolen token alone is not enough. With `410` the page forgets
   the run and offers to start over. That is what the next user of a shared computer needs. With `403` it would keep the
   run and show the error at each try.
 - **`this.wf`** is `MoostWf` itself. Do not build the second argument by hand: a function that drops one of its options

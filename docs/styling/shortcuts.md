@@ -4,7 +4,7 @@ description: Change one detail of the look - the title of a form, the mark of a 
 
 # Change the Style of a Part
 
-Each part of a form or table has a class with a name, such as `as-form-title`. Behind the name stands a list of utility classes, a **shortcut** of UnoCSS. You add to that list, clear it or replace it, and all places with this part change. This page needs the [setup with UnoCSS](/guide/installation#unocss).
+Each part of a form or table has a class with a name, such as `as-form-title`. Behind the name stands a list of utility classes, a [**shortcut**](https://vunor.atscript.dev/guide/shortcuts) of UnoCSS. You add to that list, clear it or replace it, and all places with this part change. This page needs the [setup](/guide/installation#unocss) with [UnoCSS](https://unocss.dev).
 
 Which way for which wish:
 
@@ -47,7 +47,9 @@ export default defineConfig({
 });
 ```
 
-A style is a map of **states**. The key `""` holds the classes that always apply. Other keys are for a state or a part inside, such as `"focus-visible:"` or `"[&_label]:"`. Write only the key that you change; all others stay.
+A style is a map of **states**. The key `""` holds the classes that always apply. Other keys are for a state or a part inside, such as `"focus-visible:"` or `"[&_label]:"`. Write only the key that you change; all others stay. How such a map is read, on an example: [Read one of Vunor's](https://vunor.atscript.dev/guide/shortcuts#read-one-of-vunor-s).
+
+The classes themselves, such as `text-current-hl` for the accent color or `$m` for a gap, are in the [list of Vunor](https://vunor.atscript.dev/reference/classes).
 
 ## Find the name
 
@@ -104,7 +106,7 @@ More about it, also with three sources: [Change and Merge Shortcuts](https://vun
 
 Your classes land next to ours on the same element, and UnoCSS decides the order in the stylesheet, not you. So write `!` in front of a class that has to win: `!font-400`.
 
-Font weights show it best. They are written in the order of the number, so a plain `font-400` always loses to a `font-600` that is already there.
+Font weights show it best. They are written in the order of the number, so a plain `font-400` always loses to a `font-600` that is already there. When the order counts and when it does not: [Who wins](https://vunor.atscript.dev/guide/custom-styles#who-wins).
 
 ## Change a hover {#hover-keys}
 
@@ -121,7 +123,7 @@ export const changes = defineShortcuts({
 });
 ```
 
-The key of each style is in the printed map, see [above](#find-the-name). A plain `"hover:"` is another key. It loses on a computer unless its classes have a `!`, and on a phone it sticks after a tap.
+The key of each style is in the printed map, see [above](#find-the-name). A plain `"hover:"` is another key. It loses on a computer unless its classes have a `!`, and on a phone it sticks after a tap. For the buttons of Vunor, such as `c8-filled`, see [Change hover and press](https://vunor.atscript.dev/guide/custom-styles#change-hover-and-press).
 
 ## Sizes that you set with CSS {#css-properties}
 

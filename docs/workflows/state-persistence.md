@@ -4,7 +4,7 @@ description: Keep a waiting run on your server or encrypted in its token - what 
 
 # Choose Where the State Lives
 
-While a run waits for an answer, its state has to be somewhere. There are two ways, called strategies: on your server,
+While a run waits for an answer, its state has to be somewhere. There are two ways, called [strategies](https://moost.org/wf/state): on your server,
 or encrypted in the token that the browser holds.
 
 |                          | `HandleStateStrategy`               | `EncapsulatedStateStrategy`                   |
@@ -38,7 +38,7 @@ export const wfState = new HandleStateStrategy({
 - **`store`**: [`AsWfStore`](/workflows/store) keeps the runs in a table of your database. `WfStateStoreMemory` of
   `@moostjs/event-wf` is for development: it is empty after a restart, and a second process does not see it. For Redis,
   [write a store](https://moost.org/wf/state#write-a-store).
-- **`defaultTtl`**, in milliseconds, counts from each pause. **Without it a state never expires.** A step can set its own
+- **`defaultTtl`**, in milliseconds, counts [from each pause](https://moost.org/wf/state#how-long-a-run-can-wait). **Without it a state never expires.** A step can set its own
   with `@StepTTL(ms)`.
 - **`hashHandles`** is off by default. Turn it on, see below.
 

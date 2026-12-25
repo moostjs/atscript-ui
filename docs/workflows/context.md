@@ -4,7 +4,7 @@ description: Show data of a run in its forms - which keys reach the browser, tit
 
 # Pass Context to the Form
 
-The context of a run stays on the server. A form names the keys it needs, and only these go to the page. There they
+The [context](https://moost.org/wf/steps#read-the-context-and-the-input) of a run stays on the server. A form names the keys it needs, and only these go to the page. There they
 fill titles, texts and fields.
 
 ## Let a key through

@@ -61,10 +61,11 @@ import { CheckoutWorkflow } from "./checkout.workflow";
 import { WfController } from "./wf.controller";
 
 const app = new Moost();
-void app.adapter(new MoostHttp()).listen(3000);
+const http = app.adapter(new MoostHttp());
 app.adapter(new MoostWf());
 app.registerControllers(WfController, CheckoutWorkflow);
 await app.init();
+await http.listen(3000);
 ```
 
 With `new Moost({ globalPrefix: "api" })`, as in a server for tables: `@Controller()` without `"api"`, and the workflow is `api/orders/checkout` in `allow` and in `name`.

@@ -50,7 +50,7 @@ export default {
 };
 ```
 
-A plugin declares annotations, and the compiler refuses those that no plugin declares. Add the ones you use:
+A plugin declares annotations, and the compiler refuses those that no plugin declares. Add the ones you use (all other options of this file: [Configuration](https://atscript.dev/packages/typescript/configuration)):
 
 | Annotations                                            | Plugin                      | Package              |
 | ------------------------------------------------------ | --------------------------- | -------------------- |
@@ -76,11 +76,11 @@ export default defineConfig({
 });
 ```
 
-`unplugin-atscript` also has entries for webpack, Rollup, Rolldown and esbuild.
+`unplugin-atscript` also has entries for webpack, Rollup, Rolldown and esbuild: [Set Up Your Bundler](https://atscript.dev/packages/typescript/build-setup).
 
 ## TypeScript
 
-Vite compiles `.as` files as it serves and builds. TypeScript and your editor read files that `asc` writes:
+Vite compiles `.as` files as it serves and builds. TypeScript and your editor read files that [`asc`](https://atscript.dev/packages/typescript/cli) writes:
 
 ```bash
 npx asc
@@ -88,7 +88,7 @@ npx asc
 
 It puts an `order.as.d.ts` next to each `order.as`, and one `atscript.d.ts` with the names of all annotations into `rootDir`. Run it when a type changes, and before the type check in CI.
 
-**Include `atscript.d.ts`.** The `include` of your `tsconfig` has to cover it, or TypeScript does not know the annotations. Without `skipLibCheck` it then reports `Cannot find name 'AtscriptMetadata'`. With `rootDir: "src"` the file lies in `src`, which the Vite template includes.
+**Include [`atscript.d.ts`](https://atscript.dev/packages/typescript/configuration#the-atscript-d-ts-file).** The `include` of your `tsconfig` has to cover it, or TypeScript does not know the annotations. Without `skipLibCheck` it then reports `Cannot find name 'AtscriptMetadata'`. With `rootDir: "src"` the file lies in `src`, which the Vite template includes.
 
 TypeScript 6 and 7 both work.
 
@@ -116,7 +116,7 @@ Take [UnoCSS](https://unocss.dev) when you want your own colors, radius or icons
 npm install -D unocss vunor
 ```
 
-`vunor` is the [design system](https://vunor.atscript.dev) behind the styles. Three files change:
+`vunor` is the [design system](https://vunor.atscript.dev/guide/what-is-vunor) behind the styles. Three files change:
 
 ```ts
 // uno.config.ts
@@ -162,7 +162,7 @@ createRoot(document.getElementById("root")!).render(<App />);
 If inputs show up unstyled, UnoCSS does not read the file that calls `createDefaultTypes()`. Check the `include` above.
 :::
 
-A server that renders pages needs the UnoCSS plugin in its build too. All options are in [Theme & Palette](/styling/theme).
+A server that renders pages needs the UnoCSS plugin in its build too. All options are in [Theme & Palette](/styling/theme). To find your colors on the screen and take them along as a file, use the [Theme Builder](/styling/theme#theme-builder).
 
 ## Language, numbers and dates
 
