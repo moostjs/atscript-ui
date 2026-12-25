@@ -101,6 +101,8 @@ export type {
   ExportScalar,
   QueryOptions,
   SelectionQuery,
+  UnsupportedFilter,
+  UnsupportedFilterReason,
   UrlQuerySync,
 } from "@atscript/ui-table";
 export { ExportAbortError } from "@atscript/ui-table";
@@ -176,6 +178,7 @@ export {
   AsFilterInput,
   AsPresetDialog,
   AsRefPicker,
+  AsResidualFilter,
   AsRowActions,
   AsTableCellValue,
   AsTableHeaderCell,

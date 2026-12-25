@@ -10,7 +10,8 @@ import {
   type AsRow,
   type UseAsWindowTableGridOptions,
 } from "../hooks";
-import { Table, useBodyWithFocus, useCellRenderers, type AsTableRenderProps } from "./as-table";
+import type { AsTableRenderProps } from "./as-table";
+import { Table, useBodyWithFocus, useCellRenderers } from "./internal/table-body";
 import {
   SelectionBanner,
   TableColumns,
