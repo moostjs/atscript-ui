@@ -1,7 +1,6 @@
 import {
   getFieldMeta,
   parseStaticAttrs,
-  resolveFieldProp,
   resolveAttrs,
   UI_TABLE_ATTR,
   UI_TABLE_CLASSES,
@@ -18,6 +17,7 @@ import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import type { FieldFilters } from "@atscript/ui-table";
 import type { Ref, ShallowRef, StyleValue } from "../reactivity";
 import type { AskApp } from "../ask-app";
+import { fixedAndComputed } from "../fixed-and-computed";
 import type { CellBindings } from "./types";
 
 /** Frozen sentinel for columns with no cell-level annotations. */
@@ -124,22 +124,20 @@ export function createCellBindings(scope: {
       },
     };
     const { prop } = colMeta;
-    const ask = <T>(key: string, resolve: () => T) =>
-      scope.ask<T | undefined>(`@${key} of ${column.path}`, resolve, undefined);
+    const ask = <T>(key: string, resolve: () => T, otherwise?: T) =>
+      scope.ask<T | undefined>(`@${key} of ${column.path}`, resolve, otherwise);
+    // A function that throws leaves what is fixed.
+    const both = <T>(fnKey: string, staticKey: string) =>
+      ask(
+        fnKey,
+        () => fixedAndComputed<T>(prop, fnKey, staticKey, fnScope),
+        getFieldMeta(prop, staticKey) as T | undefined,
+      );
     const cls = colMeta.hasClasses
-      ? ask(UI_TABLE_FN_CLASSES, () =>
-          resolveFieldProp<CellBindings["class"]>(
-            prop,
-            UI_TABLE_FN_CLASSES,
-            UI_TABLE_CLASSES,
-            fnScope,
-          ),
-        )
+      ? both<CellBindings["class"]>(UI_TABLE_FN_CLASSES, UI_TABLE_CLASSES)
       : undefined;
     const style = colMeta.hasStyles
-      ? ask(UI_TABLE_FN_STYLES, () =>
-          resolveFieldProp<StyleValue>(prop, UI_TABLE_FN_STYLES, UI_TABLE_STYLES, fnScope),
-        )
+      ? both<StyleValue>(UI_TABLE_FN_STYLES, UI_TABLE_STYLES)
       : undefined;
     const attrs = colMeta.hasAttrs
       ? ask(UI_TABLE_FN_ATTR, () => resolveAttrs(prop, fnScope, TABLE_FN_KEYS))

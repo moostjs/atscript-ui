@@ -1,8 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { installDynamicResolver } from "@atscript/ui-fns";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
   createTableDef,
+  defaultResolver,
+  setResolver,
   UI_TABLE_CLASSES,
+  UI_TABLE_FN_CLASSES,
+  UI_TABLE_FN_STYLES,
   UI_TABLE_STYLES,
   type ColumnDef,
   type MetaResponse,
@@ -52,6 +57,43 @@ function runResolver(
 // These cases exercise the static-resolver path (the default StaticFieldResolver
 // returns the raw static value for known keys). The dynamic-fn paths are
 // covered indirectly through the form-side dynamic-resolver tests.
+
+// WHY: the function replaced what is fixed.
+describe("state.cellBindings — fixed and computed classes and styles", () => {
+  const column = (fns: Record<string, string>) => {
+    const def = buildTableDef({
+      total: stringProp({
+        [UI_TABLE_CLASSES]: ["num"],
+        [UI_TABLE_STYLES]: ["opacity: 1"],
+        ...fns,
+      }),
+    });
+    return (row: Record<string, unknown>) => runResolver(def, def.columns[0]!, row);
+  };
+  beforeAll(() => installDynamicResolver());
+  afterAll(() => setResolver(defaultResolver));
+
+  it("add up, the computed ones last", () => {
+    const bindings = column({
+      [UI_TABLE_FN_CLASSES]: "(row) => ({ late: row.late })",
+      [UI_TABLE_FN_STYLES]: "() => ({ color: 'red' })",
+    });
+    expect(bindings({ late: true })).toEqual({
+      class: ["num", { late: true }],
+      style: ["opacity: 1", { color: "red" }],
+    });
+  });
+
+  it("a function that throws, or gives nothing, leaves the fixed ones", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const bindings = column({
+      [UI_TABLE_FN_CLASSES]: "(row) => row.gone.late",
+      [UI_TABLE_FN_STYLES]: "() => undefined",
+    });
+    expect(bindings({})).toEqual({ class: ["num"], style: ["opacity: 1"] });
+    error.mockRestore();
+  });
+});
 
 describe("state.cellBindings — static @ui.table.* annotations", () => {
   it("returns the static @ui.table.classes value as-is", () => {
