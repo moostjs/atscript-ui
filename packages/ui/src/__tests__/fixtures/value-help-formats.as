@@ -58,3 +58,19 @@ export interface EmailKeyed {
 
     name: string
 }
+
+/// A table with pickers of the values it holds
+@db.http.path '/devices'
+export interface Device {
+    @ui.valueHelp.distinct
+    owner: string.uuid
+
+    @ui.valueHelp.distinct
+    seen?: string.date
+
+    @ui.valueHelp.distinct
+    city: string
+
+    @ui.valueHelp.distinct
+    seats: number.int
+}

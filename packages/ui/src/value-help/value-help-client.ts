@@ -1,12 +1,11 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { mergeFilters } from "../shared/merge-filters";
-import { escapeRegex, quoted } from "../shared/str";
+import { quoted } from "../shared/str";
 import { formatOf } from "../shared/text-format";
 import { inferValueKind } from "../table/create-table-def";
-import type { ColumnValueKind } from "../table/types";
-import { coerceNumericText } from "../table/value-kind";
 import { DEV } from "../shared/dev";
+import { beginsWith, searchField, takesOp, TEXT_MATCHED } from "./field-search";
 import { readsField, type ResolvedValueHelp } from "./resolve";
 import { clientStore, now } from "./client-store";
 import { valueHelpDictPaths } from "./dict-paths";
@@ -262,11 +261,6 @@ function computeSelectFields(
   return [...new Set(fields)];
 }
 
-/** Storage kinds that are texts. */
-const TEXTS: readonly (ColumnValueKind | undefined)[] = ["string", "date", "isoDate"];
-/** Storage kinds the server matches text against (`$regex`): strings and whole numbers. */
-const TEXT_MATCHED: ReadonlySet<ColumnValueKind | undefined> = new Set([...TEXTS, "integer"]);
-
 /**
  * Build a Uniquery `$or` filter for value-help search across multiple fields:
  * a case-insensitive prefix `$regex` on each field the server matches text
@@ -286,55 +280,36 @@ function buildOrFilter(
 ): Record<string, unknown> | undefined {
   const props = (targetType?.type as { props?: Map<string, TAtscriptAnnotatedType> } | undefined)
     ?.props;
-  const escaped = escapeRegex(text);
-  const conditions: Record<string, unknown>[] = [];
-  const takes = (field: string, op: string) =>
-    (filterableFields.length === 0 || filterableFields.includes(field)) &&
-    (filterOps?.[field]?.includes(op) ?? true);
-
-  const beginsWith = (field: string) => ({ [field]: { $regex: `/^${escaped}/i` } });
+  const isFilterable = (field: string) =>
+    filterableFields.length === 0 || filterableFields.includes(field);
+  const conditions: FilterExpr[] = [];
 
   for (const field of fields) {
-    if (field === keyField || !takes(field, "$regex")) continue;
+    if (field === keyField || !isFilterable(field)) continue;
+    if (!takesOp(filterOps?.[field], "$regex")) continue;
     const prop = props?.get(field);
-    if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) conditions.push(beginsWith(field));
+    if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) conditions.push(beginsWith(field, text));
   }
 
-  const keyProp = props?.get(keyField);
-  if (
-    keyProp &&
-    TEXTS.includes(inferValueKind(keyProp)) &&
-    takes(keyField, "$regex") &&
-    !formatOf(keyProp)?.noPatterns
-  ) {
-    conditions.push(beginsWith(keyField));
-  } else {
-    const key = takes(keyField, "$eq") ? keyComparand(text, keyProp) : undefined;
-    if (key !== undefined) conditions.push({ [keyField]: key });
+  if (isFilterable(keyField)) {
+    const key = searchKey(text, keyField, props?.get(keyField), filterOps?.[keyField]);
+    if (key) conditions.push(key);
   }
 
   return conditions.length > 0 ? { $or: conditions } : undefined;
 }
 
-/** `text` as a value of the key field, or `undefined` when it is none. */
-function keyComparand(text: string, prop: TAtscriptAnnotatedType | undefined): unknown {
-  if (!prop) {
-    const n = Number(text);
-    return Number.isNaN(n) ? text : n;
+function searchKey(
+  text: string,
+  field: string,
+  prop: TAtscriptAnnotatedType | undefined,
+  filterOps: string[] | undefined,
+): FilterExpr | undefined {
+  if (prop) {
+    const [valueKind, format] = [inferValueKind(prop), formatOf(prop)];
+    return searchField(field, text, { valueKind, format, filterOps });
   }
-  const kind = inferValueKind(prop);
-  switch (kind) {
-    case "number":
-    case "integer":
-    case "decimal":
-    case "long":
-    case "timestamp":
-      return coerceNumericText(text, kind);
-    case "boolean":
-      return undefined;
-    default: {
-      const format = formatOf(prop);
-      return format ? format.read(text) : text;
-    }
-  }
+  if (!takesOp(filterOps, "$eq")) return undefined;
+  const n = Number(text);
+  return { [field]: Number.isNaN(n) ? text : n } as FilterExpr;
 }

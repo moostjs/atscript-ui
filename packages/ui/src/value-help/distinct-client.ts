@@ -5,15 +5,14 @@ import { clientStore, type ClientStore } from "./client-store";
 import { mergeFilters } from "../shared/merge-filters";
 import { getMetaEntry } from "../shared/meta-cache";
 import { stableValueKey } from "../shared/stable-key";
-import { escapeRegex } from "../shared/str";
 import type { ColumnDef, ColumnValueKind } from "../table/types";
-import { NUMERIC_VALUE_KINDS, coerceNumericText } from "../table/value-kind";
+import { searchField } from "./field-search";
 import type { ValueHelpSourceOptions } from "./source";
 
 type Row = Record<string, unknown>;
 
 export interface DistinctValuesOptions {
-  /** Search text: a case-insensitive prefix match for strings, an exact match for numbers. */
+  /** Search text: the beginning of a string in any case, or a whole value (`filterOps`). */
   text?: string;
   /** Page size. Default: 50. */
   limit?: number;
@@ -25,11 +24,18 @@ export interface DistinctValuesOptions {
   /** Send `$sort` on the grouped field — only when the server lists it as sortable. */
   sortable?: boolean;
   /**
-   * The field's storage kind. A numeric one ({@link NUMERIC_VALUE_KINDS}) is
+   * The field's storage kind (default: a text). A number is
    * searched by exact value — text that is no value of it finds nothing; a
    * `decimal` / `long` value is sent as text.
    */
   valueKind?: ColumnValueKind;
+  /** As in {@link ColumnDef}. */
+  format?: ColumnDef["format"];
+  /**
+   * As in {@link ColumnDef}: a text the server does not search by its beginning (no `$regex`) is
+   * found by its whole value.
+   */
+  filterOps?: string[];
   /**
    * The field may be empty: the group of empty rows is left out by the query
    * (`$exists`), so a page holds `limit` values and the next starts after them.
@@ -73,13 +79,9 @@ export async function fetchDistinctValues(
 
   let search: FilterExpr | undefined;
   if (text) {
-    if (opts.valueKind && NUMERIC_VALUE_KINDS.has(opts.valueKind)) {
-      const value = coerceNumericText(text, opts.valueKind);
-      if (value === undefined) return { items: [], hasMore: false };
-      search = { [field]: value } as FilterExpr;
-    } else {
-      search = { [field]: { $regex: `/^${escapeRegex(text)}/i` } } as FilterExpr;
-    }
+    search = searchField(field, text, { ...opts, valueKind: opts.valueKind ?? "string" });
+    // No value can match: nothing to ask.
+    if (!search) return { items: [], hasMore: false };
   } else if (opts.nullable) {
     search = { [field]: { $exists: true } } as FilterExpr;
   }
@@ -143,7 +145,7 @@ const PAGE1_TTL_MS = 30_000;
  */
 export function createDistinctPager(
   column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind"> &
-    Partial<Pick<ColumnDef, "nullable" | "filterOps" | "minor" | "minorDigits">>,
+    Partial<Pick<ColumnDef, "nullable" | "format" | "filterOps" | "minor" | "minorDigits">>,
   opts: DistinctPagerOptions = {},
 ): DistinctPager {
   const { url, field } = column.distinct!;
@@ -171,6 +173,8 @@ export function createDistinctPager(
         skip,
         sortable: paged,
         valueKind: column.valueKind,
+        format: column.format,
+        filterOps: column.filterOps,
         nullable,
         filter: scope,
       });
