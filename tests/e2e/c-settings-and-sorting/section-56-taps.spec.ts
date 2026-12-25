@@ -1,0 +1,92 @@
+// Section 56: a tap on an option of a list does what a click does. Playwright's WebKit makes no
+// click from a tap whose `pointerdown` was cancelled, Chromium and an iPhone do: run it with
+// `E2E_BROWSER=webkit` as well.
+
+import { expect, test, type Locator } from "../fixtures";
+import { APP } from "../global-setup";
+import {
+  addFilterPill,
+  configActivePanel,
+  configListLabels,
+  configListRow,
+  gotoTable,
+  MOBILE_VIEWPORT,
+  openConfigDialog,
+} from "../helpers";
+
+test.use({ hasTouch: true, viewport: MOBILE_VIEWPORT });
+
+const isSelected = (option: Locator, selected: boolean) =>
+  expect(option).toHaveAttribute("aria-selected", String(selected));
+
+test("56.1 the settings: a tap checks a column, and moves it by its buttons", async ({ page }) => {
+  await gotoTable(page, "users");
+  const dialog = await openConfigDialog(page, "columns");
+  const labels = () => configListLabels(dialog).allTextContents();
+  const [first, second, third, ...rest] = await labels();
+  const row = configListRow(dialog, second!);
+  await isSelected(row, true);
+  await row.tap();
+  await isSelected(row, false);
+  await row.tap();
+  await isSelected(row, true);
+
+  const move = (title: string) => row.getByTitle(title, { exact: true }).tap();
+  await move("Move up");
+  await expect.poll(labels).toEqual([second, first, third, ...rest]);
+  await move("Move down");
+  await expect.poll(labels).toEqual([first, second, third, ...rest]);
+  // The buttons are in the row: they do not check it.
+  await isSelected(row, true);
+  await expect(configActivePanel(dialog)).toBeVisible();
+});
+
+test("56.2 a multi-select: taps pick, the list stays open and the input focused", async ({
+  page,
+}) => {
+  await page.goto("/forms-demo/array-showcase");
+  await page.waitForLoadState("networkidle");
+  const field = page.locator(".as-multi-select-field", {
+    has: page.locator(".as-field-label", { hasText: /^Frameworks$/ }),
+  });
+  const input = field.getByRole("combobox");
+  const option = (name: string) => page.getByRole("option", { name, exact: true });
+  await input.tap();
+  await option("react").tap();
+  await option("vue").tap();
+  await expect(field.locator(".as-multi-select-chip")).toHaveCount(2);
+  await expect(option("vue")).toBeVisible();
+  await expect(input).toBeFocused();
+  await page.locator(".as-field-label", { hasText: /^Frameworks$/ }).tap();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
+test("56.3 a reference: a tap picks and closes the list", async ({ page }) => {
+  await page.goto("/forms-demo/value-help");
+  await page.waitForLoadState("networkidle");
+  const field = page.getByTestId("value-help-form").locator(".as-default-field", {
+    has: page.locator(".as-field-label", { hasText: /^Value$/ }),
+  });
+  const items = page.locator(".as-ref-item");
+  await field.locator(".as-ref-input").tap();
+  await items.filter({ hasText: "Small" }).tap();
+  await expect(page.getByTestId("value-help-preview")).toContainText('"value": "S"');
+  await expect(items).toHaveCount(0);
+  // The list of Vue does not leave the focus in the input.
+  if (APP === "react") await expect(field.locator(".as-ref-input")).toBeFocused();
+});
+
+test("56.4 a filter: a tap picks a value, and a tap outside closes the list", async ({ page }) => {
+  await gotoTable(page, "users");
+  const pill = await addFilterPill(page, "Status");
+  const input = pill.locator(".as-filter-field-search");
+  const list = page.locator(".as-filter-field-dropdown");
+  await input.tap();
+  await list.getByRole("option").first().tap();
+  await expect(pill.locator(".as-filter-field-chip")).toHaveCount(1);
+  await expect(list).toBeVisible();
+  await expect(input).toBeFocused();
+  await page.touchscreen.tap(5, 5);
+  await expect(list).toHaveCount(0);
+});
