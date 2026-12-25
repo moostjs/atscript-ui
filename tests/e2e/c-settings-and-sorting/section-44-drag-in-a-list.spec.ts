@@ -37,6 +37,7 @@ async function openList(page: Page, tab: ConfigTab) {
     },
     dragged: list.locator(".as-orderable-list-item-dragging"),
     indicator: list.locator(".as-orderable-list-drop-indicator"),
+    endIndicator: list.locator(".as-orderable-list-drop-indicator-end"),
     scrollTop: () => list.evaluate((el) => el.scrollTop),
   };
 }
@@ -154,7 +155,13 @@ test.describe("a finger", () => {
     await finger.down(from);
     await finger.moveTo({ x: from.x, y: area.y + area.height - 6 });
     await expect.poll(list.scrollTop).toBeGreaterThanOrEqual(end - 1);
+    // It goes below the last row: a line shows it there, in view.
+    await expect(list.indicator).toHaveCount(0);
+    const line = (await list.endIndicator.boundingBox())!;
+    expect(line.y + line.height).toBeLessThanOrEqual(area.y + area.height + 0.5);
+    expect(line.y).toBeGreaterThan(area.y + area.height - 6);
     await finger.up();
+    await expect(list.endIndicator).toHaveCount(0);
     await expect.poll(async () => (await list.labels()).at(-1)).toBe(before[0]);
 
     const back = await list.grip(before.length - 1);

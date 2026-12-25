@@ -476,6 +476,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-orderable-list-checkbox",
     "as-orderable-list-checkbox-disabled",
     "as-orderable-list-drop-indicator",
+    "as-orderable-list-drop-indicator-end",
     "as-orderable-list-grip",
     "as-orderable-list-grip-disabled",
     "as-orderable-list-grip-icon",

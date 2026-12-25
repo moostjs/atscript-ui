@@ -71,7 +71,7 @@ const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
       :aria-label="$attrs['aria-label'] as string | undefined"
     >
       <ListboxItem
-        v-for="item of shown"
+        v-for="(item, at) of shown"
         :key="item.value"
         :value="item.value"
         class="as-orderable-list-item group"
@@ -83,6 +83,10 @@ const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
       >
         <!-- drop indicator -->
         <div v-if="dropIndex === item.index" class="as-orderable-list-drop-indicator" />
+        <div
+          v-else-if="at === shown.length - 1 && dropIndex === item.index + 1"
+          class="as-orderable-list-drop-indicator-end"
+        />
 
         <div class="as-orderable-list-item-content">
           <span

@@ -122,6 +122,10 @@ it("a pointer drags the rows of the settings by their grips", async () => {
   await send("pointerdown", 10, grip(0));
   await send("pointermove", 45);
   expect(marks()).toEqual([1, 1]);
+  await send("pointermove", 75);
+  expect(marks()).toEqual([1, 0]);
+  expect(list.querySelectorAll(".as-orderable-list-drop-indicator-end")).toHaveLength(1);
+  await send("pointermove", 45);
   await send("pointerup", 45);
   expect(marks()).toEqual([0, 0]);
   expect(order()).toEqual([before[1], before[0], before[2], before[3]]);

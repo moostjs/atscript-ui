@@ -83,6 +83,9 @@ export function OrderableList<T>({ renderLabel, renderExtra, ...options }: Order
               )}
             >
               {dropIndex === index && <div className="as-orderable-list-drop-indicator" />}
+              {at === shown.length - 1 && dropIndex === index + 1 && (
+                <div className="as-orderable-list-drop-indicator-end" />
+              )}
               <div className="as-orderable-list-item-content">
                 <span
                   className={cx(

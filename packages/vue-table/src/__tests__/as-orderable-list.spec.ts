@@ -55,6 +55,17 @@ describe("<AsOrderableList>", () => {
     expect(rows().every((row) => row.getAttribute("aria-selected") === "true")).toBe(true);
   });
 
+  it("a line shows a drop below the last row", async () => {
+    const { wrapper, drag } = mounted();
+    let end = 0;
+    const line = () => wrapper.findAll(".as-orderable-list-drop-indicator-end").length;
+    const stop = new MutationObserver(() => (end = Math.max(end, line())));
+    stop.observe(wrapper.element, { childList: true, subtree: true });
+    expect(await drag(0, 55)).toEqual([1, 0]);
+    expect([end, line()]).toEqual([1, 0]);
+    stop.disconnect();
+  });
+
   it("a locked row stays where it is", async () => {
     const { wrapper, drag, order } = mounted(["a"]);
     expect(await drag(0, 45)).toEqual([0, 0]);
