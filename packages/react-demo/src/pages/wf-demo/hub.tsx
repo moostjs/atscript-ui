@@ -58,6 +58,12 @@ const variations: [path: string, title: string, description: string, badge: stri
     "components: qr+copy",
   ],
   [
+    "passkey-refused",
+    "Passkey the server refuses",
+    "A new challenge after each; after three from the autofill there is the button alone.",
+    "components: passkey",
+  ],
+  [
     "own-components",
     "No UI of ours",
     "A workflow with the hooks alone and markup of the app.",

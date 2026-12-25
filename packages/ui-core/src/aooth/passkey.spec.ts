@@ -441,6 +441,54 @@ describe("a new challenge", () => {
     expect([shown().busy, browser.open(), sent]).toEqual([false, [], []]);
   });
 
+  it("after three answers of the autofill that were refused it is over; the button goes on", async () => {
+    const browser = stubPasskeys();
+    const { request, ask, sent, shown, stop, start } = started(loginRequest("AAAA"), true);
+    for (const challenge of ["AAAB", "AAAC", "AAAD"]) {
+      await pause(20);
+      expect(browser.current().mediation).toBe("conditional");
+      await browser.current().answer();
+      request.value = loginRequest(challenge);
+    }
+    await pause(20);
+    expect([browser.calls.length, sent.length]).toEqual([3, 3]);
+    expect(shown()).toEqual({ available: true, busy: false, error: undefined });
+    void ask();
+    await browser.current().answer();
+    expect(sent).toHaveLength(4);
+    // Neither with the next challenge nor when the same form is shown again.
+    request.value = loginRequest("AAAE");
+    await pause(20);
+    stop();
+    start();
+    await pause(20);
+    expect(browser.calls.map((call) => call.mediation)).toEqual([
+      "conditional",
+      "conditional",
+      "conditional",
+      undefined,
+    ]);
+  });
+
+  it("without an answer of the autofill before it does not count towards the three", async () => {
+    const browser = stubPasskeys();
+    const { request, ask } = started(loginRequest("AAAA"), true);
+    for (const challenge of ["AAAB", "AAAC", "AAAD", "AAAE"]) {
+      await pause(20);
+      request.value = loginRequest(challenge);
+    }
+    for (const challenge of ["AAAF", "AAAG", "AAAH", "AAAI"]) {
+      await pause(20);
+      void ask();
+      await pause(20);
+      expect(browser.current().mediation).toBeUndefined();
+      await browser.current().answer();
+      request.value = loginRequest(challenge);
+    }
+    await pause(20);
+    expect(browser.current().mediation).toBe("conditional");
+  });
+
   it("the server's error at the field stays, until the next press", async () => {
     stubPasskeys();
     const { request, fieldError, value, ask, shown } = started(loginRequest("AAAA"));

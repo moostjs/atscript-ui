@@ -41,6 +41,7 @@ const ALLOWED_WORKFLOWS = [
   "api/wf-demo/validation-errors",
   "api/wf-demo/outlet-pause",
   "api/wf-demo/qr-and-copy",
+  "api/wf-demo/passkey-refused",
 ] as const;
 
 // Workflows whose state must survive process restart (durable handle persistence).

@@ -87,6 +87,11 @@ const routes = [
     component: () => import("./client/pages/wf-demo/qr-and-copy.vue"),
   },
   {
+    path: "/wf-demo/passkey-refused",
+    name: "wf-demo-passkey-refused",
+    component: () => import("./client/pages/wf-demo/passkey-refused.vue"),
+  },
+  {
     path: "/forms-demo/value-help",
     name: "forms-demo-value-help",
     component: () => import("./client/pages/forms-demo/value-help.vue"),

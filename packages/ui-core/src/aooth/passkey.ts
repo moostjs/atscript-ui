@@ -38,6 +38,12 @@ export interface Passkey extends Unit {
 /** A call for the autofill that ends sooner was refused, not cancelled, and would be again. */
 const REFUSED_WITHIN_MS = 1000;
 
+/**
+ * After so many answers from the autofill it is not asked for any more. The server sends a new
+ * challenge for each that it refuses, and a device that answers by itself would never stop.
+ */
+const MAX_AUTOFILL_ANSWERS = 3;
+
 function canAsk(): boolean {
   return (
     typeof window !== "undefined" &&
@@ -165,6 +171,8 @@ export function createPasskey(opts: PasskeyOptions): Passkey {
 
   // ── Autofill ──────────────────────────────────────────────
   let leaveAutofill: (() => void) | undefined;
+  /** Kept through a stop and a new start: it is the same form. */
+  const autofillAnswers = ref(0);
 
   /** Waits for a passkey picked in the autofill; returns the stop. */
   function waitForAutofill(): () => void {
@@ -188,6 +196,7 @@ export function createPasskey(opts: PasskeyOptions): Passkey {
         if (credential) {
           const answer = answerText(credential);
           leave();
+          autofillAnswers.value++;
           handOver(answer);
           return;
         }
@@ -210,6 +219,7 @@ export function createPasskey(opts: PasskeyOptions): Passkey {
   const autofillFor = computed(() => {
     const request = opts.request();
     if (!isSupported.value || !opts.autofill() || opts.locked()) return undefined;
+    if (autofillAnswers.value >= MAX_AUTOFILL_ANSWERS) return undefined;
     return request?.kind === "login" ? request.options.challenge : undefined;
   });
 
