@@ -2,11 +2,18 @@
 import { ref } from "vue";
 import { useRoute } from "vue-router";
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
-import { AsConsentArray, AsPasskey, AsPasswordRules, AsSsoProviders } from "@atscript/vue-aooth";
+import {
+  AsConsentArray,
+  AsCopy,
+  AsPasskey,
+  AsPasswordRules,
+  AsSsoProviders,
+} from "@atscript/vue-aooth";
 import {
   AddPasskeyForm,
   ConsentReviewForm,
   PasskeyLoginForm,
+  RecoveryCodesForm,
   SetPasswordForm,
   SsoLoginForm,
 } from "./schemas/aooth-components.as";
@@ -78,6 +85,14 @@ function onSubmitD() {
   actionsD.value.push("submit");
 }
 
+// ── Section E — Recovery codes ───────────────────────────────────
+// `AsCopy` with `multiline`: a list of codes to save or print. The user
+// confirms with the submit button that they are saved.
+const { def: defE, formData: modelE } = createAsFormDef(RecoveryCodesForm);
+const typesE = createDefaultTypes();
+const componentsE = { AsCopy };
+const savedE = ref(false);
+
 // Every change the form reports, for the e2e.
 const changesA = ref<unknown[]>([]);
 function onChangeA(type: string, path: string, value: unknown) {
@@ -113,12 +128,12 @@ function onSubmitC(data: unknown) {
         </div>
         <h1 class="text-h3 m-0">Aooth components</h1>
         <p class="text-callout text-current-muted m-0 mt-$xxs">
-          Three Tier-1 components from <code>@atscript/vue-aooth</code>:
+          Tier-1 components from <code>@atscript/vue-aooth</code>:
           <code>AsConsentArray</code> renders a backend-supplied list of consent checkboxes bound to
           a <code>string[]</code> (Section A), <code>AsPasswordRules</code> evaluates serialized
           policy expressions against a sibling password field on every keystroke (Section B), and
           <code>AsSsoProviders</code> renders a backend-supplied SSO provider list where one click
-          both selects a provider and fires the form action (Section C). All three are wired through
+          both selects a provider and fires the form action (Section C). All are wired through
           <code>@ui.form.component</code> + <code>@ui.form.fn.attr</code>.
         </p>
         <RouterLink
@@ -290,6 +305,30 @@ function onSubmitC(data: unknown) {
           class="layer-0 border-1 rounded-r2 p-$m text-callout"
           data-testid="aooth-components-section-d-actions"
           >{{ JSON.stringify(actionsD) }}</output
+        >
+      </section>
+
+      <section class="flex flex-col gap-$m">
+        <div class="flex flex-col gap-$xxs">
+          <h2 class="text-h5 m-0">Section E — Recovery codes</h2>
+          <p class="text-callout text-current-muted m-0">
+            <code>AsCopy</code> with <code>multiline</code> shows a text line by line, in two
+            columns where there is room, and copies it with its line breaks. On paper it is black on
+            white, without the button.
+          </p>
+        </div>
+        <AsForm
+          :def="defE"
+          :form-data="modelE"
+          :types="typesE"
+          :components="componentsE"
+          data-testid="aooth-components-section-e-form"
+          @submit="savedE = true"
+        />
+        <output
+          class="layer-0 border-1 rounded-r2 p-$m text-callout"
+          data-testid="aooth-components-section-e-saved"
+          >{{ savedE ? "saved" : "not saved yet" }}</output
         >
       </section>
     </div>

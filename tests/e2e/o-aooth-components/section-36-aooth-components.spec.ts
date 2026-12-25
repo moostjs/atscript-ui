@@ -452,4 +452,62 @@ test.describe("Section 36 — aooth Tier-1 components", () => {
     await tap(b.getByRole("button", { name: "Save password" }));
     await expect(b.locator(".as-error-slot", { hasText: "Passwords must match" })).toHaveCount(1);
   });
+
+  // ── E. A text of several lines to copy ─────────────────────────
+  test.describe("Section E — recovery codes", () => {
+    const codes = (page: Page) =>
+      page.getByTestId("aooth-components-section-e-form").locator(".as-copy");
+    /** The left edges of the codes' columns. */
+    const columns = (text: Locator) =>
+      text.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.left))
+          .size;
+      });
+
+    test("copies the codes with their line breaks, and a click selects none", async ({
+      page,
+      context,
+    }) => {
+      // WHY: pasted into a note, codes on one line cannot be told apart.
+      await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+      const text = codes(page).getByRole("group", { name: "Recovery codes" });
+      const shown = await text.textContent();
+      expect(shown).toMatch(/^([0-9A-Z]{4}(-[0-9A-Z]{4}){3}\n){9}[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
+      await text.click();
+      expect(await page.evaluate(() => String(getSelection()))).toBe("");
+      await codes(page).getByRole("button", { name: "Copy" }).click();
+      await expect(codes(page).getByRole("button", { name: "Copied" })).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shown);
+    });
+
+    test("two columns where they fit, one on a phone, and the button covers no code", async ({
+      page,
+    }) => {
+      const text = codes(page).locator(".as-copy-lines");
+      const button = codes(page).getByRole("button", { name: "Copy" });
+      for (const [width, expected] of [
+        [1280, 2],
+        [390, 1],
+      ] as const) {
+        await page.setViewportSize({ width, height: 844 });
+        await expect.poll(() => columns(text)).toBe(expected);
+        const [codesBox, buttonBox] = [await text.boundingBox(), await button.boundingBox()];
+        expect(buttonBox!.y).toBeGreaterThanOrEqual(codesBox!.y + codesBox!.height - 1);
+        expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      }
+    });
+
+    test("on paper: black on white, without the button", async ({ page }) => {
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      await page.emulateMedia({ media: "print" });
+      await expect(codes(page).locator(".as-copy-lines")).toHaveCSS("color", "rgb(0, 0, 0)");
+      await expect(codes(page).locator(".as-copy-block")).toHaveCSS(
+        "background-color",
+        "rgb(255, 255, 255)",
+      );
+      await expect(codes(page).locator(".as-copy-btn")).toBeHidden();
+    });
+  });
 });
