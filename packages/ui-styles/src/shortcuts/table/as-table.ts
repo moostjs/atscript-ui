@@ -94,7 +94,13 @@ export const asTableShortcuts = defineShortcuts({
   // rule (specificity 0,1,1). Without `!`, the header checkbox shifts left
   // while body checkboxes stay centered, breaking column alignment.
   "as-th-select": "w-[4em] !text-center",
-  "as-td-select": "w-[4em] text-center",
+  "as-td-select": {
+    "": "w-[4em] text-center",
+    // Why the row cannot be selected, beside its checkbox while that has the focus: a tap gives it
+    // the focus, and a finger sees no `title`.
+    "[&:is([data-reason]):has(.as-table-checkbox:focus)]:":
+      "relative z-[1] !overflow-visible after:content-[attr(data-reason)] after:absolute after:left-full after:top-1/2 after:-translate-y-1/2 after:w-max after:max-w-[16em] after:px-$s after:py-$xs after:rounded-base after:layer-0 after:border-1 after:shadow-popup after:text-callout after:text-left after:whitespace-normal after:pointer-events-none",
+  },
   // Fixed (non-data) columns: `__actions` synthesised pseudo-column. No
   // hard-coded width here — the renderer (`<AsTable>`) sets `col.width`
   // dynamically based on action shape (icon vs label) so the column fits

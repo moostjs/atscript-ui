@@ -106,12 +106,16 @@ describe("<AsTable> rowSelectable", () => {
     expect(eligible.getAttribute("aria-label")).toBe("Select row");
     expect(eligible.getAttribute("aria-disabled")).toBeNull();
     expect(eligible.getAttribute("tabindex")).toBe("0");
+    expect(eligible.closest("td")!.hasAttribute("data-reason")).toBe(false);
 
     const blocked = selectCell(bob!);
     expect(blocked.getAttribute("aria-disabled")).toBe("true");
     expect(blocked.getAttribute("title")).toBe("Locked by another user");
     expect(blocked.getAttribute("aria-label")).toBe("Select row, Locked by another user");
     expect(blocked.className).toContain("as-table-checkbox-disabled");
+    // A tap focuses it, and its cell shows the reason then.
+    expect(blocked.getAttribute("tabindex")).toBe("-1");
+    expect(blocked.closest("td")!.dataset.reason).toBe("Locked by another user");
     expect(bob!.getAttribute("data-selectable")).toBe("false");
     expect(ann!.getAttribute("data-selectable")).toBeNull();
   });

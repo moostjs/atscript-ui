@@ -73,9 +73,10 @@ const getValue = (col: ColumnDef) => col.path;
       </div>
     </template>
     <template #item-extra="{ value }">
-      <span v-if="isForced(value)" class="as-sorter-lock" :title="t('UI_TABLE_LOCKED')"
-        >&#x1F512;</span
-      >
+      <span v-if="isForced(value)" class="as-sorter-lock">
+        <span aria-hidden="true">&#x1F512;</span>
+        {{ t("UI_TABLE_LOCKED") }}
+      </span>
     </template>
   </AsOrderableList>
 </template>

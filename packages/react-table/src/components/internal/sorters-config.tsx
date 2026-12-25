@@ -71,8 +71,8 @@ export function SortersConfig({ columns, ...options }: AsSortersConfigProps) {
       }}
       renderExtra={(value) =>
         sorterOf(value)?.forced && (
-          <span className="as-sorter-lock" title={t("UI_TABLE_LOCKED")}>
-            {"\u{1F512}"}
+          <span className="as-sorter-lock">
+            <span aria-hidden="true">{"\u{1F512}"}</span> {t("UI_TABLE_LOCKED")}
           </span>
         )
       }
