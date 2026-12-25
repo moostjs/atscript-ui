@@ -1139,6 +1139,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     buildCurrentQuery,
     dispatchPages: fetchRows,
     reportError,
+    onLoaded: () => {
+      refreshFailed = false;
+    },
   });
   const {
     windowCache,
@@ -1422,6 +1425,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   let loudDiscarded = false;
   /** A query has brought its rows once. */
   let landed = false;
+  /** A silent refresh failed and was reported, and no row has come since, nor a loud query. */
+  let refreshFailed = false;
 
   async function runQuery(kind: QueryErrorKind, silentRefresh = false) {
     if (isQueryBlocked.value) return;
@@ -1445,6 +1450,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     const thisGen = ++generation;
     clearSettlements();
     if (!silent) {
+      refreshFailed = false;
       queryRuns++;
       querying.value = true;
     }
@@ -1461,7 +1467,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     } catch (err) {
       if (thisGen !== generation) return;
       const error = err instanceof Error ? err : new Error(String(err));
-      if (silent) return reportError(error, "refresh");
+      if (silent) {
+        // A timer fails again and again while the server is away.
+        if (!refreshFailed) reportError(error, "refresh");
+        refreshFailed = true;
+        return;
+      }
       queryError.value = error;
       results.value = [];
       windowCache.value = new Map();
@@ -1477,6 +1488,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   function land({ data, start, count, more, cache, top }: LoadedRows): void {
     landed = true;
+    refreshFailed = false;
     if (topIndex.value !== top) topIndex.value = top;
     windowCache.value = cache;
     windowLoading.value = new Set();

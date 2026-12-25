@@ -735,7 +735,8 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * The last failed request, with its `kind`, for a message to the user: a new
    * object for each failure, also when the error is the same one. A later success
-   * does NOT clear it.
+   * does NOT clear it. Of silent refreshes that fail one after the other only the first is here,
+   * until rows load again or a query that is not silent runs.
    */
   lastError: Ref<{ error: Error; kind: QueryErrorKind } | null>;
   mustRefresh: Ref<boolean>;

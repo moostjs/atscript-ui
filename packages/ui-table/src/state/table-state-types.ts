@@ -100,7 +100,8 @@ export interface QueryOptions {
    * off it, so they stay quiet), and a failure leaves the currently displayed
    * rows, `windowCache`, `totalCount` and `queryError` untouched — no blanking.
    * It is told in `lastError` and the table's error event, with the kind
-   * `"refresh"`. Everything else is identical to a normal query: the
+   * `"refresh"`: the first one, then none until rows load again or a query
+   * that is not silent runs. Everything else is identical to a normal query: the
    * generation guard, keep-rows-until-settle swap, and respect of the current
    * filters / sorters / search / pagination. Designed for timer-driven live
    * refresh of the standard list view. A refresh that lands while a filter /
