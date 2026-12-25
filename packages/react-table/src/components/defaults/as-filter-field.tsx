@@ -95,8 +95,11 @@ function Typed({ column, field, inputId }: ControlProps) {
         id={inputId}
         className="as-filter-field-search"
         placeholder={
-          isTemporalKind(columnFilterKind(column)) ? t("UI_FILTER_DATE_PLACEHOLDER") : undefined
+          field.hint ??
+          (isTemporalKind(columnFilterKind(column)) ? t("UI_FILTER_DATE_PLACEHOLDER") : undefined)
         }
+        title={field.hint}
+        readOnly={field.locked}
         onKeyDown={(event) => {
           onKey(event);
           // The dropdown of the field before may be fading out, and has the say until then.

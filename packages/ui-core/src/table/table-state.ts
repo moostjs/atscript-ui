@@ -35,6 +35,7 @@ import {
   arraysEqual,
   blockStartFor,
   cellCodes,
+  cellMainUnit,
   createCellTexts,
   getCellValue,
   compactFieldFilters,
@@ -774,7 +775,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     void request.run(input).then((result) => {
       if (actionFormRequest.value !== request) return;
       if (result && !result.ok) {
-        actionFormRun.value = { request, busy: false, errors: actionRefusal(result.error) };
+        const type = actionForm.actionForm.value?.def?.type;
+        const of = type && { type, data: input, t: texts.t, locale: texts.locale() };
+        actionFormRun.value = { request, busy: false, errors: actionRefusal(result.error, of) };
       } else {
         formSlot.accept(input);
       }
@@ -1058,6 +1061,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const valuePickers = createValuePickers({
     tableDef,
     forceFilters,
+    filters,
+    residualFilters,
     source: { texts, clientFactory: opts.clientFactory },
   });
 
@@ -2499,6 +2504,13 @@ function createStaticMatch(
   const searchPaths = opts.searchPaths ?? [];
   const sortValueOf = createSortValueReader(opts.displayColumns, state.askApp);
   const exactFields = exactFieldsOf(opts.columns);
+  // An amount in the smallest unit is searched as it shows: `19.99`.
+  const amounts = new Map(opts.columns.filter((c) => c.minor).map((c) => [c.path, c]));
+  const searched = (row: Row, path: string) => {
+    const value = getCellValue(row, path);
+    const amount = amounts.get(path);
+    return (amount && cellMainUnit(amount, row, value)) ?? cellAsString(value);
+  };
 
   // Sorting the whole dataset is the expensive half, and it only changes when
   // the row array or the sorter list is replaced — so a keystroke re-filters
@@ -2523,7 +2535,7 @@ function createStaticMatch(
     const term = state.searchTerm.value.trim().toLowerCase();
     if (!term || searchPaths.length === 0) return ordered;
     return ordered.filter((row) =>
-      searchPaths.some((p) => cellAsString(getCellValue(row, p)).toLowerCase().includes(term)),
+      searchPaths.some((p) => searched(row, p).toLowerCase().includes(term)),
     );
   };
 }

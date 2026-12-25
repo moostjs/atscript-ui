@@ -29,7 +29,8 @@ exports[`built-in English texts are unchanged > filter bar chips: residual filte
 `;
 
 exports[`built-in English texts are unchanged > filter conditions and inputs 1`] = `
-"<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">on</option>
+"<!--v-if-->
+<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">on</option>
     <option value="ne">not on</option>
     <option value="gt">after</option>
     <option value="gte">on or after</option>
@@ -43,7 +44,8 @@ exports[`built-in English texts are unchanged > filter conditions and inputs 1`]
 `;
 
 exports[`built-in English texts are unchanged > filter conditions and inputs 2`] = `
-"<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">equals</option>
+"<!--v-if-->
+<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">equals</option>
     <option value="ne">not equals</option>
     <option value="contains">contains</option>
     <option value="starts">starts with</option>
@@ -56,7 +58,8 @@ exports[`built-in English texts are unchanged > filter conditions and inputs 2`]
 `;
 
 exports[`built-in English texts are unchanged > filter conditions and inputs 3`] = `
-"<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">equals</option>
+"<!--v-if-->
+<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">equals</option>
     <option value="ne">not equals</option></select><!-- Null/notNull: render a plain layer-1 box the size of a filter input, no text. -->
   <!-- Boolean select --><select class="as-filter-input as-filter-select" value=""><option disabled="" value="">Select...</option>
     <option value="true">Yes</option>
@@ -66,7 +69,8 @@ exports[`built-in English texts are unchanged > filter conditions and inputs 3`]
 `;
 
 exports[`built-in English texts are unchanged > filter conditions and inputs 4`] = `
-"<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">on</option>
+"<!--v-if-->
+<div class="as-filter-condition-row"><select class="as-filter-condition-select" value="eq"><option value="eq">on</option>
     <option value="ne">not on</option>
     <option value="gt">after</option>
     <option value="gte">on or after</option>

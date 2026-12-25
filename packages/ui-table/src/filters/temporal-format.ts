@@ -1,5 +1,6 @@
 import { getUiTexts, type ColumnDef, type UiT } from "@atscript/ui";
 import { valueWords, type CellTextOptions } from "../cells/cell-text";
+import { amountText } from "./amount-filter";
 import { columnFilterKind } from "./column-filter";
 import { isTemporalKind } from "./filter-conditions-map";
 import { formatFilterCondition } from "./filter-input-format";
@@ -26,7 +27,10 @@ export type FormatColumnConditionOptions = TemporalOptions & {
 };
 
 /** What a chip reads of its column. */
-type ChipColumn = Pick<ColumnDef, "type" | "valueKind" | "options" | "valueHelpInfo">;
+type ChipColumn = Pick<
+  ColumnDef,
+  "type" | "valueKind" | "options" | "valueHelpInfo" | "minor" | "minorDigits"
+>;
 
 /** UI text codes of a relative token, by unit: `n = 0`, `n = 1`, `n > 1`. */
 const RELATIVE: Record<RelativeUnit, [string, string, string]> = {
@@ -127,14 +131,20 @@ const DATE_COMPARISONS: Partial<Record<FilterCondition["type"], string>> = {
   gte: "UI_FILTER_ON_OR_AFTER_DATE",
 };
 
-/** `eq` / `ne` conditions show their values in words, as the cells do (`valueWords`). */
+/**
+ * `eq` / `ne` conditions show their values in words, as the cells do (`valueWords`), an amount
+ * stored in the smallest unit as it is typed (`>=19.99`).
+ */
 function withValueWords(
   column: ChipColumn,
   cond: FilterCondition,
   opts: FormatColumnConditionOptions,
 ): FilterCondition {
-  if (cond.type !== "eq" && cond.type !== "ne") return cond;
-  return { ...cond, value: cond.value.map((v) => valueWords(column, v, opts) ?? v) };
+  const isValue = cond.type === "eq" || cond.type === "ne";
+  if (!isValue && !column.minor) return cond;
+  const word = (v: string | number | boolean) =>
+    (isValue ? valueWords(column, v, opts) : undefined) ?? amountText(column, v) ?? v;
+  return { ...cond, value: cond.value.map(word) };
 }
 
 /**
@@ -183,7 +193,8 @@ export function formatColumnCondition(
 /**
  * A single value on a column as a display string: a temporal value on a date
  * or date-time column in words; elsewhere its option label, or a code with its
- * text (`opts.valueText`); anything else `undefined`. For
+ * text (`opts.valueText`), or an amount in the smallest unit as it is typed;
+ * anything else `undefined`. For
  * `formatFilterExpr`'s `formatValue`.
  *
  * @internal Shared with `@atscript/vue-table`.
@@ -193,7 +204,9 @@ export function formatColumnValue(
   value: unknown,
   opts: FormatColumnConditionOptions = {},
 ): string | undefined {
-  if (!isTemporalKind(columnFilterKind(column))) return valueWords(column, value, opts);
+  if (!isTemporalKind(columnFilterKind(column))) {
+    return valueWords(column, value, opts) ?? amountText(column, value);
+  }
   const p = parseTemporal(value);
   return p ? formatTemporal(p, opts) : undefined;
 }

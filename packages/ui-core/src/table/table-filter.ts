@@ -28,6 +28,9 @@ const clone = (c: FilterCondition): FilterCondition => ({ type: c.type, value: [
  *   column's default condition stands in. `addCondition`, `removeCondition`,
  *   `updateCondition` and `applyShortcut` (one of `shortcuts`: the quick
  *   temporal filters of a date or date-time column) edit them.
+ * - `hint` — what to do first when the column takes no value yet: an amount
+ *   stored in the smallest unit of a currency per row. `conditions` cannot be
+ *   edited then.
  * - `reset()` seeds the draft from the applied filter — at call, and again
  *   whenever the column changes (`column` may be a getter or a ref: one
  *   dialog edits every column); call it to discard the edits. `clear()`
@@ -40,13 +43,23 @@ export function createTableFilter(
   column: MaybeRefOrGetter<ColumnDef | null | undefined>,
   state: ReactiveTableState,
 ) {
-  const current = computed(() => toValue(column) ?? undefined);
+  const current = computed(() => {
+    const given = toValue(column);
+    return given ? state.valuePickers.filterColumn(given) : undefined;
+  });
   const spec = computed(() => (current.value ? columnFilter(current.value) : undefined));
   /** The column's filter kind — what its input and conditions follow. */
   const filterType = computed(() => spec.value?.kind);
   /** The conditions the column offers. */
   const availableConditions = computed<readonly FilterConditionType[]>(
     () => spec.value?.conditions ?? [],
+  );
+  /**
+   * What to do before the column takes a value, else `undefined`: amounts stored in the smallest
+   * unit need one currency (`@db.amount.minor.ref`).
+   */
+  const hint = computed(() =>
+    spec.value?.locked ? state.textOptions.value.t?.("UI_FILTER_ONE_CURRENCY") : undefined,
   );
   /** The condition a new row starts with. */
   const defaultCondition = computed<FilterConditionType>(
@@ -120,9 +133,12 @@ export function createTableFilter(
   );
 
   const filter = {
+    /** The column as its inputs read values (`state.valuePickers.filterColumn`): pass it to them. */
+    column: current,
     filterType,
     availableConditions,
     defaultCondition,
+    hint,
     shortcuts,
     pickerMode,
     picked,

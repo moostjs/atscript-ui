@@ -808,6 +808,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-filter-dialog-title",
     "as-filter-dialog-title-label",
     "as-filter-dialog-title-value",
+    "as-filter-hint",
     "as-filter-shortcut-btn",
     "as-filter-shortcuts",
     "as-filter-shortcuts-label",

@@ -629,6 +629,17 @@ export interface TableValuePickers {
    * chips with `column`, as the cells do.
    */
   boundColumn: (column: ColumnDef) => ColumnDef;
+  /**
+   * `column` as its filter reads and words values. Another one only for an
+   * amount stored in the smallest unit whose currency stands in another field
+   * (`@db.amount.minor.ref`): with the digits (`minorDigits`) of the currencies
+   * the table shows, when these have the same — the currency field allows no
+   * others, or the table is filtered by one. Without them no amount can be
+   * typed (`columnFilterConditions`: "is empty" and "is not empty" alone, and no
+   * picker). Pass it to `parseColumnFilterInput` and `formatColumnCondition`.
+   * Reactive.
+   */
+  filterColumn: (column: ColumnDef) => ColumnDef;
 }
 
 /**

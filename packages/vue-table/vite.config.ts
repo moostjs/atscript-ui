@@ -1,11 +1,13 @@
 import vue from "@vitejs/plugin-vue";
+import atscript from "unplugin-atscript/vite";
 import { defineConfig } from "vite-plus";
 import { getEntries } from "../../scripts/gen-exports.mjs";
 
 export default defineConfig({
-  plugins: [vue() as never],
+  plugins: [vue() as never, atscript() as never],
   test: {
     environment: "happy-dom",
+    globalSetup: "src/__tests__/global-setup.ts",
     // Node >= 25 ships its own `localStorage` global (undefined without
     // `--localstorage-file`), which shadows happy-dom's — turn it off.
     execArgv: ["--no-experimental-webstorage"],

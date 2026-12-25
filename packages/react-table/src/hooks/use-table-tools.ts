@@ -120,11 +120,18 @@ export function useTableNavBridge(
 
 /** A column's filter being edited: a copy of the applied one, which `apply()` writes. */
 export interface UseTableFilterReturn {
+  /** The column as its inputs read values: pass it to them. */
+  column: ColumnDef | undefined;
   /** What the column is filtered by; `undefined` without a column. */
   filterType: ColumnFilterType | undefined;
   /** The conditions there are for it, and the one a new condition starts with. */
   availableConditions: readonly FilterConditionType[];
   defaultCondition: FilterConditionType;
+  /**
+   * What to do before the column takes a value: amounts stored in the smallest unit of a currency
+   * per row (`@db.amount.minor.ref`) need rows in one currency.
+   */
+  hint: string | undefined;
   /** For dates: `today`, `last 7 days`. */
   shortcuts: TemporalShortcut[];
   /** Where the values to pick from come from; `undefined`: there are none. */
@@ -192,6 +199,7 @@ export function useConditionFormat(
     // What they read: they are others when one of these is.
     columns: state.allColumns,
     texts: state.textOptions,
+    filters: state.filters,
   }));
   return useView(format, ["formatCondition", "formatValue", "labelOf"]);
 }

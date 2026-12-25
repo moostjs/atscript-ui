@@ -64,6 +64,8 @@ export const asFilterDialogShortcuts = defineShortcuts({
     "bg-current-hl/10 border-current-hl text-current-hl",
   "as-filter-value-help-table": "flex flex-col flex-1 min-h-0 overflow-hidden",
 
+  // What to do before the column takes a condition.
+  "as-filter-hint": "as-description",
   // The remove column grows with its `size-fingertip-xs` button.
   "as-filter-condition-row": "grid grid-cols-[150px_1fr_minmax(28px,auto)] gap-$s items-center",
   "as-filter-condition-select":

@@ -37,6 +37,8 @@ const {
   setSearch,
   pending,
   commitTyped,
+  hint,
+  locked,
   removeChip,
   removeLast,
   clear,
@@ -273,7 +275,9 @@ function onBackspace(event: KeyboardEvent) {
           :id="inputId"
           class="as-filter-field-search"
           :value="search"
-          :placeholder="isTemporal ? t('UI_FILTER_DATE_PLACEHOLDER') : undefined"
+          :placeholder="hint ?? (isTemporal ? t('UI_FILTER_DATE_PLACEHOLDER') : undefined)"
+          :title="hint"
+          :readonly="locked"
           @input="onSearchInput"
           @keydown.backspace="onBackspace"
           @keydown.enter.prevent="commitTyped"

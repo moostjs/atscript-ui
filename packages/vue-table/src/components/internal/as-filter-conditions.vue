@@ -16,53 +16,64 @@ const props = defineProps<{
 // Static skin-slot resolution — `controls.filterInput ?? AsFilterInput`.
 const FilterInput = useTableComponent("filterInput", AsFilterInput);
 
-const { conditions, availableConditions, filterType, shortcuts, addCondition, updateCondition } =
-  props.filter;
+const {
+  column: typedColumn,
+  conditions,
+  availableConditions,
+  filterType,
+  hint,
+  shortcuts,
+  addCondition,
+  updateCondition,
+} = props.filter;
 const { t } = useAsTexts();
 
 const { keyOf, remove, applyShortcut } = createConditionKeys(props.filter);
 </script>
 
 <template>
-  <div v-for="(cond, index) in conditions" :key="keyOf(index)" class="as-filter-condition-row">
-    <select
-      class="as-filter-condition-select"
-      :value="cond.type"
-      @change="
-        updateCondition(index, {
-          type: ($event.target as HTMLSelectElement).value as FilterConditionType,
-          value: [],
-        })
-      "
-    >
-      <option v-for="ct in availableConditions" :key="ct" :value="ct">
-        {{ conditionLabel(ct, filterType!, t) }}
-      </option>
-    </select>
+  <p v-if="hint" class="as-filter-hint">{{ hint }}</p>
+  <template v-if="availableConditions.length > 0">
+    <div v-for="(cond, index) in conditions" :key="keyOf(index)" class="as-filter-condition-row">
+      <select
+        class="as-filter-condition-select"
+        :value="cond.type"
+        @change="
+          updateCondition(index, {
+            type: ($event.target as HTMLSelectElement).value as FilterConditionType,
+            value: [],
+          })
+        "
+      >
+        <option v-for="ct in availableConditions" :key="ct" :value="ct">
+          {{ conditionLabel(ct, filterType!, t) }}
+        </option>
+      </select>
 
-    <component
-      :is="FilterInput"
-      :column="column"
-      :condition="cond"
-      :filter-type="filterType!"
-      @update:condition="(c: Partial<FilterCondition>) => updateCondition(index, c)"
-    />
+      <component
+        :is="FilterInput"
+        :column="typedColumn ?? column"
+        :condition="cond"
+        :filter-type="filterType!"
+        @update:condition="(c: Partial<FilterCondition>) => updateCondition(index, c)"
+      />
 
-    <button
-      type="button"
-      class="as-filter-condition-remove"
-      :disabled="conditions.length <= 1"
-      :style="conditions.length <= 1 ? 'visibility:hidden' : ''"
-      :aria-label="t('UI_FILTER_REMOVE_CONDITION')"
-      @click="remove(index)"
-    >
-      <span class="i-as-close" aria-hidden="true" />
+      <button
+        type="button"
+        class="as-filter-condition-remove"
+        :disabled="conditions.length <= 1"
+        :style="conditions.length <= 1 ? 'visibility:hidden' : ''"
+        :aria-label="t('UI_FILTER_REMOVE_CONDITION')"
+        @click="remove(index)"
+      >
+        <span class="i-as-close" aria-hidden="true" />
+      </button>
+    </div>
+
+    <button type="button" class="as-filter-add-condition" @click="addCondition">
+      {{ t("UI_FILTER_ADD_CONDITION") }}
     </button>
-  </div>
-
-  <button type="button" class="as-filter-add-condition" @click="addCondition">
-    {{ t("UI_FILTER_ADD_CONDITION") }}
-  </button>
+  </template>
 
   <div v-if="shortcuts.length > 0" class="as-filter-shortcuts">
     <span class="as-filter-shortcuts-label">{{ t("UI_FILTER_QUICK") }}</span>
