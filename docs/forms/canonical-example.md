@@ -41,11 +41,11 @@ export interface Order {
 }
 ```
 
-`version` is what makes two people safe from each other: the form sends back the version that it has loaded, and the server refuses the save when the row has another one by now.
+[`version`](https://db.atscript.dev/http/concurrency) is what makes two people safe from each other: the form sends back the version that it has loaded, and the server refuses the save when the row has another one by now.
 
 ## 2. A rule on the server
 
-Some rules only the server can check. Here a shipped order needs a tracking code:
+Some rules only the server can check. Here a shipped order needs a tracking code. [`checkWrite()`](https://db.atscript.dev/http/write-hooks#checkwrite) looks at the rows after the write, and undoes it when it throws:
 
 ```ts
 // src/server/orders.controller.ts

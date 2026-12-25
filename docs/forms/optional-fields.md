@@ -24,7 +24,7 @@ An optional field looks like any other input, without a star. As long as the use
 Optional objects, lists, tuples and unions have a button "Add …" and a way to remove them again.
 
 ::: tip Write `note?: string`, not `note: string | null`
-A type with `| null` is a [union](./unions). The form shows it with "Add …" and a choice, not as a plain input.
+A type [with `| null`](https://atscript.dev/packages/typescript/interfaces-types#optional-fields-and-null) is a [union](./unions). The form shows it with "Add …" and a choice, not as a plain input.
 :::
 
 ## A form for a stored record {#edit-forms}
@@ -68,7 +68,7 @@ const { def, formData } = useAsFormDef(Order, { data: order, mode: "edit" });
 - `null` in a required field is refused at the submit: "Must not be empty".
 - An optional checkbox that nobody has touched is not set, though it looks unticked.
 - Radio buttons cannot be emptied. Take a select if the user may take the choice back.
-- **A unique column** takes only one `""`. With `@db.index.unique` on an optional text, add `@expect.minLength 1`: the field then empties to `null`.
+- **A [unique column](https://db.atscript.dev/api/indexes#unique-index)** takes only one `""`. With `@db.index.unique` on an optional text, add `@expect.minLength 1`: the field then empties to `null`.
 - A stored `""` in a field whose type refuses it, such as an email, becomes empty when the record is loaded. It is no change of the user, and does not block the save.
 - An input of your own writes `emptiedValue`, which it gets as a prop.
 
@@ -174,8 +174,8 @@ The field is still validated and sent, and your code can still set it. An empty 
 :::
 
 - The state passes to everything inside an object, a list or a union: no row can be added or removed. A form of its own inside a component does not get it.
-- **Some fields belong to the server**, and the form never sends them: computed fields, and in a form for a stored record those that the server sets at each save, such as `@db.onUpdate.now`. They show as read-only.
-- A field with `@db.writable.create` can only be filled in a new record, one with `@db.writable.update` only in a stored one. This too depends on `mode: "edit"`.
+- **Some fields belong to the server**, and the form never sends them: computed fields, and in a form for a stored record those that the server [sets at each save](https://db.atscript.dev/api/update-stamps), such as `@db.onUpdate.now`. They show as read-only.
+- A field with [`@db.writable.create`](https://db.atscript.dev/api/write-lifecycle) can only be filled in a new record, one with `@db.writable.update` only in a stored one. This too depends on `mode: "edit"`.
 
 ## Next steps
 

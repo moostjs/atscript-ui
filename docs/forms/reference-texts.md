@@ -38,7 +38,7 @@ You see the text in:
 - the cells of a table, its [export](/tables/export) and the filters that are set;
 - the dialog of an [action](/tables/actions), for the rows it runs on.
 
-**The value stays the code.** A table sorts and filters by 3, not by "Acme". To sort by the name, [show it as a column](https://db.atscript.dev/views/) of a view.
+**The value stays the code.** A table sorts and filters by 3, not by "Acme". To sort by the name, show it as a column of a view that [joins the customers](https://db.atscript.dev/views/joins).
 
 Without `@ui.dict.label` the code stands alone, though the list to pick from still shows a text.
 
@@ -91,7 +91,7 @@ export interface Order {
 - When the text is empty, the code stands alone.
 
 ::: warning The stored name comes from the browser
-A client can send any name. If others rely on it, as on an invoice, let the server read the name of the customer and store it.
+A client can send any name. If others rely on it, as on an invoice, let the server read the name of the customer and [store it](https://db.atscript.dev/http/write-hooks#onwrite).
 :::
 
 ## When a text is missing {#when-a-text-is-missing}

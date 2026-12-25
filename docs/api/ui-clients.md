@@ -16,7 +16,7 @@ Tables, pickers and saved views send their requests through a `Client` of [`@ats
 function setDefaultClientFactory(factory: ClientFactory): void;
 ```
 
-How every table, form and picker of the app gets its client: with a token, a `fetch` of your own, or headers. Call it once, before the first of them. A form, a table or a workflow with its own `clientFactory` uses that one. The form and table packages export it too.
+How every table, form and picker of the app gets its client: with a token, headers, or a `fetch` of your own, such as the one of Aooth that [renews the session](https://aooth.moost.org/auth/client). Call it once, before the first of them. A form, a table or a workflow with its own `clientFactory` uses that one. The form and table packages export it too.
 
 ```ts
 import { Client } from "@atscript/db-client";

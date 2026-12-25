@@ -64,6 +64,9 @@ export function Modal({ label, onCancel, children }: ModalProps) {
 
 :::
 
+For the look, `popup-card` of Vunor gives the `<dialog>` the background, border and shadow of the theme: see
+[Popups](https://vunor.atscript.dev/guide/cards#popups).
+
 ## The question before an action {#confirm}
 
 ::: vue

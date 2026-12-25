@@ -65,15 +65,15 @@ Without `types` the values are written the same way, but every cell is a plain t
 
 ## Numbers
 
-| In the type                  | Shows                                                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| nothing                      | the digits without separators, `1250`, so that a number of an order stays one                                   |
-| `@db.amount.currency 'EUR'`  | an amount in this currency: `€1,250.00`. `@db.amount.currency.ref 'currency'` takes the code from another field |
-| `@db.unit 'kg'`              | the unit behind it: `1,250 kg`. `@db.unit.ref 'unit'` takes it from another field                               |
-| `@db.column.precision 10, 2` | the second number is the number of digits after the point: `1,250.50`                                           |
+| In the type                  | Shows                                                                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| nothing                      | the digits without separators, `1250`, so that a number of an order stays one                                                                             |
+| `@db.amount.currency 'EUR'`  | an [amount in this currency](https://db.atscript.dev/api/quantities): `€1,250.00`. `@db.amount.currency.ref 'currency'` takes the code from another field |
+| `@db.unit 'kg'`              | the unit behind it: `1,250 kg`. `@db.unit.ref 'unit'` takes it from another field                                                                         |
+| `@db.column.precision 10, 2` | the second number is the number of digits after the point: `1,250.50`                                                                                     |
 
 - Digits of an amount are never cut: `12.505` in dollars is `$12.505`. Other numbers are cut to their precision, not rounded.
-- `decimal` and `long` are shown from their text, so no digit of a large number is lost.
+- [`decimal` and `long`](https://atscript.dev/packages/typescript/exact-numbers) are shown from their text, so no digit of a large number is lost.
 - The field with the currency or the unit is asked for with the column. Its own column can be hidden.
 
 ## Dates
@@ -106,7 +106,7 @@ To give long texts a tooltip, let the type say it: [`@ui.table.fn.attr 'title', 
 
 ## The language and time zone of cells {#cell-locale}
 
-Numbers and dates follow the browser of the user. To take the choice of the user, or of your app, say it once around your tables: a language tag, and a time zone by its IANA name.
+Numbers and dates follow the browser of the user. To take the choice of the user, or of your app, say it once around your tables: a language tag, and a time zone by its [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
 
 ::: vue
 

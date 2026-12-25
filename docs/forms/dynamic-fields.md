@@ -29,7 +29,7 @@ The functions come with a package of their own:
 npm install @atscript/ui-fns
 ```
 
-Add its plugin to the compiler, so that it knows the annotations:
+Add its plugin to the [configuration of the compiler](https://atscript.dev/packages/typescript/configuration), so that it knows the annotations:
 
 ```js
 // atscript.config.js
@@ -265,7 +265,7 @@ The text of an annotation becomes code with `new Function`. In a type of your ow
 
 - **A type that a server sends brings its functions along**, and your page runs them. This is so for tables, action forms and workflows. Connect them only to servers you trust.
 - **Never store functions that users write**, in a database or elsewhere, to put them into a type. Whoever writes there could run code in the browser of everybody else.
-- **A strict Content-Security-Policy blocks them.** `script-src` has to allow `'unsafe-eval'`. If your policy cannot, do without `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate` on that page.
+- **A strict Content-Security-Policy blocks them.** [`script-src`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src) has to allow `'unsafe-eval'`. If your policy cannot, do without `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate` on that page.
 - **They do not protect anything.** A hidden or locked field can be changed by whoever knows how. What a user may write is for [your server](https://db.atscript.dev/http/field-access) to decide.
 
 ## Next steps

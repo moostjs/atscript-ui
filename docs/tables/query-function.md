@@ -157,7 +157,7 @@ Anybody can send another request than your page does. Accept only fields that th
 
 ## When another user signs in {#identity}
 
-`/meta` belongs to a user: another one may see other columns and actions. The browser keeps the answer for the whole page, for all tables with this address. So tell it who is signed in, at each sign-in and sign-out, and whenever you load the current user again:
+`/meta` belongs to a user: another one [may see other columns and actions](https://db.atscript.dev/http/meta#change-it-per-user). The browser keeps the answer for the whole page, for all tables with this address. So tell it who is signed in, at each sign-in and sign-out, and whenever you load the current user again:
 
 ```ts
 import { setMetaCacheIdentity } from "@atscript/ui";

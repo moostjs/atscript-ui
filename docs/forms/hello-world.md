@@ -80,7 +80,7 @@ export function OrderForm() {
 
 :::
 
-`@meta.label` above the type is the title of the form, `@ui.form.submit.text` the text of its button. All other annotations belong to the field below them.
+`@meta.label` above the type is the title of the form, `@ui.form.submit.text` the text of its button. All other [annotations](https://atscript.dev/packages/typescript/annotations) belong to the field below them.
 
 ## The three parts {#how-the-three-pieces-line-up}
 
@@ -179,7 +179,7 @@ The mode changes what an [emptied field](./optional-fields) stores, and leaves o
 
 - **"No component for type …"** in place of a field: `types` is missing, or has no entry for this kind.
 - **A function in an annotation does nothing**, such as `@ui.form.fn.hidden` or `@ui.form.validate`: [install the resolver](./dynamic-fields#install-the-resolver).
-- **TypeScript does not know a new field:** run `npx asc`.
+- **TypeScript does not know a new field:** run [`npx asc`](https://atscript.dev/packages/typescript/cli).
 
 ## Next steps
 

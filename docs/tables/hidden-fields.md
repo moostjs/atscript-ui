@@ -19,6 +19,9 @@ This is the part that protects the data. In a controller of Atscript DB it takes
 | [refuse to write it](https://db.atscript.dev/http/write-hooks)                      | a user can change a field that they cannot see                |
 | [take it out of `/meta`](https://db.atscript.dev/http/meta-hooks#applymetaoverlay)  | the table shows the column and asks for it, and gets an error |
 
+With the roles of [Aooth](https://aooth.moost.org/moost/db-controllers) you write no hooks for this: a role says which fields it
+[sees](https://aooth.moost.org/moost/db-read#fields) and which it [may write](https://aooth.moost.org/moost/db-write#allowedfields-and-set), and `/meta` follows.
+
 ::: danger Hiding a column in the browser protects nothing
 A column that you leave out of `columnNames`, or exclude with an annotation, is not on the page. But a user can still
 ask your server for it, with one request typed into the address bar. The same is true for `forceFilters`.

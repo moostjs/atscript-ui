@@ -7,7 +7,7 @@ description: Limit a table to the orders of one customer or to open ones - a fil
 The page of a customer shows a table with the orders of this customer. Users can filter and sort it as they like, but never leave this customer. That is what `forceFilters` is for:
 
 ::: danger This is not access control
-The filter is a part of the request, and everybody can send another request. If a user must not see the orders of other customers, [limit the rows on the server](https://db.atscript.dev/http/row-access). `forceFilters` only makes the page show the right part.
+The filter is a part of the request, and everybody can send another request. If a user must not see the orders of other customers, [limit the rows on the server](https://db.atscript.dev/http/row-access), in the controller or with [a role of Aooth](https://aooth.moost.org/moost/db-read#rows). `forceFilters` only makes the page show the right part.
 :::
 
 ::: vue

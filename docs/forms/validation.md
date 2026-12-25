@@ -31,7 +31,7 @@ export interface Order {
 The last argument of a rule is your message. Without it there is a built-in one, which you can [translate](/guide/i18n#validation-messages-in-the-browser).
 
 ::: danger The browser is not a check
-A client can send a request without your form. The server has to check too. With [Atscript DB](https://db.atscript.dev/api/validation) and in a [workflow](/workflows/form-input) it does so with the rules of `@meta` and `@expect`; elsewhere, [validate the data](https://atscript.dev/packages/typescript/validation) with the type. **`@ui.form.validate` runs in the browser only.**
+A client can send a request without your form. The server has to check too. With [Atscript DB](https://db.atscript.dev/api/validation) and in a [workflow](/workflows/form-input) it does so with the rules of `@meta` and `@expect`. For other routes of Moost there is [a pipe](https://moost.org/validation/); elsewhere, [validate the data](https://atscript.dev/packages/typescript/validation) with the type. **`@ui.form.validate` runs in the browser only.**
 :::
 
 ## Required fields {#a-required-field-left-empty}
@@ -59,7 +59,7 @@ All of them, with the order of the checks: [Validation Rules](https://atscript.d
 
 ### Amounts of money {#limits-of-numbers}
 
-`@expect.min` works on a `number`, not on a `decimal`, a `long` or a date: their values are texts, and the compiler refuses it. For an amount that must not be negative you have two ways:
+`@expect.min` works on a `number`, not on a `decimal`, a `long` or a date: their values are [texts](https://atscript.dev/packages/typescript/validation-rules#decimal-and-long), and the compiler refuses it. For an amount that must not be negative you have two ways:
 
 ```atscript
 @meta.label 'Shipping'
@@ -73,7 +73,7 @@ total: decimal
 ```
 
 - A `number` is checked in the browser and on the server. It is exact for about 15 digits.
-- A `decimal` keeps every digit, but this rule runs in the browser only. Check the value on the server as well.
+- A `decimal` keeps every digit, but this rule runs in the browser only. Check the value [on the server](https://db.atscript.dev/http/write-rules) as well.
 
 ## Your own rule
 
@@ -145,7 +145,7 @@ email: string.email
 
 A user types `" Ann@Example.com "`. The rules judge `ann@example.com`, and your submit function gets this too. The input keeps what the user has typed. To show the clean text after a save, [put the stored row into the form](./saving-edits).
 
-There is `@normalize.uppercase` as well. [Actions](./actions) get the clean data too, but it is not validated.
+There is `@normalize.uppercase` as well: see [what each one changes](https://atscript.dev/packages/typescript/clean-input#what-normalizefortype-changes). [Actions](./actions) get the clean data too, but it is not validated.
 
 ## When a message appears {#when-does-validation-fire}
 

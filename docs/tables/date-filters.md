@@ -6,7 +6,7 @@ description: Filter a table by dates - the last 7 days, a month, a day in the ti
 
 Columns with a date get a filter of their own, with a calendar and buttons such as "Last 7 days". It thinks in days of the **user**: "today" in Berlin begins nine hours before "today" in Los Angeles.
 
-You need nothing but the right type in the `.as` file:
+You need nothing but the [right type](https://atscript.dev/packages/typescript/primitives#dates-and-times) in the `.as` file:
 
 | Type               | Stored as                            | The filter takes                            |
 | ------------------ | ------------------------------------ | ------------------------------------------- |

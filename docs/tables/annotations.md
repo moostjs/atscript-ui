@@ -10,7 +10,7 @@ All annotations that a table reads, one line for each, with a link to the page t
 - **type:** a type with a name, `export type Status = …`. Every column of this type gets it.
 - **interface:** an interface that a column holds as one value, such as an address with `@db.json`. For `@ui.dict.searchable` it is the table to pick from.
 
-An annotation of the field wins over the one of its type. The annotations of forms are in [Form Annotations](/forms/annotations).
+An annotation of the field [wins over](https://atscript.dev/packages/typescript/merge-rules#which-value-counts) the one of its type. The annotations of forms are in [Form Annotations](/forms/annotations).
 
 ## Columns {#ui-table-—-static-column-annotations}
 
@@ -106,7 +106,7 @@ They need the package `@atscript/ui-fns` and a call of `installDynamicResolver()
 
 ## Annotations of the database {#db-—-read-indirectly-and-a-couple-directly}
 
-The server reads these and says in `/meta` what follows from them. They belong to [Atscript DB](https://db.atscript.dev):
+The server reads these and says in `/meta` what follows from them. They belong to [Atscript DB](https://db.atscript.dev/adapters/annotations):
 
 | Annotation                                                        | Above     | What the table does with it                                                                                             | More                                                                            |
 | ----------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -123,12 +123,13 @@ The server reads these and says in `/meta` what follows from them. They belong t
 | `@db.compute.host`                                                | field     | a column that can be neither filtered nor sorted                                                                        | [Columns the Server Does Not Know](./display-columns)                           |
 | `@db.rel.filterable`                                              | field     | a [condition in a link](./custom-conditions) may ask for related rows                                                   | [Related Rows](https://db.atscript.dev/http/query-syntax#relational-predicates) |
 
-An index (`@db.index.plain`) changes nothing on the page. It makes filters and sorting fast in a large table.
+An [index](https://db.atscript.dev/api/indexes) (`@db.index.plain`) changes nothing on the page. It makes filters and sorting fast in a large table.
 
 ## A field that refers to another one {#by-reference}
 
-`email: Customer.email` takes over most annotations of `Customer.email`, and those that you write at the field win. These are **not** taken over, so repeat the ones that you need:
+`email: Customer.email` [takes over](https://atscript.dev/packages/typescript/type-paths#what-comes-along) most annotations of `Customer.email`, and those that you write at the field win. These are **not** taken over, so repeat the ones that you need:
 
+- `@meta.id`
 - `@ui.table.order`, `@ui.table.fill`, `@ui.table.exclude`, `@ui.table.selectWith`
 - `@ui.valueLabel`, all `@ui.dict.*`
 - all `@db.*` except `@db.amount.currency` and `@db.unit`

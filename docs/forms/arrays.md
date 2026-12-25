@@ -4,7 +4,7 @@ description: Lists in a form - lines that the user adds and removes, lists of te
 
 # Arrays
 
-A list in the type is a section with a button to add an item, and a button at each item to remove it:
+A [list in the type](https://atscript.dev/packages/typescript/interfaces-types#lists-and-tuples) is a section with a button to add an item, and a button at each item to remove it:
 
 ```atscript
 // src/order.as

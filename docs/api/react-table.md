@@ -7,7 +7,7 @@ counterpart: /api/vue-table
 
 # @atscript/react-table
 
-Tables from your `.as` types, for React 19. This page has the components, and what a part of your own gets in place of ours. The state of a table and all hooks are in [Table State & Hooks](/api/react-table-state). The guide is [Tables](/tables/).
+Tables from your [`.as` types](https://atscript.dev/packages/typescript/what), for React 19. This page has the components, and what a part of your own gets in place of ours. The state of a table and all hooks are in [Table State & Hooks](/api/react-table-state). The guide is [Tables](/tables/).
 
 ```bash
 npm install @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/react-table @atscript/db-client

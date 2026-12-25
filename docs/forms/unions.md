@@ -4,7 +4,7 @@ description: One of several shapes in a form, such as a card or an invoice - how
 
 # Unions
 
-An order is paid by card or by invoice, and each needs other fields. Write both as types, and let the field be one of them:
+An order is paid by card or by invoice, and each needs other fields. Write both as types, and let the field be [one of them](https://atscript.dev/packages/typescript/interfaces-types#one-of-several):
 
 ```atscript
 // src/order.as

@@ -52,7 +52,7 @@ With [all matching rows](./select-all-matching) selected, other rules hold.
 [`rowActions`](./row-actions) hides or renames actions on one page. It can never bring back what the server has refused.
 
 ::: danger Hiding is not refusing
-Every user can send the request of an action without your page. `rowActions`, `rowSelectable` and a missing column change what is shown. What must not happen has to be refused by the server: with a rule, or by [limiting who may run it](https://db.atscript.dev/http/action-access).
+Every user can send the request of an action without your page. `rowActions`, `rowSelectable` and a missing column change what is shown. What must not happen has to be refused by the server: with a rule, or by [limiting who may run it](https://db.atscript.dev/http/action-access). In Aooth, [a role](https://aooth.moost.org/moost/db-actions) says who runs which action on which rows.
 :::
 
 An action that gets past the page is refused with `409`. `error.message` of the result is the reason. If the rule gave none, it is only `Action "ship" is disabled for this row`: one more point for a text.

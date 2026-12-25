@@ -813,7 +813,7 @@ interface UseTableUrlQueryReturn {
 }
 ```
 
-Connects a table with your router: `<AsTableRoot {...useTableUrlQuery(adapter)}>`. Guide: [The Table in the Address](/tables/url-state).
+Connects a table with your router, such as [React Router](https://reactrouter.com/start/data/routing): `<AsTableRoot {...useTableUrlQuery(adapter)}>`. Guide: [The Table in the Address](/tables/url-state).
 
 | Option         | Default     | Meaning                                                                                                                     |
 | -------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |

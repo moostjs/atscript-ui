@@ -6,7 +6,7 @@ outline: [2, 3]
 
 # Value Help
 
-These functions of [`@atscript/ui`](/api/ui) read the **dictionary** of a field: the table that its value is picked from, such as the customers behind `customerId`. The built-in fields, filters and cells use them. You need them for a picker, a dropdown or a cell of your own. How a field gets a dictionary is in [Pick a Record](/forms/references).
+These functions of [`@atscript/ui`](/api/ui) read the **dictionary** of a field: the table that its value is picked from, such as the customers behind `customerId`. The built-in fields, filters and cells use them. You need them for a picker, a dropdown or a cell of your own. How a field gets a dictionary is in [Pick a Record](/forms/references). It can also be [a list in the code of your server](https://db.atscript.dev/http/dictionaries).
 
 ```ts
 import { fieldOf, type FormDef, valueHelpRowText, valueHelpSource } from "@atscript/ui";

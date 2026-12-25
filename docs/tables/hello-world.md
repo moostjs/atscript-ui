@@ -152,7 +152,7 @@ Order and choice of the columns are the user's to change. To show fewer at the s
 
 ## If something does not show
 
-- **An error in place of the table:** the table asks for `/api/orders/meta` first. Open this address in the browser: it has to answer with JSON. If the page itself answers, the request did not reach your server.
+- **An error in place of the table:** the table asks for [`/api/orders/meta`](https://db.atscript.dev/http/meta) first. Open this address in the browser: it has to answer with JSON. If the page itself answers, the request did not reach your server.
 - **"401" or "403":** the server wants a sign-in. Cookies are sent; for a token in a header see [Sign the Requests](/forms/references#authenticated-fetches-clientfactory).
 - **No row, and no error:** the list is empty, or a filter is on. `<AsTable>` then says so, with a button to clear the filters.
 

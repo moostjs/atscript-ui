@@ -82,7 +82,8 @@ their annotations is part of your app in the browser. Who may read a table is fo
 ## 3. Pages and menu
 
 The pages here begin with `/data/`. Do not use `path` alone as the address of a page: on the same server, a reload of
-`/api/orders` would reach the API and not your app.
+`/api/orders` would reach the API and not your app. The routes are those of [Vue Router](https://router.vuejs.org/guide/) and
+[React Router](https://reactrouter.com/start/data/routing).
 
 ::: vue
 
@@ -231,7 +232,7 @@ The `key` makes a new table for another model: a table belongs to one address.
 - **Which models:** those with `@db.table`, `@db.view` or `@db.view.for`. Others in the list are left out.
 - **Path:** `@db.http.path`, else the name in `@db.table` or `@db.view`, else the id of the type. Slashes at the start and
   at the end go away. A controller that is made with `@TableController(Order)` uses the same rule, so the path fits. When the
-  controller names another path, or your app has a global prefix, add it yourself.
+  controller names another path, or your app has a [global prefix](https://moost.org/moost/controllers#set-a-prefix-for-the-whole-app), add it yourself.
 - **Label:** `@meta.label`, else the last part of the path in words: `openOrders` becomes "Open Orders", and `open_orders` "Open orders".
 - **Order:** by `@ui.nav.order`. Models without it come last, in the order of the list.
 

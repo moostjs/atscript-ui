@@ -442,7 +442,7 @@ Makes the request of a table from its state, without the page. Use it to ask for
 | `forceSorters`       | none     | Comes first. A sorting of the user by the same column is left out                                   |
 | `ignoreSorters`      | `false`  | Leaves out `sorters`, so that the best matches of a search come first                               |
 | `search`             | none     | What the user searches for                                                                          |
-| `searchIndex`        | none     | The [search index](/tables/search), if the table has several                                        |
+| `searchIndex`        | none     | The search index, if the table has [several](https://db.atscript.dev/search/#target-an-index)       |
 | `includeActions`     | `false`  | Asks which [actions](/tables/actions) each row allows                                               |
 
 `mergeSorters(forceSorters, userSorters)` puts two sortings together in the same way:

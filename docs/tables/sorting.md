@@ -11,7 +11,7 @@ Users sort a table in the menu of a column. The server does the sorting, over al
 - **In the menu of a column**, "Ascending" and "Descending" sort by this column alone. Any other sorting is gone, also that of a saved view. The direction that is on already takes the sorting off.
 - **In the settings**, the tab "Sorters" has the whole list: several columns, their order and their direction. Open it with a [button of yours](./hello-world), or directly with `showConfigDialog("sorters")`.
 
-Which columns can be sorted is the decision of the server. With Atscript DB all are, except lists, objects and fields that only [your server computes](./display-columns). `@db.table.sortable 'manual'` limits it to the columns with `@db.column.sortable`: [Limit What Clients Filter and Sort By](https://db.atscript.dev/http/query-gate). An index is not needed, but on a large table sorting without one is slow.
+Which columns can be sorted is the decision of the server. With Atscript DB all are, except lists, objects and fields that only [your server computes](./display-columns). `@db.table.sortable 'manual'` limits it to the columns with `@db.column.sortable`: [Limit What Clients Filter and Sort By](https://db.atscript.dev/http/query-gate). An [index](https://db.atscript.dev/api/indexes) is not needed, but on a large table sorting without one is slow.
 
 ## Sort at the start
 

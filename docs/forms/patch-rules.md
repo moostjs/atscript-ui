@@ -49,7 +49,7 @@ It has [no effect](https://db.atscript.dev/api/patch-rules#where-merge-applies) 
 
 ## Lists {#lists}
 
-A list goes out whole, as `{ $replace: [ … ] }`, unless its rows have a key:
+A list goes out whole, as `{ $replace: [ … ] }`, unless its rows have [a key](https://db.atscript.dev/api/array-patches#keyed-object-arrays):
 
 ```atscript
 export interface OrderLine {
@@ -78,13 +78,13 @@ Now the patch names the rows:
 
 All lines also go out when two rows have the same key, or when a changed row has no complete key.
 
-| Other lists                                | The patch                                      |
-| ------------------------------------------ | ---------------------------------------------- |
-| texts or numbers                           | `{ $replace: [ … ] }`                          |
-| the same with `@expect.array.uniqueItems`  | `{ $insert: ["new"], $remove: ["old"] }`       |
-| `@db.json` or `@db.encrypted`              | the plain list: `["new"]`                      |
-| an optional list that the user **removes** | `null`                                         |
-| a list that the user **empties**           | `{ $replace: [] }`, or `$remove` with all keys |
+| Other lists                                                             | The patch                                      |
+| ----------------------------------------------------------------------- | ---------------------------------------------- |
+| texts or numbers                                                        | `{ $replace: [ … ] }`                          |
+| the same with `@expect.array.uniqueItems`                               | `{ $insert: ["new"], $remove: ["old"] }`       |
+| `@db.json` or [`@db.encrypted`](https://db.atscript.dev/api/encryption) | the plain list: `["new"]`                      |
+| an optional list that the user **removes**                              | `null`                                         |
+| a list that the user **empties**                                        | `{ $replace: [] }`, or `$remove` with all keys |
 
 The [rows of a related table](./nested-objects#related-rows) go by the `@meta.id` of that table: `$insert`, `$update` with the key and the changed fields, and `$remove`. Rows that were not loaded, or that others have added, stay. Only a table without a key gets `{ $replace: [ … ] }` when a row was changed or removed.
 

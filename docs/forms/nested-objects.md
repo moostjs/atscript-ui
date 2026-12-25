@@ -53,7 +53,7 @@ A section has [12 columns of its own](./grid-layout), and is closed at first. [O
 
 ## Section or not {#section-or-namespace}
 
-An object without a label is **no section**: its fields stand among the others. That is right for an object that only groups columns in the database:
+An object without a label is **no section**: its fields stand among the others. That is right for an object that only [groups columns](https://db.atscript.dev/api/storage#columns-or-json) in the database:
 
 ```atscript
 export interface Order {
@@ -91,7 +91,7 @@ Without a label there is no button, and its fields stand in the form from the st
 
 ## Objects that contain themselves
 
-A type may contain itself. The form goes as deep as the data:
+A type [may contain itself](https://atscript.dev/packages/typescript/interfaces-types#types-that-contain-themselves). The form goes as deep as the data:
 
 ```atscript
 // src/category.as
@@ -149,7 +149,7 @@ export interface Order {
 }
 ```
 
-A stored order has to be loaded with its lines:
+A stored order has to be [loaded with its lines](https://db.atscript.dev/relations/loading):
 
 ```ts fragment
 const order = await client.one(id, { controls: { $with: ["lines"] } });
@@ -162,7 +162,7 @@ Without them the form shows no lines, and those that the user adds join the stor
 - **After a save that added lines**, read the order again, with its lines, and give it to [`rebaseOnto()`](./saving-edits#after-a-successful-save-rebase). The form needs the keys of the new lines: until it has them, the database refuses to change or remove one.
 - **Give the other table a `@meta.id`.** Without one, a change or a removal replaces all lines.
 - **A new line cannot bring lines of its own.** Save it first.
-- **Many-to-many (`@db.rel.via`):** an added entry with a key is linked, a removed one is unlinked. Changing the text of an entry changes it for everybody who uses it.
+- **Many-to-many (`@db.rel.via`):** an added entry with a key is [linked](https://db.atscript.dev/relations/many-to-many#load-link-and-unlink), a removed one is unlinked. Changing the text of an entry changes it for everybody who uses it.
 - **One related row (`@db.rel.to`):** its fields can be changed when it was loaded. To choose or remove a customer, show the foreign key, `customerId`.
 - **A save of the whole order** with `client.replace()` still means "these are all lines". Send the [patch](./patch-rules).
 

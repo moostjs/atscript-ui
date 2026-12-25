@@ -6,7 +6,7 @@ outline: [2, 3]
 
 # Table State in the URL
 
-These functions of [`@atscript/ui-table`](/api/ui-table) turn filters, sorting, search and page into a query string and back. They need no table and no browser, so a server can build links with them too. In a page, `useTableUrlQuery()` does it all: for [Vue](/api/vue-table-state#usetableurlquery) and [React](/api/react-table-state#usetableurlquery).
+These functions of [`@atscript/ui-table`](/api/ui-table) turn filters, sorting, search and page into a query string and back. The text is in the [query syntax](https://db.atscript.dev/http/query-syntax) of Atscript DB. They need no table and no browser, so a server can build links with them too. In a page, `useTableUrlQuery()` does it all: for [Vue](/api/vue-table-state#usetableurlquery) and [React](/api/react-table-state#usetableurlquery).
 
 ```ts
 import { stateToUrlQueryString } from "@atscript/ui-table";
@@ -108,7 +108,7 @@ What belongs into the address. A table takes it as the option `urlQuerySync`. **
 
 ## The query of a router {#url-query-records}
 
-Vue Router and others give the query as an object.
+[Vue Router](https://router.vuejs.org/guide/) and others give the query as an object.
 
 ### `stateToUrlQueryRecord()` {#statetourlqueryrecord}
 

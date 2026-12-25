@@ -16,7 +16,7 @@ Where the list comes from, the first that fits:
 
 ## Rows of another table {#dictionary-bindings}
 
-`customerId` holds a number. With a foreign key the filter shows the customers, and the cell shows their name:
+`customerId` holds a number. With a [foreign key](https://db.atscript.dev/relations/foreign-keys) the filter shows the customers, and the cell shows their name:
 
 ```atscript
 // src/customer.as
@@ -95,7 +95,7 @@ The list is read from this address. Without it there is no list. The console say
 - On a table that says which columns can be grouped, with [`@db.column.dimension`](https://db.atscript.dev/api/dimensions), the column has to be one of them.
 
 ::: tip Large tables
-The server has to find the different values among all rows. An index on the column makes that fast. Leave the annotation out for a column where nearly every row has a value of its own.
+The server has to find the different values among all rows. An [index](https://db.atscript.dev/api/indexes) on the column makes that fast. Leave the annotation out for a column where nearly every row has a value of its own.
 :::
 
 ## Next steps

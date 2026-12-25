@@ -111,7 +111,7 @@ Now numbers and dates in all cells follow the choice. This does not translate th
 | `customJson`     | a text of yours, at most 1024 characters              |
 
 **Nothing happens by itself.** The package stores them, and your app uses them: `language` and `timezone` for the cells as
-above, `appearance` for your theme, `firstDayOfWeek` for [filters like "this week"](/tables/date-filters#time-zone). There,
+above, `appearance` for your theme ([dark mode](https://vunor.atscript.dev/guide/dark-mode#follow-the-system-or-a-switch)), `firstDayOfWeek` for [filters like "this week"](/tables/date-filters#time-zone). There,
 `weekStart` counts Sunday as `7`: pass `prefs.firstDayOfWeek === 0 ? 7 : prefs.firstDayOfWeek`.
 
 `save()` changes only the settings you pass. The page shows the new value at once. When the server refuses, the old one

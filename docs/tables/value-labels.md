@@ -49,7 +49,7 @@ To show a check mark instead of a word, make [a cell of your own](./custom-cells
 
 ## A list of values
 
-`extras` shows a chip with its label for each value. Whether it can be filtered depends on the database. SQL databases store a list as JSON, so there is only "is empty" and "is not empty", and only for an optional field. MongoDB finds the orders that have a value in the list.
+`extras` shows a chip with its label for each value. Whether it can be filtered depends on the database. SQL databases store a list as JSON, so there is only "is empty" and "is not empty", and only for an optional field. MongoDB [finds the orders that have a value in the list](https://db.atscript.dev/api/list-filters).
 
 ## Codes from a table
 

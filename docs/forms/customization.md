@@ -6,17 +6,17 @@ description: What you can replace in a form and where - the input of one field o
 
 A form works as it is. This page shows how to put your own parts in, from one input to the whole layout. The rest keeps working around them: rules, errors, change tracking.
 
-| You want                                                   | Take                                                              |
-| ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| other colors, spacing, icons                               | the [theme](/styling/theme)                                       |
-| another look of one part, such as the submit button        | [its style](/styling/shortcuts#overriding-a-built-in-as-shortcut) |
-| another one of our inputs, a textarea for a text           | [`@ui.form.type`](./field-types#take-another-input)               |
-| your own input for one field                               | [`components`](#one-field), on this page                          |
-| your own input for all texts, or all dates                 | [`types`](#all-fields-of-a-kind), on this page                    |
-| your own title, error message, submit button               | [around the fields](#around-the-fields), on this page             |
-| an address on one line, tabs                               | [Components That Hold Fields](./container-components)             |
-| your own list, or your own choice between card and invoice | [Your Own Array, Union or Tuple](./own-structures)                |
-| your own place for each field                              | [A Form in Your Own Layout](./own-ui)                             |
+| You want                                                   | Take                                                                                                     |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| other colors, spacing, icons                               | the [theme](/styling/theme). Try it out in the [Theme Builder](https://vunor.atscript.dev/theme-builder) |
+| another look of one part, such as the submit button        | [its style](/styling/shortcuts#overriding-a-built-in-as-shortcut)                                        |
+| another one of our inputs, a textarea for a text           | [`@ui.form.type`](./field-types#take-another-input)                                                      |
+| your own input for one field                               | [`components`](#one-field), on this page                                                                 |
+| your own input for all texts, or all dates                 | [`types`](#all-fields-of-a-kind), on this page                                                           |
+| your own title, error message, submit button               | [around the fields](#around-the-fields), on this page                                                    |
+| an address on one line, tabs                               | [Components That Hold Fields](./container-components)                                                    |
+| your own list, or your own choice between card and invoice | [Your Own Array, Union or Tuple](./own-structures)                                                       |
+| your own place for each field                              | [A Form in Your Own Layout](./own-ui)                                                                    |
 
 ## One field
 

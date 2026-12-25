@@ -4,7 +4,7 @@ description: Dropdowns, radio buttons, multi-selects and tags in a form - the va
 
 # Choices, Lists and Tags
 
-When a field has a fixed set of values, the form shows a list to choose from. Write the values into the type: then the server accepts nothing else, and the labels are the same in forms and tables.
+When a field has a fixed set of values, the form shows a list to choose from. Write the values [into the type](https://atscript.dev/packages/typescript/interfaces-types#one-of-several): then the server accepts nothing else, and the labels are the same in forms and tables.
 
 ## One of several values
 
@@ -42,7 +42,7 @@ An optional dropdown starts empty and has an empty entry to go back to. An optio
 
 `@ui.literalLabel 'value', 'Label'` names one value, one line for each. Without it the value itself shows. The label appears wherever the value does: in the form, in read-only fields, in table cells, in filters and in the export. See [Labels of Values in a Table](/tables/value-labels) for what is special there.
 
-Give a status that several types use its labels once, on a type of its own:
+Give a status that several types use its labels once, on [a type of its own](https://atscript.dev/packages/typescript/interfaces-types#names-for-values):
 
 ```atscript
 // src/status.as

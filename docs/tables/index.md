@@ -48,7 +48,7 @@ export function OrdersPage() {
 - **`<AsTableRoot>`** loads the columns and the rows, and holds what the user has chosen: filters, sorting, page, selection. It shows no table itself.
 - **What stands inside it** shows this state: `<AsTable>` page by page, or `<AsWindowTable>` for thousands of rows in one scrollbar, the filter bar, a search box of yours.
 
-The server is one controller of [Atscript DB](https://db.atscript.dev), as in [A Server for Tables and Forms](/guide/server). Another one works too: [Rows from Your Own Server](./query-function).
+The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup), as in [A Server for Tables and Forms](/guide/server). Another one works too: [Rows from Your Own Server](./query-function).
 
 ## Start
 

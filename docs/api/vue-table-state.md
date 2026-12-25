@@ -696,7 +696,7 @@ interface TableUrlQueryRouter {
 }
 ```
 
-Connects a table with your router: `const urlQuery = useTableUrlQuery(useRoute(), useRouter())` and `v-model:url-query="urlQuery"`. Guide: [The Table in the Address](/tables/url-state).
+Connects a table with [Vue Router](https://router.vuejs.org/guide/), or another one: `const urlQuery = useTableUrlQuery(useRoute(), useRouter())` and `v-model:url-query="urlQuery"`. Guide: [The Table in the Address](/tables/url-state).
 
 | Option         | Default     | Meaning                                                                                                                     |
 | -------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |

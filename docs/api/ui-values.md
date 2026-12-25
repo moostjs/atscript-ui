@@ -71,7 +71,7 @@ interface ValueLabel {
 
 ## Exact numbers {#exact-numbers}
 
-A `decimal` and a `long` are texts, because a JavaScript number keeps only about 15 digits. Do not put them through `Number()`.
+A `decimal` and a `long` are [texts](https://atscript.dev/packages/typescript/exact-numbers), because a JavaScript number keeps only about 15 digits. Do not put them through `Number()`.
 
 ```typescript
 /** Whether a text is a plain number: `"12"`, `"-0.5"`, `"1e3"`. Not `"1_000"` or `"Infinity"`. */
@@ -282,4 +282,4 @@ function markServedType<T extends TAtscriptAnnotatedType>(type: T): T;
 A type can have functions as text, and a form or a table runs them. See [Security](/forms/dynamic-fields#security).
 :::
 
-`deserializeServedType()` makes a type from the answer of a server, such as `meta.type`. When the server has translated it, the type is marked, so that its texts are not translated twice. `markServedType()` sets this mark on a translated type that reaches you in another way. Guide: [Types that a server sends](/guide/i18n-types#served-types).
+`deserializeServedType()` makes a type from [the answer of a server](https://atscript.dev/packages/typescript/serialization), such as `meta.type`. When the server has translated it, the type is marked, so that its texts are not translated twice. `markServedType()` sets this mark on a translated type that reaches you in another way. Guide: [Types that a server sends](/guide/i18n-types#served-types).

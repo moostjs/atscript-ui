@@ -77,6 +77,8 @@ export function StatusCell({ row, value, column, cellProps }: AsCellComponentPro
 
 :::
 
+Fixed colors stay the same in dark mode. With [UnoCSS](https://unocss.dev/), `<strong class="as-status-badge scope-good">` makes a label in a [color of the theme](https://vunor.atscript.dev/guide/colors) that fits both: see [Styles for Your Own Markup](/styling/own-markup).
+
 And give it to the tables under this name:
 
 ::: vue

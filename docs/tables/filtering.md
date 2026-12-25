@@ -222,7 +222,7 @@ export function LargeOrders() {
 
 All columns, unless the server says otherwise. It lists in [`/meta`](https://db.atscript.dev/http/meta#fields) what it accepts, and the table offers nothing else:
 
-- **Lists and objects** that a SQL database stores as JSON take only "is empty" and "is not empty", and only when they are optional.
+- **Lists and objects** that a SQL database [stores as JSON](https://db.atscript.dev/api/storage#columns-or-json) take only "is empty" and "is not empty", and only when they are optional.
 - **Encrypted fields and fields computed by your server** take no filter.
 - `@db.table.filterable 'manual'` allows only the [columns that you mark](https://db.atscript.dev/http/query-gate).
 - "Contains" and the like are for texts only. A number and a list of fixed values that are numbers do not offer them.

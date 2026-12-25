@@ -11,7 +11,7 @@ button then keep the view, and a user can send it to somebody as a link.
 
 ::: vue
 
-`useTableUrlQuery` connects the table with Vue Router:
+`useTableUrlQuery` connects the table with [Vue Router](https://router.vuejs.org/guide/):
 
 ```vue
 <script setup lang="ts">
@@ -36,7 +36,7 @@ Another router fits too. The first argument needs `{ query }`, the second `repla
 ::: react
 
 `useTableUrlQuery` gets the query string of the address and a function that changes it. It returns two props for
-`<AsTableRoot>`. With React Router:
+`<AsTableRoot>`. With [React Router](https://reactrouter.com/start/data/routing):
 
 ```tsx
 import { AsFilters, AsTable, AsTableRoot, useTableUrlQuery } from "@atscript/react-table";

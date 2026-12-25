@@ -54,7 +54,7 @@ export default {
 };
 ```
 
-Teaches the compiler the annotations `@ui.*` and the types `ui.*`, such as `ui.select` and `ui.action`. `ts()` writes the code: without it nothing is written, and there is only a warning. For `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate` add the plugin of [`@atscript/ui-fns`](/api/ui-fns#plugin).
+Teaches the [compiler](https://atscript.dev/packages/typescript/configuration) the annotations `@ui.*` and the types `ui.*`, such as `ui.select` and `ui.action`. `ts()` writes the code: without it nothing is written, and there is only a warning. For `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate` add the plugin of [`@atscript/ui-fns`](/api/ui-fns#plugin).
 
 ## Read a field
 
@@ -72,7 +72,7 @@ function getFieldMeta(prop: TAtscriptAnnotatedType, key: string): unknown;
 function hasFieldMeta(prop: TAtscriptAnnotatedType, key: string): boolean;
 ```
 
-The value of an annotation as it stands in the type, also one of your own: `getFieldMeta(prop, "shop.color")`. For a text that people read take [`fieldText()`](/api/ui-values#usertext), which translates it.
+The value of an annotation as it stands in the type, also [one of your own](https://atscript.dev/packages/typescript/custom-annotations): `getFieldMeta(prop, "shop.color")`. For a text that people read take [`fieldText()`](/api/ui-values#usertext), which translates it.
 
 ### `isFieldHidden()`, `isFieldDisabled()`, `isFieldReadonly()` {#isfieldhidden}
 

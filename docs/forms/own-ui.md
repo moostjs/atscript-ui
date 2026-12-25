@@ -418,13 +418,13 @@ Render it only while it is open. The Escape key and the button call "close", and
 
 ::: vue
 
-- **With Reka UI**, the dialog gives the focus back by itself. In its `open-auto-focus` event call `event.preventDefault()`, focus the dialog, then `focusFirstField()`.
+- **With [Reka UI](https://reka-ui.com/docs/components/dialog)**, the dialog gives the focus back by itself. In its `open-auto-focus` event call `event.preventDefault()`, focus the dialog, then `focusFirstField()`.
 
 :::
 
 ::: react
 
-- **With Radix**, call `event.preventDefault()` in `onOpenAutoFocus`, focus the dialog, then `focusFirstField()`. For the way back pass `useAsFocusReturn(open)` as `onCloseAutoFocus`. It also works for a dialog that was opened from a menu, whose entry is gone by then.
+- **With [Radix](https://www.radix-ui.com/primitives/docs/components/dialog)**, call `event.preventDefault()` in `onOpenAutoFocus`, focus the dialog, then `focusFirstField()`. For the way back pass `useAsFocusReturn(open)` as `onCloseAutoFocus`. It also works for a dialog that was opened from a menu, whose entry is gone by then.
 
 :::
 

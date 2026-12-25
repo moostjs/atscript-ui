@@ -50,7 +50,7 @@ What `mode` changes:
 | `@db.writable.create`                          | can be edited                   | `derived`                                         |
 | optional, [emptied](#emptiedvalue) by the user | not set                         | `""`, `null` or `false`, so that a save clears it |
 
-**`derived`** means: the field belongs to the server. It is only read, never required, not validated, not sent, and is no change. Computed fields (`@db.column.derived`, `@db.compute`, `@db.compute.host`) are `derived` in every form, and so are the fields that a view with `@db.view.writable` declares itself.
+**`derived`** means: the field belongs to the server. It is only read, never required, not validated, not sent, and is no change. Computed fields (`@db.column.derived`, `@db.compute`, `@db.compute.host`) are `derived` in every form, and so are the fields that a view with [`@db.view.writable`](https://db.atscript.dev/views/writable-views) declares itself.
 
 - With `metaFields`, a read-only field that the form fills itself stays an ordinary one: the target of a [fill](/forms/reference-bindings#a-pick-fills-other-fields-ui-valuehelp-fill), and a field with `@ui.form.fn.value` or `@ui.form.fn.readonly`. It is sent, and the server drops it.
 - Below a tuple or a union of several types, and at a field that refers to another one (`Order.createdAt`), the database fills nothing and stamps nothing. There a field stays as its type says.
@@ -379,7 +379,7 @@ interface FormValidator {
 A function that checks the data of a form and returns the messages by path, `{}` when all is well. A message of the whole form has the key `__form`. Build it once and call it for each submit.
 
 ::: warning Normalize first
-The validator checks the data as it is. Validate and send the result of `normalize()`, as the server does:
+The validator checks the data as it is. Validate and send the result of `normalize()`, which [trims texts and changes their case](https://atscript.dev/packages/typescript/clean-input#what-normalizefortype-changes) as the server does:
 
 ```ts fragment
 const order = validate.normalize(formData.value);
@@ -397,7 +397,7 @@ if (Object.keys(errors).length === 0) await orders.insert(formPayload(def, order
 | `context` | `{}`                    | What the rules in `@ui.form.validate` get as their `context`                 |
 | `t`       | the language of the app | The [texts](/api/ui-values#setuilocale) for the messages and for these rules |
 
-The `opts` of `getFormValidator()` are those of the [validator of Atscript](https://atscript.dev/packages/typescript/validation). Unlike there, unknown properties are ignored unless you set `unknownProps`.
+The `opts` of `getFormValidator()` are those of the [validator of Atscript](https://atscript.dev/packages/typescript/validation-reference#options). Unlike there, unknown properties are ignored unless you set `unknownProps`.
 
 - `@ui.form.validate` runs only after [`installDynamicResolver()`](/api/ui-fns#installdynamicresolver). A rule that throws is not caught here: the call throws.
 - Fields that [belong to the server](#createformdef) are not checked, and neither is a missing value that the database fills.
@@ -446,7 +446,7 @@ function setDefaultValidatorPlugins(plugins: TValidatorPlugin[]): void;
 function getDefaultValidatorPlugins(): TValidatorPlugin[];
 ```
 
-[Plugins of the validator](https://atscript.dev/packages/typescript/validation) for every form and field. The new list **replaces** the old one, and with it the plugin of `installDynamicResolver()`. To add one:
+[Plugins of the validator](https://atscript.dev/packages/typescript/validator-plugins) for every form and field. The new list **replaces** the old one, and with it the plugin of `installDynamicResolver()`. To add one:
 
 ```ts fragment
 setDefaultValidatorPlugins([...getDefaultValidatorPlugins(), myPlugin]);

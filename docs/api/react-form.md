@@ -7,7 +7,7 @@ counterpart: /api/vue-form
 
 # @atscript/react-form
 
-Forms from your `.as` types, for React 19: the components, and the hooks they are made of. The guide is [Forms](/forms/). This page lists what each export takes and gives. What an input or a picker of your own needs is in [Helpers for Your Own Controls](/api/react-form-controls).
+Forms from your [`.as` types](https://atscript.dev/packages/typescript/what), for React 19: the components, and the hooks they are made of. The guide is [Forms](/forms/). This page lists what each export takes and gives. What an input or a picker of your own needs is in [Helpers for Your Own Controls](/api/react-form-controls).
 
 ```bash
 npm install @atscript/ui @atscript/ui-styles @atscript/react-form

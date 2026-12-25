@@ -125,13 +125,13 @@ The value of a decimal, for an input of your own.
 
 #### `UseAsDecimalOptions`
 
-| Option         | Default                | Meaning                                                                                                                    |
-| -------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | required               | `() => props.model.value`                                                                                                  |
-| `onCommit`     | required               | Gets the new value, a text if it was one, `null` for an empty input                                                        |
-| `scale`        | `storageScale`, else 2 | `() => props.scale`. When it becomes smaller, for a currency with fewer decimals, the value is rounded and committed again |
-| `storageScale` | —                      | `() => props.precisionScale`: decimals that the database stores                                                            |
-| `locale`       | that of the app        | A function                                                                                                                 |
+| Option         | Default                | Meaning                                                                                                                              |
+| -------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `modelValue`   | required               | `() => props.model.value`                                                                                                            |
+| `onCommit`     | required               | Gets the new value, a text if it was one, `null` for an empty input                                                                  |
+| `scale`        | `storageScale`, else 2 | `() => props.scale`. When it becomes smaller, for a currency with fewer decimals, the value is cut, not rounded, and committed again |
+| `storageScale` | —                      | `() => props.precisionScale`: decimals that the database stores                                                                      |
+| `locale`       | that of the app        | A function                                                                                                                           |
 
 ### `useAsDualInput()` {#useasdualinput}
 
@@ -221,7 +221,7 @@ A checkbox for a value that may be missing: it is then neither checked nor unche
 
 ## Pickers
 
-There is no composable for the keyboard of a list or for tags. Use a combobox of [Reka UI](https://reka-ui.com/), as `<AsRef>` does, or `<AsRef>` with its [slots](/api/vue-form#asref-slots).
+There is no composable for the keyboard of a list or for tags. Use the [combobox of Reka UI](https://reka-ui.com/docs/components/combobox), as `<AsRef>` does, or `<AsRef>` with its [slots](/api/vue-form#asref-slots).
 
 ### `useAsValueHelp()` {#useasvaluehelp}
 

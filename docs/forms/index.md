@@ -4,7 +4,7 @@ description: Forms made from an annotated type, for Vue and React - what a form 
 
 # Forms
 
-`<AsForm>` renders a whole form from a type in an `.as` file: inputs, sections, lists, rules, error messages and the submit button. You write annotations instead of markup, and replace any part with your own component where you need to.
+`<AsForm>` renders a whole form from a type in an [`.as` file](https://atscript.dev/packages/typescript/what): inputs, sections, lists, rules, error messages and the submit button. You write annotations instead of markup, and replace any part with your own component where you need to.
 
 ```atscript
 // src/order.as

@@ -37,6 +37,8 @@ export const changedStyles = defineShortcuts({
 
 Merge it in `uno.config.ts`, after ours: see [Override a style](/styling/shortcuts#overriding-a-built-in-as-shortcut).
 
+`scope-warn` takes the color for warnings, and `bg-current-hl` paints with it: see [Colours](https://vunor.atscript.dev/guide/colors#shades) of Vunor. `replaceShortcut()` puts your classes [in place of ours](https://vunor.atscript.dev/guide/custom-styles#remove-or-replace), where a plain text would only add them.
+
 With CSS of your own, use the attribute: `data-dirty` is on the element of a changed field and of a changed section.
 
 ## A badge with a word {#a-visible-changed-badge}
@@ -57,7 +59,7 @@ export const changedStyles = defineShortcuts({
 });
 ```
 
-The word is the text `UI_FORM_MODIFIED` of your [translations](/guide/i18n). Sections have no such word, so leave them their bar.
+`text-callout` is a [text style](https://vunor.atscript.dev/guide/typography#the-styles) of the theme, and `$xs` one of its [gaps](https://vunor.atscript.dev/guide/spacing). The word is the text `UI_FORM_MODIFIED` of your [translations](/guide/i18n). Sections have no such word, so leave them their bar.
 
 ## What a screen reader says {#announcing-it-to-screen-readers}
 

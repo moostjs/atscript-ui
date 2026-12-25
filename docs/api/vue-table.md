@@ -7,7 +7,7 @@ counterpart: /api/react-table
 
 # @atscript/vue-table
 
-Tables from your `.as` types, for Vue 3. This page has the components, and what a part of your own gets in place of ours. The state of a table and all composables are in [Table State & Composables](/api/vue-table-state). The guide is [Tables](/tables/).
+Tables from your [`.as` types](https://atscript.dev/packages/typescript/what), for Vue 3. This page has the components, and what a part of your own gets in place of ours. The state of a table and all composables are in [Table State & Composables](/api/vue-table-state). The guide is [Tables](/tables/).
 
 ```bash
 npm install @atscript/ui @atscript/ui-styles @atscript/vue-form @atscript/vue-table @atscript/db-client

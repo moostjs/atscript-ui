@@ -7,7 +7,7 @@ counterpart: /api/react-form
 
 # @atscript/vue-form
 
-Forms from your `.as` types, for Vue 3: the components, and the composables they are made of. The guide is [Forms](/forms/). This page lists what each export takes and gives. What an input or a picker of your own needs is in [Helpers for Your Own Controls](/api/vue-form-controls).
+Forms from your [`.as` types](https://atscript.dev/packages/typescript/what), for Vue 3: the components, and the composables they are made of. The guide is [Forms](/forms/). This page lists what each export takes and gives. What an input or a picker of your own needs is in [Helpers for Your Own Controls](/api/vue-form-controls).
 
 ```bash
 npm install @atscript/ui @atscript/ui-styles @atscript/vue-form

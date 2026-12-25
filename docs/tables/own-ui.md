@@ -123,6 +123,8 @@ If you select the whole `state`, it renders again at every change of the table.
   know its columns.
 - `loading` is `true` while rows are on the way that the user waits for. The old ones stay until then.
 
+For the look of a card, take the [cards](https://vunor.atscript.dev/guide/cards) of Vunor, or CSS of your own.
+
 ## A filter of your own {#filters-of-your-own}
 
 Write the filter into the state. The table loads the rows by itself, and the address and the saved views follow:

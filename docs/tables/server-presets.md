@@ -8,7 +8,8 @@ description: The endpoint that stores saved views - its table and controller, wh
 `@atscript/moost-ui-presets` has it ready: a model for the table and a controller with the rules of who may read and
 change what. You tell it who is signed in.
 
-This page goes on from the server of [A Server for Tables and Forms](/guide/server), in Moost with Atscript DB.
+This page goes on from the server of [A Server for Tables and Forms](/guide/server), in [Moost](https://moost.org/moost/what) with
+[Atscript DB](https://db.atscript.dev/http/setup).
 
 ## 1. Add the table
 
@@ -55,10 +56,15 @@ export class PresetsController extends AsPresetsController {
 }
 ```
 
-`getCurrentUser()` is required. It returns the id of the user as a text.
+`getCurrentUser()` is required. It returns the id of the user as a text. `currentUser()` stands for your own function:
+
+- **Your own sign-in:** a guard reads the session or the token and remembers the user for the request. See
+  [Authentication](https://moost.org/webapp/auth) in the Moost docs.
+- **[Aooth](https://aooth.moost.org/guide/what)** has it ready: `useAuth().getUserId()` returns the id, and answers `401` by itself when nobody is
+  signed in. See [the user in a handler](https://aooth.moost.org/moost/auth-guard#useauth).
 
 ::: danger Throw when nobody is signed in
-An id such as `"undefined"` or `"guest"` works like a real user: all visitors without an account then share their
+An [`HttpError`](https://moost.org/webapp/errors) with `401` is right. An id such as `"undefined"` or `"guest"` works like a real user: all visitors without an account then share their
 private views and settings.
 :::
 
@@ -140,7 +146,8 @@ protected override async getMaxPresetsPerUser(app: string, tableKey: string) {
 
 Refuse names you do not know, as here: `tableKey` comes from the browser, and every new name has a limit of its own. The
 limit keeps the menu short. It is no protection against abuse: requests that arrive at the same time can all pass it, the
-settings do not count, and a view has no maximum size. Against that, limit the requests of a user and the size of a body.
+settings do not count, and a view has no maximum size of its own. Against that, limit the
+[requests of a user](https://aooth.moost.org/moost/rate-limit) and the [size of a body](https://moost.org/webapp/security), which is 10 MB by default.
 
 ## Answers {#answers}
 
@@ -156,7 +163,8 @@ What it refuses has a status and a `code`, such as `403 publish_forbidden`, `409
 somebody else answers `404`, as if it did not exist.
 
 When the endpoint answers `401`, `403` or `404` to the list, the menu of views is hidden, without a message. So if it
-does not appear, look at the requests of the page.
+does not appear, look at the requests of the page. A `403` often means that your app [asks the roles](https://aooth.moost.org/moost/arbac-authorize)
+before each route, and no role allows this controller yet.
 
 ## The table
 

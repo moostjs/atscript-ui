@@ -139,7 +139,7 @@ function errorsOf(error: unknown) {
 
 - **`loading` locks the form** while the request runs. Without it, a second Enter makes a second order.
 - An entry without a path is about the whole record, so it goes to `__form`. If two entries have no path, join them.
-- When there was **no answer** at all, the client throws a `TransportError`. Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
+- When there was **no answer** at all, the client throws a [`TransportError`](https://db.atscript.dev/http/client#errors). Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
 - Also a field that the user may not write comes back with its path.
 
 In a [workflow](/workflows/form-input#refuse-a-valid-answer) you do not need this: the errors arrive at the fields by themselves.
@@ -207,7 +207,7 @@ export interface GiftOrder {
 
 A number, a date and a reference are refused while they are empty, whatever the rule says. Make such a field optional, and put the rule at a field that always has a value, here at `gift`: `(v, data) => !v || !!data.wrapUntil || "Until when?"`.
 
-What was typed before the field was hidden stays in the data and is sent. Drop it on the server if it must not be stored.
+What was typed before the field was hidden stays in the data and is sent. Drop it [on the server](https://db.atscript.dev/http/write-hooks#onwrite) if it must not be stored.
 
 ## Your own banner {#your-own-banner}
 

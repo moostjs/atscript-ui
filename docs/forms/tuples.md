@@ -4,7 +4,7 @@ description: A fixed number of values in one field, such as length, width and he
 
 # Tuples
 
-A tuple is a list with a fixed number of values, each with its own type. The size of a parcel is one:
+A [tuple](https://atscript.dev/packages/typescript/interfaces-types#lists-and-tuples) is a list with a fixed number of values, each with its own type. The size of a parcel is one:
 
 ```atscript
 // src/order.as

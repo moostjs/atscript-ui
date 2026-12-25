@@ -33,7 +33,7 @@ Tables show the same currency and unit in [their cells](/tables/cells).
 
 ## Money
 
-Use `decimal` for money. It is stored as text and stays exact, where a `number` loses cents in long sums. `@db.amount.currency` is only for `decimal`.
+Use [`decimal`](https://atscript.dev/packages/typescript/exact-numbers) for money. It is stored as text and stays exact, where a `number` loses cents in long sums. `@db.amount.currency` is only for `decimal`. On the server, a currency or a unit from another field also keeps [totals](https://db.atscript.dev/api/quantities#totals) from adding euros to dollars.
 
 The currency sets how many digits come after the separator: two for euros and dollars, none for yen. The input has two parts, before and after the separator. The user can paste an amount with any separators: `1.234,50` and `1,234.50` are both understood.
 

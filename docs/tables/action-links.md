@@ -18,7 +18,7 @@ For a link that only one page has, use [`extra`](./row-actions#extra) with an `h
 
 ## Connect your router {#wiring-vue-router-both-halves}
 
-Without anything else, a click loads the page anew, as any link does. To let your router do it, tell the client of the table how to go to a page. Do it once, where your app starts:
+Without anything else, a click loads the page anew, as any link does. To let your router do it, for example [Vue Router](https://router.vuejs.org/guide/) or [React Router](https://reactrouter.com/start/data/routing), tell the client of the table how to go to a page. Do it once, where your app starts:
 
 ::: vue
 

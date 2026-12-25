@@ -109,7 +109,7 @@ By hand, a link for the whole view gets the key at its end: `/orders?status=open
 - **Without the marker** a link says "your view, with this filter". It can add a filter, but remove none.
 - `defaultItemsPerPage` counts only with `page`, for a link to a later page. The page size itself is never in a link.
 - For a table with a [`prefix`](/tables/url-keys#two-tables-on-one-route), pass `{ prefix: "orders" }` as the third
-  argument of `stateToUrlQueryRecord`. Without Vue Router, `stringifySearch` makes the query string of its result.
+  argument of `stateToUrlQueryRecord`. Without [Vue Router](https://router.vuejs.org/guide/), `stringifySearch` makes the query string of its result.
 - A date can stay relative: `createdAt>='today-6'` always means the last seven days. See
   [Date Filters](/tables/date-filters#urls-and-presets-stay-relative).
 

@@ -10,7 +10,7 @@ All annotations that a form reads, one line for each, with a link to the page th
 - **type:** a type with a name, `export type Status = …`. Every field of this type gets it.
 - **interface:** the interface itself. For most, that is the form as a whole.
 
-An annotation of the field wins over the one of its type. A function (`@ui.form.fn.*`) wins over the fixed value. The annotations of tables are in [Table Annotations](/tables/annotations).
+An annotation of the field [wins over](https://atscript.dev/packages/typescript/merge-rules#which-value-counts) the one of its type. A function (`@ui.form.fn.*`) wins over the fixed value. The annotations of tables are in [Table Annotations](/tables/annotations).
 
 ## Texts {#display}
 
@@ -49,7 +49,7 @@ An annotation of the field wins over the one of its type. A function (`@ui.form.
 
 `@expect.minKeys` and `@expect.maxKeys` are checked too, for objects with free names. A form has no input for these. All rules of Atscript are in its [reference](https://atscript.dev/packages/typescript/annotations-reference#validation-annotations-expect).
 
-`@meta.sensitive`, `@meta.example` and `@meta.documentation` change nothing in a form. For a password take `@ui.form.type 'password'`.
+`@meta.sensitive`, `@meta.example` and `@meta.documentation` change nothing in a form: they are for [other uses of the type](https://atscript.dev/packages/typescript/annotations-reference#meta-annotations-meta). For a password take `@ui.form.type 'password'`.
 
 ## Behaviour {#behaviour}
 
@@ -172,7 +172,7 @@ These stand in the **other** table, the one to pick from:
 
 ## Annotations of the database {#db-annotations-cross-cutting}
 
-A form on the type of a table reads these too. They belong to [Atscript DB](https://db.atscript.dev), and all stand above a field:
+A form on the type of a table reads these too. They belong to [Atscript DB](https://db.atscript.dev/adapters/annotations), and all stand above a field:
 
 | Annotation                                  | What the form does with it                                                                                                      | More                                                                          |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -194,7 +194,7 @@ A form on the type of a table reads these too. They belong to [Atscript DB](http
 
 ## A field that refers to another one {#by-reference}
 
-`email: Customer.email` takes over most annotations of `Customer.email`, and those that you write at the field win. These are **not** taken over, so repeat the ones that you need:
+`email: Customer.email` [takes over](https://atscript.dev/packages/typescript/type-paths#what-comes-along) most annotations of `Customer.email`, and those that you write at the field win. These are **not** taken over, so repeat the ones that you need:
 
 - `@meta.required`, `@meta.readonly`, `@meta.default`
 - `@ui.form.hidden`, `@ui.form.disabled`, `@ui.form.order`, `@ui.form.optionalMode`

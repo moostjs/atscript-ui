@@ -50,7 +50,7 @@ export interface Order {
 }
 ```
 
-- `@db.rel.FK` with the type `Customer.id` says that the field holds the id of a customer.
+- [`@db.rel.FK`](https://db.atscript.dev/relations/foreign-keys) with the type `Customer.id` says that the field holds the id of a customer.
 - `@ui.dict.label` is the text of an entry in the list, `@ui.dict.descr` a second, paler text. Without a label, the list shows the first text field that is no key.
 - The list reads from the controller of `Customer`. Make it like the one for orders in [A Server for Tables and Forms](/guide/server): a table in `db.ts`, a controller, and both in `main.ts`.
 
@@ -218,6 +218,8 @@ setDefaultClientFactory(
 :::
 
 It counts for tables too. For a single form there is the prop `clientFactory`, with a function of the same kind. Keep `...options`: the library passes the language and other things in it.
+
+If you sign users in with Aooth, the cookies are enough. Its [`createAuthedFetch()`](https://aooth.moost.org/auth/client), given to the client as `fetch`, also renews a session that has run out and sends the request again.
 
 ::: warning With a `fetch` of your own, pass on its second argument
 It holds the method, the body and the headers. Without it a save goes out as a plain `GET`, and nothing is stored:

@@ -5,7 +5,7 @@ outline: [2, 3]
 
 # @atscript/moost-ui-presets
 
-The endpoint for [saved views](/tables/presets) and the [settings of the user](/tables/app-prefs), for a [Moost](https://moost.org) server with [Atscript DB](https://db.atscript.dev): a controller and its table. How to set it up, with the complete code, is in [Saved Views on the Server](/tables/server-presets).
+The endpoint for [saved views](/tables/presets) and the [settings of the user](/tables/app-prefs), for a [Moost](https://moost.org/moost/what) server with [Atscript DB](https://db.atscript.dev/http/setup): a controller and its table. How to set it up, with the complete code, is in [Saved Views on the Server](/tables/server-presets).
 
 ```bash
 npm install @atscript/moost-ui-presets
@@ -45,7 +45,7 @@ Extend it, with `@TableController(table, "presets")` above your class.
 | `getMaxPresetsPerUser` | `maxPresetsPerUser` | The same [for each case](/tables/server-presets#limit). Views that are there already stay when the limit goes down                           |
 
 ::: warning `onWrite`, `onRemove`, `transformFilter` and `transformOne` hold the rules
-If your class overrides one of them, call `super`. Otherwise users read and change the records of others.
+If your class overrides one of these [hooks](https://db.atscript.dev/http/customization#all-hooks), call `super`. Otherwise users read and change the records of others.
 :::
 
 ## Routes {#routes}
@@ -97,7 +97,7 @@ What `data` holds. Only the `label` is required. In brackets: the allowed length
 | `userConf`     | `defaultPresetId`, `favPresetIds`                                                                                                                                                                                                            | `UserConfData`     |
 | `appConf`      | `appearance` (`"system"`, `"light"`, `"dark"`), `language` (2–5), `timezone` (3–64), `density` (`"compact"`, `"cozy"`, `"comfortable"`), `dateFormat` (`"iso"`, `"us"`, `"eu"`), `firstDayOfWeek` (`0`, `1`, `6`), `customJson` (up to 1024) | `AppConfData`      |
 
-Anything else answers `400` with the [codes of the validator](https://atscript.dev/packages/typescript/validation-reference#error-codes). A `content` has no maximum size: limit the size of a request in front of the server.
+Anything else answers `400` with the [codes of the validator](https://atscript.dev/packages/typescript/validation-reference#error-codes). A `content` has no maximum size of its own: lower the [limit for a body](https://moost.org/webapp/security), 10 MB by default, if that is too much.
 
 ## From `@atscript/ui-table` {#re-exports}
 

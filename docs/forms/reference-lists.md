@@ -91,7 +91,7 @@ They also count for the filter dialog of a table with this field. A column that 
 
 ## When one value stands in several rows {#columns-tell-rows-apart}
 
-Warehouse 7 exists in Germany and in Spain. Its key has two fields, and your order stores only one of them:
+Warehouse 7 exists in Germany and in Spain. Its [key has two fields](https://db.atscript.dev/api/tables#composite-primary-keys), and your order stores only one of them:
 
 ```atscript
 @meta.label 'Warehouse'

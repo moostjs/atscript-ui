@@ -141,6 +141,8 @@ Write `types`, `components` and the field components outside of `OrderForm`. A c
 
 `<AsFieldShell>` is the frame of our own inputs: the label, the description, the error or the hint, and the buttons to unset or remove the field. It takes the props of the field as they are.
 
+An `<input>`, `<select>` or `<textarea>` inside it looks like ours by itself. For other elements there are the classes of Vunor, such as `i8-bare` for [the look of an input](https://vunor.atscript.dev/guide/forms): see [Styles for Your Own Markup](/styling/own-markup).
+
 ::: warning Pass on only the props of the field
 What else you pass to `<AsFieldShell>` can become an attribute in the HTML of the page: in Vue every other prop, in React each `data-…` and `aria-…`. Do not pass a password or a token this way.
 :::

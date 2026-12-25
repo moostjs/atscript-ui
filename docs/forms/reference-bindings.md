@@ -58,13 +58,13 @@ export interface ShipTo {
 
 The first argument is the table with the values, the second the field that is stored. Its type has to be that of your field. As with a foreign key, the table needs a controller, and a type that you import needs [`@db.http.path`](./references#the-annotations) there.
 
-- **The server checks nothing here.** A client can store any text. If only values of the table are allowed, use a foreign key or [a rule on the server](https://db.atscript.dev/http/write-rules).
+- **The server checks nothing here.** A client can store any text. If only values of the table are allowed, use a [foreign key](https://db.atscript.dev/relations/foreign-keys) or [a rule on the server](https://db.atscript.dev/http/write-rules).
 - **Add `@meta.required`** when the field must not stay empty. Without it the × leaves `""` in a required text, and that is a valid text.
 - With `@db.rel.FK` on the same field, `@ui.valueHelp` wins: the database keeps its foreign key, and the list comes from the other table.
 
 ## Show only a part of the table
 
-A third argument is a condition, between backticks. It is added to every search:
+A third argument is a [condition](https://db.atscript.dev/api/query-expressions), between backticks. It is added to every search:
 
 ```atscript
 import { City } from './places'

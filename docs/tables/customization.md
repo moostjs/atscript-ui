@@ -7,15 +7,15 @@ description: Replace parts of a table with your own - single cells and headers, 
 `<AsTable>` looks and works as it is. This page shows what you can replace, from one cell to a dialog. The rest keeps
 working around it: selection, keyboard, sorting, actions.
 
-| You want to change                                | Take                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| colors, spacing, icons                            | the [theme](/styling/theme)                                |
-| one column of one table                           | [a cell or a header for it](#slots), on this page          |
-| a column in all tables, or all dates              | [Cells of Your Own](/tables/custom-cells)                  |
-| the text for "no rows", errors, loading           | [around the rows](#around-the-rows), on this page          |
-| the class of a row, or which rows can be selected | [functions for a row](#row-hooks), on this page            |
-| a dialog, the column menu, the row actions        | [the `controls` map](#controls-map-controls), on this page |
-| everything: cards, a list, a `<table>` of yours   | [Your Own Table UI](/tables/own-ui)                        |
+| You want to change                                | Take                                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| colors, spacing, icons                            | the [theme](/styling/theme). Try it out in the [Theme Builder](https://vunor.atscript.dev/theme-builder) |
+| one column of one table                           | [a cell or a header for it](#slots), on this page                                                        |
+| a column in all tables, or all dates              | [Cells of Your Own](/tables/custom-cells)                                                                |
+| the text for "no rows", errors, loading           | [around the rows](#around-the-rows), on this page                                                        |
+| the class of a row, or which rows can be selected | [functions for a row](#row-hooks), on this page                                                          |
+| a dialog, the column menu, the row actions        | [the `controls` map](#controls-map-controls), on this page                                               |
+| everything: cards, a list, a `<table>` of yours   | [Your Own Table UI](/tables/own-ui)                                                                      |
 
 ## A cell and a header of one column {#slots}
 

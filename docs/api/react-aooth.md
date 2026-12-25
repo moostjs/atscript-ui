@@ -7,7 +7,7 @@ counterpart: /api/vue-aooth
 
 # @atscript/react-aooth
 
-Five field components for sign-in and accounts, made for the forms of [Aooth](https://aooth.moost.org). How to use them in a form, and **what the server has to check itself**, is in [Sign-In Components](/forms/aooth-components).
+Five field components for sign-in and accounts, made for the forms of [Aooth](https://aooth.moost.org/moost/spa-components). How to use them in a form, and **what the server has to check itself**, is in [Sign-In Components](/forms/aooth-components).
 
 ```bash
 npm install @atscript/react-aooth
@@ -41,7 +41,7 @@ They take the [props of a field component](/api/react-form#ascomponentprops-v), 
 
 ### `<AsConsentArray>` {#asconsentarray}
 
-Checkboxes for texts that the user has to accept, for a `string[]`. The field holds the ids of the ticked ones, in the order of the clicks. The ids are not checked against your list, so the server has to.
+Checkboxes for texts that the user has to accept, for a `string[]`. The field holds the ids of the ticked ones, in the order of the clicks. The ids are not checked against your list, so the server has to. With Aooth, the list comes from your [`ConsentStore`](https://aooth.moost.org/moost/consents).
 
 | Prop              | Default | Meaning                                      |
 | ----------------- | ------- | -------------------------------------------- |
@@ -62,7 +62,7 @@ The message stands below its own box. The field shows a label only if the type h
 
 ### `<AsPasswordRules>` {#aspasswordrules}
 
-Shows which rules a password meets, while the user types. It does not stop a weak password from being sent.
+Shows which rules a password meets, while the user types. It does not stop a weak password from being sent. With Aooth, [`getTransferablePolicies()`](https://aooth.moost.org/user/policy#transferable-policies) makes the rules from those of the server.
 
 | Prop       | Default | Meaning                                                                   |
 | ---------- | ------- | ------------------------------------------------------------------------- |
@@ -94,11 +94,11 @@ The text of the field as a QR code. It needs one more package, which the browser
 npm install qrcode
 ```
 
-| Prop              | Default | Meaning                                                                                                        |
-| ----------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
-| `size`            | `192`   | The width in pixels                                                                                            |
-| `errorCorrection` | `"M"`   | `"L"`, `"M"`, `"Q"` or `"H"`: how much of the code may be covered                                              |
-| `manualSecret`    | `true`  | Shows the secret of an `otpauth://` address below the code, to type it in. The code has the secret in any case |
+| Prop              | Default | Meaning                                                                                                                                                      |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `size`            | `192`   | The width in pixels                                                                                                                                          |
+| `errorCorrection` | `"M"`   | `"L"`, `"M"`, `"Q"` or `"H"`: how much of the code may be covered                                                                                            |
+| `manualSecret`    | `true`  | Shows the secret of an [`otpauth://` address](https://aooth.moost.org/user/mfa#set-it-up) below the code, to type it in. The code has the secret in any case |
 
 Without the package, or for a text that is too long, an error shows in place of the code.
 
@@ -115,7 +115,7 @@ When the browser refuses, as on every page without HTTPS, a message asks the use
 
 ### `<AsSsoProviders>` {#asssoproviders}
 
-Buttons such as "Continue with Google". A click writes the `id` into the field and runs the [action](/forms/actions) of the field. Without `@ui.form.action` it only writes. A field that is disabled or read-only disables the buttons.
+Buttons such as "Continue with Google". A click writes the `id` into the field and runs the [action](/forms/actions) of the field. Without `@ui.form.action` it only writes. A field that is disabled or read-only disables the buttons. What the server does then: [Sign In with Google, GitHub or Apple](https://aooth.moost.org/moost/oauth).
 
 | Prop        | Default | Meaning                            |
 | ----------- | ------- | ---------------------------------- |
@@ -133,7 +133,7 @@ interface AsSsoProvider {
 }
 ```
 
-UnoCSS does not see an icon that comes from your server: [add its class to the safelist](/styling/icons).
+[UnoCSS](https://unocss.dev/guide/extracting) does not see an icon that comes from your server: [add its class to the safelist](/styling/icons).
 
 ## Hooks
 

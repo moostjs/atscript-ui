@@ -192,7 +192,7 @@ When the connection breaks, nobody knows whether the order was saved. The change
 
 ## With a query library {#a-row-from-a-query-library}
 
-TanStack Query, SWR and others read the order again by themselves, for example when the window gets the focus. Give the form the first row as `data`, and each later one to `rebaseOnto()`:
+[TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/window-focus-refetching), [SWR](https://swr.vercel.app/docs/revalidation) and others read the order again by themselves, for example when the window gets the focus. Give the form the first row as `data`, and each later one to `rebaseOnto()`:
 
 ```tsx fragment
 function OrderForm({ order }: { order: Order }) {

@@ -14,7 +14,7 @@ description: Five field components for sign-in and accounts in Vue and React - c
 | `AsCopy`          | a text with a button that copies it                      |
 | `AsSsoProviders`  | buttons such as "Continue with Google"                   |
 
-They are made for the forms of [Aooth](https://aooth.moost.org), the sister project for sign-in. There you have the forms already: put the components under their own names into `components`, as in [Render the Forms](https://aooth.moost.org/moost/spa-components). This page shows how to use them in a form of yours.
+They are made for the forms of [Aooth](https://aooth.moost.org/guide/what), the sister project for sign-in and permissions. There you have the forms already: put the components under their own names into `components`, as in [Render the Forms](https://aooth.moost.org/moost/spa-components). This page shows how to use them in a form of yours.
 
 ## Set up
 
@@ -74,7 +74,7 @@ export const components: AsFieldComponents = {
 :::
 
 - The components get their data from functions in the type. So [install the resolver](./dynamic-fields#install-the-resolver).
-- With UnoCSS the styles come by themselves. Of the [pre-built files](/styling/prebuilt-css), `css/all` has them, and `css/aooth` when your app has no tables and no workflows.
+- With [UnoCSS](https://unocss.dev/) the styles come by themselves. Of the [pre-built files](/styling/prebuilt-css), `css/all` has them, and `css/aooth` when your app has no tables and no workflows.
 
 ## Choose a password, accept the terms
 
@@ -187,7 +187,7 @@ export function SignUpForm({ save }: { save: (account: SignUp) => void }) {
 ::: danger The server has to check both again
 `AsPasswordRules` only shows the rules: the form is sent with a weak password too. The consents are checked in the browser only, and anybody can send a request without them.
 
-The steps that come with `@aooth/auth-moost` check both on the server. A step or a route of your own that takes a password or consents has to do it itself: the password with [`UserService`](https://aooth.moost.org/user/policy), the consents against your own list.
+The steps that come with `@aooth/auth-moost` check both on the server. A [step of your own](https://aooth.moost.org/moost/custom-steps), or a route, that takes a password or consents has to do it itself: the password with [`checkPolicies()`](https://aooth.moost.org/user/policy#when-a-rule-fails) of `UserService`, as `createUser()` accepts any, and the consents against your own list.
 :::
 
 ### AsPasswordRules
@@ -208,7 +208,7 @@ With Aooth on the server, [`getTransferablePolicies()`](https://aooth.moost.org/
 
 ### AsConsentArray
 
-The field holds the `id` of each box that is ticked, `["terms", "news"]`. `pendingConsents` is the list:
+The field holds the `id` of each box that is ticked, `["terms", "news"]`. `pendingConsents` is the list. With Aooth it comes from your [`ConsentStore`](https://aooth.moost.org/moost/consents), which also keeps the answers. Each entry has:
 
 | Field      | Meaning                                                                                 |
 | ---------- | --------------------------------------------------------------------------------------- |
@@ -244,7 +244,7 @@ export interface Authenticator {
 npm install qrcode
 ```
 
-For an address that starts with `otpauth://`, its secret stands below the code as a text, for users who cannot scan.
+For an address that starts with `otpauth://`, its secret stands below the code as a text, for users who cannot scan. How a server makes this address and checks the first code is in [Authenticator Apps](https://aooth.moost.org/user/mfa#set-it-up).
 
 ::: warning Others may see the screen
 In a call with a shared screen the secret can be read. `@ui.form.fn.attr 'manualSecret', '() => false'` leaves the text out. The code itself still has it.
