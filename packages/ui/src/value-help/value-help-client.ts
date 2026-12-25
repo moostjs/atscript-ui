@@ -5,7 +5,8 @@ import { escapeRegex } from "../shared/str";
 import { inferValueKind } from "../table/create-table-def";
 import type { ColumnValueKind } from "../table/types";
 import { coerceNumericText } from "../table/value-kind";
-import type { ResolvedValueHelp } from "./resolve";
+import { DEV } from "../shared/dev";
+import { readsField, type ResolvedValueHelp } from "./resolve";
 import { clientStore, now } from "./client-store";
 import { valueHelpDictPaths } from "./dict-paths";
 import { staleValueHelpTexts } from "./texts";
@@ -209,7 +210,8 @@ export class ValueHelpClient {
  * the dropdown and the table's filter pickers: the dictionary's
  * keys, label and description (and its `@ui.dict.attr` fields in `"filter"`
  * mode), the committed `targetField` (`valueField` overrides it), the
- * binding's `columns` and the target fields of its `fill`.
+ * binding's `columns` and the target fields of its `fill`. A field of the binding that the
+ * dictionary's `/meta` does not list is left out, as the server would refuse the whole read.
  */
 export function valueHelpSelect(
   resolved: ResolvedValueHelp,
@@ -217,11 +219,26 @@ export function valueHelpSelect(
   mode: "form" | "filter" = "form",
   valueField: string | undefined = info?.targetField,
 ): string[] {
-  const fields = computeSelectFields(resolved, mode, valueField);
-  if (info?.targetField) fields.push(info.targetField);
-  if (info?.columns) fields.push(...info.columns);
-  if (info?.fill) for (const f of info.fill) fields.push(f.target);
-  return [...new Set(fields)];
+  const fields = new Set(computeSelectFields(resolved, mode, valueField));
+  if (info?.targetField) fields.add(info.targetField);
+  const unread: string[] = [];
+  for (const path of [...(info?.columns ?? []), ...(info?.fill ?? []).map((f) => f.target)]) {
+    if (readsField(resolved, path)) fields.add(path);
+    else if (!fields.has(path)) unread.push(path);
+  }
+  if (DEV && unread.length > 0) warnUnread(resolved.url, unread);
+  return [...fields];
+}
+
+const warnedUnread = new Set<string>();
+function warnUnread(url: string, paths: string[]): void {
+  const names = [...new Set(paths)].map((path) => `"${path}"`).join(", ");
+  const key = `${url} ${names}`;
+  if (warnedUnread.has(key)) return;
+  warnedUnread.add(key);
+  console.warn(
+    `[atscript-ui] The dictionary at ${url} does not list ${names} in its /meta, so a picker neither shows nor fills from there: the user may not read it, or it does not exist.`,
+  );
 }
 
 /**

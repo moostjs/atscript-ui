@@ -10,6 +10,7 @@ import {
 import { clientStore } from "./client-store";
 import type { ResolvedValueHelp } from "./resolve";
 import { valueHelpSource } from "./source";
+import type { ValueHelpInfo } from "./types";
 
 function resolved(over: Partial<ResolvedValueHelp> = {}): ResolvedValueHelp {
   return {
@@ -235,6 +236,7 @@ describe("a dictionary with fields the server refuses", () => {
   async function source(
     props: Record<string, ReturnType<typeof text>>,
     fields: Record<string, unknown>,
+    binding?: Partial<ValueHelpInfo>,
   ) {
     const type = defineAnnotatedType("object", "Dict");
     for (const name in props) type.prop(name, props[name]!);
@@ -252,7 +254,7 @@ describe("a dictionary with fields the server refuses", () => {
       invalidateMeta: () => {},
     };
     const vh = valueHelpSource(
-      { url: "/dict", targetField: "id" },
+      { url: "/dict", targetField: "id", ...binding },
       { clientFactory: () => client as never },
     );
     return { vh, resolved: await vh.resolve(), request: () => query.mock.calls.at(-1)?.[0], query };
@@ -274,6 +276,25 @@ describe("a dictionary with fields the server refuses", () => {
     expect(d.request().controls.$select).toEqual(["id", "name"]);
     await d.vh.search({ text: "jo" });
     expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+  });
+
+  it("a column or fill the user may not read is left out of the read, and named once", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const d = await source(
+      { id: text("meta.id"), name: text(), limit: text("db.writeOnly") },
+      { id: open, name: open, limit: setOnly, "address.city": open },
+      {
+        columns: ["name", "margin"],
+        fill: ["limit", "margin", "address"].map((target) => ({ local: target, target })),
+      },
+    );
+    await d.vh.search({});
+    await d.vh.search({ text: "jo" });
+    expect(d.request().controls.$select).toEqual(["id", "name", "address"]);
+    expect(warn.mock.calls).toEqual([
+      [expect.stringContaining('/dict does not list "margin", "limit"')],
+    ]);
+    warn.mockRestore();
   });
 
   it("no readable string field: the key is the text", async () => {
