@@ -13,14 +13,16 @@ const PKG_TO_NPM = {
 const AS_TAG = /^As[A-Z]/;
 
 /**
- * Auto-imports Tier-1 primary components only — the ones users tag
- * directly in templates (`<AsForm>`, `<AsTable>`, `<AsTableRoot>`,
- * `<AsFilters>`, `<AsField>`, `<AsIterator>`, `<AsWfForm>`). Tier-2
- * default implementations (`AsInput`, `AsFilterDialog`, …) are public
- * and importable via subpath or barrel, but are NOT auto-resolved —
- * users import them explicitly when composing custom defaults.
- * Composables (`useTable`, …) are not handled by `unplugin-vue-components`
- * at all and must be imported explicitly.
+ * For `unplugin-vue-components`: imports the components an app writes in its templates.
+ * - forms: `<AsForm>`, `<AsField>`, `<AsIterator>`, `<AsCollapsible>`
+ * - tables: `<AsTableRoot>`, `<AsTable>`, `<AsWindowTable>`, `<AsFilters>`, `<AsTableActions>`,
+ *   `<AsPresetPicker>`
+ * - workflows: `<AsWfForm>`
+ * - accounts: `<AsConsentArray>`, `<AsCopy>`, `<AsPasswordRules>`, `<AsQrCode>`,
+ *   `<AsSsoProviders>`
+ *
+ * The defaults that can be swapped (`AsInput`, `AsFilterDialog`, …) and the composables are
+ * imported by hand.
  */
 export function AsResolver(): ComponentResolverObject {
   return {

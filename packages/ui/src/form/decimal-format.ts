@@ -76,7 +76,7 @@ const thousandsSeparatorCache = new Map<string, string>();
 const currencyDisplayCache = new Map<string, CurrencyDisplay>();
 const currencyDecimalsCache = new Map<string, number | undefined>();
 
-/** "." in en-US, "," in fr-FR. Returns "." when locale is undefined. */
+/** "." in en-US, "," in fr-FR. Without a locale, that of the runtime. */
 export function getDecimalSeparator(locale?: string): string {
   const key = locale ?? "";
   const cached = decimalSeparatorCache.get(key);
@@ -207,7 +207,8 @@ function toAsciiNumber(text: string, locale?: string): string {
 /**
  * Parse a user-typed decimal string. Returns the canonical decimal
  * (no thousands separator, "." as decimal separator) or `null` if invalid.
- * Accepts both "." and "," as the decimal separator (locale-aware).
+ * The decimal separator is the locale's; the other one of "." and "," counts as it, too, unless
+ * the locale groups digits with it: `"12,5"` is `null` in en-US, `"12.5"` in de-DE.
  * Strips the locale thousands separator, in the locale's grouping
  * (`12,34,567.5` in en-IN) or in thousands. Reads what `Intl.NumberFormat`
  * writes for the locale, its digits and minus sign included. Preserves sign.
