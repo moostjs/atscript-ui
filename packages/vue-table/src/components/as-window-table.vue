@@ -52,7 +52,9 @@ const props = withDefaults(
     minRows?: number;
     /**
      * Maximum row count. The table caps at this many rows tall even if the
-     * available area would fit more. Useful for value-help dialogs.
+     * available area would fit more; with fewer rows it is as tall as they are
+     * (`min-rows` still counts). While the first rows load it has the height of
+     * all of them. Useful for value-help dialogs.
      */
     maxRows?: number;
     columnMenu?: ColumnMenuConfig;

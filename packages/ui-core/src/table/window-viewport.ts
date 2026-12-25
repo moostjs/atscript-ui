@@ -15,6 +15,8 @@ export interface WindowMetrics {
   rowHeightPx: number;
   /** Height the header and a horizontal scrollbar take. */
   chromePx: number;
+  /** Height of what stands in the place of the rows when there are none ("no data", an error). */
+  messagePx: number;
 }
 
 export interface WindowViewportOptions {
@@ -133,6 +135,9 @@ export function createWindowViewport(
     },
   );
 
+  /** The height rows were rendered with last, and the one asked for then: without rows it still counts. */
+  let known = { asked: 0, px: 0 };
+
   function measure() {
     const wrapper = opts.wrapper.value;
     const pool = opts.pool.value;
@@ -152,13 +157,25 @@ export function createWindowViewport(
     // for. So the rendered average counts, rounded up: a row too many would be cut off.
     const rowCount = pool?.children.length ?? 0;
     const measured = rowCount > 0 && poolHeight > 0 ? Math.ceil(poolHeight / rowCount) : 0;
-    const rowHeightPx = measured || opts.rowHeight();
+    const asked = opts.rowHeight();
+    if (measured) known = { asked, px: measured };
+    const rowHeightPx = known.asked === asked ? known.px : asked;
     const fits = Math.max(0, Math.floor(usable / rowHeightPx));
     // A band of a pixel or so is rounding, not room.
     peekRow.value = usable - fits * rowHeightPx >= 2;
 
-    opts.onMetrics({ fits, rowHeightPx, chromePx: headHeight + hScrollbar });
+    opts.onMetrics({
+      fits,
+      rowHeightPx,
+      chromePx: headHeight + hScrollbar,
+      messagePx: rowCount > 0 ? 0 : heightInside(wrapper) - headHeight,
+    });
   }
+  // Once the rows are rendered, or the message in their place, and before the browser paints. A box
+  // without a height is not laid out: it is measured when it gets one.
+  const rowsMeasure = createRafBatch<void>(() => {
+    if (opts.wrapper.value?.clientHeight) measure();
+  });
   let started = false;
   let measuring = false;
   function scheduleMeasure() {
@@ -201,9 +218,16 @@ export function createWindowViewport(
         unobserve();
       };
     }),
-    // These change the header's height without resizing the box. Not `totalCount`: it changes
-    // with every block a scroll loads, and each measurement forces a layout.
+    // These change the header's height without resizing the box.
     createWatcher([opts.rowHeight, opts.columns], scheduleMeasure),
+    // A box may be as high as its rows (see `createWindowSize`). Not `totalCount` itself: it changes
+    // with every block a scroll loads when it is not known, and each measurement forces a layout.
+    createWatcher(
+      [state.loading, () => Math.min(state.totalCount.value, state.viewportRowCount.value + 1)],
+      ([loading]) => {
+        if (!loading) rowsMeasure.schedule();
+      },
+    ),
   ];
 
   return {
@@ -222,6 +246,7 @@ export function createWindowViewport(
         started = false;
         stop();
         batch.cancel();
+        rowsMeasure.cancel();
         pendingTop = null;
         gesture = null;
         // No rows in view: nothing is loaded for a table that is not on screen.
@@ -229,4 +254,11 @@ export function createWindowViewport(
       };
     },
   };
+}
+
+/** The height of all elements in `box`, however tall it is itself. */
+function heightInside(box: HTMLElement): number {
+  let height = 0;
+  for (const element of box.children) height += (element as HTMLElement).offsetHeight;
+  return height;
 }
