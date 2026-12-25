@@ -1,5 +1,20 @@
-import type { SemanticPropNode, TAtscriptPlugin, TMessages, Token } from "@atscript/core";
-import { AnnotationSpec, isPrimitive, isRef } from "@atscript/core";
+import type {
+  AtscriptDoc,
+  SemanticNode,
+  SemanticPropNode,
+  TAtscriptPlugin,
+  TMessages,
+  Token,
+} from "@atscript/core";
+import {
+  AnnotationSpec,
+  isConst,
+  isGroup,
+  isPrimitive,
+  isRef,
+  isStructure,
+  isTuple,
+} from "@atscript/core";
 
 const PATH_RE = /^[a-zA-Z_$][a-zA-Z0-9_$]*(\.[a-zA-Z_$][a-zA-Z0-9_$]*)*$/;
 const COPY_PRIMITIVES = ["string", "number", "boolean"] as const;
@@ -112,6 +127,13 @@ function validateWithData(token: Token, args: Token[]): TMessages {
   ];
 }
 
+/** What a type is once its names and parentheses are resolved; `undefined` for an unknown name. */
+function resolvedType(def: SemanticNode | undefined, doc: AtscriptDoc): SemanticNode | undefined {
+  if (isRef(def)) return def.id ? doc.unwindType(def.id, def.chain as Token[])?.def : undefined;
+  const isBracketed = isGroup(def) && !isStructure(def) && !isTuple(def) && def.length === 1;
+  return isBracketed ? resolvedType(def.first, doc) : def;
+}
+
 const validateStoreFromContext: NonNullable<
   ConstructorParameters<typeof AnnotationSpec>[0]["validate"]
 > = (token, args, doc) => {
@@ -151,32 +173,30 @@ const validateStoreFromContext: NonNullable<
     });
   }
 
-  // 4. Field's resolved primitive must be string | number | boolean.
-  const def = field.getDefinition();
-  if (def && isRef(def) && def.id !== undefined) {
-    const unwound = doc.unwindType(def.id, def.chain as Token[]);
-    if (unwound && isPrimitive(unwound.def)) {
-      const ct = (unwound.def as unknown as { config: { type: unknown } }).config.type;
-      const baseType =
-        typeof ct === "object" && ct !== null
-          ? (ct as { kind: string; value?: string }).kind === "final"
-            ? (ct as { value: string }).value
-            : (ct as { kind: string }).kind
-          : (ct as string);
-      if (!COPY_PRIMITIVES.includes(baseType as CopyPrimitive)) {
-        errors.push({
-          message: `${ann} is not compatible with type "${baseType}" — only ${COPY_PRIMITIVES.join(" | ")} are supported (no arrays, objects, decimal, or timestamp)`,
-          severity: 1,
-          range: token.range,
-        });
-      }
-    } else if (unwound && !isPrimitive(unwound.def)) {
+  // 4. What the store copies (`AsWfStore.resolveFieldPrimitive`): a string, a number (a timestamp
+  // is one) or a boolean, and one literal of them. It skips a union, of literals too.
+  const type = resolvedType(field.getDefinition(), doc);
+  if (type && isPrimitive(type)) {
+    const { type: declared } = type.config;
+    const baseType =
+      typeof declared !== "object"
+        ? declared
+        : declared.kind === "final"
+          ? declared.value
+          : declared.kind;
+    if (!COPY_PRIMITIVES.includes(baseType as CopyPrimitive)) {
       errors.push({
-        message: `${ann}: field must be a primitive — got non-primitive type`,
+        message: `${ann} is not compatible with type "${baseType}" — only ${COPY_PRIMITIVES.join(" | ")} are supported (no arrays, objects, or decimal)`,
         severity: 1,
         range: token.range,
       });
     }
+  } else if (type && !isConst(type)) {
+    errors.push({
+      message: `${ann}: field must be a primitive — got non-primitive type`,
+      severity: 1,
+      range: token.range,
+    });
   }
 
   return errors;

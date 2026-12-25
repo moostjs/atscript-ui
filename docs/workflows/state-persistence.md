@@ -297,7 +297,8 @@ The plugin enforces a few rules at compile time:
 - Field must be **optional** (`?:`) or have a default — context
   shape varies between steps and a path-miss writes null.
 - Field's underlying primitive must be `string | number | boolean`.
-  No arrays, decimals, timestamps, or objects.
+  No arrays, decimals, objects, or unions (of literals neither). A
+  `number.timestamp` is a number.
 - Cannot annotate a `@meta.id` field.
 
 ### What happens on each `set()`

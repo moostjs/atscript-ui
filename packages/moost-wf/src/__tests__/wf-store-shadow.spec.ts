@@ -2,6 +2,7 @@ import type { WfState } from "@moostjs/event-wf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { AsWfStore } from "../store/wf-store";
+import { ShadowTypesRecord } from "./fixtures/shadow-types.as";
 import { ShadowWfStateRecord } from "./fixtures/test-wf-state-shadow.as";
 import { setupStore } from "./helpers";
 
@@ -204,6 +205,23 @@ describe("AsWfStore — @wf.store.fromContext shadow columns", () => {
     const b = inspect.peek();
     expect(a).toBe(b); // same array reference → cached
     expect(a.map((s) => s.field).toSorted()).toEqual(["approver", "priority", "urgent"]);
+  });
+});
+
+describe("AsWfStore — every type of a shadow column", () => {
+  it("copies a value into each type the compiler accepts", async () => {
+    const { store, table } = await setupStore({ record: ShadowTypesRecord });
+    const context = {
+      text: "t",
+      alias: "a@b.c",
+      field: "f",
+      amount: 5,
+      at: 1700000000000,
+      flag: true,
+      literal: "a",
+    };
+    await store.set("h-types", makeState({ context }));
+    expect(await table.findOne({ filter: { handle: "h-types" } })).toMatchObject(context);
   });
 });
 
