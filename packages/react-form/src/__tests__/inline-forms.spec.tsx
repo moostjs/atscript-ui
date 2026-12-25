@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ComparedForm, HiddenFirstForm, InlineForm } from "./fixtures/inline-forms.as";
+import { ComparedForm, HiddenFirstForm, InlineForm, LookForm } from "./fixtures/inline-forms.as";
 import { renderForm, submit } from "./form-helpers";
 import { click, control, field, section, settle, type } from "./helpers";
 
@@ -68,4 +68,16 @@ it("the error of a rule that compares two fields goes when the other one is corr
   expect(errorAt(container, "Gift")).toBe("Write a greeting");
   await type(control(container, "Greeting"), "Hi");
   expect(errorAt(container, "Gift")).toBe("");
+});
+
+it("fixed and computed classes and styles add up", async () => {
+  const { container, data } = await renderForm(LookForm, { total: 5 });
+  const total = field(container, "Total");
+  expect([...total.classList]).toEqual(expect.arrayContaining(["fixed", "late"]));
+  expect([total.style.opacity, total.style.color]).toEqual(["1", "red"]);
+  data.total = 1;
+  await settle();
+  expect(total.classList.contains("late")).toBe(false);
+  expect(total.classList.contains("fixed")).toBe(true);
+  expect(total.style.color).toBe("blue");
 });

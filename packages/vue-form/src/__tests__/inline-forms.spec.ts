@@ -1,7 +1,7 @@
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { installDynamicResolver } from "@atscript/ui-fns";
-import { ComparedForm, HiddenFirstForm, InlineForm } from "./fixtures/inline-forms.as";
+import { ComparedForm, HiddenFirstForm, InlineForm, LookForm } from "./fixtures/inline-forms.as";
 import { fieldOf, mountForm, sectionOf } from "./helpers";
 
 beforeEach(() => installDynamicResolver());
@@ -79,4 +79,16 @@ it("the error of a rule that compares two fields goes when the other one is corr
   expect(errorAt("Gift")).toBe("Write a greeting");
   await input("Greeting").setValue("Hi");
   expect(errorAt("Gift")).toBe("");
+});
+
+it("fixed and computed classes and styles add up", async () => {
+  const data = mounted(LookForm, { total: 5 });
+  const total = fieldOf(wrapper, "Total").element as HTMLElement;
+  expect([...total.classList]).toEqual(expect.arrayContaining(["fixed", "late"]));
+  expect([total.style.opacity, total.style.color]).toEqual(["1", "red"]);
+  data.value.total = 1;
+  await flushPromises();
+  expect(total.classList.contains("late")).toBe(false);
+  expect(total.classList.contains("fixed")).toBe(true);
+  expect(total.style.color).toBe("blue");
 });

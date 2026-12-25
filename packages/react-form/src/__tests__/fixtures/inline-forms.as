@@ -58,3 +58,12 @@ export interface ComparedForm {
     @meta.label 'Greeting'
     greeting?: string
 }
+
+export interface LookForm {
+    @meta.label 'Total'
+    @ui.form.classes 'fixed'
+    @ui.form.fn.classes '(v) => ({ late: v > 3 })'
+    @ui.form.styles 'opacity: 1'
+    @ui.form.fn.styles '(v) => ({ color: v > 3 ? "red" : "blue" })'
+    total: number
+}

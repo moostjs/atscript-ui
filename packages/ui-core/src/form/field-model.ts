@@ -74,6 +74,7 @@ import {
 } from "@atscript/ui";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
 import { computed, nextTick, ref, unref, watch, type ComputedRef, type Unit } from "../reactivity";
+import { fixedAndComputed } from "../fixed-and-computed";
 import { emptyScope } from "./child-fields";
 import type { FieldScope, Flag, FormHandle } from "./context";
 import { computedValueOf, isComputedField } from "./derived-values";
@@ -250,22 +251,11 @@ const computedIf = <T>(isDynamic: boolean, dynamicFn: () => T): ComputedRef<T> |
 // an ARRAY of class strings (one per annotation, append-merged) — spreading an
 // array into the object would produce numeric keys ("0", "1") rendered as bogus
 // class names, so normalize it to `{ class: true }` entries first.
-function buildFieldClasses(
-  classValue: unknown,
-  isDisabled: boolean,
-  isRequired: boolean,
-): Record<string, boolean> {
-  const normalized =
-    typeof classValue === "string"
-      ? { [classValue]: true }
-      : Array.isArray(classValue)
-        ? Object.fromEntries(classValue.filter((c) => typeof c === "string").map((c) => [c, true]))
-        : (classValue as Record<string, boolean> | undefined);
-  return {
-    ...normalized,
-    disabled: isDisabled,
-    required: isRequired,
-  };
+function namesOf(classValue: unknown): Record<string, boolean> | undefined {
+  if (typeof classValue === "string") return { [classValue]: true };
+  return Array.isArray(classValue)
+    ? Object.fromEntries(classValue.filter((c) => typeof c === "string").map((c) => [c, true]))
+    : (classValue as Record<string, boolean> | undefined);
 }
 
 /**
@@ -664,7 +654,7 @@ export function createFieldModel(
 
     styles = maybeComputed(
       hasFn.has("styles"),
-      () => resolveFieldProp(prop, UI_FORM_FN_STYLES, UI_FORM_STYLES, fs.value),
+      () => fixedAndComputed(prop, UI_FORM_FN_STYLES, UI_FORM_STYLES, fs.value),
       getFieldMeta(prop, UI_FORM_STYLES),
     );
 
@@ -764,9 +754,13 @@ export function createFieldModel(
       : computed(() => !shownReadonly.value);
 
   // A plain object unless a fn, the lock or the read-only state can change it.
-  const staticClasses = getFieldMeta(prop, UI_FORM_CLASSES);
-  const classesOf = (isDisabled: boolean, isRequired: boolean) =>
-    buildFieldClasses(fnClasses ? fnClasses() : staticClasses, isDisabled, isRequired);
+  const staticClasses = namesOf(getFieldMeta(prop, UI_FORM_CLASSES));
+  const classesOf = (isDisabled: boolean, isRequired: boolean): Record<string, boolean> => ({
+    ...staticClasses,
+    ...namesOf(fnClasses?.()),
+    disabled: isDisabled,
+    required: isRequired,
+  });
   const classesBase =
     fnClasses || typeof shownDisabled !== "boolean" || typeof shownRequired !== "boolean"
       ? computed(() => classesOf(unref(shownDisabled), unref(shownRequired)))
