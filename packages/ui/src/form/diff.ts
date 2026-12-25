@@ -15,9 +15,10 @@ import {
 } from "../shared/annotation-keys";
 import { isExactNumberText } from "../shared/exact-number";
 import { getFieldMeta } from "../shared/field-resolver";
+import { fieldAmount } from "./amount";
 import { findVersionColumn } from "./create-form-def";
-import { soleValueMember } from "./db-column";
-import { getByPath, isPlainObject } from "./path-utils";
+import { soleValueMember, unwritable } from "./db-column";
+import { getByPath, isPlainObject, parentPrefix } from "./path-utils";
 import { hasNestedSkippedNavFields, omitSkippedNavFields } from "./skipped-nav";
 import type { FormArrayFieldDef, FormDef, FormFieldDef, FormObjectFieldDef } from "./types";
 import { isArrayField, isObjectField } from "./types";
@@ -226,20 +227,59 @@ function diffFields(
     // version column travels only via $cas.
     if (field.phantom || field.derived || fullPath === paths.version) continue;
 
-    if (isArrayField(field)) {
-      diffArrayField(field, fullPath, baseline, current, changes, patch, paths);
-      continue;
-    }
-
     if (isObjectField(field)) {
       diffObjectField(field, fullPath, baseline, current, changes, patch, paths);
       continue;
     }
 
-    // Scalar / union / tuple / ref — compared & set as a whole value.
-    diffScalarField(field, fullPath, baseline, current, changes, patch, paths);
+    const known = changes.length;
+    if (isArrayField(field)) {
+      diffArrayField(field, fullPath, baseline, current, changes, patch, paths);
+    } else {
+      // Scalar / union / tuple / ref — compared & set as a whole value.
+      diffScalarField(field, fullPath, baseline, current, changes, patch, paths);
+    }
+    if (changes.length > known) {
+      sendCurrency(field, fields, prefix, baseline, current, patch, paths);
+    }
   }
 }
+
+/** The field beside an amount in the smallest unit that says its currency (`@db.amount.minor.ref`). */
+function currencyFieldOf(field: Pick<FormFieldDef, "prop" | "amountFrom">): string | undefined {
+  const { minor, currencyRefField } = fieldAmount(field);
+  return minor ? currencyRefField : undefined;
+}
+
+/**
+ * Sends the currency of a changed amount in the smallest unit along, as the form holds it: the
+ * number counts units of it. With the currency another user has stored meanwhile, 25.00 € would
+ * become ¥2,500. It is no change of the form, so it is in the patch alone. Not where an update may
+ * not set it, or it was not loaded; an amount that was emptied counts nothing.
+ */
+function sendCurrency(
+  field: FormFieldDef,
+  fields: FormFieldDef[],
+  prefix: string,
+  baseline: Record<string, unknown>,
+  current: Record<string, unknown>,
+  patch: Record<string, unknown>,
+  paths: PatchPaths,
+): void {
+  const name = currencyFieldOf(field);
+  if (name === undefined) return;
+  const at = (path: string) => (prefix ? `${prefix}.${path}` : path);
+  if ((getByPath(current, at(field.path)) ?? null) === null) return;
+  const path = parentPrefix(field.path) + name;
+  const currency = fields.find((sibling) => sibling.path === path);
+  if (!currency || currency.derived || currency.servedReadOnly) return;
+  if (unwritable(currency.prop, "edit")) return;
+  const code = getByPath(current, at(path));
+  if (!isCode(code)) return;
+  setFieldPatch(currency, at(path), code, baseline, current, patch, paths);
+}
+
+const isCode = (value: unknown): value is string => typeof value === "string" && value !== "";
 
 /** The patch key of a single-leaf root form (non-object root): its patch is `{ value }`. */
 const LEAF_ROOT_KEY = "value";
@@ -767,7 +807,7 @@ function newRow(def: FormDef, row: Record<string, unknown>): Record<string, unkn
  * of the element, compared by value with its type in `itemType` (the item's
  * object type): an explicit `undefined`-valued prop equals an absent one, and
  * a changed nested object is sent whole (the db merges an item one level
- * deep).
+ * deep). The currency beside a changed amount goes along ({@link sendCurrency}).
  */
 function buildKeyedUpdate(
   prev: Record<string, unknown>,
@@ -785,9 +825,12 @@ function buildKeyedUpdate(
     if (keyProps.includes(k)) continue;
     const a = prev[k];
     const b = next[k];
-    if (!sameStored(a, b, props.get(k))) {
+    const prop = props.get(k);
+    if (!sameStored(a, b, prop)) {
       partial[k] = b === undefined ? null : b;
       changed = true;
+      const currency = prop && (b ?? null) !== null ? currencyFieldOf({ prop }) : undefined;
+      if (currency !== undefined && isCode(next[currency])) partial[currency] = next[currency];
     }
   }
   return changed ? partial : undefined;

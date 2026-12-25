@@ -2,11 +2,12 @@ import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { createFormDef } from "@atscript/ui";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick, reactive } from "vue";
+import { defineComponent, h, nextTick, reactive, ref } from "vue";
 import AsForm from "../components/as-form.vue";
 import AsNumber from "../components/defaults/as-number.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { provideAsLocale } from "../composables/use-as-locale";
+import type { AsFormExposed } from "../index";
 import { fieldOf } from "./helpers";
 import { AmountForm } from "./fixtures/amounts.as";
 
@@ -18,19 +19,27 @@ enableAutoUnmount(afterEach);
 const INT = ".as-decimal-integer";
 const DEC = ".as-decimal-decimal";
 
-async function form(value: Record<string, unknown> = {}, locale = "en-US", types = {}) {
+async function form(
+  value: Record<string, unknown> = {},
+  locale = "en-US",
+  types = {},
+  trackChanges = false,
+) {
   const formData = reactive({ value: { tip: null, lines: [], ...value } as Record<string, any> });
   const submit = vi.fn();
   const error = vi.fn();
   const def = createFormDef(AmountForm as unknown as TAtscriptAnnotatedType);
+  const handle = ref<AsFormExposed>();
   const Host = defineComponent({
     setup() {
       provideAsLocale(() => locale);
       return () =>
         h(AsForm, {
+          ref: handle,
           def,
           formData,
           types: { ...createDefaultTypes(), ...types },
+          trackChanges,
           onSubmit: submit,
           onError: error,
         });
@@ -41,6 +50,7 @@ async function form(value: Record<string, unknown> = {}, locale = "en-US", types
   const field = (label: string) => fieldOf(w, label);
   return {
     w,
+    handle,
     data: formData.value,
     field,
     submit,
@@ -173,5 +183,14 @@ describe("an amount in the smallest unit", () => {
     await f.put("Total", "1.234,5");
     expect(f.data.total).toBe(123450);
     expect(f.w.find(DEC).exists()).toBe(false);
+  });
+
+  it("a changed amount is saved with its currency, and is the only change", async () => {
+    const f = await form({ currency: "EUR", total: 1999 }, "en-US", {}, true);
+    const { getChanges, getPatch } = f.handle.value!;
+    expect(getPatch()).toEqual({});
+    await f.put("Total", "25.00");
+    expect(getPatch()).toEqual({ total: 2500, currency: "EUR" });
+    expect(getChanges().map((change) => change.path)).toEqual(["total"]);
   });
 });

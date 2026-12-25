@@ -365,7 +365,7 @@ function markServerOwned(
   }
   for (const c of fields) {
     const { path, derived } = c.field;
-    if (derived || writtenByForm(c.field, filled)) continue;
+    if (derived) continue;
     // A leaf of an object rendered inline is read-only with its top-level field.
     const head = path.split(".", 1)[0]!;
     if (
@@ -373,7 +373,9 @@ function markServerOwned(
       (metaFields &&
         (servedReadOnly(metaFields, path) || (head !== path && servedReadOnly(metaFields, head))))
     ) {
-      c.field = { ...c.field, ...createFieldDef(path, c.field.prop, "none") };
+      c.field = writtenByForm(c.field, filled)
+        ? { ...c.field, servedReadOnly: true }
+        : { ...c.field, ...createFieldDef(path, c.field.prop, "none") };
     }
   }
 }
