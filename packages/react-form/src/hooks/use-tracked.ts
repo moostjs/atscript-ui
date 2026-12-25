@@ -150,14 +150,34 @@ export function writeAtOnce<T>(write: () => T): T {
 
 type Shown<T> = ReturnType<typeof createShown<T>>;
 
-/** So many changes in one task are a loop. React gives up after 50. */
+/** So many changes with nothing in between that comes from outside are a loop. React gives up after 50. */
 const LOOP = 40;
+
+/**
+ * What the user does. Keys that come without a pause leave no time for a timer in between, and each
+ * of them may change what a component shows.
+ */
+const USER_EVENTS = ["keydown", "input", "pointerdown", "pointermove", "click", "wheel"];
+let userEvents = 0;
+let isCounting = false;
+
+/** How many there were since the first call. */
+function countUserEvents(): number {
+  if (!isCounting) {
+    isCounting = true;
+    for (const type of USER_EVENTS) {
+      window.addEventListener(type, () => userEvents++, { capture: true, passive: true });
+    }
+  }
+  return userEvents;
+}
 
 /** What the last render on the page had, and what a function of the app threw since. */
 function createShown<T>() {
   let last: T | undefined;
   let isOnPage = false;
   let changes = 0;
+  let eventsBefore = 0;
   // `repeats`: it throws at each read. Else an answer may be what it said before (see `tracked`).
   let failure: { error: unknown; repeats: boolean } | undefined;
   let isRetried = false;
@@ -179,8 +199,11 @@ function createShown<T>() {
     /** Returns whether to render once more, before an error is reported. */
     set(next: T): boolean {
       if (DEV && !Object.is(next, last)) {
+        const events = countUserEvents();
+        if (events !== eventsBefore) changes = 0;
+        eventsBefore = events;
         changes++;
-        // Events and answers of a server come in tasks of their own.
+        // Answers of a server come in tasks of their own.
         if (changes === 5) setTimeout(() => (changes = 0));
         if (changes === LOOP) sayLoop(differenceOf(last, next));
       }

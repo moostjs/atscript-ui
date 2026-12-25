@@ -1,6 +1,6 @@
-import { Activity, StrictMode, useState } from "react";
+import { Activity, StrictMode, useLayoutEffect, useState } from "react";
 import { reactive, ref, type Unit } from "@atscript/ui-core/reactivity";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Start } from "../internal";
 import { useLive, useTracked, useUnit } from "../reactivity";
 import { input, render, settle } from "./helpers";
@@ -34,6 +34,43 @@ describe("useTracked", () => {
     two.value = "more";
     await settle();
     expect(container.textContent).toBe("more");
+  });
+
+  describe("the warning of a component that renders again and again", () => {
+    afterEach(() => void vi.restoreAllMocks());
+
+    it("comes when its own renders change what it reads", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      const count = ref(0);
+      function Shown() {
+        const shown = useTracked(count);
+        useLayoutEffect(() => {
+          if (shown < 45) count.value++;
+        });
+        return shown;
+      }
+      await render(<Shown />);
+      expect(logged).toHaveBeenCalledOnce();
+      expect(logged.mock.calls[0]![0]).toContain("renders again and again");
+    });
+
+    // WHY: a key that is held down, or typed by a test, leaves no pause for a timer.
+    it("does not come with 400 keys without a pause", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      const count = ref(0);
+      function Shown() {
+        const shown = useTracked(count);
+        return <button onKeyDown={() => void count.value++}>{shown}</button>;
+      }
+      const { container } = await render(<Shown />);
+      const button = container.querySelector("button")!;
+      for (let i = 0; i < 400; i++) {
+        button.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+        await Promise.resolve();
+      }
+      expect(container.textContent).toBe("400");
+      expect(logged).not.toHaveBeenCalled();
+    });
   });
 
   it("has the new value rendered within the event that wrote it, so the caret stays", async () => {
