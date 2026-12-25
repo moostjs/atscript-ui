@@ -146,7 +146,7 @@ that every role may read, or make them depend on the role.
 Filters that your page sets itself on a hidden field stay in the state, are not sent, and give no report. During
 development the console has a warning.
 
-To do the same in code of your own, `@atscript/ui-table` has the [functions](/api/ui-table#hidden-field-pruning).
+To do the same in code of your own, `@atscript/ui-table` has the [functions](/api/ui-table-presets#hidden-field-pruning).
 
 ## Next steps
 

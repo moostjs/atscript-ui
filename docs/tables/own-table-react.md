@@ -181,4 +181,4 @@ different:
 
 - [Your Own Table UI](/tables/own-ui): cards, filters and pages
 - [Dialogs of Your Own](/tables/own-dialogs)
-- [`@atscript/react-table`](/api/react-table): all hooks and types
+- [Table State & Hooks](/api/react-table-state): all hooks and types

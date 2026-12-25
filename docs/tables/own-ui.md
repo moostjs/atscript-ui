@@ -261,16 +261,16 @@ What our components do can be used without them:
 
 ::: vue
 
-| For                                              | Composable                                                           |
-| ------------------------------------------------ | -------------------------------------------------------------------- |
-| a search box                                     | [`useTableSearch`](/api/vue-table#usetablesearch)                    |
-| the arrow keys in an input move through the rows | [`useTableNavBridge`](/api/vue-table#usetablenavbridge)              |
-| a filter dialog                                  | [`useTableFilter`](/api/vue-table#usetablefilter-column-state)       |
-| the words on a filter chip                       | [`useConditionFormat`](/api/vue-table#useconditionformat-state-opts) |
-| the values a column has                          | [`useDistinctPicker`](/api/vue-table#usedistinctpicker-column-opts)  |
-| a list of customers to choose from               | [`useValueHelpTable`](/api/vue-table#usevaluehelptable-info-opts)    |
-| buttons for actions                              | [`useTableActions`](/api/vue-table#usetableactions)                  |
-| the export                                       | [`useTableExport`](/api/vue-table#usetableexport-ctx)                |
+| For                                              | Composable                                                      |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| a search box                                     | [`useTableSearch`](/api/vue-table-state#usetablesearch)         |
+| the arrow keys in an input move through the rows | [`useTableNavBridge`](/api/vue-table-state#usetablenavbridge)   |
+| a filter dialog                                  | [`useTableFilter`](/api/vue-table-state#usetablefilter)         |
+| the words on a filter chip                       | [`useConditionFormat`](/api/vue-table-state#useconditionformat) |
+| the values a column has                          | [`useDistinctPicker`](/api/vue-table-state#usedistinctpicker)   |
+| a list of customers to choose from               | [`useValueHelpTable`](/api/vue-table-state#usevaluehelptable)   |
+| buttons for actions                              | [`useTableActions`](/api/vue-table-state#usetableactions)       |
+| the export                                       | [`useTableExport`](/api/vue-table-state#usetableexport)         |
 
 :::
 
@@ -286,7 +286,7 @@ What our components do can be used without them:
 | the menu of saved views             | `useAsPresetPicker()`                          |
 | the export                          | `useTableExport()`                             |
 
-All are in the [reference](/api/react-table).
+All are in the [reference](/api/react-table-state).
 
 :::
 

@@ -33,7 +33,7 @@ These you only read:
 | `tableDef`, `allColumns`, `columns` | what the server said about the table, all columns, and the visible ones                                     |
 | `selectedCount`                     | how many rows are selected                                                                                  |
 
-The complete list is in the reference, for [Vue](/api/vue-table) and [React](/api/react-table).
+The complete list is in the reference, for [Vue](/api/vue-table-state#state-table) and [React](/api/react-table-state#state-table).
 
 ## Read and change it {#the-handle-and-the-state}
 

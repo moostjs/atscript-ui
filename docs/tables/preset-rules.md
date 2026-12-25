@@ -121,7 +121,7 @@ setMetaCacheIdentity(user.id); // after every sign-in, sign-out and reload of th
 
 `setPresetsCacheMaxAge(ms)` of `@atscript/ui-table` changes the 30 seconds: `0` always loads in the background, a
 negative number turns the memory off. After you have changed views on the server without this endpoint, call
-`invalidatePresetsCache()`. Details: [`@atscript/ui-table`](/api/ui-table).
+`invalidatePresetsCache()`. Details: [Presets & Preferences](/api/ui-table-presets#presets-session-cache).
 
 ## When a write fails {#when-a-preset-write-fails}
 

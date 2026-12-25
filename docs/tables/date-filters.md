@@ -87,7 +87,7 @@ export function NewOrders() {
 
 :::
 
-On a `number.timestamp` you can also pass a number of milliseconds: that is this exact moment, not its day. `temporalShortcuts()` of [`@atscript/ui-table`](/api/ui-table) has the list of the buttons, for a dialog of your own.
+On a `number.timestamp` you can also pass a number of milliseconds: that is this exact moment, not its day. `temporalShortcuts()` of [`@atscript/ui-table`](/api/ui-table#date-and-time-filters) has the list of the buttons, for a dialog of your own.
 
 ## The day of the user {#time-zone}
 

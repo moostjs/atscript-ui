@@ -101,7 +101,7 @@ Anything else answers `400` with the [codes of the validator](https://atscript.d
 
 ## From `@atscript/ui-table` {#re-exports}
 
-These are exports of [`@atscript/ui-table`](/api/ui-table), so that a server needs no second import.
+These are exports of [`@atscript/ui-table`](/api/ui-table-presets), so that a server needs no second import.
 
 | Export                                                                                                                                                                                                                 | What it is                                                                           |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

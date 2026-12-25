@@ -231,7 +231,7 @@ a view. How views behave in detail is in [How Saved Views Behave](/tables/preset
 ::: vue
 
 `state.preset` of `useTableContext()` has the views and the functions
-([`PresetSurface`](/api/vue-table#presetsurface)):
+([`PresetSurface`](/api/vue-table-state#presetsurface)):
 
 ```vue
 <script setup lang="ts">

@@ -1,759 +1,416 @@
 ---
-outline: deep
+description: The components of @atscript/react-table - their props, callbacks and render props, and the props of every dialog, menu, filter and cell that you can replace.
+outline: [2, 3]
 framework: react
 counterpart: /api/vue-table
 ---
 
 # @atscript/react-table
 
-Tables from annotated `.as` types, for React 19: the components, and the hooks they are made of. The guide is [Tables](/tables/); this page has the signatures.
+Tables from your `.as` types, for React 19. This page has the components, and what a part of your own gets in place of ours. The state of a table and all hooks are in [Table State & Hooks](/api/react-table-state). The guide is [Tables](/tables/).
 
 ```bash
-pnpm add @atscript/react-table @atscript/react-form @atscript/ui-styles @atscript/db-client @atscript/typescript
+npm install @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/react-table @atscript/db-client
 ```
 
-It needs React 19. The forms of actions, the language and the components inside are those of `@atscript/react-form`: the app has one copy of it. Add `@atscript/ui` too when you import from it. The styles: [Styling](/styling/).
+```tsx
+import { AsFilters, AsTable, AsTableRoot, createDefaultCellTypes } from "@atscript/react-table";
 
-Everything is exported from the package itself. Each component has a file of its own too, with the same name: `import { AsCellDate } from "@atscript/react-table/as-cell-date"`. The hooks that give a table its behaviour take a table's handle as their last argument, `table`; inside `<AsTableRoot>` leave it out.
+const types = createDefaultCellTypes();
 
-The components can be rendered on a server. A table asks for nothing there: it renders as loading, and the browser loads it. They are client components: a file of a React Server Components app that uses them has `"use client"` ([Next.js](/guide/nextjs)).
+export const Orders = () => (
+  <AsTableRoot url="/api/orders" types={types} defaultFilterFields={["status", "due"]}>
+    <AsFilters />
+    <AsTable />
+  </AsTableRoot>
+);
+```
+
+Every component also has a file of its own, such as `@atscript/react-table/as-cell-date`. The language, and the forms of actions, come from [`@atscript/react-form`](/api/react-form), so an app has one copy of it.
+
+The components render on a server, as an empty table that is loading. They are client components, so a file that uses them has `"use client"` in an app with React Server Components ([Next.js](/guide/nextjs)).
 
 ## Components
 
-### `AsTableRoot`
+The type of the props of a component is `As…Props`, such as `AsTableProps`.
+
+### `<AsTableRoot>` {#astableroot}
+
+Holds a table and brings its dialogs. It draws nothing around its `children`. Everything else on this page goes inside. Give it the options of the table, or a `table` that you have made with [`useTable()`](/api/react-table-state#usetable).
+
+| Prop                          | Default | Meaning                                                                                                          |
+| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `children`                    | —       | The page, or a function that gets the [state](/api/react-table-state#state-table) and returns it                 |
+| `table`                       | —       | A handle from `useTable()`, to act on the table from around it. The options below are then those of `useTable()` |
+| `types`                       | texts   | The cells by type: [`createDefaultCellTypes()`](#createdefaultcelltypes). Without it, every cell is plain text   |
+| `components`                  | —       | Your cells by the name in `@ui.table.component`                                                                  |
+| `controls`                    | ours    | [Dialogs, menus and filters](#astablecontrols) of your own                                                       |
+| `formTypes`, `formComponents` | ours    | `types` and `components` for the [form of an action](/tables/run-actions)                                        |
+
+`AsTableMaps` is the type of the last five. Make these maps outside of your component.
+
+**The rows.** Either an address, or rows that you have.
+
+| Prop                    | Default         | Meaning                                                                                                                                             |
+| ----------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`                   | —               | The address of the rows: `"/api/orders"`                                                                                                            |
+| `rows`                  | —               | Rows that you [already have](/tables/local-rows). The table then asks no server                                                                     |
+| `columns`               | —               | The columns of `rows`                                                                                                                               |
+| `searchPaths`           | —               | With `rows`: the fields in which the search looks                                                                                                   |
+| `localSort`             | `true`          | With `rows`: the table sorts them                                                                                                                   |
+| `queryFn`               | —               | [A function that loads the rows](/tables/query-function), in place of our client                                                                    |
+| `clientFactory`         | that of the app | Makes the [HTTP client](/api/ui-clients#clientfactory), for example with a token                                                                    |
+| `metaKey`               | `url`           | One key for addresses that differ only in a parameter, so that their `/meta` is loaded once: [`metaKey`](/api/ui-clients#parametric-mounts-metakey) |
+| `limit`                 | `25`            | Rows per page                                                                                                                                       |
+| `blockSize`             | `100`           | Rows per request of an `<AsWindowTable>`                                                                                                            |
+| `dragReleaseDebounceMs` | `300`           | How long an `<AsWindowTable>` waits after a jump before it loads                                                                                    |
+| `queryOnMount`          | `true`          | `false` loads nothing before the first change or `query()`                                                                                          |
+| `blockQuery`            | `false`         | [Holds back every request](/tables/forced-scope) while it is `true`                                                                                 |
+
+**What is loaded.**
+
+| Prop             | Default              | Meaning                                                                                                                                                                                                       |
+| ---------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `forceFilters`   | —                    | A [filter the user cannot remove](/tables/forced-scope). **It is no protection:** the server has to check it. Use only fields that every user [may read](/tables/hidden-fields#forcefilters-and-forcesorters) |
+| `forceSorters`   | —                    | A sorting that comes before that of the user                                                                                                                                                                  |
+| `alwaysSelected` | —                    | [Fields to load](/tables/extra-fields) that have no visible column                                                                                                                                            |
+| `timeZone`       | that of the cells    | Where `today` begins in a [date filter](/tables/date-filters#time-zone)                                                                                                                                       |
+| `weekStart`      | that of the language | `1` Monday to `7` Sunday                                                                                                                                                                                      |
+| `displayColumns` | —                    | [Extra columns](/tables/display-columns), a list of [`DisplayColumnDef`](/api/ui-table#display-columns)                                                                                                       |
+
+**Selection, actions, views.**
+
+| Prop                   | Default           | Meaning                                                                                                           |
+| ---------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `rowValueFn`           | the row           | `(row) => row.id`: what the selection holds for a row                                                             |
+| `selectionPersistence` | `"trim"`          | What new rows do to the selection. `"trim"` keeps what is loaded again, `"clear"` nothing, `"persist"` everything |
+| `selectAllMatching`    | `false`           | Offers to [select all matching rows](/tables/select-all-matching)                                                 |
+| `rowActions`           | all of the server | [`RowActionsConfig`](#rowactionsconfig): which actions a row has                                                  |
+| `refreshOnAction`      | `true`            | Loads the rows again after an action                                                                              |
+| `resolveHref`          | as it is          | `(url) => string`: [the address in a link](/tables/action-links), for a router with a base path                   |
+| `preset`               | —                 | [`AsPresetConfig`](#aspresetconfig): turns on [saved views](/tables/presets#turn-them-on)                         |
+
+**What your page holds.** Each part has three props, for example `sorters`, `defaultSorters` (only the start) and `onSortersChange`. The table applies a change before it calls you, so ignoring it undoes nothing. Type: `AsTableModelProps`.
+
+| Prop                                                                                                 | Holds                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `filters`, `defaultFilters`, `onFiltersChange`                                                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                   |
+| `filterFields`, `defaultFilterFields`, `onFilterFieldsChange`                                        | Which columns have a filter input                                                                                             |
+| `sorters`, `defaultSorters`, `onSortersChange`                                                       | `[{ field: "due", direction: "asc" }]`                                                                                        |
+| `searchTerm`, `defaultSearchTerm`, `onSearchTermChange`                                              | The search text                                                                                                               |
+| `ignoreSortersWhenSearched`, `defaultIgnoreSortersWhenSearched`, `onIgnoreSortersWhenSearchedChange` | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression) in a search                           |
+| `pagination`, `defaultPagination`, `onPaginationChange`                                              | `{ page: 1, itemsPerPage: 25 }`. It wins over `limit`                                                                         |
+| `columnNames`, `defaultColumnNames`, `onColumnNamesChange`                                           | The visible columns, in their order. An empty list means all                                                                  |
+| `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange`                                        | The widths: [`ColumnWidthsMap`](/api/ui-table#column-widths)                                                                  |
+| `selectedRows`, `defaultSelectedRows`, `onSelectedRowsChange`                                        | The selection, as `rowValueFn` gives it                                                                                       |
+| `querySelection`, `defaultQuerySelection`, `onQuerySelectionChange`                                  | The selection of all matching rows, or `null`                                                                                 |
+| `urlQuery`, `onUrlQueryChange`                                                                       | The part of the [address](/tables/url-state), from [`useTableUrlQuery()`](/api/react-table-state#usetableurlquery). Pass both |
+
+`urlQuerySync` says [what belongs into the address](/api/ui-table-url#urlquerysync).
+
+**What the table tells you.**
+
+| Prop                  | Called with                     | When                                                                                                                                                                                                                          |
+| --------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onAction`            | `(action, ids, result, event?)` | [An action has run](/tables/actions#the-action-emit) or has failed. One with the processor `"custom"` is run by you, here. `ids` are objects: `{ id: 1024 }`                                                                  |
+| `onMainAction`        | `(row, index, event)`           | A row was opened, by a double click or Enter. With it, the default action of the row does not run                                                                                                                             |
+| `onError`             | `(error, kind)`                 | [A request failed](/tables/refresh#when-a-request-fails). `kind`: `"initial"` for the definition of the table, `"query"`, `"queryNext"`, `"loadRange"` for rows, `"dialog"` for the code of a dialog. Type `AsTableErrorKind` |
+| `onUnsupportedFilter` | `(issue)`                       | [A part of a link](/tables/url-links#links-the-filter-model-cannot-hold) could not be used: the table shows more rows than was meant                                                                                          |
+| `onFieldsDropped`     | `(report)`                      | A view or a link names [fields this user may not see](/tables/hidden-fields#the-report). `report` is a [`DroppedFields`](/api/ui-table-presets#droppedfields) with `source` and `presetId` (type `DroppedFieldsReport`)       |
+| `onSelectionReset`    | `({ reason: "scope" })`         | The selection of all matching rows [was dropped](/tables/select-all-matching#when-it-is-dropped), because the filter or the search has changed                                                                                |
+
+`event` is that of React, of the mouse or of a key (type `AsTableEvent`).
+
+Only `rows`, `forceFilters`, `forceSorters`, `alwaysSelected`, `timeZone`, `weekStart`, `blockQuery`, `refreshOnAction`, `rowActions`, `selectAllMatching`, what your page holds, and functions can change later. For another `url`, give the component another `key`. See [Options that can change later](/tables/state#which-options-follow-the-last-render).
+
+::: warning Not everything works with `rows`
+`url`, `preset`, `queryFn`, the filters, `forceFilters`, `forceSorters` and the address do nothing for rows of your own. The console says so in development. Filter the list before you pass it.
+:::
+
+### `<AsTable>` {#astable}
+
+The rows of one page, as a `<table>`.
+
+| Prop                    | Default          | Meaning                                                                                                                                                                                                     |
+| ----------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`                  | the loaded ones  | Other rows to show, for example sorted by you                                                                                                                                                               |
+| `columns`               | the visible ones | Other columns                                                                                                                                                                                               |
+| `select`                | `"none"`         | `"single"`, or `"multi"` with checkboxes: [Select Rows](/tables/selection)                                                                                                                                  |
+| `selectOn`              | `"row"`          | `"control"`: only the checkbox selects, a click on the row does not                                                                                                                                         |
+| `rowSelectable`         | all rows         | `(row, context) => true`, `false`, or a text that says why not                                                                                                                                              |
+| `enterAction`           | `"main-action"`  | What Enter does. `"main-action"`: the same as a click selects the row, or opens it if clicks do not select. `"toggle-select"` always selects. `"passthrough"`: nothing                                      |
+| `rowDelete`             | `false`          | Adds an action that deletes the row. `true`, or a [`RowDeleteOpt`](#rowdeleteopt)                                                                                                                           |
+| `rowActionsColumn`      | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                                       |
+| `rowClass`              | —                | `(row, context) => "is-late"`                                                                                                                                                                               |
+| `rowAttrs`              | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                                         |
+| `onRowClick`            | —                | `(row, event)`                                                                                                                                                                                              |
+| `onRowDoubleClick`      | —                | `(row, event)`. To open a row, take `onMainAction` of the table: Enter calls it too                                                                                                                         |
+| `columnMenu`            | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                                             |
+| `reorderable`           | `true`           | Users can drag columns to another place                                                                                                                                                                     |
+| `resizable`             | `true`           | Users can drag the width of a column                                                                                                                                                                        |
+| `columnMinWidth`        | `48`             | The smallest width in px                                                                                                                                                                                    |
+| `stickyHeader`          | `true`           | The header stays while the rows scroll                                                                                                                                                                      |
+| `virtualRowHeight`      | —                | The height of a row in px. With it only the rows in view are drawn: for [very long pages](/tables/pagination#very-long-pages)                                                                               |
+| `virtualOverscan`       | `5`              | Then: how many rows more are drawn above and below                                                                                                                                                          |
+| `headless`              | `false`          | No [header](/tables/customization#headless)                                                                                                                                                                 |
+| `className`             | —                | For the element around the table                                                                                                                                                                            |
+| `cells`, `headers`      | —                | [What goes into single columns](#definecells), by path                                                                                                                                                      |
+| `renderSelectCell`      | a checkbox       | [A control of your own](/tables/selection#custom-selection-controls). Gets `row`, `index`, `selected`, `selectable`, `reason` and `toggle()` (type `AsSelectCellState`)                                     |
+| `renderSelectHeader`    | a checkbox       | Gets `state` (`"none"`, `"some"`, `"all"`, or `undefined` when there is nothing to select), `toggle()`, `selectedCount`, `mode`, `canSelectAllMatching`, `selectAllMatching()` (type `AsSelectHeaderState`) |
+| `renderSelectionBanner` | ours             | The line that offers all matching rows. Gets the result of [`useAsSelectionBanner()`](/api/react-table-state#useasselectionbanner)                                                                          |
+| `renderEmpty`           | a text           | No rows. Gets `searchTerm`, `hasActiveFilters` and `clearFilters()` (type `AsTableEmptyState`)                                                                                                              |
+| `renderError`           | a text           | A failure. Gets `error` and `retry()` (type `AsTableErrorState`)                                                                                                                                            |
+| `loadingIndicator`      | a bar            | Over the rows while new ones are loaded                                                                                                                                                                     |
+| `lastRow`               | —                | Below the rows, in the box that scrolls: a sentinel that [loads more](/tables/pagination)                                                                                                                   |
+
+`context` is a [`RowHookContext`](#rowhookcontext). For the type of a row, write `<AsTable<Order> …>`; without it a row is an `AsRow`, a `Record<string, unknown>`. The rows have only the fields that were loaded: see [Fields a Cell Needs](/tables/extra-fields).
+
+Guides: [Around the rows](/tables/customization#around-the-rows), [Functions for a row](/tables/customization#row-hooks).
+
+### `<AsWindowTable>` {#aswindowtable}
+
+All rows with one scrollbar, loaded while the user scrolls. Guide: [Scroll Thousands of Rows](/tables/window-table).
+
+It takes the props of [`<AsTable>`](#astable) (types `AsGridOptions` and `AsTableRenderProps`), except `rows` as a list, `stickyHeader`, `virtualRowHeight`, `virtualOverscan` and `lastRow`. In addition:
+
+| Prop                 | Default | Meaning                                               |
+| -------------------- | ------- | ----------------------------------------------------- |
+| `rows`               | —       | The height, as a number of rows. Else that of its box |
+| `minRows`, `maxRows` | —       | It is as high as its rows, within these limits        |
+| `rowHeight`          | `32`    | The height of a row in px. All are the same           |
+| `wheelRowsPerTick`   | `1`     | How many rows one step of the mouse wheel moves       |
+
+### `<AsFilters>` {#asfilters}
+
+The filter bar: one input for each filter field. It has no element of its own.
+
+| Prop                                                  | Default            | Meaning                                                                                          |
+| ----------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
+| `filterFields`                                        | those of the table | The columns to show                                                                              |
+| `maxVisible`                                          | all                | How many stand in the bar. The others go behind a button                                         |
+| `overflow`                                            | `"popover"`        | `"none"` leaves the others out                                                                   |
+| `residual`                                            | `true`             | Shows the [conditions no field can hold](/tables/custom-conditions)                              |
+| `overflowOpen`, `onOverflowOpenChange`                | —                  | Whether the popover is open                                                                      |
+| `onOverflowOpenAutoFocus`, `onOverflowCloseAutoFocus` | —                  | The popover moves the focus. `event.preventDefault()` keeps it where it is                       |
+| `renderOverflowTrigger`                               | a button           | Returns the button. Gets `activeCount` and `isOpen` (type `AsFiltersTriggerState`)               |
+| `renderOverflow`                                      | the inputs         | Returns the content of the popover. Gets `columns` and `close()` (type `AsFiltersOverflowState`) |
+
+Guides: [The filter bar](/tables/filtering#asfilters-—-the-filter-bar), [Fewer inputs in the bar](/tables/own-filters#overflow).
+
+### `<AsTableActions>` {#astableactions}
+
+The buttons for the actions of the table, or of the selected rows. It shows nothing when there are none.
+
+| Prop             | Default        | Meaning                                                                                                                        |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `level`          | `"auto"`       | Which ones: `"table"`, `"row"`, `"rows"`. `"auto"` goes by the selection: none, one row, several                               |
+| `children`       | —              | A function that returns your buttons. Gets the result of [`useAsActionsToolbar()`](/api/react-table-state#useasactionstoolbar) |
+| `renderButton`   | icon and label | What stands in the button of the default action                                                                                |
+| `renderMenuItem` | icon and label | What stands in an entry of the menu                                                                                            |
+
+Guide: [Actions & Selection](/tables/actions).
+
+### `<AsPresetPicker>` {#aspresetpicker}
+
+The menu for [saved views](/tables/presets#the-picker). It has no props. In a table without `preset`, and for a user who may not have views, it shows nothing.
+
+## Options in detail {#option-types}
+
+### `RowActionsConfig` {#rowactionsconfig}
+
+The option `rowActions`. Guide: [Actions of a Row](/tables/row-actions).
+
+| Option      | Default | Meaning                                                                                                                                            |
+| ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `include`   | all     | The names of the actions to offer. It can only take away: a row never gets an action that the server does not allow. It does not count for `extra` |
+| `exclude`   | none    | The names of the actions to leave out                                                                                                              |
+| `overrides` | none    | Another `label`, `icon`, `intent` or `promptText`, by the name of the action                                                                       |
+| `extra`     | none    | Actions of your page: `LocalRowAction[]`                                                                                                           |
 
 ```typescript
-function AsTableRoot(props: AsTableRootProps): ReactElement;
-
-type AsTableRootProps = AsTableMaps & {
-  children?: ReactNode | ((state: AsTableState) => ReactNode);
-} & (UseTableOptions | { table: AsTableHandle });
+interface LocalRowAction<TRow extends Record<string, any> = Record<string, unknown>> {
+  name: string;
+  label: string;
+  icon?: string;
+  /** The color: `"positive"`, `"negative"`, `"warning"`, `"primary"` or `"secondary"`. */
+  intent?: TDbActionInfo["intent"];
+  /** The question before. `$1` is the name of the row. */
+  promptText?: string | [string, string];
+  /** Makes it a link. */
+  href?: (row: TRow) => string;
+  /** Runs it. A rejection counts as a failure. */
+  onInvoke?: (row: TRow, pk?: Record<string, unknown>) => void | Promise<void>;
+  /** `false` hides it, a text disables it and says why. */
+  enabled?: (row: TRow) => boolean | string;
+}
 ```
 
-A table without markup of its own. It runs the table while it is on the page and hands it to everything inside; its dialogs come with it. Give it either the options of [`useTable`](#usetable-options), or a `table` that you made with it. The maps:
+### `AsPresetConfig` {#aspresetconfig}
+
+The option `preset`. It is read once. The view of the user replaces the filters, the sorting and the columns that your page starts with.
+
+| Option          | Default                                       | Meaning                                                                                                                               |
+| --------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`           | required                                      | The [endpoint for the views](/tables/server-presets): `"/api/presets"`                                                                |
+| `tableKey`      | required                                      | A name for this table                                                                                                                 |
+| `app`           | that of [the provider](#aspresetsappprovider) | The name of your app                                                                                                                  |
+| `systemPresets` | none                                          | [Views of your app](/tables/presets#what-a-system-preset-owns): [`SystemPresetInput[]`](/api/ui-table-presets#presets-system-presets) |
+| `aspects`       | all but `itemsPerPage`                        | The [parts](/tables/presets#aspects) a view can have                                                                                  |
+| `systemAspects` | `aspects`                                     | The parts that the views of your app have                                                                                             |
+| `persistDrafts` | `false`                                       | Keeps [changes that are not saved](/tables/preset-rules#drafts) in the browser. **Pass `draftScope` with it**                         |
+| `draftScope`    | none                                          | The id of the user. Without it, all users of a browser share one draft                                                                |
+
+### `ColumnMenuConfig` {#columnmenuconfig}
+
+Each entry of the menu of a column, `true` by default: `sort`, `filters`, `hide`, `resetWidth`. Without any entry, a click on the header does nothing.
+
+### `RowDeleteOpt` {#rowdeleteopt}
+
+`label`, `icon` and `intent` of the action that deletes a row, and `confirm`, the question before. `confirm: ""` deletes **without asking**.
+
+### `RowHookContext` {#rowhookcontext}
 
 ```typescript
-interface AsTableMaps {
-  /** The cells, by cell type. Left out, each cell shows its text. */
-  types?: AsCellTypeComponents;
-  /** Cells by the name `@ui.table.component` gives. */
-  components?: AsCellTypeComponents;
-  controls?: AsTableControls;
-  /** The components of an action's form. Default: `createDefaultTypes()` of react-form. */
-  formTypes?: AsTypeComponents;
-  formComponents?: AsFieldComponents;
-}
-
-/** What is left out is ours. `null` for a dialog leaves it out. */
-interface AsTableControls {
-  headerCell?: ComponentType<AsTableHeaderCellProps>;
-  columnMenu?: ComponentType<AsColumnMenuProps>;
-  rowActions?: ComponentType<AsRowActionsProps>;
-  filterField?: ComponentType<AsFilterFieldProps>;
-  filterInput?: ComponentType<AsFilterInputProps>;
-  filterValueHelp?: ComponentType<AsFilterValueHelpProps>;
-  residualFilter?: ComponentType<AsResidualFilterProps>;
-  fieldsSelector?: ComponentType<AsFieldsSelectorProps>;
-  sortersConfig?: ComponentType<AsSortersConfigProps>;
-  filterDialog?: ComponentType | null;
-  configDialog?: ComponentType | null;
-  confirmDialog?: ComponentType | null;
-  actionFormDialog?: ComponentType | null;
-  presetDialog?: ComponentType | null;
-}
-```
-
-What each control is: [Controls map](/tables/customization#controls-map-controls).
-
-### `AsTable`
-
-```typescript
-interface AsTableProps extends UseAsTableGridOptions, AsTableRenderProps {
-  /** The header stays while the rows scroll. Default `true`. */
-  stickyHeader?: boolean;
-  /** Below the rows, in the box that scrolls. */
-  lastRow?: ReactNode;
+interface RowHookContext {
+  /** The place on the page; in an `<AsWindowTable>`, in all rows. */
+  index: number;
+  readonly selected: boolean;
 }
 ```
 
-The rows of the table around it, page by page. The options are those of [`useAsTableGrid`](#useastablegrid-options-table); what it renders in place of ours:
+## Parts you can replace {#controls}
+
+### `AsTableControls` {#astablecontrols}
+
+The map for the prop `controls`. Name only what you replace; `null` for a dialog leaves it out. Your component gets these props:
+
+| Key                                                                                 | Props type               | Props                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `headerCell`                                                                        | `AsTableHeaderCellProps` | `column`, `sort` (`"asc"`, `"desc"` or `null`), `filters`, `columnMenu`, `width`, and the functions `onSort(direction)`, `onHide()`, `onFilter()`, `onFiltersOff()`, `onResetWidth()` |
+| `columnMenu`                                                                        | `AsColumnMenuProps`      | The same, and `children({ isOpen, hasMenu })`, which returns the button that opens it                                                                                                 |
+| `rowActions`                                                                        | `AsRowActionsProps`      | Those of a [cell](#ascellcomponentprops), and `pk` and `actions`                                                                                                                      |
+| `filterField`                                                                       | `AsFilterFieldProps`     | `column`                                                                                                                                                                              |
+| `filterInput`                                                                       | `AsFilterInputProps`     | `column`, `condition`, `filterType`, `onChange(condition)`                                                                                                                            |
+| `filterValueHelp`                                                                   | `AsFilterValueHelpProps` | `column`, `value` (the picked conditions), `onChange(picked)`                                                                                                                         |
+| `residualFilter`                                                                    | `AsResidualFilterProps`  | `expr`, and `index`, its place in `residualFilters`                                                                                                                                   |
+| `fieldsSelector`                                                                    | `AsFieldsSelectorProps`  | `columns`, `value` (paths), `onChange(paths)`, `renderLabel({ label, value })`. It is used twice, for the columns and for the filters                                                 |
+| `sortersConfig`                                                                     | `AsSortersConfigProps`   | `columns`, `forceSorters`, `value`, `onChange(sorters)`                                                                                                                               |
+| `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | —                        | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/react-table-state#dialog-hooks)                                                                    |
+
+Guides: [Dialogs, menus and controls](/tables/customization#controls-map-controls), [Dialogs of Your Own](/tables/own-dialogs).
+
+### Our components {#default-parts}
+
+They work inside a table, on their own or around yours:
+
+| Component                                                                                     | Shows                                                                                                                    |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `AsTableHeaderCell`                                                                           | The label of a column, the arrow, the button of the menu                                                                 |
+| `AsColumnMenu`                                                                                | The menu of a column                                                                                                     |
+| `AsRowActions`                                                                                | The actions of a row. Without `pk`, the id comes from `row`. `actions` shows exactly these, in place of those of the row |
+| `AsFilterField`                                                                               | The filter of one column, as in the bar: `<AsFilterField column={column} />`                                             |
+| `AsFilterInput`                                                                               | The value of one condition                                                                                               |
+| `AsResidualFilter`                                                                            | The chip of a condition no field can hold                                                                                |
+| `AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, `AsConfirmDialog`, `AsActionFormDialog` | The dialogs. A table loads them when they are needed. One given in `controls` is there from the start                    |
+
+## Cells
+
+### `createDefaultCellTypes()` {#createdefaultcelltypes}
 
 ```typescript
-interface AsTableRenderProps {
-  /** What goes into the cells of single columns, by path. See `defineCells`. */
-  cells?: AsCells;
-  /** What goes into single header cells. */
-  headers?: AsHeaders;
-  renderSelectCell?: (cell: AsSelectCellState) => ReactNode;
-  renderSelectHeader?: (header: AsSelectHeaderState) => ReactNode;
-  renderError?: (failure: AsTableErrorState) => ReactNode; // { error, retry }
-  renderEmpty?: (empty: AsTableEmptyState) => ReactNode;
-  renderSelectionBanner?: (banner: UseAsSelectionBannerReturn) => ReactNode;
-  /** Over the table while it asks for rows. */
-  loadingIndicator?: ReactNode;
-  /** No header. The columns keep their widths. */
-  headless?: boolean;
-  className?: string;
-}
-```
-
-See [Around the rows](/tables/customization#around-the-rows).
-
-### `AsWindowTable`
-
-```typescript
-interface AsWindowTableProps extends UseAsWindowTableGridOptions, AsTableRenderProps {}
-```
-
-A table of any length without pages. As tall as its box, or as `rows`, `minRows` and `maxRows` say. See [Pagination & Virtualization](/tables/pagination#aswindowtable-—-virtualised).
-
-### `AsFilters`
-
-```typescript
-interface AsFiltersProps {
-  /** The fields to show. Default: the table's `filterFields`. */
-  filterFields?: string[];
-  /** Fields shown in the bar itself; the others go behind a button. Default: all of them. */
-  maxVisible?: number;
-  /** `"none"`: the fields past `maxVisible` are not shown at all. */
-  overflow?: "popover" | "none";
-  /** Shows the conditions no field can hold. Default `true`. */
-  residual?: boolean;
-  overflowOpen?: boolean;
-  onOverflowOpenChange?: (open: boolean) => void;
-  onOverflowOpenAutoFocus?: (event: Event) => void;
-  onOverflowCloseAutoFocus?: (event: Event) => void;
-  renderOverflowTrigger?: (state: AsFiltersTriggerState) => ReactElement; // { activeCount, isOpen }
-  renderOverflow?: (state: AsFiltersOverflowState) => ReactNode; // { columns, close }
-}
-```
-
-The filter bar. It has no element of its own. See [the filter bar](/tables/filtering#asfilters-—-the-filter-bar).
-
-### `AsTableActions`
-
-```typescript
-interface AsTableActionsProps {
-  /** What it acts on. Default `"auto"`: the table, the selected row, or all of them. */
-  level?: "table" | "row" | "rows" | "auto";
-  /** The buttons, in place of ours. */
-  children?: (actions: UseAsActionsToolbarReturn) => ReactNode;
-  /** What the button of the default action shows. */
-  renderButton?: (action: TTableActionInfo) => ReactNode;
-  /** What an action in the menu shows. */
-  renderMenuItem?: (action: TTableActionInfo) => ReactNode;
-}
-```
-
-The actions for the table or for its selected rows. See [Actions & Selection](/tables/actions).
-
-### `AsPresetPicker`
-
-The menu that applies, saves and resets [presets](/tables/presets#the-picker). No props; nothing in a table without presets.
-
-### Providers
-
-```typescript
-/** The app's name for presets and preferences: one, around everything. */
-function AsPresetsAppProvider(props: AsPresetsAppProviderProps): ReactElement;
-interface AsPresetsAppProviderProps {
-  app: string;
-  children?: ReactNode;
-}
-
-/** The language and the time zone of the cells below. */
-function AsCellLocaleProvider(props: AsCellLocaleProviderProps): ReactElement;
-interface AsCellLocaleProviderProps {
-  locale?: string;
-  timeZone?: string;
-  children?: ReactNode;
-}
-```
-
-## Parts you can replace
-
-The components `types` and `controls` have by default. Use them in a map, or wrap them in one of yours.
-
-### Cells
-
-`AsTableCellValue` (its text), `AsCellNumber`, `AsCellDate`, `AsCellArray`, `AsCellJson`, `AsCellUnion`. Which one is for which type: [Cells](/tables/cells#default-cell-type-map).
-
-```typescript
-/** Our component for the cells of every type. */
 function createDefaultCellTypes(): AsCellTypeComponents;
 
+/** Cells by type. */
 type AsCellTypeComponents = Readonly<Record<string, AsCellComponent | undefined>>;
 type AsCellComponent = ComponentType<AsCellComponentProps>;
+```
 
-/** A cell component renders the `<td>` itself and spreads `cellProps` on it. */
-interface AsCellComponentProps extends AsCellState {
+The cells for `types`. To change some: `{ ...createDefaultCellTypes(), date: MyDateCell }`. [Which cell a column gets](/tables/cells#default-cell-type-map) lists the types.
+
+| Component          | Shows                                                    |
+| ------------------ | -------------------------------------------------------- |
+| `AsTableCellValue` | The text of the value, for all types without another one |
+| `AsCellNumber`     | Numbers, money and units, at the right                   |
+| `AsCellDate`       | Dates and times, with the full one as a hint             |
+| `AsCellArray`      | A list as chips                                          |
+| `AsCellJson`       | An object as JSON                                        |
+| `AsCellUnion`      | A value of several types                                 |
+
+### `AsCellComponentProps` {#ascellcomponentprops}
+
+```typescript
+interface AsCellComponentProps {
+  row: AsRow;
+  /** The value of the column in it. */
+  value: unknown;
+  column: ColumnDef;
+  /** For the `<td>`. */
   cellProps: ComponentPropsWithoutRef<"td">;
 }
-interface AsCellState<TRow = AsRow, TValue = unknown> {
-  row: TRow;
-  value: TValue;
-  column: ColumnDef;
-}
+```
 
-/** For `cells` and `headers` of a table: what goes into the element. */
+What a cell of your own gets. It **renders the `<td>` itself and spreads `cellProps` on it**: they have its role, width and classes. The first three are `AsCellState<TRow, TValue>`. Guide: [Cells of Your Own](/tables/custom-cells#the-cell-contract).
+
+### `defineCells()` {#definecells}
+
+```typescript
+const defineCells: <T extends TAtscriptAnnotatedType>(cells: AsCellsOf<T>) => AsCells;
+
+/** What `cells` and `headers` of a table take, by the path of a column. */
 type AsCells = Readonly<Record<string, ((cell: AsCellState) => ReactNode) | undefined>>;
 type AsHeaders = Readonly<Record<string, ((header: AsHeaderState) => ReactNode) | undefined>>;
-
-/** `cells` with rows and values typed from the model: `defineCells<typeof Product>({ … })`. */
-function defineCells<T extends TAtscriptAnnotatedType>(cells: AsCellsOf<T>): AsCells;
 ```
 
-### Header and row actions
+For single columns there is no need for a component. A function in `cells` returns only what goes **into** the `<td>`, one in `headers` gets `{ column }`. `defineCells()` gives rows and values their types:
 
-| Component           | Props                                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AsTableHeaderCell` | `AsTableHeaderCellProps`: `column`, `sort`, `filters`, `columnMenu`, `width`, `onSort(direction)`, `onHide`, `onFilter`, `onFiltersOff`, `onResetWidth` |
-| `AsColumnMenu`      | `AsColumnMenuProps`: the same, and `children({ isOpen, hasMenu })`, the button that opens it                                                            |
-| `AsRowActions`      | `AsRowActionsProps`: the props of a cell; `pk`, the row's identifier (default: built from the row); `actions`, exactly these instead of the row's own   |
+```tsx
+import { AsTable, defineCells } from "@atscript/react-table";
+import { Order } from "./order.as";
 
-### Filters
+const cells = defineCells<typeof Order>({
+  id: ({ value }) => <a href={`/orders/${value}`}>{value}</a>,
+});
 
-| Component          | Props                                                                            |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `AsFilterField`    | `AsFilterFieldProps`: `column`                                                   |
-| `AsFilterInput`    | `AsFilterInputProps`: `column`, `condition`, `filterType`, `onChange(condition)` |
-| `AsResidualFilter` | `AsResidualFilterProps`: `expr`, `index` (its place in `residualFilters`)        |
-
-A component of yours for `filterValueHelp` gets `AsFilterValueHelpProps` (`column`, `value`, `onChange(picked)`), one for `fieldsSelector` `AsFieldsSelectorProps` (`columns`, `value`, `onChange(paths)`, `renderLabel`), one for `sortersConfig` `AsSortersConfigProps` (`columns`, `forceSorters`, `value`, `onChange(sorters)`).
-
-### Dialogs
-
-`AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, `AsConfirmDialog`, `AsActionFormDialog`. No props: they show the table around them, and are open when its state says so. See [Dialogs of your own](/tables/own-ui-react#dialogs-of-your-own).
-
-### `AsValueHelpDialog`
-
-A dictionary as a table in a dialog, to pick one row of.
-
-```typescript
-interface AsValueHelpDialogProps {
-  /** The binding whose dictionary it lists. */
-  info: ValueHelpInfo;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** A row was picked: Enter, or a double click. The dialog closes. */
-  onPick: (row: AsRow) => void;
-  /** The scope with the values of the form. Default: the binding's own. */
-  scope?: ValueHelpScope;
-  /** Text to search for first. */
-  search?: string;
-  title?: string;
-  clientFactory?: ClientFactory;
-  /** It closed and gives the focus back; `event.preventDefault()` to put it elsewhere. */
-  onCloseAutoFocus?: (event: Event) => void;
-}
+export const Rows = () => <AsTable cells={cells} />;
 ```
 
-### `AsRefPicker`
+## Pick a row in a form {#pick-a-row}
 
-`AsRef` of react-form with that dialog, for the `types` of a form: `{ ...createDefaultTypes(), ref: AsRefPicker }`. Its props (`AsRefPickerProps`) are those of `AsRef`. See [A picker dialog](/forms/references#a-picker-dialog-asrefpicker).
+### `<AsValueHelpDialog>` {#asvaluehelpdialog}
 
-## The table
+A dialog with the table of a [value help](/forms/reference-lists), to pick one row. It works without a table around it.
 
-### `useTable(options)`
+| Prop               | Default                | Meaning                                                                                 |
+| ------------------ | ---------------------- | --------------------------------------------------------------------------------------- |
+| `info`             | required               | Which table: `valueHelpInfo` of a field or a column                                     |
+| `open`             | required               | Whether it is open                                                                      |
+| `onOpenChange`     | required               | `(open)`                                                                                |
+| `onPick`           | required               | `(row)`: the user has picked it, with Enter or a double click. The dialog closes itself |
+| `scope`            | that of `info`         | [Which rows are offered](/api/ui-value-help), for the values that the form has now      |
+| `search`           | none                   | A text to search for at the start                                                       |
+| `title`            | the label of the table | The heading                                                                             |
+| `clientFactory`    | that of the app        | Makes the HTTP client                                                                   |
+| `onCloseAutoFocus` | —                      | The focus goes back. `event.preventDefault()`, to put it elsewhere                      |
 
-```typescript
-function useTable<TRow = AsRow>(options: UseTableOptions<TRow>): AsTableHandle;
-```
+### `<AsRefPicker>` {#asrefpicker}
 
-Makes a table and returns its [handle](#astablehandle), the same object at every render; with `rows`, for as long as the rows are the same ones, in whatever array. `<AsTableRoot table={table}>` runs it. Which options follow a later render: [the table there](/tables/own-ui-react#which-options-follow-the-last-render).
+The input for a reference, with a button that opens this dialog. Put it into the `types` of a form: `{ ...createDefaultTypes(), ref: AsRefPicker }`. It takes the props of [`<AsRef>`](/api/react-form#asref), also `popupContainer`, but not `renderTrailing` and `renderListEnd`. Guide: [A picker dialog](/forms/reference-lists#a-picker-dialog-asrefpicker).
 
-`TRow` is the type of the rows for `rowActions` and `onMainAction`: `useTable<Order>({ … })` or
-`<AsTableRoot<Order> …>`. Without it a row is a `Record<string, unknown>`. The type is taken as you say it: which fields a
-row has depends on what the table asks for.
+## For the whole app {#providers}
 
-The rows, either from an endpoint or your own:
+### `<AsPresetsAppProvider>` {#aspresetsappprovider}
 
-| Option            | What it does                                                                                                                |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `url`             | The table's endpoint, such as `/db/tables/products`                                                                         |
-| `queryFn`         | `(query, page, size) => Promise<PageResult>`: loads the rows in place of the client                                         |
-| `clientFactory`   | Makes the client from a URL. Default: that of [`setDefaultClientFactory`](#setdefaultclientfactory), else `new Client(url)` |
-| `metaKey`         | A key for `/meta` shared by several URLs, such as the route `"/api/db/ticket-issue/:key"`                                   |
-| `rows`, `columns` | Rows you have already, and their columns. No requests                                                                       |
-| `searchPaths`     | With `rows`: the fields the search text is looked for in                                                                    |
-| `localSort`       | With `rows`: sorts them. Default `true`                                                                                     |
+Takes `app`, the name of your app, and `children`. For saved views and [settings of the user](/tables/app-prefs), once around everything.
 
-What is asked for:
+### `<AsCellLocaleProvider>` {#ascelllocaleprovider}
 
-| Option                                           | What it does                                                                                               |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `limit`                                          | Rows per page at the start. Default 25                                                                     |
-| `blockSize`                                      | Rows per request of a window table. Default 100                                                            |
-| `dragReleaseDebounceMs`                          | How long a window table waits after a scroll. Default 300                                                  |
-| `forceFilters`, `forceSorters`, `alwaysSelected` | A filter, sorters and fields of the app: [Forced scope](/tables/filtering#forced-scope-is-live)            |
-| `queryOnMount`                                   | `false`: nothing is asked for before the first `query()` or change                                         |
-| `blockQuery`                                     | Holds back every request while it is `true`                                                                |
-| `refreshOnAction`                                | Asks for the rows again after an action. Default `true`                                                    |
-| `timeZone`, `weekStart`                          | Where "today" starts, and the first day of a week (1 for Monday): [Time zone](/tables/filtering#time-zone) |
+The language and the time zone of the cells in its `children`: `locale` and `timeZone`, by default those of the browser. It does not translate our texts, see [Languages](/guide/i18n). Guide: [The language and time zone of cells](/tables/cells#cell-locale).
 
-Selection, actions, columns:
-
-| Option                 | What it does                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| `rowValueFn`           | `(row) => key`: what the selection holds for a row. Default: the row                                  |
-| `selectionPersistence` | `"trim"` (default), `"clear"` or `"persist"`: [Selection](/tables/actions#selection)                  |
-| `selectAllMatching`    | Offers to [select every row that matches](/tables/select-all-matching)                                |
-| `rowActions`           | `RowActionsConfig`: [which actions a row offers](/tables/actions#selecting-and-extending-row-actions) |
-| `resolveHref`          | `(url) => string`: [the address in a link](/tables/actions#wiring-vue-router-both-halves)             |
-| `displayColumns`       | `DisplayColumnDef[]`: [columns of the app](/tables/customization#display-only-columns)                |
-| `preset`               | `AsPresetConfig`: [presets](/tables/presets#turn-them-on)                                             |
-
-The parts of the state your page may hold (`AsTableModelProps`) each have `…`, `default…` and `on…Change`: `filters`, `filterFields`, `sorters`, `columnNames`, `columnWidths`, `pagination`, `searchTerm`, `ignoreSortersWhenSearched`, `selectedRows`, `querySelection`. None is strictly controlled: [Models your page holds](/tables/own-ui-react#models-your-page-holds). The address: `urlQuery` with `onUrlQueryChange` from [`useTableUrlQuery`](#usetableurlquery-adapter-options), and `urlQuerySync`.
-
-What it tells you:
-
-| Option                | Called                                                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `onAction`            | `(action, ids, result, event?)`: [an action ran](/tables/actions#the-action-emit), or it is one of the app, to run here |
-| `onMainAction`        | `(row, index, event)`: a row was opened, by a double click or Enter. Without it the row's default action runs           |
-| `onError`             | `(error, kind)`: [a request failed](/tables/own-ui-react#when-a-request-fails)                                          |
-| `onUnsupportedFilter` | `(issue)`: [a part of a link](/tables/url-state#links-the-filter-model-cannot-hold) the table cannot apply              |
-| `onFieldsDropped`     | `(report)`: [fields the user may not read](/tables/hidden-fields#the-report)                                            |
-| `onSelectionReset`    | `({ reason })`: [the selection of all matching rows](/tables/select-all-matching#when-it-is-dropped) was dropped        |
-
-`event` is React's, as in `onRowClick`: an `AsTableEvent`, of the mouse or of a key.
-
-### `AsTableHandle`
-
-What to do with a table. It has these functions and no others; they are for events and effects.
-
-| Function                                                                                                                                                                   | What it does                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `set(models)`                                                                                                                                                              | Writes parts of the state (`AsTableModels`): [The handle and the state](/tables/own-ui-react#the-handle-and-the-state) |
-| `getState()`                                                                                                                                                               | What the table shows now, for an event handler                                                                         |
-| `query(options?)`, `queryImmediate(options?)`                                                                                                                              | Asks for the rows again; the second returns a promise. `{ silent: true }`: without a sign of loading                   |
-| `queryNext()`                                                                                                                                                              | Asks for more rows below the loaded ones                                                                               |
-| `invalidate()`                                                                                                                                                             | Forgets every loaded row. A window table loads those in view again; else call `query()`                                |
-| `setFieldFilter(path, conditions)`, `removeFieldFilter(path)`                                                                                                              | The filter of one column                                                                                               |
-| `setResidualFilters(exprs)`, `removeResidualFilter(index)`                                                                                                                 | [Custom filter conditions](/tables/filtering#custom-filter-conditions)                                                 |
-| `resetFilters()`                                                                                                                                                           | Takes away all filters                                                                                                 |
-| `addFilterField(path)`, `removeFilterField(path)`                                                                                                                          | A field in the filter bar                                                                                              |
-| `setColumnWidth(path, width)`, `resetColumnWidth(path)`                                                                                                                    | The width of a column                                                                                                  |
-| `showConfigDialog(tab?)`, `openFilterDialog(column)`, `closeFilterDialog()`                                                                                                | The dialogs                                                                                                            |
-| `selectAll(rows)`, `deselectAll(rows)`, `toggleAll(rows?)`, `toggleRow(row, index, mode)`, `clearSelection()`, `selectAllMatching()`                                       | The selection                                                                                                          |
-| `setActive(index)`, `clearActive()`, `getActiveRow()`                                                                                                                      | The active row                                                                                                         |
-| `prompt(message, options?)`                                                                                                                                                | Asks the user in the table's dialog: `Promise<boolean>`                                                                |
-| `applyUrlQuery(text, options?)`                                                                                                                                            | Applies the query string of a link                                                                                     |
-| `buildQuery(options?)`, `fetchPage(query, page, size)`                                                                                                                     | The query as the table sends it, and a request with it                                                                 |
-| `cellText(row, column)`, `cellItems(row, column)`, `valueText(column, value)`, `loadValueTexts(columns, rows)`                                                             | [Value texts](#value-texts)                                                                                            |
-| `actions.trigger(action, options?)`, `actions.invoke(…)`, `actions.href(…)`, `actions.countTarget(…)`                                                                      | [Runs an action](/tables/actions#custom-action-triggers)                                                               |
-| `preset.apply(id)`, `resetActive()`, `saveActive()`, `saveAs(label, options?)`, `rename`, `remove`, `togglePublic`, `setDefault`, `toggleFav`, `setFavorites`, `batch(fn)` | [Presets](/tables/presets#a-picker-of-your-own)                                                                        |
-
-### `useTableContext()`
-
-The handle of the table around the component. Throws outside of `<AsTableRoot>`.
-
-### `useTableState(select?, table?)`
+### `setDefaultClientFactory()` {#setdefaultclientfactory}
 
 ```typescript
-function useTableState(select?: undefined, table?: AsTableHandle): AsTableState;
-function useTableState<R>(select: (state: AsTableState) => R, table?: AsTableHandle): R;
-```
-
-What the table shows, as plain values. With `select` the component renders again only when the selected value changes. It may return a value, a part of the state (`(state) => state.pagination`), or a new object or array of several: `(state) => ({ total: state.totalCount, page: state.pagination.page })` renders when one of its parts is another.
-
-| Part of the state                                                                                                                                                                            | What it is                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tableDef`                                                                                                                                                                                   | The [definition](/api/ui) of the table, `null` before it is loaded                                                                                                                          |
-| `allColumns`, `columns`, `sortableColumns`                                                                                                                                                   | All columns, the visible ones in order, the ones a sort control offers                                                                                                                      |
-| `results`, `renderedResults`                                                                                                                                                                 | The loaded rows, and in the order shown (with a local sort)                                                                                                                                 |
-| `totalCount`, `totalCountKnown`, `loadedCount`                                                                                                                                               | How many there are; `false`: the source gives no total                                                                                                                                      |
-| `loading`, `querying`, `queryingNext`, `loadingMetadata`                                                                                                                                     | What is being loaded: anything, the rows, more rows, the definition                                                                                                                         |
-| `lastError`                                                                                                                                                                                  | `{ error, kind }`: the last request that failed. `onError` tells of each                                                                                                                    |
-| `queryError`, `metadataError`                                                                                                                                                                | Why there are no rows                                                                                                                                                                       |
-| `mustRefresh`                                                                                                                                                                                | The rows do not answer the filters and sorters any more; new ones are asked for                                                                                                             |
-| `filters`, `residualFilters`, `filterFields`, `sorters`, `searchTerm`, `pagination`, `columnNames`, `columnWidths`, `ignoreSortersWhenSearched`                                              | What the user has chosen                                                                                                                                                                    |
-| `forceFilters`, `forceSorters`, `timeZone`                                                                                                                                                   | What the app has set                                                                                                                                                                        |
-| `selectedRows`, `selectedCount`, `selectedRowObjects`, `selection`, `querySelection`, `canSelectAllMatching`                                                                                 | The selection; `selectedRowObjects` are the loaded rows of it                                                                                                                               |
-| `topIndex`                                                                                                                                                                                   | In a window table: the first row in view                                                                                                                                                    |
-| `activeIndex`                                                                                                                                                                                | The row the keyboard is on; `-1`: none                                                                                                                                                      |
-| `configDialogOpen`, `configTab`, `filterDialogColumn`                                                                                                                                        | Which dialog is open                                                                                                                                                                        |
-| `actions`                                                                                                                                                                                    | `table`, `row`, `rows`: what the server declares; `default`; `invoking`, the names of those that run                                                                                        |
-| `preset`                                                                                                                                                                                     | `available`, `presets`, `systemPresets`, `activeId`, `isDirty`, `canSaveActive`, `defaultId`, `favoriteIds`, `capabilities`, `availableAspects`, `lastError`, `droppedFields`, `dialogOpen` |
-| `isPkSelected(key)`, `isRowSelectable(row, index)`, `selectAllState(rows?)`, `cellText(row, column)`, `cellItems(row, column)`, `valueText(column, value)`, `actions.href(action, options?)` | The functions that only read. Called in `select`, the component follows what they read                                                                                                      |
-
-### Value texts
-
-```typescript
-/** The text our cells show: an option's label, a code with its name, a number or a date. */
-function useCellText(row: AsRow, column: ColumnDef): string;
-/** The texts of the items of a list; `undefined` when they are no texts or numbers. */
-function useCellItems(row: AsRow, column: ColumnDef): string[] | undefined;
-/** The language and the time zone cells are shown in. */
-function useCellLocale(): { locale: string; timeZone: string | undefined };
-```
-
-`valueText(column, value)` of the state is the text of a code in its [dictionary](/forms/references#a-code-with-its-text-ui-dict-label): `{ label, … }`, or `undefined` until it has arrived. `formatCellText(column, row, options)` formats without a table.
-
-## A table of your own
-
-How they go together: [A table of your own](/tables/own-ui-react#a-table-of-your-own).
-
-### `useAsTableGrid(options?, table?)`
-
-```typescript
-function useAsTableGrid(options?: UseAsTableGridOptions, table?: AsTableHandle): AsGrid;
-
-interface UseAsTableGridOptions extends AsGridOptions {
-  /** Rows to show in place of the page the table loaded. */
-  rows?: AsRow[];
-  /** Height of a row, in px: only the rows in view are rendered then. */
-  virtualRowHeight?: number;
-  /** Rows rendered past each end of the box. Default 5. */
-  virtualOverscan?: number;
-}
-```
-
-`<AsTable>` without its markup; one per table.
-
-```typescript
-interface AsGridOptions {
-  columns?: ColumnDef[];
-  select?: "none" | "single" | "multi";
-  /** `"control"`: only the checkbox selects. Default `"row"`. */
-  selectOn?: "row" | "control";
-  /** `false`, or a text that says why not. */
-  rowSelectable?: (row, context: RowHookContext) => boolean | string;
-  /** Offers to delete a row: `true`, or how it is called. */
-  rowDelete?: boolean | RowDeleteOpt;
-  rowActionsColumn?: "first" | "last" | "merge-select" | false;
-  rowClass?: (row, context: RowHookContext) => string | undefined;
-  rowAttrs?: (row, context: RowHookContext) => AsRowAttributes | undefined;
-  onRowClick?: (row, event: MouseEvent) => void;
-  onRowDoubleClick?: (row, event: MouseEvent) => void;
-  /** Left out: all entries. */
-  columnMenu?: { sort?: boolean; filters?: boolean; hide?: boolean; resetWidth?: boolean };
-  reorderable?: boolean; // default true
-  resizable?: boolean; // default true
-  columnMinWidth?: number; // default 48
-  /** What Enter does. Default: opens the row, or selects it when there is nothing to open. */
-  enterAction?: "main-action" | "toggle-select";
-}
-```
-
-To open a row use `onMainAction` of the table instead of `onRowDoubleClick`: Enter does it too.
-
-### `useAsWindowTableGrid(options?, table?)`
-
-```typescript
-interface UseAsWindowTableGridOptions extends AsGridOptions {
-  /** Height of a row, in px. Default 32. */
-  rowHeight?: number;
-  /** Rows one step of the wheel moves. Default 1. */
-  wheelRowsPerTick?: number;
-  rows?: number;
-  minRows?: number;
-  maxRows?: number;
-}
-
-interface AsWindowGrid extends AsGrid {
-  /** For the element around it all. */
-  outerProps: AsMeasuredProps;
-  /** For an element in it above the table, such as a banner. */
-  aboveProps: AsMeasuredProps;
-}
-```
-
-`<AsWindowTable>` without its markup. Render the rows with `key={view.slot}`: a scroll then changes what the elements show, and makes none. When a cell has state of its own, such as an input, with `key={view.key}`. `useAsWindowScrollbar({ thumbMinHeight }?)` has its scrollbar: `visible`, `trackProps`, `thumbProps`, `dragging`.
-
-### `AsGrid`
-
-```typescript
-interface AsGrid {
-  /** For the element around the table that scrolls. */
-  containerProps: AsMeasuredProps;
-  getRowProps: (view: AsRowView) => AsRowAttributes;
-  /** For the control that selects a row, with `role="checkbox"`. */
-  getSelectProps: (view: AsRowView) => ComponentPropsWithoutRef<"span">;
-  toggleRow: (view: AsRowView) => void;
-  /** For a `<th>`: its width, and the dragging. */
-  getHeaderProps: (view: AsHeaderCellView) => ComponentPropsWithoutRef<"th">;
-  /** For the handle in the `<th>` that changes the width. */
-  resizeProps: ComponentPropsWithoutRef<"div">;
-  /** `onSort(direction)`, `onHide`, `onFilter`, `onFiltersOff`, `onResetWidth`. */
-  getColumnHandlers: (column: ColumnDef) => AsColumnHandlers;
-}
-```
-
-The same object for the life of its component while `select` is the same; with `rows` of its own, or made with the handle of a table with `rows`, for as long as the rows are the same ones too. What it shows is read with these:
-
-| Hook                       | What it returns                                                                                                                                                                                                                               |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsTableProps(grid)`    | For the `<table>`                                                                                                                                                                                                                             |
-| `useAsTableLayout(grid)`   | `columns` to render; `select`; `withFiller`, an empty column at the end takes the rest of the width; `fillPath`, or this one does; `tableStyle`                                                                                               |
-| `useAsColumnStyles(grid)`  | The width of each column, for its `<col>`                                                                                                                                                                                                     |
-| `useAsTableHeader(grid)`   | `cells`: `AsHeaderCellView[]` (`column`, `sort`, `filters`, `width`, `style`, `dragging`, `drop`, `resizing`, `draggable`); `columnMenu`, `reorderable`, `resizable`                                                                          |
-| `useAsHeaderLabel(column)` | The name for a screen reader of a header without a visible one                                                                                                                                                                                |
-| `useAsSelectAll(grid)`     | `state`, `toggle`, `selectedCount`, `mode`, `canSelectAllMatching`, `selectAllMatching`, and `controlProps` for the control                                                                                                                   |
-| `useAsTableRows(grid)`     | `rows`: `AsRowView[]` (`key`, to render it with; `row`, `index`, `id`, `active`, `selected`, `selectable`, `reason`, `className`, `attributes`; in a window table `slot`, `clipped`, `failed`); `bodyProps`; `spaceAbove`, `spaceBelow` in px |
-| `useAsTableStatus(grid)`   | `kind` (`"error"`, `"empty"` or `undefined`), `error`, `retry`, `searchTerm`, `noMatchText`, `hasActiveFilters`, `clearFilters`                                                                                                               |
-
-### `useAsRowCells(row, index, columns, withText)`
-
-```typescript
-function useAsRowCells(
-  row: AsRow,
-  index: number,
-  columns: readonly ColumnDef[],
-  /** Whether a column's text is needed. The same function at every render. */
-  withText: (column: ColumnDef) => boolean,
-): AsCellView[]; // { path, text, attributes }
-```
-
-The cells of one row. `useAsCellComponents(columns)` has the component of each column by path, `useAsTableMaps()` the maps of the table around, and `useAsControls({ filterField: AsFilterField })` the app's component for a part, else the given one.
-
-### `useAsSelectionBanner(scope, table?)` {#useasselectionbanner}
-
-```typescript
-function useAsSelectionBanner(scope: "page" | "loaded"): UseAsSelectionBannerReturn;
-
-interface UseAsSelectionBannerReturn {
-  /** `"offer"`: every loaded row is selected, and there are more. `"query"`: all are. */
-  kind: "offer" | "query" | undefined;
-  /** The table selects several rows. */
-  live: boolean;
-  text: string;
-  totalCount: number;
-  loadedCount: number;
-  selection: QuerySelection | null;
-  canSelectAllMatching: boolean;
-  selectAllMatching: () => void;
-  clearSelection: () => void;
-}
-```
-
-### More for the rows
-
-| Hook                                   | What it is for                                                                                                                                     |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsColumnMenu(options)`             | The menu of a column: `showSort`, `showFilters`, `showResetWidth`, `showHide`, `hasAnyItem`, `filledCount`, `sort(direction)`, `isOpen`, `setOpen` |
-| `useTableNavBridge({ mode }?, table?)` | `onKeyDown` for an input outside the table: the arrows move the active row, Enter opens it                                                         |
-| `useTableRenderer(options, table?)`    | For rows rendered without `useAsTableGrid`: tells the table how they are selected and about the row actions, and returns the columns               |
-
-## Search and filters
-
-### `useTableSearch(table?)`
-
-`{ searchTerm, setSearchTerm, inputProps }`: `<input {...inputProps} />`. The table searches when the typing has paused.
-
-### `useTableFilter(column, table?)`
-
-The filter of one column to edit: a copy of the applied one, for a dialog.
-
-```typescript
-function useTableFilter(
-  column: ColumnDef | null | undefined,
-  table?: AsTableHandle,
-): UseTableFilterReturn;
-
-interface UseTableFilterReturn {
-  filterType: ColumnFilterType | undefined;
-  availableConditions: readonly FilterConditionType[];
-  defaultCondition: FilterConditionType;
-  /** Quick filters of a date column. */
-  shortcuts: TemporalShortcut[];
-  /** Where the values to pick come from; `undefined`: there are none. */
-  pickerMode: "dictionary" | "options" | "distinct" | undefined;
-  /** The picked values, as conditions. */
-  picked: FilterCondition[];
-  /** The typed ones, never empty. */
-  conditions: FilterCondition[];
-  filledCount: number;
-  set(values: { picked?: FilterCondition[]; conditions?: FilterCondition[] }): void;
-  addCondition(): void;
-  removeCondition(index: number): void;
-  updateCondition(index: number, update: Partial<FilterCondition>): void;
-  applyShortcut(shortcut: TemporalShortcut): void;
-  /** Starts from the applied filter again. */
-  reset(): void;
-  clear(): void;
-  /** Writes it to the table. */
-  apply(): void;
-}
-```
-
-### `useValueHelpTable(info, options?)` {#usevaluehelptable}
-
-```typescript
-function useValueHelpTable(
-  info: ValueHelpInfo,
-  options?: {
-    filter?: FilterExpr;
-    pinned?: string[];
-    search?: string;
-    limit?: number; // default 100
-    clientFactory?: ClientFactory;
-    onPick?: (row: AsRow) => void;
-  },
-): AsTableHandle;
-```
-
-A dictionary as a table to pick from, with the columns its model gives it: `<AsTableRoot table={useValueHelpTable(info, { onPick })}>`. `info` is read once.
-
-### `useDistinctPicker(column, options?, table?)` {#usedistinctpicker}
-
-A dropdown over the values a column has (`@ui.valueHelp.distinct`): `results` (rows with `__value` and `__label`), `more`, `querying`, `queryError`, and `search(text)`, which you call when it opens and as the user types. `options.limit` is 100 by default.
-
-### Our filter parts
-
-What our filter bar and dialog are made of, for your own:
-
-| Hook                                                            | What it has                                                                                                                                                                                                     |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsFilterBar({ fields, maxVisible }?)`                       | `visible`, `overflow`, `activeOverflowCount`, `residualFilters`                                                                                                                                                 |
-| `useAsFilterField(column)`                                      | One field: `chips`, `search`, `setSearch`, `pending`, `commitTyped`, `removeChip`, `clear`, `openDialog`; its dropdown: `hasPicker`, `isOpen`, `setOpen`, `openPicker`, `shown`, `isPicked(row)`, `toggle(row)` |
-| `useAsFilterDialog()`                                           | The dialog: `column`, `filter` (a `UseTableFilterReturn`), `hasPicker`, `activeTab`, `chips`, `visibleChips`, `hiddenChipCount`, `keys`, `apply`, `cancel`                                                      |
-| `useAsFilterInput({ column, condition, filterType, onChange })` | The value of one condition: `needsInput`, `isBetween`, `isTemporal`, `texts`, `type(index, text)`, `setValue(index, value)`, `boolOptions`, `selectBool`, `timeOn`, `toggleTime`                                |
-| `useAsTemporalValue(column, value, inputType)`                  | One date, which may be a relative one: `text`, `editable`, `label`, `resolve()`                                                                                                                                 |
-| `useAsResidualFilter(expr, index)`                              | `text` in words, `remove()`                                                                                                                                                                                     |
-| `useAsFilterValues({ column, value, onChange })`                | `table`, the values of a column to pick from, and `isDictionary`                                                                                                                                                |
-| `useAsValuePicker(column)`                                      | `mode`, where the values of a column come from, and `column`, the one to pick with                                                                                                                              |
-| `useAsValueHelpToolbar()`                                       | Above a table to pick from: `searchable`, `showFilters`, `hasFilterFields`, `hasActiveFilters`, `recordCount`                                                                                                   |
-| `useConditionFormat({ draft }?)`                                | The words of chips: `formatCondition(column, condition)`, `formatValue(path, value)`, `labelOf(path)`                                                                                                           |
-| `useAsDragScroll()`                                             | `ref` for a row of chips that is dragged sideways, `scrollToEnd()`                                                                                                                                              |
-
-## Actions
-
-### `useAsActionsToolbar({ level }?, table?)`
-
-```typescript
-interface UseAsActionsToolbarReturn {
-  /** `defaultAction`, `otherActions`, `trailingRowActions`; `row` and `ids` they are for. */
-  resolved: ResolvedToolbar;
-  hasAny: boolean;
-  trigger(action: TTableActionInfo, event?: AsTableEvent): Promise<ActionResult | undefined>;
-  hrefFor(action: TTableActionInfo): string | undefined;
-  /** For an open menu: the actions of each group with their links, `{ action, href }`. */
-  menuItems(groups: TTableActionInfo[][]): ActionMenuItem[][];
-  openNewTab(action: TTableActionInfo): void;
-  isRunning(action: TTableActionInfo | undefined): boolean;
-  /** Its accessible name: it says when the action is running. */
-  triggerLabel(action: TTableActionInfo): string;
-  menuBusy: boolean;
-  /** For a live region: what started, and how it ended. */
-  liveMessage: string;
-  /** The names of the actions that are running. */
-  running: ReadonlySet<string>;
-}
-```
-
-### `useAsRowActions({ row, pk, actions }, table?)`
-
-The actions of one row: `view` with `total`, `single` (the only one), `default` and `menuGroups`; `trigger(action, event?)`, `hrefFor(action)`, `menuItems(groups)`, `openNewTab(action)`; `isOpen` and `setOpen` of a menu, which closes when the cell shows another row.
-
-`actionTriggerProps(actions, action, href)` has the handlers of a button or a link for one action, with what a middle click and Ctrl or Cmd do. `useAsActionItem({ action, href, onSelect, onNewTab })` has the props of one in a menu: `isLink`, `itemProps`, `onSelect`. The `onSelect` is for the `Item` of Radix; it also keeps the browser from following the link.
-
-`hrefFor` throws what the `href` of an action [throws](/tables/customization#a-row-function-that-throws). `menuItems(view.menuGroups)` does not: it has the items of our menu, for as long as yours is open.
-
-`useTableActions(table?)` has the actions of the table as the server declares them (`table`, `row`, `rows`, `default`, `invoking`) with `trigger`, `invoke`, `href` and `countTarget`.
-
-## Dialogs {#dialog-hooks}
-
-| Hook                                                 | What it has                                                                                                                                                                     |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsConfirm()`                                     | `request` (`message`, the texts of the buttons, …), `isOpen`, `accept`, `dismiss`, `release`                                                                                    |
-| `useAsActionForm()`                                  | `form` (`def`, `formData`, `title`, `submitText`, `identifierTexts`, `loading`, `busy`, `error`, `errors`), `isOpen`, `submit(input)`, `dismiss`, `release`                     |
-| `useAsConfigDialog()`                                | A copy of the settings: `columns`, `filters`, `sorters`, `set({ … })`, `filterableColumns`, `localPaths`, `summary`, `tab`, `setTab`, `apply`, `cancel`                         |
-| `useAsOrderableList(options)`                        | A list to choose from and to put in order: `items`, `getValue`, `getLabel`, `value`, `onChange`, `disabled` in; `search`, `shown`, `selectAll`, `moveBy`, the drag handlers out |
-| `useAsSorterList({ value, onChange, forceSorters })` | `sorters` (`field`, `direction`, `priority`, `forced`), `setFields(fields)`, `setDirection(field, direction)`                                                                   |
-| `useAsChipRow(texts)`                                | As many texts as fit on one line: `visible`, `hiddenCount`, `measured`, `rowRef`, `measureRef`                                                                                  |
-
-`CONFIG_TABS` are the tabs of the settings in order, and `goToTab(event, tabs, setTab, isAvailable?)` goes to the one a key names (Ctrl or Cmd with its number).
-
-## Presets and preferences
-
-```typescript
-/** Appearance, language, time zone of the signed-in user. */
-function useAppPrefs(options: {
-  url: string;
-  app?: string; // default: `<AsPresetsAppProvider>`
-  clientFactory?: ClientFactory;
-  autoLoad?: boolean;
-  cache?: boolean;
-}): {
-  prefs: AppConfData;
-  loading: boolean;
-  error: unknown;
-  /** `false`: the user may not have any. */
-  available: boolean;
-  save(patch: Partial<AppConfData>): Promise<void>;
-  reload(): Promise<void>;
-  reset(): void;
-};
-```
-
-`usePresets({ url, tableKey, app?, systemPresets?, … })` has the presets of a table without a table: `presets`, `savePresetAs`, `renamePreset`, `deletePreset`, `togglePublic`, `setDefault`, `setFavorites`, `reload`, `error`. Inside a table: `useAsPresetPicker()` for the menu (`isOpen`, `setOpen`, `sections`, `activeLabel`, `canSave`, `applyPreset`, `saveActive`, `resetActive`, `saveAs`, …), and `useAsPresetManager()` for the dialog that renames and deletes them (`sections`, `search`, `startRename`, `toggleDeleted`, `toggleFavorite`, `save`, …).
-
-`resolveSystemPresets`, `isSystemPresetId`, `STANDARD_PRESET_ID`, `SYSTEM_PRESET_PREFIX` and `PRESET_ASPECTS` are for code that handles presets itself: [`@atscript/ui-table`](/api/ui-table).
-
-## `useTableUrlQuery(adapter, options?)` {#usetableurlquery-adapter-options}
-
-```typescript
-function useTableUrlQuery(
-  adapter: {
-    /** The query string of the address, as it is while rendering. */
-    search: string;
-    replace: (search: string) => void;
-    push?: (search: string) => void;
-  },
-  options?: {
-    /** For two tables on one page. */
-    prefix?: string;
-    /** Keys of your own that are also columns: a list, or `(key) => boolean`. */
-    preserveKeys?: string[] | ((key: string) => boolean);
-    /** `"push"`: every change is a new entry in the history. Default `"replace"`. */
-    mode?: "replace" | "push";
-  },
-): { urlQuery: string; onUrlQueryChange: (query: string) => void };
-```
-
-Keeps a table in the address: [URL State](/tables/url-state).
-
-## `useTableExport(table?)`
-
-`{ exportRows(options?), exporting, progress }`: every row of the table's query. With `downloadExport(result)`, which gives the file to the user. The options: [Export](/tables/export#options). A cancelled export rejects with an `ExportAbortError`.
-
-## Clients {#setdefaultclientfactory}
-
-```typescript
-/** Every table, form and picker without a `clientFactory` of its own uses it. */
 function setDefaultClientFactory(factory: ClientFactory): void;
 function resetDefaultClientFactory(): void;
 ```
 
-The same functions as those of [`@atscript/ui`](/api/ui#client-factory).
-
-## Helpers
-
-| Export                                                           | What it does                                                                                                     |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `getCellValue(row, path)`                                        | The value at a path such as `address.city`                                                                       |
-| `getColumnWidth(column)`                                         | The default width of a column                                                                                    |
-| `extractIdentifier(row, fields)`, `identifierFieldsOf(tableDef)` | The identifier of a row for an action                                                                            |
-| `actionIdentifiers(action, ids, preferredId)`                    | The identifiers as one action takes them                                                                         |
-| `applyRowsGate(buckets, rows)`, `queryTargetGate(count)`         | Which bulk actions a selection allows; `QUERY_TARGET_UNSUPPORTED_REASON` is the text for one that takes no query |
-| `ROW_ACTIONS_PATH`, `ROW_ACTIONS_TYPE`                           | Path and cell type of the column with the row actions (`"__actions"`)                                            |
-
-## Types
-
-Next to the ones above, the package exports the types of what its props, hooks and state use, so an app needs no other package for them:
-
-- **Table**: `TableDef`, `ColumnDef`, `SortControl`, `PaginationControl`, `RelationInfo`, `SearchIndexInfo`, `DisplayColumnDef`, `ColumnWidthsMap`, `ColumnWidthEntry`, `QueryFn`, `QueryOptions`, `UrlQuerySync`, `ApplyUrlQueryOptions`, `AsTableErrorKind`, `AsRowsPage`, `CellLocale`, `CellTextOptions`
-- **Filters**: `FieldFilters`, `FilterCondition`, `FilterConditionType`, `ColumnFilterType`, `TemporalShortcut`, `UnsupportedFilter`, `UnsupportedFilterReason`, `DroppedFieldsReport`, `FilterChip`, `FilterDialogChip`, `FilterDialogTab`, `ValuePickerMode`
-- **Selection and rows**: `SelectionMode`, `SelectAllState`, `QuerySelection`, `SelectionQuery`, `TableSelection`, `SelectionResetEvent`, `RowHookContext`, `RowSelectableHook`, `RowSelectableVerdict`, `RowDeleteOpt`, `ColumnMenuConfig`, `NavKeyOptions`
-- **Actions**: `AsTableEvent`, `AsTableActionsHandle`, `AsTableActionsState`, `TTableActionInfo`, `TableActionsModel`, `RowActionsConfig`, `LocalRowAction`, `ActionResult`, `AsActionTriggerOptions`, `AsActionInvokeOptions`, `ActionQueryTarget`, `ActionSelectionTarget`, `ActionFormRequest`, `ActionMenuItem`, `AsActionFormState`, `ActionsLevel`, `ActionBuckets`, `ActionGate`, `ActionVerdict`, `RowActionsView`, `ResolvedToolbar`, `ConfirmOptions`, `ConfirmRequest`
-- **Presets**: `AsTablePresetHandle`, `AsTablePresetState`, `AsPresetConfig`, `PresetSnapshot`, `PresetSnapshotWire`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `PresetColumnWidthEntry`, `PresetFilterOpEntry`, `PresetSorterEntry`, `SystemPreset`, `SystemPresetInput`, `ActivePresetView`, `AsPresetEntryRow`, `AsPresetEntryData`, `UserConfData`, `AppConfData`, `PresetPickerItem`, `PresetPickerSection`, `PresetManagerRow`, `PresetManagerSection`, `PresetRowKind`
-- **Export**: `ExportRowsOptions`, `ExportResult`, `ExportResultBase`, `ExportProgress`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`
-- **Settings**: `ConfigTab`, `ConfigSummary`, `OrderableItem`, `AsSorterEntry`
-- **Hooks**: their options and results by the name of the hook (`UseAsRowActionsOptions`, `UseTableSearchReturn`, …), `AsControlsOf`, `AsConditionKeys`, `AsActionTriggers`, `AsPresetSaveAs`, `AsTableUrlQueryAdapter`
-
-## See also
-
-- [Tables](/tables/): the guide.
-- [`@atscript/react-form`](/api/react-form): the forms, and the language of the texts.
-- [`@atscript/ui-table`](/api/ui-table) and [`@atscript/ui`](/api/ui): filters, queries and definitions without a framework.
+How all tables, forms and pickers of the app make their HTTP client, for example with a token. The same functions as [in `@atscript/ui`](/api/ui-clients#clientfactory).

@@ -320,13 +320,13 @@ To replace only a list inside our dialog, there are `fieldsSelector` and `sorter
 
 ::: vue
 
-| Key in `controls`  | Open while                                | What it works with                                                                                   |
-| ------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `confirmDialog`    | `state.confirmRequest.value` is set       | `acceptPrompt()`, `dismissPrompt()`, `releaseConfirm()`                                              |
-| `actionFormDialog` | `state.actionFormRequest.value` is set    | `actionForm`, `acceptActionForm(input)`, `dismissActionForm()`                                       |
-| `filterDialog`     | `state.filterDialogColumn.value` is set   | [`useTableFilter(column, state)`](/api/vue-table#usetablefilter-column-state), `closeFilterDialog()` |
-| `configDialog`     | `state.configDialogOpen.value` is `true`  | `columnNames`, `filterFields`, `sorters`                                                             |
-| `presetDialog`     | `state.preset.dialogOpen.value` is `true` | the functions of [`state.preset`](/api/vue-table#presetsurface)                                      |
+| Key in `controls`  | Open while                                | What it works with                                                                            |
+| ------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `confirmDialog`    | `state.confirmRequest.value` is set       | `acceptPrompt()`, `dismissPrompt()`, `releaseConfirm()`                                       |
+| `actionFormDialog` | `state.actionFormRequest.value` is set    | `actionForm`, `acceptActionForm(input)`, `dismissActionForm()`                                |
+| `filterDialog`     | `state.filterDialogColumn.value` is set   | [`useTableFilter(column, state)`](/api/vue-table-state#usetablefilter), `closeFilterDialog()` |
+| `configDialog`     | `state.configDialogOpen.value` is `true`  | `columnNames`, `filterFields`, `sorters`                                                      |
+| `presetDialog`     | `state.preset.dialogOpen.value` is `true` | the functions of [`state.preset`](/api/vue-table-state#presetsurface)                         |
 
 :::
 

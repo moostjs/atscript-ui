@@ -86,7 +86,7 @@ The condition is written like a filter of [Atscript DB](https://db.atscript.dev/
 - For one that nobody should remove, take a [forced filter](./forced-scope). [Local rows](./local-rows) ignore them.
 
 ::: tip A condition that fits into a field
-Do not write `{ status: "open" }` into this list: it works, but after a reload it comes back as a normal filter. If you have a whole filter from somewhere else, [`decomposeUniqueryFilter()`](/api/ui-table) splits it into both parts.
+Do not write `{ status: "open" }` into this list: it works, but after a reload it comes back as a normal filter. If you have a whole filter from somewhere else, [`decomposeUniqueryFilter()`](/api/ui-table#decomposeuniqueryfilter) splits it into both parts.
 :::
 
 ## Show them elsewhere

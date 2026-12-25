@@ -109,7 +109,7 @@ interface ColumnDef extends MeasurementInfo {
 The currency, the unit and the number of digits are those of [`MeasurementInfo`](/api/ui-values#extractmeasurement). Which annotation sets what: [Table Annotations](/tables/annotations).
 
 ::: tip Which columns can be filtered?
-A column with `filterable: false` can still take "is empty". Ask `isColumnFilterable()` of [`@atscript/ui-table`](/api/ui-table) and not `filterable`.
+A column with `filterable: false` can still take "is empty". Ask `isColumnFilterable()` of [`@atscript/ui-table`](/api/ui-table#conditions-per-type) and not `filterable`.
 :::
 
 ### `ColumnValueKind` {#columnvaluekind}

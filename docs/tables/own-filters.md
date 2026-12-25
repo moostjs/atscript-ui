@@ -6,13 +6,13 @@ description: Show fewer inputs in the filter bar of a table, put your own date p
 
 Our filter bar and filter dialog work for every column. This page is for the parts that should look or work differently:
 
-| You want                                       | Take                                                                                                                                                                                              |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| one select or checkbox for one column          | the state of the table: [A filter of your own](./own-ui#filters-of-your-own)                                                                                                                      |
-| a bar with three inputs and a "More" button    | [`maxVisible`](#overflow), on this page                                                                                                                                                           |
-| your date picker inside our dialog             | the control [`filterInput`](#filter-input), on this page                                                                                                                                          |
-| your own dialog for all columns                | the control [`filterDialog`](#a-dialog), on this page                                                                                                                                             |
-| the list of customers or cities in your design | [`useValueHelpTable`](/api/vue-table#usevaluehelptable-info-opts) and [`useDistinctPicker`](/api/vue-table#usedistinctpicker-column-opts) in Vue, [`useAsFilterField`](/api/react-table) in React |
+| You want                                       | Take                                                                                                                                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one select or checkbox for one column          | the state of the table: [A filter of your own](./own-ui#filters-of-your-own)                                                                                                            |
+| a bar with three inputs and a "More" button    | [`maxVisible`](#overflow), on this page                                                                                                                                                 |
+| your date picker inside our dialog             | the control [`filterInput`](#filter-input), on this page                                                                                                                                |
+| your own dialog for all columns                | the control [`filterDialog`](#a-dialog), on this page                                                                                                                                   |
+| the list of customers or cities in your design | [`useValueHelpTable`](/api/vue-table-state#usevaluehelptable) and [`useDistinctPicker`](/api/vue-table-state#usedistinctpicker) in Vue, [`useAsFilterField`](/api/react-table) in React |
 
 ## Fewer inputs in the bar {#overflow}
 

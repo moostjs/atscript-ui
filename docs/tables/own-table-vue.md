@@ -133,7 +133,7 @@ import OrdersTable from "./OrdersTable.vue";
 | `state.actions.trigger(action, …)`   | runs one as our cells do: it asks, shows the form, follows a link                                                    |
 
 - To show a cell with its component in place of a text, use
-  [`resolveCellComponent`](/api/vue-table#resolvecellcomponent-column-ctx).
+  [`resolveCellComponent`](/api/vue-table#resolvecellcomponent).
 - **Only write to the state.** After a new sorting the table loads the rows itself. See
   [The State of a Table](/tables/state).
 - The dialogs for questions, forms and settings come from `<AsTableRoot>`.
@@ -144,4 +144,4 @@ import OrdersTable from "./OrdersTable.vue";
 
 - [Your Own Table UI](/tables/own-ui): cards, filters and pages
 - [Dialogs of Your Own](/tables/own-dialogs)
-- [`@atscript/vue-table`](/api/vue-table): all composables and the state
+- [Table State & Composables](/api/vue-table-state): all composables and the state

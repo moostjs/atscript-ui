@@ -102,7 +102,7 @@ More slots of `<AsTable>` and `<AsWindowTable>`:
 | `#error`            | `error`, `retry`                                   | when the request failed                                        |
 | `#query-loading`    | –                                                  | over the table while it loads                                  |
 | `#last-row`         | –                                                  | below the `<table>`, in the box that scrolls. `<AsTable>` only |
-| `#selection-banner` | see the [API](/api/vue-table)                      | [select all matching rows](/tables/select-all-matching)        |
+| `#selection-banner` | see the [API](/api/vue-table#astable)              | [select all matching rows](/tables/select-all-matching)        |
 | `#cell-__select`    | see [Selection](/tables/selection)                 | in place of the checkbox of a row                              |
 | `#header-__select`  | see [Selection](/tables/selection)                 | in place of the checkbox in the header                         |
 
@@ -135,15 +135,15 @@ import { AsTable, AsTableRoot } from "@atscript/vue-table";
 
 More props of `<AsTable>` and `<AsWindowTable>`:
 
-| Prop                    | Gets                                                                  | Shown                                                          |
-| ----------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `renderEmpty`           | `searchTerm`, `hasActiveFilters`, `clearFilters`                      | when nothing matches                                           |
-| `renderError`           | `error`, `retry`                                                      | when the request failed                                        |
-| `loadingIndicator`      | an element, no function                                               | over the table while it loads                                  |
-| `lastRow`               | an element, no function                                               | below the `<table>`, in the box that scrolls. `<AsTable>` only |
-| `renderSelectionBanner` | [`UseAsSelectionBannerReturn`](/api/react-table#useasselectionbanner) | [select all matching rows](/tables/select-all-matching)        |
-| `renderSelectCell`      | see [Selection](/tables/selection)                                    | in place of the checkbox of a row                              |
-| `renderSelectHeader`    | see [Selection](/tables/selection)                                    | in place of the checkbox in the header                         |
+| Prop                    | Gets                                                                        | Shown                                                          |
+| ----------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `renderEmpty`           | `searchTerm`, `hasActiveFilters`, `clearFilters`                            | when nothing matches                                           |
+| `renderError`           | `error`, `retry`                                                            | when the request failed                                        |
+| `loadingIndicator`      | an element, no function                                                     | over the table while it loads                                  |
+| `lastRow`               | an element, no function                                                     | below the `<table>`, in the box that scrolls. `<AsTable>` only |
+| `renderSelectionBanner` | [`UseAsSelectionBannerReturn`](/api/react-table-state#useasselectionbanner) | [select all matching rows](/tables/select-all-matching)        |
+| `renderSelectCell`      | see [Selection](/tables/selection)                                          | in place of the checkbox of a row                              |
+| `renderSelectHeader`    | see [Selection](/tables/selection)                                          | in place of the checkbox in the header                         |
 
 ```tsx
 import { AsTable, AsTableRoot } from "@atscript/react-table";
