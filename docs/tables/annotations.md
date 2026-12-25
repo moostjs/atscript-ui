@@ -114,6 +114,9 @@ Use sparingly — this opts into `new Function()`.
 inStock: boolean
 ```
 
+A column with a `@ui.table.attr` or `@ui.table.fn.attr` of its own does not get those of its
+type: repeat the ones it needs. Only `@ui.table.classes` and `@ui.table.styles` add up.
+
 ::: warning Dynamic expressions
 `@ui.table.fn.*` expressions are JS evaluated at runtime — keep them
 short, side-effect free, and never let untrusted content flow into the

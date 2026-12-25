@@ -289,6 +289,8 @@ Dynamic variants (per-cell, require `@atscript/ui-fns`):
 | `@ui.table.fn.styles 'row.bg ? `background: ${row.bg}` : ""'` | `(row, ctx) => string \| Record<string, unknown>`             |
 | `@ui.table.fn.attr 'title', 'row.tooltip'`                    | `(row, ctx) => string`. Repeatable per attribute name.        |
 
+A column with its own `@ui.table.attr` / `@ui.table.fn.attr` does not get those of its type (same key replaces): repeat the ones it needs. Only `@ui.table.classes` and `@ui.table.styles` add up.
+
 Function expressions run with this scope (`state.cellBindings` builds it; `t` = the table's UI texts):
 
 ```typescript

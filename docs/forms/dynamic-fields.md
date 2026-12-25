@@ -159,6 +159,9 @@ Form-level keys (on the root `interface`):
 
 When both static and dynamic are present, the dynamic one wins.
 
+A field with a `@ui.form.attr` or `@ui.form.fn.attr` of its own does not get those of its type:
+repeat the ones it needs. Only `@ui.form.classes` and `@ui.form.styles` add up.
+
 ## Worked example
 
 A `DynamicForm.as` schema that exercises every dynamic key on one form:

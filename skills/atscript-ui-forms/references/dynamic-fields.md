@@ -122,6 +122,8 @@ So form-level fns receive `(data, context, t)` and field-level fns receive `(v, 
 
 The static counterpart (e.g. `@ui.form.label`) is read when the `.fn.` variant is absent. When both are present, the `.fn.` value wins.
 
+A field with its own `@ui.form.attr` / `@ui.form.fn.attr` does not get those of its type (same key replaces): repeat the ones it needs. Only `@ui.form.classes` and `@ui.form.styles` add up.
+
 ## Recipes
 
 All examples assume `installDynamicResolver()` has been called.
