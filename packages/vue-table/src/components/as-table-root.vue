@@ -8,12 +8,19 @@ import {
   type Component,
   type Ref,
 } from "vue";
-import { stableValueKey, type ColumnDef, type SortControl, type ClientFactory } from "@atscript/ui";
+import {
+  stableValueKey,
+  type ClientFactory,
+  type ColumnDef,
+  type PaginationControl,
+  type SortControl,
+} from "@atscript/ui";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
 import type {
   ColumnWidthsMap,
   DisplayColumnDef,
+  FieldFilters,
   UnsupportedFilter,
   UrlQuerySync,
 } from "@atscript/ui-table";
@@ -22,6 +29,7 @@ import {
   createEchoes,
   createLocalTable,
   createUrlQuerySync,
+  DEFAULT_ITEMS_PER_PAGE,
   warnFieldsDropped,
   warnUnsupportedFilter,
 } from "@atscript/ui-core/table";
@@ -41,6 +49,7 @@ import { provideTable, useTable } from "../composables/use-table";
 import { useRegisterMainActionListener, useTableEnv } from "../composables/use-table-state";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
+import { useOwnedModel } from "../composables/use-owned-model";
 import { useTableNavBridge } from "../composables/use-table-nav-bridge";
 import type { SelectionPersistence } from "../composables/use-table-selection";
 import type { ClientLike, PageResult } from "@atscript/db-client";
@@ -273,6 +282,22 @@ const columnWidths = defineModel<ColumnWidthsMap>("columnWidths", {
   default: () => ({}),
 });
 const sorters = defineModel<SortControl[]>("sorters", { default: () => [] });
+// The table owns these three (`useOwnedModel`): what the page hands back is taken over when it is
+// another value than before.
+/** The applied field filters, by column path. Given without `v-model`: the ones to start with. */
+const filtersModel = defineModel<FieldFilters>("filters", { default: () => ({}) });
+/** The text searched for in the whole table. */
+const searchTermModel = defineModel<string>("searchTerm", { default: "" });
+/** The page shown, from 1, and the rows per page, which win over `limit`. */
+const paginationModel = defineModel<PaginationControl>("pagination", {
+  default: (props: { limit?: number }) => ({
+    page: 1,
+    itemsPerPage: props.limit ?? DEFAULT_ITEMS_PER_PAGE,
+  }),
+});
+const filters = useOwnedModel(filtersModel);
+const searchTerm = useOwnedModel(searchTermModel);
+const pagination = useOwnedModel(paginationModel);
 /**
  * Opt-in for relevance-ranked backends (e.g. Atlas Search): while true AND a
  * search term is active, user sorters are omitted from the query so relevance
@@ -333,7 +358,7 @@ function createLocalState(): ReactiveTableState {
       timeZone: () => props.timeZone,
       selection: { rowValueFn: props.rowValueFn, selectedRows, querySelection },
       selectionPersistence: props.selectionPersistence,
-      model: { filterFields, columnNames, columnWidths, sorters },
+      model: { filterFields, columnNames, columnWidths, sorters, searchTerm, pagination },
       actions: {
         resolveHref: props.resolveHref,
         onResolved: (action, ids, result, event) => emit("action", action, ids, result, event),
@@ -392,6 +417,9 @@ const state = localMode
       columnNames,
       columnWidths,
       sorters,
+      filters,
+      searchTerm,
+      pagination,
       ignoreSortersWhenSearched,
       selectedRows,
       querySelection,
