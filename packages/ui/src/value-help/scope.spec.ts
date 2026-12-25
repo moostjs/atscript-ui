@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ResolvedValueHelp } from "./resolve";
 import { valueHelpFills, valueHelpScope } from "./scope";
 import type { ValueHelpInfo } from "./types";
 
@@ -69,11 +70,20 @@ describe("valueHelpScope", () => {
 });
 
 describe("valueHelpFills", () => {
-  it("the row's target value per fill, in order (a missing one is undefined)", () => {
-    expect(valueHelpFills(info, { code: "B", name: "Berlin" })).toEqual([
+  it("the row's target value per fill, in order", () => {
+    expect(valueHelpFills(info, { code: "B", name: "Berlin", country: null })).toEqual([
       { local: "cityName", value: "Berlin" },
-      { local: "country", value: undefined },
+      { local: "country", value: null },
     ]);
     expect(valueHelpFills({ url: "/c", targetField: "id" }, { id: 1 })).toEqual([]);
+  });
+
+  // WHY: a field the server drops for this user went out as `null`, and the stored value was lost.
+  it("writes nothing for a field the row does not have, or /meta does not list", () => {
+    const name = { local: "cityName", value: "Berlin" };
+    expect(valueHelpFills(info, { code: "B", name: "Berlin" })).toEqual([name]);
+    const row = { code: "B", name: "Berlin", country: null };
+    const resolved = { readableFields: ["code", "name"] } as ResolvedValueHelp;
+    expect(valueHelpFills(info, row, resolved)).toEqual([name]);
   });
 });

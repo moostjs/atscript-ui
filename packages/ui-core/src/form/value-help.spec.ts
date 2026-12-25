@@ -191,6 +191,20 @@ describe("createValueHelp", () => {
     expect(data.value.city).toBeUndefined();
     expect(data.value.cityName).toBeUndefined();
   });
+
+  it("a row without the field of a fill leaves what was stored, and takes back an earlier fill", async () => {
+    const { help, data } = setup({ cityName: "Stored" });
+    help.start();
+    await settled();
+    help.selectItem({ code: "BER" });
+    expect(data.value).toMatchObject({ city: "BER", cityName: "Stored" });
+    help.selectItem(CITIES[1]!);
+    expect(data.value.cityName).toBe("Bonn");
+    help.selectItem({ code: "BER" });
+    expect(data.value.cityName).toBeUndefined();
+    help.selectItem({ code: "BER", name: null });
+    expect(data.value.cityName).toBeNull();
+  });
 });
 
 describe("createValueHelpOptions", () => {
