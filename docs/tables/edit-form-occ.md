@@ -1,198 +1,108 @@
 ---
-outline: deep
+description: Load a row into a form, save it, and tell a user when somebody else has changed the same row in the meantime, in place of overwriting it.
 ---
 
-# Edit forms with optimistic concurrency
+# Edit Forms and Concurrent Changes
 
-When a row can be edited from more than one place at the same time, a naive
-"load, edit, save" flow is unsafe: whoever saves second silently overwrites
-the first writer's changes. Atscript-ui integrates with `@atscript/db`'s
-optimistic concurrency control (OCC) so this surfaces as a clear UX prompt
-instead of a silent data loss.
+Two people open the same order. One sets it to paid, the other corrects the note. Without a check, whoever saves last
+writes the whole old order back, and the payment is gone. With a version in the model, the second save is refused, and your
+form can say so.
 
-The whole flow is three pieces:
-
-1. Your `.as` schema opts the table into OCC.
-2. Your form passes `mode: "edit"` to `createFormDef`
-   so server-managed fields don't render as editable inputs.
-3. Your submit handler catches `VersionMismatchError` from
-   `@atscript/db-client` and shows the user a friendly "row changed,
-   reload" message.
-
-## 1. Opt the table into OCC
-
-Annotate one `number.int` field with `@db.column.version`:
+## A version in the model
 
 ```atscript
-@db.table 'products'
-export interface ProductsTable {
+// src/order.as
+@db.table 'orders'
+export interface Order {
     @meta.id
     @db.default.increment
-    id: number
+    id: number.int
 
-    @meta.label 'Name'
-    name: string
+    @meta.label 'Status'
+    status: 'open' | 'paid' | 'shipped'
 
-    /// other fields…
+    @meta.label 'Due'
+    due: string.date
 
-    @meta.label 'Version'
-    @db.column.version
+    @meta.label 'Note'
+    note?: string
+
+    @db.column.version // [!code highlight]
     version: number.int
 }
 ```
 
-The SQL adapter auto-creates the column with `NOT NULL DEFAULT 0` on schema
-sync, so existing rows backfill to version `0` automatically — no migration
-script needed. Every successful update increments it.
+The database counts it up at every change. The number comes with each row, and the form sends it back with the changes.
+The user sees it nowhere: forms and tables leave the field out. How the check works on the server, and what the version
+starts with for old rows, is in [Save Without Overwriting Others](https://db.atscript.dev/http/concurrency).
 
-Your `/meta` response now carries:
+::: warning The server checks only what is sent
+A change without the version is always saved. Send it from your own code too, or let the server
+[refuse a change without it](https://db.atscript.dev/http/concurrency#occ-over-http).
+:::
 
-```json
-{
-  "versionColumn": "version",
-  "fields": { "id": {}, "name": {}, "version": {} }
-}
-```
+## The form
 
-The version field still appears in `meta.fields` like any other column — the
-server doesn't add a hidden/readonly flag. Hiding it is the UI's job, which
-is exactly what `createFormDef`'s opt is for.
-
-`versionColumn` is the logical **field** name, so a version field renamed
-with `@db.column` needs nothing extra — see
-[`MetaResponse.versionColumn`](/api/ui#metaresponse).
-
-## 2. The form without the version field
-
-Build the form with `mode: "edit"`:
-
-```ts
-import { createFormDef, deserializeServedType } from "@atscript/ui";
-
-const meta = await client.meta();
-const formDef = createFormDef(deserializeServedType(meta.type), {
-  mode: "edit",
-  metaFields: meta.fields,
-});
-```
-
-`mode: "edit"` makes `@db.onUpdate.now` / `.inc` fields (e.g.
-`number.timestamp.updated`) read-only and keeps them out of the update: the
-server sets them on every update and ignores a sent value. So it does a
-`@db.writable.create` field, which an update never writes (see
-[A form per write mode](/api/ui#a-form-per-write-mode)). It also makes an
-optional field the user empties hold its empty value (`""`, `null` or
-`false`; the default business mode) instead of `undefined`, so a whole-record
-update clears it too — see [Emptied inputs](/forms/validation#emptied-inputs).
-A `@db.column.derived`, `@db.compute` or `@db.compute.host` field needs no
-option — it renders read-only and is never sent. `metaFields` does the same
-for every field `/meta` marks `readOnly` that the form never writes, such as a
-[writable view](https://db.atscript.dev/http/writable-views)'s join columns:
-read-only, never required, never validated, never sent. A `@meta.readonly`
-of your own model stays a value the form validates and sends. See
-[`createFormDef`](/api/ui#createformdef-type-opts).
-`deserializeServedType` deserializes like
-`deserializeAnnotatedType` and also marks a `/meta` type the server already
-translated, so the form does not translate it a second time — see
-[Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
-
-The form has no input for the version, in any mode: `versionColumn: false` would
-show it. Its value is still in the row the
-form holds, so it is sent with the update — which is how the server knows
-what the user has seen.
-
-`createTableDef` does the same thing on the table side: the version
-column never appears in column-picker dialogs, filter dialogs, or sort
-dialogs — nothing to configure.
-
-## 3. Handle the 409 on submit
-
-`@atscript/db-client` exports `VersionMismatchError` (a subclass of
-`ClientError`). When the server detects a stale write, the client
-auto-throws this typed marker with a `currentVersion` accessor:
-
-```ts
-import { VersionMismatchError } from "@atscript/db-client";
-
-async function onSubmit(data: unknown) {
-  try {
-    await client.update(data as never);
-    showToast("Saved");
-  } catch (e) {
-    if (e instanceof VersionMismatchError) {
-      showError(
-        `Row changed since you opened the form (current version: ` +
-          `${e.currentVersion}). Reload the page to continue.`,
-      );
-    } else {
-      showError((e as Error).message); // also when the server did not answer
-    }
-  }
-}
-```
-
-The simplest UX is the one shown here: tell the user the row changed and
-let them reload. More sophisticated flows (auto-refresh + diff prompt,
-retry with re-applied user edits) are possible but easy to get wrong —
-pick the plain "reload" path unless you have a specific reason to do
-more.
-
-## Putting it together
-
-An edit page loads the row and `/meta`, makes the form def, and looks for
-`VersionMismatchError` when it saves:
+The page `/orders/:id` loads one order, and saves it with the [HTTP client](https://db.atscript.dev/http/client):
 
 ::: vue
 
 ```vue
+<!-- src/EditOrder.vue -->
 <script setup lang="ts">
-import { ref, shallowRef, watch } from "vue";
+import { ref, watch } from "vue";
+import { Client, VersionMismatchError } from "@atscript/db-client";
+import { createFormDef } from "@atscript/ui";
 import { AsForm, createDefaultTypes } from "@atscript/vue-form";
-import { createFormDef, deserializeServedType, type FormDef } from "@atscript/ui";
-import { VersionMismatchError, Client } from "@atscript/db-client";
+import { Order } from "./order.as";
 
-const props = defineProps<{ url: string; id: string | number }>();
+const props = defineProps<{ id: number }>();
+const emit = defineEmits<{ saved: [] }>();
 
-const client = new Client(props.url);
+const client = new Client<typeof Order>("/api/orders");
+const def = createFormDef(Order, { mode: "edit" });
 const types = createDefaultTypes();
-const formDef = shallowRef<FormDef | null>(null);
-const record = ref<Record<string, unknown> | null>(null);
-const error = ref<string | null>(null);
+
+const formData = ref<{ value: Order }>();
+const error = ref("");
+const isOutdated = ref(false);
 
 async function load() {
-  const meta = await client.meta();
-  formDef.value = createFormDef(deserializeServedType(meta.type), {
-    mode: "edit",
-    metaFields: meta.fields,
-  });
-  record.value = (await client.one(props.id as never)) as Record<string, unknown>;
-}
-watch(() => [props.url, props.id], load, { immediate: true });
-
-async function onSubmit(data: unknown) {
+  formData.value = undefined;
+  error.value = "";
+  isOutdated.value = false;
+  const { id } = props;
   try {
-    await client.update(data as never);
-  } catch (e) {
-    if (e instanceof VersionMismatchError) {
-      error.value =
-        `Row changed since you opened the form ` +
-        `(current version: ${e.currentVersion}). Reload to continue.`;
-    } else {
-      error.value = (e as Error).message; // also when the server did not answer
-    }
+    const order = await client.one(id);
+    if (id !== props.id) return; // another order was asked for meanwhile
+    if (order) formData.value = { value: order as Order };
+    else error.value = "There is no such order.";
+  } catch {
+    if (id === props.id) error.value = "The order did not load.";
+  }
+}
+watch(() => props.id, load, { immediate: true });
+
+async function save(order: Order) {
+  error.value = "";
+  try {
+    await client.update(order);
+    emit("saved");
+  } catch (reason) {
+    isOutdated.value = reason instanceof VersionMismatchError;
+    error.value = isOutdated.value
+      ? "Somebody else has changed this order. Load it again and repeat your changes."
+      : (reason as Error).message;
   }
 }
 </script>
 
 <template>
-  <p v-if="error" class="scope-error">{{ error }}</p>
-  <AsForm
-    v-if="formDef && record"
-    :def="formDef"
-    :form-data="{ value: record }"
-    :types="types"
-    @submit="onSubmit"
-  />
+  <p v-if="error" role="alert">
+    {{ error }}
+    <button v-if="isOutdated || !formData" type="button" @click="load">Load again</button>
+  </p>
+  <AsForm v-if="formData" :def="def" :form-data="formData" :types="types" @submit="save" />
 </template>
 ```
 
@@ -201,62 +111,75 @@ async function onSubmit(data: unknown) {
 ::: react
 
 ```tsx
+// src/EditOrder.tsx
+import { useEffect, useState } from "react";
 import { Client, VersionMismatchError } from "@atscript/db-client";
 import { AsForm, createDefaultTypes } from "@atscript/react-form";
-import { createFormDef, deserializeServedType, type FormDef } from "@atscript/ui";
-import { useEffect, useState } from "react";
+import { createFormDef } from "@atscript/ui";
+import { Order } from "./order.as";
 
+const client = new Client<typeof Order>("/api/orders");
+const def = createFormDef(Order, { mode: "edit" });
 const types = createDefaultTypes();
 
-interface Loaded {
-  def: FormDef;
-  formData: { value: unknown };
+interface EditOrderProps {
+  id: number;
+  onSaved: () => void;
 }
 
-async function load(client: Client, id: string | number): Promise<Loaded> {
-  const [meta, row] = await Promise.all([client.meta(), client.one(id as never)]);
-  return {
-    def: createFormDef(deserializeServedType(meta.type), {
-      mode: "edit",
-      metaFields: meta.fields,
-    }),
-    formData: { value: row },
-  };
-}
-
-/** Render it with `key={id}`: another record is another form. */
-export function EditPage({ url, id }: { url: string; id: string | number }) {
-  const [client] = useState(() => new Client(url));
-  const [loaded, setLoaded] = useState<Loaded>();
-  const [error, setError] = useState<string>();
+/** Render it with `key={id}`: another order is another form. */
+export function EditOrder({ id, onSaved }: EditOrderProps) {
+  const [attempt, setAttempt] = useState(0);
+  const [formData, setFormData] = useState<{ value: Order }>();
+  const [error, setError] = useState("");
+  const [isOutdated, setOutdated] = useState(false);
 
   useEffect(() => {
-    let current = true;
-    void load(client, id).then((next) => current && setLoaded(next));
+    let isCurrent = true;
+    client.one(id).then(
+      (order) => {
+        if (!isCurrent) return;
+        if (order) setFormData({ value: order as Order });
+        else setError("There is no such order.");
+      },
+      () => isCurrent && setError("The order did not load."),
+    );
     return () => {
-      current = false;
+      isCurrent = false;
     };
-  }, [client, id]);
+  }, [id, attempt]);
 
-  async function save(data: unknown) {
+  function loadAgain() {
+    setFormData(undefined);
+    setError("");
+    setOutdated(false);
+    setAttempt(attempt + 1);
+  }
+
+  async function save(order: Order) {
+    setError("");
     try {
-      await client.update(data as never);
+      await client.update(order);
+      onSaved();
     } catch (reason) {
+      const isMismatch = reason instanceof VersionMismatchError;
+      setOutdated(isMismatch);
       setError(
-        reason instanceof VersionMismatchError
-          ? `Row changed since you opened the form ` +
-              `(current version: ${reason.currentVersion}). Reload to continue.`
-          : (reason as Error).message, // also when the server did not answer
+        isMismatch
+          ? "Somebody else has changed this order. Load it again and repeat your changes."
+          : (reason as Error).message,
       );
     }
   }
 
   return (
     <>
-      {error && <p role="alert">{error}</p>}
-      {loaded && (
-        <AsForm def={loaded.def} formData={loaded.formData} types={types} onSubmit={save} />
+      {error && (
+        <p role="alert">
+          {error} {(isOutdated || !formData) && <button onClick={loadAgain}>Load again</button>}
+        </p>
       )}
+      {formData && <AsForm def={def} formData={formData} types={types} onSubmit={save} />}
     </>
   );
 }
@@ -264,17 +187,52 @@ export function EditPage({ url, id }: { url: string; id: string | number }) {
 
 :::
 
-The page is done after the save: it still holds the version it loaded, so a
-second save from it is answered as a mismatch. For a form that stays open, turn
-on [change tracking](/forms/change-tracking#after-a-successful-save-rebase),
-which sends only the changes, takes in the new version and keeps what the user
-types during the save.
+- **`mode: "edit"`** says that the row exists already. Fields that the server sets at every change, such as
+  `number.timestamp.updated`, are then read-only and not sent. A field that the user empties is sent as empty, so that the
+  old value goes away.
+- **"Load again" drops what the user has typed.** So the message asks for it, and nothing happens by itself. To keep the
+  changes and bring in the new row, use [change tracking](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto).
+- `currentVersion` of the error is the version the row has now.
 
-## Related
+## After the save {#after-the-save}
 
-- atscript-db's optimistic concurrency reference — the database-side
-  mechanics (`$cas`, version column, schema sync, adapter notes).
-- [Tables: Config Dialog](/tables/config-dialog) — confirms version
-  columns never appear in column/filter/sort dialogs.
-- [API: `@atscript/ui` core](/api/ui) — `MetaResponse.versionColumn`,
-  `TableDef.versionColumn`, `createFormDef(type, opts)` signatures.
+The form still has the version that it loaded. A second save from the same form is refused, although nobody else changed
+anything. So do one of these:
+
+- Leave the page after the save, as with `saved` above.
+- Load the row again.
+- Keep the form open with [change tracking](/forms/change-tracking#after-a-successful-save-rebase). It sends only the
+  fields that have changed, takes over the new version, and keeps what the user types during the save.
+
+A save without any change counts up the version too, and refuses everybody else who has the row open. Change tracking
+knows when there is nothing to save.
+
+## A form for any table {#from-meta}
+
+When the page does not know the model, or the server [hides fields](/tables/hidden-fields) from some users, take the type
+from `/meta`:
+
+::: danger Load a type only from a server you trust
+A type can bring functions as text, which the form runs in the browser of your user.
+:::
+
+```ts
+import type { Client } from "@atscript/db-client";
+import { createFormDef, deserializeServedType } from "@atscript/ui";
+
+export async function formOf(client: Client) {
+  const meta = await client.meta();
+  return createFormDef(deserializeServedType(meta.type), {
+    mode: "edit",
+    metaFields: meta.fields,
+  });
+}
+```
+
+With `metaFields`, a field that this user may not write is read-only and not sent.
+
+## Next steps
+
+- [Change Tracking](/forms/change-tracking): send only what has changed
+- [Errors of the Server](/forms/validation): show them at the fields
+- [`createFormDef`](/api/ui#createformdef)

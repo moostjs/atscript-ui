@@ -1,167 +1,297 @@
 ---
-outline: deep
-framework: vue
-counterpart: /tables/own-ui-react
+description: Show the rows of a table as cards or a list, with filters and paging of your own, and keep loading, sorting, search, selection and actions from the package.
 ---
 
-# Your Own Table UI with Vue
+# Your Own Table UI
 
-`<AsTableRoot>` has everything a table does — filters, sorting, paging, selection, actions, presets, the
-address — and renders nothing of it. What is inside is up to you: our components, yours, or both. A table
-without `<AsTable>` is a **renderless** one.
+`<AsTableRoot>` does everything a table does: it loads the rows, filters, sorts, turns pages, keeps the selection and runs
+actions. It renders no rows, only its dialogs. What stands inside it is up to you: `<AsTable>`, parts of your own, or
+both.
 
-| You want                                | Take                                                                             |
-| --------------------------------------- | -------------------------------------------------------------------------------- |
-| Other cells or headers                  | slots, `types`, `components`: [Custom Cells](/tables/custom-cells)               |
-| Another dialog, menu or row action cell | the `controls` map: [Customization](/tables/customization#controls-map-controls) |
-| Cards, a list, a map                    | the slot of `<AsTableRoot>`: [below](#cards-or-a-list)                           |
-| A `<table>` of your own                 | `useTableContext()` and `useTableRenderer()`: [below](#a-table-of-your-own)      |
-| Only our behaviour for one part         | the composables: [below](#the-composables)                                       |
+| You want                         | Take                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------ |
+| other cells, another dialog      | stay with `<AsTable>`: [Replace Parts of a Table](/tables/customization)                   |
+| cards, a list, a map             | the state of the table, on this page                                                       |
+| a `<table>` with your own markup | [with Vue](/tables/own-table-vue), [with React](/tables/own-table-react)                   |
+| the same model without a table   | nothing of this: read the rows with the [HTTP client](https://db.atscript.dev/http/client) |
 
-## Cards, or a list
+## Cards {#cards-or-a-list}
 
-The slot of `<AsTableRoot>` gets the whole state. Rows have the fields of the visible columns only;
-`alwaysSelected` asks for the ones your markup needs:
+::: vue
+
+The slot of `<AsTableRoot>` gives you the state of the table:
 
 ```vue
+<!-- src/OrderCards.vue -->
 <script setup lang="ts">
 import { AsFilters, AsTableRoot } from "@atscript/vue-table";
-import TablePagination from "./TablePagination.vue";
+import OrderPages from "./OrderPages.vue";
+import StatusFilter from "./StatusFilter.vue";
+
+const FIELDS = ["id", "status", "total", "due"];
 </script>
 
 <template>
   <AsTableRoot
-    url="/db/users"
-    :always-selected="['avatar', 'firstName', 'lastName']"
+    v-slot="{ results, loading, queryError, metadataError, query }"
+    url="/api/orders"
+    :always-selected="FIELDS"
     :limit="12"
-    v-slot="{ results, querying }"
   >
-    <div class="filters"><AsFilters /></div>
-    <section :aria-busy="querying">
-      <article v-for="user in results" :key="String(user.id)">
-        <img :src="String(user.avatar)" alt="" />
-        <h3>{{ user.firstName }} {{ user.lastName }}</h3>
-      </article>
-    </section>
-    <TablePagination />
+    <StatusFilter />
+    <AsFilters />
+    <p v-if="metadataError ?? queryError" role="alert">
+      The orders did not load.
+      <button v-if="!metadataError" type="button" @click="query()">Try again</button>
+    </p>
+    <p v-else-if="!loading && !results.length">No orders here.</p>
+    <ul :aria-busy="loading">
+      <li v-for="order in results" :key="String(order.id)">
+        <h3>Order {{ order.id }}</h3>
+        <p>{{ order.status }}, {{ order.total }} EUR, due {{ order.due }}</p>
+      </li>
+    </ul>
+    <OrderPages />
   </AsTableRoot>
 </template>
 ```
 
-## A table of your own
+:::
 
-A component inside `<AsTableRoot>` gets the table with `useTableContext()`. The one that renders the rows calls
-`useTableRenderer()`, once for each table: it tells the table how rows are selected and whether there is a column
-for the row actions, and returns the columns to render.
+::: react
 
-```vue
-<script setup lang="ts">
-import { computed } from "vue";
-import type { ColumnDef } from "@atscript/ui";
-import {
-  ROW_ACTIONS_PATH,
-  resolveRowActions,
-  useTableContext,
-  useTableRenderer,
-} from "@atscript/vue-table";
+`useTableState` reads the state of the table, in any component inside `<AsTableRoot>`:
 
-const { state } = useTableContext();
-const columns = useTableRenderer({ select: () => "multi", rowActionsColumn: () => "last" });
-const rows = computed(() => state.renderedResults.value);
+```tsx
+// src/OrderCards.tsx
+import { AsFilters, AsTableRoot, useTableContext, useTableState } from "@atscript/react-table";
+import { OrderPages } from "./OrderPages";
+import { StatusFilter } from "./StatusFilter";
 
-const sortOf = (column: ColumnDef) =>
-  state.sorters.value.find((sorter) => sorter.field === column.path)?.direction;
+const FIELDS = ["id", "status", "total", "due"];
 
-function sortBy(column: ColumnDef) {
-  const direction = sortOf(column) === "asc" ? "desc" : "asc";
-  state.sorters.value = [{ field: column.path, direction }];
+export function OrderCards() {
+  return (
+    <AsTableRoot url="/api/orders" alwaysSelected={FIELDS} limit={12}>
+      <StatusFilter />
+      <AsFilters />
+      <Cards />
+      <OrderPages />
+    </AsTableRoot>
+  );
 }
 
-function actionsOf(row: Record<string, unknown>) {
-  const { default: main, others, rows: forRows, extra } = resolveRowActions(state, row);
-  return [...(main ? [main] : []), ...others, ...forRows, ...extra];
+function Cards() {
+  const table = useTableContext();
+  const orders = useTableState((state) => state.results);
+  const loading = useTableState((state) => state.loading);
+  const noTable = useTableState((state) => state.metadataError);
+  const failed = useTableState((state) => state.queryError);
+
+  if (noTable) return <p role="alert">The orders did not load.</p>;
+  if (failed) {
+    return (
+      <p role="alert">
+        The orders did not load. <button onClick={() => void table.query()}>Try again</button>
+      </p>
+    );
+  }
+  if (!loading && orders.length === 0) return <p>No orders here.</p>;
+  return (
+    <ul aria-busy={loading}>
+      {orders.map((order) => (
+        <li key={String(order.id)}>
+          <h3>Order {String(order.id)}</h3>
+          <p>
+            {String(order.status)}, {String(order.total)} EUR, due {String(order.due)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+Select one value for each `useTableState`, or a new object of several. The component renders again when that value changes.
+Do not select `state` or `state.preset` as a whole: they are always the same object, so the component would never render
+again.
+
+:::
+
+- **Name the fields you show** in `alwaysSelected`. The table asks the server only for the visible columns, and a user may
+  hide one in the settings or with a saved view.
+- **Show both errors.** `queryError`: the rows did not load, and `query()` asks again. `metadataError`: the table does not
+  know its columns.
+- `loading` is `true` while rows are on the way that the user waits for. The old ones stay until then.
+
+## A filter of your own {#filters-of-your-own}
+
+Write the filter into the state. The table loads the rows by itself, and the address and the saved views follow:
+
+::: vue
+
+```vue
+<!-- src/StatusFilter.vue -->
+<script setup lang="ts">
+import { computed } from "vue";
+import { useTableContext } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+const status = computed({
+  get: () => String(state.filters.value.status?.[0]?.value[0] ?? ""),
+  set: (value) =>
+    value
+      ? state.setFieldFilter("status", [{ type: "eq", value: [value] }])
+      : state.removeFieldFilter("status"),
+});
+</script>
+
+<template>
+  <select v-model="status" aria-label="Status">
+    <option value="">Any status</option>
+    <option value="open">Open</option>
+    <option value="paid">Paid</option>
+    <option value="shipped">Shipped</option>
+  </select>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/StatusFilter.tsx
+import { useTableContext, useTableState } from "@atscript/react-table";
+
+export function StatusFilter() {
+  const table = useTableContext();
+  const status = useTableState((state) => state.filters.status?.[0]?.value[0]);
+
+  function choose(value: string) {
+    if (value) table.setFieldFilter("status", [{ type: "eq", value: [value] }]);
+    else table.removeFieldFilter("status");
+  }
+
+  return (
+    <select
+      aria-label="Status"
+      value={String(status ?? "")}
+      onChange={(event) => choose(event.target.value)}
+    >
+      <option value="">Any status</option>
+      <option value="open">Open</option>
+      <option value="paid">Paid</option>
+      <option value="shipped">Shipped</option>
+    </select>
+  );
+}
+```
+
+:::
+
+Lists of conditions, dates and a dialog are in [Filter Controls of Your Own](/tables/own-filters).
+
+## Pages
+
+::: vue
+
+```vue
+<!-- src/OrderPages.vue -->
+<script setup lang="ts">
+import { computed } from "vue";
+import { useTableContext } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+const page = computed(() => state.pagination.value.page);
+const pages = computed(() =>
+  Math.max(1, Math.ceil(state.totalCount.value / state.pagination.value.itemsPerPage)),
+);
+
+function go(to: number) {
+  state.pagination.value = { ...state.pagination.value, page: to };
 }
 </script>
 
 <template>
-  <p v-if="state.queryError.value" role="alert">{{ state.queryError.value.message }}</p>
-  <table v-else :aria-busy="state.querying.value">
-    <thead>
-      <tr>
-        <th />
-        <th v-for="column in columns" :key="column.path">
-          <button v-if="column.sortable" type="button" @click="sortBy(column)">
-            {{ column.label }} {{ { asc: "▲", desc: "▼" }[sortOf(column)!] }}
-          </button>
-          <template v-else>{{ column.label }}</template>
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="(row, index) in rows" :key="String(row.id)">
-        <td>
-          <input
-            type="checkbox"
-            aria-label="Select row"
-            :checked="state.isPkSelected(state.rowValueFn(row))"
-            @change="state.toggleRow(row, index, 'multi')"
-          />
-        </td>
-        <td
-          v-for="column in columns"
-          :key="column.path"
-          v-bind="state.cellBindings(row, column, index)"
-        >
-          <template v-if="column.path === ROW_ACTIONS_PATH">
-            <button
-              v-for="action in actionsOf(row)"
-              :key="action.name"
-              type="button"
-              :disabled="!!action.disabledReason"
-              :title="action.disabledReason"
-              @click="state.actions.trigger(action, { row, event: $event })"
-            >
-              {{ action.label }}
-            </button>
-          </template>
-          <template v-else>{{ state.cellText(row, column) }}</template>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <nav aria-label="Pages">
+    <button type="button" :disabled="page <= 1" @click="go(page - 1)">Previous</button>
+    {{ page }} of {{ pages }}
+    <button type="button" :disabled="page >= pages" @click="go(page + 1)">Next</button>
+  </nav>
 </template>
 ```
 
-- `state.cellText` gives the text our cells show, `state.cellBindings` what `@ui.table.classes`, `styles` and
-  `attr` say. To render a cell with its component instead, use
-  [`resolveCellComponent`](/api/vue-table#resolvecellcomponent-column-ctx).
-- `state.actions.trigger` runs an action as ours do: it asks, shows the form of an action with an input, follows
-  a link. The dialogs for it come from `<AsTableRoot>`.
-- Only write state: the table asks for the rows itself. See
-  [Change the state, and the table follows](/tables/#change-the-state-and-the-table-follows).
+:::
 
-## The composables
+::: react
 
-What our components do is there without them, for the one part you replace:
+```tsx
+// src/OrderPages.tsx
+import { useTableContext, useTableState } from "@atscript/react-table";
 
-| For                                              | Composable                                                              |
-| ------------------------------------------------ | ----------------------------------------------------------------------- |
-| A search box                                     | [`useTableSearch`](/api/vue-table#usetablesearch)                       |
-| Arrows and Enter in an input move the active row | [`useTableNavBridge`](/api/vue-table#usetablenavbridge)                 |
-| A filter dialog: a draft of one column's filter  | [`useTableFilter`](/api/vue-table#usetablefilter-column-state)          |
-| A choice of the values a column has              | [`useDistinctPicker`](/api/vue-table#usedistinctpicker-column-opts)     |
-| A value help dialog                              | [`useValueHelpTable`](/api/vue-table#usevaluehelptable-info-opts)       |
-| The words of filter chips                        | [`useConditionFormat`](/api/vue-table#useconditionformat-state-opts)    |
-| Buttons for actions                              | [`useTableActions`](/api/vue-table#usetableactions)                     |
-| Export                                           | [`useTableExport`](/api/vue-table#usetableexport-ctx)                   |
-| Presets                                          | [`usePresets`](/api/vue-table#usepresets-options)                       |
-| The address                                      | [`useTableUrlQuery`](/api/vue-table#usetableurlquery-route-router-opts) |
+export function OrderPages() {
+  const table = useTableContext();
+  const { page, itemsPerPage } = useTableState((state) => state.pagination);
+  const total = useTableState((state) => state.totalCount);
+  const pages = Math.max(1, Math.ceil(total / itemsPerPage));
+  const go = (to: number) => table.set({ pagination: { page: to, itemsPerPage } });
 
-Not even `<AsTableRoot>`: `useTable()` or `createStaticTableState()` make the state, and `provideTableContext()`
-hands it to `<AsTable>` or to your components. See the [API reference](/api/vue-table#composables-table-root).
+  return (
+    <nav aria-label="Pages">
+      <button disabled={page <= 1} onClick={() => go(page - 1)}>
+        Previous
+      </button>{" "}
+      {page} of {pages}{" "}
+      <button disabled={page >= pages} onClick={() => go(page + 1)}>
+        Next
+      </button>
+    </nav>
+  );
+}
+```
+
+:::
+
+More about pages, and a page size the user chooses: [Pages](/tables/pagination#build-your-own-pagination).
+
+## Our behavior for one part {#the-composables}
+
+What our components do can be used without them:
+
+::: vue
+
+| For                                              | Composable                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| a search box                                     | [`useTableSearch`](/api/vue-table#usetablesearch)                    |
+| the arrow keys in an input move through the rows | [`useTableNavBridge`](/api/vue-table#usetablenavbridge)              |
+| a filter dialog                                  | [`useTableFilter`](/api/vue-table#usetablefilter-column-state)       |
+| the words on a filter chip                       | [`useConditionFormat`](/api/vue-table#useconditionformat-state-opts) |
+| the values a column has                          | [`useDistinctPicker`](/api/vue-table#usedistinctpicker-column-opts)  |
+| a list of customers to choose from               | [`useValueHelpTable`](/api/vue-table#usevaluehelptable-info-opts)    |
+| buttons for actions                              | [`useTableActions`](/api/vue-table#usetableactions)                  |
+| the export                                       | [`useTableExport`](/api/vue-table#usetableexport-ctx)                |
+
+:::
+
+::: react
+
+| For                                 | Hook                                           |
+| ----------------------------------- | ---------------------------------------------- |
+| a search box                        | `useTableSearch()`                             |
+| the filter bar, and one field of it | `useAsFilterBar()`, `useAsFilterField(column)` |
+| a filter dialog                     | `useTableFilter(column)`                       |
+| the words on a filter chip          | `useConditionFormat()`                         |
+| buttons for actions                 | `useAsActionsToolbar()`                        |
+| the menu of saved views             | `useAsPresetPicker()`                          |
+| the export                          | `useTableExport()`                             |
+
+All are in the [reference](/api/react-table).
+
+:::
 
 ## Next steps
 
-- [Customization](/tables/customization) — slots and maps, when `<AsTable>` stays.
-- [Fetching sibling fields a cell needs](/tables/custom-cells#fetching-sibling-fields-a-cell-needs) — fields that
-  are no columns.
+- [The State of a Table](/tables/state): all it holds, and how to change it
+- [Fields a Cell Needs](/tables/extra-fields)
+- [Selection](/tables/selection#custom-selection-controls), with checkboxes of your own

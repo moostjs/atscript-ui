@@ -1,217 +1,248 @@
 ---
-outline: deep
+description: Replace parts of a table with your own - single cells and headers, what stands in place of the rows, the look of a row, dialogs and menus.
 ---
 
-# Customization
+# Replace Parts of a Table
 
-Four ways to change what a table renders, from one column to the frame:
+`<AsTable>` looks and works as it is. This page shows what you can replace, from one cell to a dialog. The rest keeps
+working around it: selection, keyboard, sorting, actions.
 
-1. **One column of one table** — a `#cell-…` / `#header-…` slot in Vue, a
-   function of `cells` / `headers` in React.
-2. **`types`** — every cell of one cell type.
-3. **`components`** + `@ui.table.component` — one named cell, for every
-   table that has it.
-4. **`controls`** — dialogs, header cells, the row actions, the column menu.
+| You want to change                                | Take                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------- |
+| colors, spacing, icons                            | the [theme](/styling/theme)                                |
+| one column of one table                           | [a cell or a header for it](#slots), on this page          |
+| a column in all tables, or all dates              | [Cells of Your Own](/tables/custom-cells)                  |
+| the text for "no rows", errors, loading           | [around the rows](#around-the-rows), on this page          |
+| the class of a row, or which rows can be selected | [functions for a row](#row-hooks), on this page            |
+| a dialog, the column menu, the row actions        | [the `controls` map](#controls-map-controls), on this page |
+| everything: cards, a list, a `<table>` of yours   | [Your Own Table UI](/tables/own-ui)                        |
 
-The first is quick and local. The maps are reusable. Pick the smallest one
-that does the job. For an interface that shares nothing with ours, see
-[Your own UI](/tables/own-ui).
+## A cell and a header of one column {#slots}
 
 ::: vue
 
-## Slots
-
-`<AsTable>` exposes per-column slots plus a handful of globals:
-
-| Slot                | Payload                  | Renders                            |
-| ------------------- | ------------------------ | ---------------------------------- |
-| `#header-<colPath>` | `{ column }`             | The `<th>` for that column         |
-| `#cell-<colPath>`   | `{ value, row, column }` | The `<td>` for that column         |
-| `#empty`            | —                        | Body when results are empty        |
-| `#query-loading`    | —                        | Overlay while the table loads      |
-| `#error`            | `{ error }`              | Body when the last query failed    |
-| `#last-row`         | —                        | Pseudo-row after the last data row |
+The slot `#cell-<path>` is what goes **into** the `<td>`, and `#header-<path>` what goes into the `<th>`. The table makes
+the element around it:
 
 ```vue
-<AsTable>
-  <template #header-name="{ column }">
-    <th class="min-w-[15em]">
-      <span class="scope-primary font-700 text-current-hl">{{ column.label }}</span>
-    </th>
-  </template>
+<!-- src/OrdersPage.vue -->
+<script setup lang="ts">
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+</script>
 
-  <template #cell-price="{ value }">
-    <td class="text-right tabular-nums">${{ Number(value).toFixed(2) }}</td>
-  </template>
-
-  <template #empty>
-    <div class="p-$xxl text-center text-current/60">
-      <p class="text-body-l mb-$s">No rows</p>
-      <p class="text-body">Try adjusting your filters</p>
-    </div>
-  </template>
-
-  <template #error="{ error }">
-    <div class="scope-error p-$xxl text-center text-current-hl">
-      <p class="font-600">Something went wrong</p>
-      <p class="mt-$xs">{{ error.message }}</p>
-    </div>
-  </template>
-</AsTable>
+<template>
+  <AsTableRoot url="/api/orders">
+    <AsTable>
+      <template #cell-id="{ value, row }">
+        <RouterLink :to="`/orders/${value}`">{{ value }} ({{ row.status }})</RouterLink>
+      </template>
+      <template #header-due="{ column }">
+        <abbr title="The day the money should be here">{{ column.label }}</abbr>
+      </template>
+    </AsTable>
+  </AsTableRoot>
+</template>
 ```
 
-A `#header-<colPath>` slot also renders for the synthesised
-`__actions` column, whose default header is deliberately blank — pass
-the slot when that gutter needs a label. The column stays locked
-(no drag-reorder, no resize) either way.
+`#cell-…` gets `value`, `row` and `column`, `#header-…` gets `column`. Do not put a `<td>` or `<th>` into a slot: the
+browser then has a cell in a cell.
 
 :::
 
 ::: react
 
-## Cells and headers of single columns
-
-`cells` has what goes into the `<td>` of a column, by its path, and `headers`
-what goes into its `<th>`. The table renders the element around it, with its
-width, its attributes and what `@ui.table.classes`, `styles` and `attr` say:
-
-```atscript
-@db.table 'items'
-export interface Item {
-    @meta.id
-    id: number
-
-    name: string
-
-    price: number
-
-    sku: string
-}
-```
+`cells` has what goes **into** the `<td>` of a column, by its path, and `headers` what goes into the `<th>`. The table
+makes the element around it:
 
 ```tsx
-import { AsTable, defineCells, type AsHeaders } from "@atscript/react-table";
-import type { Item } from "./schemas/Item.as";
+// src/OrdersPage.tsx
+import { AsTable, AsTableRoot, defineCells, type AsHeaders } from "@atscript/react-table";
+import { Link } from "react-router";
+import type { Order } from "./order.as";
 
-const cells = defineCells<typeof Item>({
-  price: ({ value }) => <span className="price">${value.toFixed(2)}</span>,
-  name: ({ value, row }) => <a href={`/items/${row.id}`}>{value}</a>,
+const cells = defineCells<typeof Order>({
+  id: ({ value, row }) => (
+    <Link to={`/orders/${value}`}>
+      {value} ({row.status})
+    </Link>
+  ),
 });
 
 const headers: AsHeaders = {
-  sku: ({ column }) => <abbr title="Stock keeping unit">{column.label}</abbr>,
+  due: ({ column }) => <abbr title="The day the money should be here">{column.label}</abbr>,
 };
 
-export function Items() {
-  return <AsTable cells={cells} headers={headers} />;
-}
+export const OrdersPage = () => (
+  <AsTableRoot url="/api/orders">
+    <AsTable cells={cells} headers={headers} />
+  </AsTableRoot>
+);
 ```
 
-`defineCells` types `value` and `row` from the model of the table. Define both
-objects outside your component, or in `useMemo`: with new functions at every
-render the cells render each time your component does.
-
-A key that names no column of the table is reported in the console in
-development. `headers` can also have the `__actions` column (the constant
-`ROW_ACTIONS_PATH`), whose header is blank.
-
-## Around the rows
-
-These props of `<AsTable>` and `<AsWindowTable>` replace what the table says
-without rows, and the controls of the selection:
-
-| Prop                    | Gets                                                                                    | Renders                                   |
-| ----------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `renderEmpty`           | `searchTerm`, `hasActiveFilters`, `clearFilters`                                        | When nothing matches                      |
-| `renderError`           | `error`, `retry`                                                                        | When a request failed                     |
-| `loadingIndicator`      | an element, not a function                                                              | Over the table while it asks for rows     |
-| `renderSelectCell`      | `row`, `index`, `selected`, `selectable`, `reason`, `toggle`                            | The checkbox of a row                     |
-| `renderSelectHeader`    | `state`, `toggle`, `selectedCount`, `mode`, `canSelectAllMatching`, `selectAllMatching` | The checkbox in the header                |
-| `renderSelectionBanner` | [`UseAsSelectionBannerReturn`](/api/react-table#useasselectionbanner)                   | [The banner](/tables/select-all-matching) |
-| `lastRow`               | an element; `<AsTable>` only                                                            | Below the rows, in the box that scrolls   |
-
-```tsx fragment
-<AsTable
-  renderEmpty={({ hasActiveFilters, clearFilters }) => (
-    <div className="empty">
-      <p>No rows</p>
-      {hasActiveFilters && <button onClick={clearFilters}>Show all</button>}
-    </div>
-  )}
-  renderError={({ error, retry }) => (
-    <div role="alert">
-      <p>{error.message}</p>
-      {retry && <button onClick={retry}>Try again</button>}
-    </div>
-  )}
-/>
-```
+`defineCells` gives `value` and `row` their types. Make both objects outside of your component, or in `useMemo`: new
+functions at every render make all cells render again. In development the console names a key that is no column.
 
 :::
 
-## Row hooks
+- For a class or an alignment of the `<td>` itself, use
+  [`@ui.table.classes`](/tables/annotations), or a [cell component](/tables/custom-cells), which makes its own `<td>`.
+- An own header still has the width and can be dragged. Its label, the sort arrow and the menu are yours to show.
+- `row` has the fields of the visible columns only. For others, see [Fields a Cell Needs](/tables/extra-fields).
+- The path `__actions` is the column of the row actions. Its header is empty until you give it one.
 
-Three optional props on `<AsTable>` and `<AsWindowTable>` decorate or
-gate the row element. Each receives
-`(row, { index, selected })` — in windowed mode `index` is the
-absolute row index.
-
-| Prop            | Returns             | Effect                                                                         |
-| --------------- | ------------------- | ------------------------------------------------------------------------------ |
-| `rowSelectable` | `boolean \| string` | `false`/string ⇒ the row is not selectable (the string is the disabled reason) |
-| `rowClass`      | a class             | Extra classes on the `<tr>`                                                    |
-| `rowAttrs`      | an object           | Extra attributes on the `<tr>`                                                 |
+## Around the rows {#around-the-rows}
 
 ::: vue
 
-```vue
-<AsTable
-  select="multi"
-  :row-selectable="(row) => (row.archived ? 'Archived rows cannot be picked' : true)"
-  :row-class="(row) => ({ 'opacity-60': row.archived })"
-  :row-attrs="(row) => ({ 'data-status': row.status })"
-/>
-```
+More slots of `<AsTable>` and `<AsWindowTable>`:
 
-`rowClass` may return whatever `:class` takes: a string, an array, an object.
+| Slot                | Gets                                               | Shown                                                          |
+| ------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| `#empty`            | `searchTerm`, `hasActiveFilters`, `onClearFilters` | when nothing matches                                           |
+| `#error`            | `error`, `retry`                                   | when the request failed                                        |
+| `#query-loading`    | –                                                  | over the table while it loads                                  |
+| `#last-row`         | –                                                  | below the `<table>`, in the box that scrolls. `<AsTable>` only |
+| `#selection-banner` | see the [API](/api/vue-table)                      | [select all matching rows](/tables/select-all-matching)        |
+| `#cell-__select`    | see [Selection](/tables/selection)                 | in place of the checkbox of a row                              |
+| `#header-__select`  | see [Selection](/tables/selection)                 | in place of the checkbox in the header                         |
+
+```vue
+<script setup lang="ts">
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+</script>
+
+<template>
+  <AsTableRoot url="/api/orders">
+    <AsTable>
+      <template #empty="{ hasActiveFilters, onClearFilters }">
+        <p>No orders here.</p>
+        <button v-if="hasActiveFilters" type="button" @click="onClearFilters">Show all</button>
+      </template>
+      <template #error="{ error, retry }">
+        <div role="alert">
+          <p>The orders did not load: {{ error.message }}</p>
+          <button v-if="retry" type="button" @click="retry">Try again</button>
+        </div>
+      </template>
+    </AsTable>
+  </AsTableRoot>
+</template>
+```
 
 :::
 
 ::: react
 
-```tsx fragment
-<AsTable
-  select="multi"
-  rowSelectable={(row) => (row.archived ? "Archived rows cannot be picked" : true)}
-  rowClass={(row) => (row.archived ? "archived" : undefined)}
-  rowAttrs={(row) => ({ "data-status": row.status })}
-/>
-```
+More props of `<AsTable>` and `<AsWindowTable>`:
 
-`rowClass` returns one string. They may be new functions at every render: only
-the rows for which the answer is another one render again.
+| Prop                    | Gets                                                                  | Shown                                                          |
+| ----------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `renderEmpty`           | `searchTerm`, `hasActiveFilters`, `clearFilters`                      | when nothing matches                                           |
+| `renderError`           | `error`, `retry`                                                      | when the request failed                                        |
+| `loadingIndicator`      | an element, no function                                               | over the table while it loads                                  |
+| `lastRow`               | an element, no function                                               | below the `<table>`, in the box that scrolls. `<AsTable>` only |
+| `renderSelectionBanner` | [`UseAsSelectionBannerReturn`](/api/react-table#useasselectionbanner) | [select all matching rows](/tables/select-all-matching)        |
+| `renderSelectCell`      | see [Selection](/tables/selection)                                    | in place of the checkbox of a row                              |
+| `renderSelectHeader`    | see [Selection](/tables/selection)                                    | in place of the checkbox in the header                         |
+
+```tsx
+import { AsTable, AsTableRoot } from "@atscript/react-table";
+
+export const Orders = () => (
+  <AsTableRoot url="/api/orders">
+    <AsTable
+      renderEmpty={({ hasActiveFilters, clearFilters }) => (
+        <>
+          <p>No orders here.</p>
+          {hasActiveFilters && <button onClick={clearFilters}>Show all</button>}
+        </>
+      )}
+      renderError={({ error, retry }) => (
+        <div role="alert">
+          <p>The orders did not load: {error.message}</p>
+          {retry && <button onClick={retry}>Try again</button>}
+        </div>
+      )}
+    />
+  </AsTableRoot>
+);
+```
 
 :::
 
-`rowAttrs` can decorate a row but never rewrite its accessibility
-contract: the table's own `id`, `role`, `aria-*`, `data-*`,
-`class` and `style` always win. Use `rowClass` for classes.
+`retry` is missing when the table could not read its columns: then only a new table helps, for example after the user has
+loaded the page again.
+
+## Functions for a row {#row-hooks}
+
+Three props of `<AsTable>` and `<AsWindowTable>` are called for each row, with the row and `{ index, selected }`:
+
+| Prop            | Returns                                                             |
+| --------------- | ------------------------------------------------------------------- |
+| `rowClass`      | classes for the `<tr>`                                              |
+| `rowAttrs`      | attributes for the `<tr>`                                           |
+| `rowSelectable` | `true`, `false`, or a text that says why the row cannot be selected |
+
+::: vue
+
+```vue
+<script setup lang="ts">
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+</script>
+
+<template>
+  <AsTableRoot url="/api/orders">
+    <AsTable
+      select="multi"
+      :row-class="(row) => ({ 'is-shipped': row.status === 'shipped' })"
+      :row-attrs="(row) => ({ 'data-status': row.status })"
+      :row-selectable="(row) => (row.status === 'shipped' ? 'Shipped already' : true)"
+    />
+  </AsTableRoot>
+</template>
+```
+
+`rowClass` may return all that `:class` takes: a text, a list, an object.
+
+:::
+
+::: react
+
+```tsx
+import { AsTable, AsTableRoot } from "@atscript/react-table";
+
+export const Orders = () => (
+  <AsTableRoot url="/api/orders">
+    <AsTable
+      select="multi"
+      rowClass={(row) => (row.status === "shipped" ? "is-shipped" : undefined)}
+      rowAttrs={(row) => ({ "data-status": row.status })}
+      rowSelectable={(row) => (row.status === "shipped" ? "Shipped already" : true)}
+    />
+  </AsTableRoot>
+);
+```
+
+They may be new functions at every render: only rows with another answer render again.
+
+:::
+
+`rowAttrs` adds attributes, but cannot change those of the table: its own `id`, `role`, `aria-*`, `data-*`, `class` and
+`style` win. More on `rowSelectable` is in [Selection](/tables/selection#per-row-selectability).
 
 ### A function that throws {#a-row-function-that-throws}
 
-A row hook that throws for one row has no answer for that row, and only for that row:
+All rows are shown, and only the row in question goes without the answer:
 
-- `rowClass` and `rowAttrs`: the row has no extra class or attributes.
-- `rowSelectable`: the row is not selectable.
-- `rowValueFn`: the row stands for itself, as without the function.
-- [`sortValue`](#display-only-columns) of a display column: the row is sorted as one without a value.
-- [`enabled(row)`](./actions.md#selecting-and-extending-row-actions) of an action: the action is hidden.
-- `href(row)` of an action (also when it is empty or a `javascript:` address): in a menu the action has no link, and runs its `onInvoke`. Without an `onInvoke` it is
-  left out. When it is the row's only action, the row has none.
-- [`@ui.table.fn.*`](./annotations.md#ui-table-fn-—-dynamic-column-annotations): the cell has no such class, style or
-  attribute.
-
-All rows show, and a click acts on the record you see in the row.
+| Function                                                   | The row, or its cell                                                                 |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `rowClass`, `rowAttrs`                                     | has no extra class or attributes                                                     |
+| `rowSelectable`                                            | cannot be selected                                                                   |
+| `rowValueFn`                                               | stands for itself, as without the function                                           |
+| `sortValue` of a [display column](/tables/display-columns) | is sorted like one without a value                                                   |
+| `enabled` of an [own action](/tables/row-actions)          | does not have the action                                                             |
+| `href` of an own action, also an empty address             | has the action without a link: it runs `onInvoke`. Without `onInvoke` it is left out |
+| [`@ui.table.fn.*`](/tables/annotations)                    | has no such class, style or attribute                                                |
 
 ::: vue
 
@@ -221,275 +252,30 @@ The error goes to `app.config.errorHandler`, or to the console without one, once
 
 ::: react
 
-The error goes to `reportError`, so `window.onerror` and your error tracker hear of it, once for each message.
-No error boundary does.
+The error goes to `reportError`, so `window.onerror` and your error tracker hear of it, once for each message. No error
+boundary does.
 
 :::
 
-See [Actions & Selection](./actions.md#per-row-selectability) for how
-`rowSelectable` gates click, keyboard and select-all, the same in both
-table components.
+## Dialogs, menus and controls {#controls-map-controls}
 
-## Display-only columns
-
-Columns come from `/meta`. When a screen needs a column the server has
-no field for — a derived value, a count, a link, a widget — declare it
-with `displayColumns` on `<AsTableRoot>`.
+`controls` of `<AsTableRoot>` replaces a whole component. Name **only what you replace**:
 
 ::: vue
 
 ```vue
-<AsTableRoot
-  url="/api/db/tables/orders"
-  :display-columns="[
-    { key: 'margin', label: 'Margin', width: '7em', order: 5 },
-    { key: 'links', label: 'Links', component: 'orderLinks' },
-  ]"
-  :components="{ orderLinks: OrderLinks }"
->
-  <AsTable>
-    <template #cell-margin="{ row }">{{ marginOf(row) }}</template>
-  </AsTable>
-</AsTableRoot>
-```
+<script setup lang="ts">
+import { AsTable, AsTableRoot, type TAsTableControls } from "@atscript/vue-table";
+import ConfirmDialog from "./ConfirmDialog.vue";
 
-:::
+const controls: TAsTableControls = { confirmDialog: ConfirmDialog };
+</script>
 
-::: react
-
-```tsx fragment
-const DISPLAY_COLUMNS: DisplayColumnDef[] = [
-  { key: "margin", label: "Margin", width: "7em", order: 5 },
-  { key: "links", label: "Links", component: "orderLinks" },
-];
-const cells: AsCells = { margin: ({ row }) => marginOf(row) };
-
-<AsTableRoot
-  url="/api/db/tables/orders"
-  displayColumns={DISPLAY_COLUMNS}
-  components={{ orderLinks: OrderLinks }}
->
-  <AsTable cells={cells} />
-</AsTableRoot>;
-```
-
-`displayColumns` is read once, when the table is made.
-
-:::
-
-A display column is a **real column** everywhere it matters: it has a
-label, a width, a position, it appears in the config dialog (badged
-`client`), it can be hidden and reordered, and presets store its
-visibility and order like any other column. What it never does is reach
-the backend — it is excluded from `$select`, from server sorting and
-from filters.
-
-| Field       | Meaning                                                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`       | Stable key; becomes the column's `path`, so your cell and header for it, `columnNames` and presets refer to it. Must not collide with a field path. |
-| `label`     | Header label.                                                                                                                                       |
-| `width`     | Default width (any CSS length).                                                                                                                     |
-| `order`     | Position among the server columns (lower = earlier). Appended when omitted.                                                                         |
-| `sortable`  | `'local'` to offer sorting, applied client-side over the loaded page. Unsortable otherwise.                                                         |
-| `sortValue` | The value `sortable: 'local'` orders by. Without it the sorter reads `row[key]`.                                                                    |
-| `component` | Named cell component, looked up in `components`.                                                                                                    |
-| `type`      | Cell type, for the `types` map. Default `"text"`.                                                                                                   |
-
-Its cells are found like those of a server column: your cell for the key, a
-`component` name, or a `type`. See
-[Cells](/tables/cells#display-only-columns).
-
-### `sortable: 'local'`
-
-Sorting a display column is **page-local**: the framework can only order
-the rows it has loaded. By default it sorts on `row[key]` — which a
-display column has no reason to carry — so tell it what to order by:
-
-::: vue
-
-```vue
-<AsTableRoot
-  url="/api/db/tables/orders"
-  :display-columns="[
-    { key: 'margin', label: 'Margin', sortable: 'local', sortValue: (row) => marginOf(row) },
-  ]"
-/>
-```
-
-:::
-
-::: react
-
-```tsx fragment
-const DISPLAY_COLUMNS: DisplayColumnDef[] = [
-  {
-    key: "margin",
-    label: "Margin",
-    sortable: "local",
-    sortValue: (row) => marginOf(row),
-  },
-];
-
-<AsTableRoot url="/api/db/tables/orders" displayColumns={DISPLAY_COLUMNS}>
-  <AsTable />
-</AsTableRoot>;
-```
-
-:::
-
-Without `sortValue` the sorter reads `row[key]`, which only works when
-the value really is in the payload but not rendered as a server column
-(pull it in with `alwaysSelected`). Leave `sortable` off when neither
-holds.
-
-The page is sorted by the **whole** sorter list, not just the local
-part: a server sorter the page is already ordered by stays in force, and
-the local sorter takes effect at its own priority. So
-`[name asc, margin asc]` orders by name and breaks ties by margin, while
-`[margin asc, name asc]` re-orders the page.
-
-An in-memory table (`<AsTableRoot>` with `rows`) does better than page-local:
-it sorts the whole dataset in its query function before slicing a page
-out of it, so a display column with `sortValue` orders **every** row,
-not just the visible one. That holds in `<AsWindowTable>` too — every
-absolute index the window asks for already arrives in place.
-
-Behind a **server** fetcher, `<AsWindowTable>` is the one place local
-sorting is unavailable: it caches rows by absolute index and drops them
-as the viewport moves, so there is no page to re-order and the ordering
-would shift under the user as they scrolled. The sort affordance for a
-display column is withheld there, in the header and in the config dialog
-alike. One rule decides it for both — `state.sortableColumns` (it
-applies `state.localSortAvailable`), which a custom sort control reads
-too.
-
-An unknown key in a stored preset is ignored, so removing a display
-column later doesn't break saved views.
-
-## Host-computed columns
-
-A value the server computes
-after the read — an owner's name from another service, an unread count — is a
-`@db.compute.host` field of a view that extends the table. The controller
-bound to the view fills it in `computeHost(rows, ctx)`; see
-[Host-Computed Fields](https://db.atscript.dev/views/host-computed) for the
-model and the hook.
-
-```atscript
-@db.view 'ticket_rows'
-@db.view.for Ticket
-export interface TicketRow extends Ticket {
-    @meta.label 'Unread'
-    @ui.table.width '6em'
-    @db.compute.host 'id'
-    unread?: number.int
-
-    @meta.label 'Owner'
-    @db.compute.host 'ownerId'
-    ownerName?: string
-}
-```
-
-Point the table at the view's route — nothing else to configure. The field is
-in `/meta.type` and in `/meta.fields` as `hostComputed: true`, so it is an
-ordinary column: `@meta.label`, `@ui.table.*` and the display type apply, the
-value is part of `$select`, and CSV export reads it. What differs: the server
-serves it `sortable: false, filterable: false`, so the column has no sort or
-filter entries, and the server answers a filter on it with
-`FIELD_HOST_COMPUTED`. While one of its inputs is hidden from the caller, the
-server leaves the field out of `/meta` and the column does not appear. A form
-over the same type renders it read-only — see
-[`createFormDef`](/api/ui#createformdef-type-opts).
-
-Use a host-computed field when the **server** owns the value; use
-[`displayColumns`](#display-only-columns) for a value only this screen knows.
-
-## Cell-type map (`types`)
-
-Replace whole categories per table. The map is keyed by column
-`type` (`text`, `number`, `date`, …). Use
-`createDefaultCellTypes()` for a fresh seeded map and spread to
-override:
-
-::: vue
-
-```ts
-import { createDefaultCellTypes } from "@atscript/vue-table";
-import MyDateCell from "./cells/MyDateCell.vue";
-
-const types = {
-  ...createDefaultCellTypes(),
-  date: MyDateCell,
-  datetime: MyDateCell,
-};
-```
-
-```vue
-<AsTableRoot :types="types" url="/db/orders" />
-```
-
-The TS type is `TAsCellTypeComponents`.
-
-:::
-
-::: react
-
-```tsx
-import { AsTableRoot, createDefaultCellTypes } from "@atscript/react-table";
-import { MyDateCell } from "./cells/MyDateCell";
-
-const types = {
-  ...createDefaultCellTypes(),
-  date: MyDateCell,
-  datetime: MyDateCell,
-};
-
-<AsTableRoot types={types} url="/db/orders" />;
-```
-
-The TS type is `AsCellTypeComponents`. Make the map once, outside your
-component.
-
-:::
-
-See [Custom Cells](/tables/custom-cells) for what a cell component gets.
-
-## Named cell (`components`)
-
-Tag a column with `@ui.table.component "name"` and pass the
-component in the `components` map:
-
-```atscript
-@ui.table.component 'statusBadge'
-status: 'open' | 'shipped' | 'cancelled'
-```
-
-```ts
-const components = { statusBadge: StatusBadgeCell };
-```
-
-Named wins over type-map; useful when only one column wants a
-different renderer.
-
-## Controls map (`controls`)
-
-The dialogs, the parts of the header and the row action menu. Pass **only
-the entries you replace**: everything else stays ours.
-
-::: vue
-
-```ts
-import MyConfigDialog from "./MyConfigDialog.vue";
-import MyRowActions from "./MyRowActions.vue";
-
-const controls = {
-  configDialog: MyConfigDialog,
-  rowActions: MyRowActions,
-};
-```
-
-```vue
-<AsTableRoot :controls="controls" url="/db/orders" />
+<template>
+  <AsTableRoot url="/api/orders" :controls="controls">
+    <AsTable row-actions-column="last" />
+  </AsTableRoot>
+</template>
 ```
 
 :::
@@ -497,237 +283,51 @@ const controls = {
 ::: react
 
 ```tsx
-import { AsTableRoot, type AsTableControls } from "@atscript/react-table";
-import { MyConfigDialog } from "./MyConfigDialog";
-import { MyRowActions } from "./MyRowActions";
+import { AsTable, AsTableRoot, type AsTableControls } from "@atscript/react-table";
+import { ConfirmDialog } from "./ConfirmDialog";
 
-const controls: AsTableControls = {
-  configDialog: MyConfigDialog,
-  rowActions: MyRowActions,
-};
+const controls: AsTableControls = { confirmDialog: ConfirmDialog };
 
-<AsTableRoot controls={controls} url="/db/orders" />;
+export const Orders = () => (
+  <AsTableRoot url="/api/orders" controls={controls}>
+    <AsTable rowActionsColumn="last" />
+  </AsTableRoot>
+);
 ```
 
-Your component gets the same props as ours: `AsRowActionsProps`,
-`AsTableHeaderCellProps`, `AsColumnMenuProps` and so on are exported. The
-dialogs get no props; they read the table with a hook, such as
-`useAsConfirm()` or `useAsConfigDialog()`. See
-[Your own UI](/tables/own-ui-react#dialogs-of-your-own).
-
-`null` for a dialog leaves it out: for a table that never opens it, or an app
-that shows its own elsewhere.
-
 :::
 
-| Key                | Default              | Purpose                                                |
-| ------------------ | -------------------- | ------------------------------------------------------ |
-| `headerCell`       | `AsTableHeaderCell`  | The label of a column, its indicators and its menu     |
-| `columnMenu`       | `AsColumnMenu`       | Dropdown menu on column headers                        |
-| `rowActions`       | `AsRowActions`       | The cell with a row's actions                          |
-| `filterField`      | `AsFilterField`      | One field of the filter bar                            |
-| `filterInput`      | `AsFilterInput`      | The value of one condition in the filter dialog        |
-| `filterValueHelp`  | ours                 | The values tab of the filter dialog                    |
-| `residualFilter`   | `AsResidualFilter`   | "Custom filter" chip in the filter bar                 |
-| `fieldsSelector`   | ours                 | The lists of columns and filter fields in the settings |
-| `sortersConfig`    | ours                 | The list of sorters in the settings                    |
-| `filterDialog`     | `AsFilterDialog`     | Per-column filter dialog                               |
-| `configDialog`     | `AsConfigDialog`     | Three-tab settings dialog                              |
-| `confirmDialog`    | `AsConfirmDialog`    | The question before an action, `prompt()`              |
-| `actionFormDialog` | `AsActionFormDialog` | The form of an action with an input (`@InputForm`)     |
-| `presetDialog`     | `AsPresetDialog`     | Rename / delete / publish / favorite                   |
+| Key                | Replaces                                                               |
+| ------------------ | ---------------------------------------------------------------------- |
+| `confirmDialog`    | the question before an action                                          |
+| `actionFormDialog` | the form of an [action that needs input](/tables/actions)              |
+| `filterDialog`     | the dialog with the filter of one column                               |
+| `configDialog`     | the [settings](/tables/config-dialog): columns, filters, sorting       |
+| `presetDialog`     | the dialog that manages [saved views](/tables/presets)                 |
+| `rowActions`       | the cell with the actions of a row                                     |
+| `headerCell`       | the label of a column with its arrow and its menu                      |
+| `columnMenu`       | the menu of a column                                                   |
+| `filterField`      | one field of the [filter bar](/tables/filtering)                       |
+| `filterInput`      | the value of one condition in the filter dialog                        |
+| `filterValueHelp`  | the list of values in the filter dialog                                |
+| `residualFilter`   | the chip of a [condition no field can hold](/tables/custom-conditions) |
+| `fieldsSelector`   | the lists of columns and filters in the settings                       |
+| `sortersConfig`    | the list of the sorting in the settings                                |
 
-The preset **picker** is not a control — `<AsPresetPicker>` is a component
-you put into your own toolbar, or leave out.
+How to write them is in [Dialogs of Your Own](/tables/own-dialogs). `null` for a dialog leaves it out.
 
-::: vue
+The bigger dialogs are loaded when they are opened for the first time. One that you give in `controls` is in the file that
+imports it, so it is there at once. This works with ours too: the form of an action is `AsActionFormDialog`, from
+`@atscript/vue-table/as-action-form-dialog` or `@atscript/react-table/as-action-form-dialog`. After you have replaced a
+part, you can [leave out its styles](/guide/bundle-optimization).
 
-The larger dialogs are loaded when they are first needed. A dialog given in
-`controls` is part of the bundle that imports it, so it is there at once. The
-same goes for one of ours you want to have at once:
+## No header {#headless}
 
-```ts
-import AsActionFormDialog from "@atscript/vue-table/as-action-form-dialog";
-
-const controls = { actionFormDialog: AsActionFormDialog };
-```
-
-`AsActionFormDialog` needs the whole `@atscript/vue-form`, so the main entry
-doesn't export it: import the subpath above.
-
-:::
-
-::: react
-
-The larger dialogs are loaded when they are first needed. A dialog given in
-`controls` is part of the bundle that imports it, so it is there at once. The
-same goes for one of ours you want to have at once:
-
-```tsx
-import { AsActionFormDialog } from "@atscript/react-table/as-action-form-dialog";
-
-const controls = { actionFormDialog: AsActionFormDialog };
-```
-
-When the code of a dialog cannot be loaded, the dialog does not open and
-`onError` of `<AsTableRoot>` gets the error with the kind `"dialog"`: see
-[When a request fails](/tables/own-ui-react#when-a-request-fails).
-
-:::
-
-::: tip Bundle impact
-After replacing a default, shed its now-unused styles with
-`excludeComponents` — see [Bundle Optimization](/guide/bundle-optimization).
-:::
-
-## Worked example: design-system row actions
-
-A common need: the project's design system has its own buttons,
-icons, and dropdown menu. We swap `rowActions`, and the table still runs the
-actions: with its question, its input form and its links.
+`headless` shows the rows without a header, for a small list in a card. The columns keep their widths:
 
 ::: vue
 
 ```vue fragment
-<!-- DesignSystemRowActions.vue -->
-<script setup lang="ts">
-import { computed } from "vue";
-import { ROW_ACTIONS_TYPE, resolveRowActions, useTableContext } from "@atscript/vue-table";
-import type { TVueTableActionInfo } from "@atscript/vue-table";
-import { DsButton, DsMenu, DsMenuItem } from "@my-org/design-system";
-
-const props = defineProps<{
-  row: Record<string, unknown>;
-  column: { type: typeof ROW_ACTIONS_TYPE };
-}>();
-
-const { state } = useTableContext();
-const actions = computed(() => {
-  const r = resolveRowActions(state, props.row);
-  return [...(r.default ? [r.default] : []), ...r.others, ...r.rows, ...r.extra];
-});
-
-// The stock cell's sequence — confirm, input form, disabled check.
-function onClick(action: TVueTableActionInfo, event?: MouseEvent) {
-  void state.actions.trigger(action, { row: props.row, event });
-}
-</script>
-
-<template>
-  <td>
-    <DsButton
-      v-if="actions.length === 1"
-      :icon="actions[0].icon"
-      :label="actions[0].label"
-      :disabled="!!actions[0].disabledReason"
-      :title="actions[0].disabledReason"
-      @click="onClick(actions[0], $event)"
-    />
-    <DsMenu v-else trigger-icon="more-vertical">
-      <DsMenuItem
-        v-for="action in actions"
-        :key="action.name"
-        :icon="action.icon"
-        :label="action.label"
-        :destructive="action.intent === 'negative'"
-        :disabled="!!action.disabledReason"
-        :hint="action.disabledReason"
-        @select="onClick(action)"
-      />
-    </DsMenu>
-  </td>
-</template>
-```
-
-```ts
-const controls = { rowActions: DesignSystemRowActions };
-```
-
-`resolveRowActions(state, row)` returns exactly what the built-in cell
-renders for the row — gated by the row's `$actions`, narrowed and
-relabelled by `rowActions`, plus its `extra` actions — and a copy
-carrying `disabledReason` must render disabled (see
-[Disabled with a reason](/tables/actions#disabled-with-a-reason)).
-`state.actions.cellRow` is its server-declared part, ungated and without
-the policy.
-Run an action with
-[`state.actions.trigger(action, { row })`](/tables/actions#custom-action-triggers),
-never `state.actions.invoke`, which asks nothing; the `@action` emit
-fires as it settles so the page chrome can toast. A navigate action's
-link is `state.actions.href(action, { row })`.
-
-:::
-
-::: react
-
-```tsx fragment
-import { useAsRowActions, type AsRowActionsProps } from "@atscript/react-table";
-import { DsButton, DsMenu, DsMenuItem } from "@my-org/design-system";
-
-export function DesignSystemRowActions({ row, pk, actions, cellProps }: AsRowActionsProps) {
-  const { view, trigger, isOpen, setOpen } = useAsRowActions({ row, pk, actions });
-  const { single } = view;
-  return (
-    <td {...cellProps} onClick={(event) => event.stopPropagation()}>
-      {single ? (
-        <DsButton
-          icon={single.icon}
-          label={single.label}
-          disabled={!!single.disabledReason}
-          title={single.disabledReason}
-          onClick={(event) => void trigger(single, event)}
-        />
-      ) : (
-        <DsMenu open={isOpen} onOpenChange={setOpen} icon="more-vertical">
-          {view.menuGroups.flat().map((action) => (
-            <DsMenuItem
-              key={action.name}
-              icon={action.icon}
-              label={action.label}
-              destructive={action.intent === "negative"}
-              disabled={!!action.disabledReason}
-              hint={action.disabledReason}
-              onSelect={() => void trigger(action)}
-            />
-          ))}
-        </DsMenu>
-      )}
-    </td>
-  );
-}
-```
-
-```tsx fragment
-const controls: AsTableControls = { rowActions: DesignSystemRowActions };
-```
-
-`view` has what the built-in cell renders for the row: what the server allows
-for it, narrowed and relabelled by `rowActions`, plus its `extra` actions.
-`view.single` is the only action, `view.menuGroups` all of them in groups. One
-with a `disabledReason` must render disabled (see
-[Disabled with a reason](/tables/actions#disabled-with-a-reason)); do not read
-`disabled` there, which says that the action has a rule, not what it says of
-this row.
-`trigger` runs an action as our cell does: it asks, shows the input form,
-follows the link. `onAction` of `<AsTableRoot>` is called when it has run.
-`hrefFor(action)` is the link of an action that has one. In a menu that is open, take
-`menuItems(view.menuGroups)`: the groups with `{ action, href }`, also when an `href` throws.
-
-:::
-
-The swap replaces only the look: the question, the input form and the report
-of the action keep working.
-
-## Headless — no header row
-
-`headless` renders the table body without a header. It omits `<thead>`
-entirely (it does **not** `display:none` it), which is the right shape for a
-compact, label-less island — e.g. a small read-only grid embedded in a card
-where the column labels add nothing.
-
-::: vue
-
-```vue
 <AsTable headless />
 ```
 
@@ -741,30 +341,11 @@ where the column labels add nothing.
 
 :::
 
-It works the same with `<AsWindowTable>`. Column widths survive without a header:
-they are carried by a `<colgroup>` (not the header `<th>`s), so a column
-annotated `@ui.table.width "32ch"` keeps its width even with no header to
-size from. Hiding the header with CSS instead leaves its cells, and what a
-screen reader finds there, in the page.
-
-::: warning Header-driven interactions go away
-With no header there is no sort/filter/reorder/resize UI or column menu.
-Drive those from elsewhere — a toolbar that changes `sorters` and `filters`,
-or the [Config Dialog](/tables/config-dialog) — or keep the header.
-`headless` is for display-only grids, not interactive ones.
-:::
-
-::: tip Not the same as a _renderless_ table
-`headless` still renders `<AsTable>` — just without the header row. A
-**renderless** table is something else: you drop `<AsTable>` entirely and
-build your own markup (cards, lists) from the state of `<AsTableRoot>` — see
-[Your own UI](/tables/own-ui).
-:::
+The user then has no sorting, no filter menu and no way to change the columns. Hiding the header with CSS instead leaves
+it there for screen readers and the keyboard.
 
 ## Next steps
 
-- [Cells](/tables/cells) — the built-in cell library.
-- [Config Dialog](/tables/config-dialog) — anatomy of the
-  three-tab settings dialog.
-- [Actions & Selection](/tables/actions) — the underlying action
-  model.
+- [Cells of Your Own](/tables/custom-cells)
+- [Dialogs of Your Own](/tables/own-dialogs)
+- [Your Own Table UI](/tables/own-ui)

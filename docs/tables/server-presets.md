@@ -1,310 +1,189 @@
 ---
-outline: deep
+description: The endpoint that stores saved views - its table and controller, who may publish a view for others, limits, and what the server refuses.
 ---
 
-# Server-Side Presets
+# Saved Views on the Server
 
-`@atscript/moost-ui-presets` is the server half of the preset
-feature. It ships `AsPresetEntry` (the `.as` schema for the
-storage row), `AsPresetsController` (an abstract Moost controller),
-and the rules of who reads and writes which presets.
+[Saved views](/tables/presets) and the [settings of the user](/tables/app-prefs) need one endpoint on your server.
+`@atscript/moost-ui-presets` has it ready: a model for the table and a controller with the rules of who may read and
+change what. You tell it who is signed in.
 
-You extend the controller, plug in `getCurrentUser()`, and mount it
-at a URL. The `preset` prop of `<AsTableRoot>` names that URL.
+This page goes on from the server of [A Server for Tables and Forms](/guide/server), in Moost with Atscript DB.
 
-## Install
+## 1. Add the table
 
 ```bash
-pnpm add @atscript/moost-ui-presets @atscript/moost-db @atscript/db-sqlite
+npm install @atscript/moost-ui-presets
 ```
-
-Pick the DB adapter that matches your stack — sqlite / postgres /
-mysql / mongo. The schema is portable.
-
-## The storage row
-
-`AsPresetEntry` is one row per preset, userConf, or appConf. The
-schema ships with `@atscript/moost-ui-presets`
-([reference](/api/moost-ui-presets#schema-aspresetentry)):
-
-```atscript
-@db.table 'as_presets'
-export interface AsPresetEntry {
-    @meta.id
-    @db.default.uuid
-    id: string
-
-    @db.index.plain 'preset_scope_idx'
-    type: 'preset' | 'userConf' | 'appConf'
-
-    @db.index.plain 'preset_scope_idx'
-    @db.index.unique 'preset_public_label_idx'
-    app: string
-
-    @db.index.plain 'preset_scope_idx'
-    @db.index.unique 'preset_public_label_idx'
-    tableKey?: string
-
-    @db.index.plain 'preset_scope_idx'
-    @db.index.plain 'preset_user_idx'
-    user: string
-
-    userLabel?: string
-
-    @db.index.plain 'preset_public_idx'
-    public?: boolean
-
-    @db.index.plain 'preset_label_idx'
-    label?: string
-
-    @db.index.unique 'preset_public_label_idx'
-    publicLabel?: string
-
-    aspects?: PresetAspect[]
-
-    @db.json
-    data: PresetContent | UserConfContent | AppConfContent
-
-    @db.default.now
-    createdAt: number
-
-    updatedAt: number.timestamp.updated
-}
-```
-
-Three notable design points:
-
-- **`publicLabel` enforces public-name uniqueness** at the DB layer.
-  Stamped equal to `label` only when `type='preset' AND public=true`,
-  `NULL` otherwise. The composite unique index over `(app, tableKey,
-  publicLabel)` relies on `NULL ≠ NULL` semantics so private rows
-  don't collide.
-- **`aspects[]` is derived** by the controller from `data.content`
-  keys on every write. The picker projects this without loading
-  the snapshot blob, which keeps the list view cheap.
-- **`tableKey` is absent for appConf** — appConf rows are
-  per-`(user, app)` only.
-
-Sync the schema with your DB adapter before the controller mounts.
-See [db.atscript.dev sync](https://db.atscript.dev/sync) for the
-adapter-specific commands.
-
-## Extending the controller
-
-`AsPresetsController` is `@Inherit()`-annotated abstract. You
-subclass it, override **at least** `getCurrentUser()`, and apply
-your auth / table-mounting decorators:
 
 ```ts
-import { AsPresetsController } from "@atscript/moost-ui-presets";
+// src/server/db.ts
+import { createAdapter } from "@atscript/db-sqlite";
+import { AsPresetEntry } from "@atscript/moost-ui-presets";
+import { Order } from "../order.as";
+
+export const db = createAdapter("./shop.db");
+export const orders = db.getTable(Order);
+export const presets = db.getTable(AsPresetEntry); // [!code highlight]
+```
+
+## 2. Write the controller {#extending-the-controller}
+
+```ts
+// src/server/presets.controller.ts
 import { TableController } from "@atscript/moost-db";
-import { Authenticate, HttpError } from "@moostjs/event-http";
-import { presetsTable } from "../db";
-import { useSession } from "../auth/use-session";
-import { SessionGuard } from "../auth/session.guard";
+import { AsPresetsController } from "@atscript/moost-ui-presets";
+import { HttpError } from "@moostjs/event-http";
+import { currentUser } from "./auth"; // your own: reads the session or the token
+import { presets } from "./db";
 
-@Authenticate(SessionGuard)
-@TableController(presetsTable, "db/_presets")
+@TableController(presets, "presets")
 export class PresetsController extends AsPresetsController {
-  protected async getCurrentUser(): Promise<string> {
-    const session = useSession();
-    if (!session?.userId) throw new HttpError(401, "Not authenticated");
-    return String(session.userId);
+  protected async getCurrentUser() {
+    const user = await currentUser();
+    if (!user) throw new HttpError(401, "Please sign in");
+    return user.id;
   }
 
-  protected async canPublishPresets(
-    _app: string,
-    _tableKey: string,
-    _user: string,
-  ): Promise<boolean> {
-    return useSession()?.roleName === "admin";
+  protected override async canPublishPresets() {
+    return (await currentUser())?.role === "admin";
   }
 
-  protected async getMaxPresetsPerUser(
-    _app: string,
-    _tableKey: string,
-    _user: string,
-  ): Promise<number> {
-    const role = useSession()?.roleName;
-    if (role === "admin") return 100;
-    return 10;
-  }
-
-  protected async getUserLabel(_user: string): Promise<string | undefined> {
-    return useSession()?.username;
+  protected override async getUserLabel() {
+    return (await currentUser())?.name;
   }
 }
 ```
 
-Hookable methods:
+`getCurrentUser()` is required. It returns the id of the user as a text.
 
-| Method                                      | Default                               | Purpose                               |
-| ------------------------------------------- | ------------------------------------- | ------------------------------------- |
-| `getCurrentUser()`                          | abstract — **required**               | Resolve the caller's user id          |
-| `getMaxPresetsPerUser(app, tableKey, user)` | returns `this.maxPresetsPerUser` (10) | Per-user cap on preset creation       |
-| `canPublishPresets(app, tableKey, user)`    | returns `true`                        | Gate for `private → public` writes    |
-| `getUserLabel(user)`                        | returns `undefined`                   | "by alice" attribution on public rows |
+::: danger Throw when nobody is signed in
+An id such as `"undefined"` or `"guest"` works like a real user: all visitors without an account then share their
+private views and settings.
+:::
 
-`getUserLabel()` exists so the controller doesn't need a join to
-the users table on every preset write — read straight from the
-session.
-
-## REST surface
-
-The controller exposes one custom endpoint plus the four inherited
-from `AsDbController`:
-
-| Method | Path            | Purpose                                         |
-| ------ | --------------- | ----------------------------------------------- |
-| GET    | `/capabilities` | `{ canPublish, presetLimit, userId }`           |
-| GET    | `/`             | List rows (gated by read-rule, optional filter) |
-| POST   | `/`             | Create row                                      |
-| PATCH  | `/:id`          | Partial update                                  |
-| DELETE | `/:id`          | Remove row                                      |
-
-`/capabilities` is the only bespoke endpoint. It runs both hooks
-(`canPublishPresets`, `getMaxPresetsPerUser`) with the caller's
-`(app, tableKey, user)` and returns the result for the client to
-gate its UI without guessing. The client calls it once on mount.
-
-## Permission model
-
-### Read gate
-
-The controller installs a read filter via `transformFilter()`:
+## 3. Register it
 
 ```ts
-user === currentUser OR (type === 'preset' AND public === true)
+// src/server/main.ts
+import { syncSchema } from "@atscript/db/sync";
+import { AsPresetEntry } from "@atscript/moost-ui-presets";
+import { MoostHttp } from "@moostjs/event-http";
+import { Moost } from "moost";
+import { Order } from "../order.as";
+import { db } from "./db";
+import { OrdersController } from "./orders.controller";
+import { PresetsController } from "./presets.controller";
+
+await syncSchema(db, [Order, AsPresetEntry], { logger: console });
+
+const app = new Moost({ globalPrefix: "api" });
+void app.adapter(new MoostHttp()).listen(3000);
+app.registerControllers(OrdersController, PresetsController);
+await app.init();
 ```
 
-Every list query is rewritten to match the gate. Even an explicit
-`filter` from the client is `AND`-ed with this rule. Users can't
-read other users' private rows; everyone reads public preset rows
-in their `(app, tableKey)`.
+The endpoint is now at `/api/presets`, and its table in the database is `as_presets`. If you sync with a
+[generated list of models](https://db.atscript.dev/sync/model-manifest), add `AsPresetEntry` to it: the list has only the
+models of your own project.
 
-### Write rules
+One controller is enough for all tables, and for several apps: every record has the name of the app and the `tableKey`.
+Give its address to the [`preset` option](/tables/presets#turn-them-on) of each table.
 
-- **Reserved id prefixes** `sys:`, `uc:`, `ac:` are rejected from
-  client writes. The controller stamps `uc:*` and `ac:*` ids
-  itself; `sys:*` is client-only.
-- **Public-label uniqueness** within `(app, tableKey)` is enforced
-  by the `preset_public_label_idx` unique index. Two users racing
-  the same public name produces a 409 instead of slipping past a
-  read-then-write window.
-- **Per-user cap** is enforced on every create. `getMaxPresetsPerUser()`
-  is called inside the transaction; over-cap requests get HTTP `409`
-  with `code: "preset_limit_reached"`, plus `limit` and `count` in
-  the payload so the client can render an accurate message.
-- **`canPublishPresets()` gates the `private → public` transition**.
-  Already-public rows are grandfathered — revoking publish
-  permission doesn't unpublish existing preset rows. This is
-  deliberate: a role demotion shouldn't disappear a shared
-  view that other users may be relying on.
+## Who may do what {#permission-model}
 
-### Stamping
+The server checks these rules, whatever the browser sends:
 
-The controller transparently stamps:
+|                        | Own views and settings | Public views of others | Private views of others |
+| ---------------------- | ---------------------- | ---------------------- | ----------------------- |
+| read                   | yes                    | yes                    | `404`, not in lists     |
+| change, rename, delete | yes                    | `404`                  | `404`                   |
+| make public            | `canPublishPresets()`  | –                      | –                       |
 
-- `user` from `getCurrentUser()` (clients can't impersonate).
-- `userLabel` from `getUserLabel()` on every preset write.
-- `label` mirroring `data.label` on every preset write.
-- `publicLabel` equal to `label` when `type='preset' AND public=true`,
-  else `NULL`.
-- `aspects[]` derived from `data.content` keys on every preset
-  write.
-- `createdAt` / `updatedAt` with the insert time.
-- `updatedAt` with the update time on every update — set by the db
-  (`number.timestamp.updated`), so writes your own code makes through
-  the table set it too.
+- The owner comes from `getCurrentUser()`. An owner in the request is ignored in a new record, and refused in a change.
+- The kind of a record, its app and its `tableKey` cannot be changed later.
+- The ids that begin with `sys:`, `uc:` and `ac:` are refused in new views. The server makes the last two itself.
+- The name of a public view is unique for the app and the table. Private views may have any name.
 
-The client doesn't need to know any of this — it sends a clean
-`PresetSnapshotWire`, the controller fills the rest.
-
-## Client wiring
-
-The `preset` prop of the table has the controller's URL. The app needs a name
-too: see [Turn them on](/tables/presets#turn-them-on).
-
-::: vue
-
-```vue
-<AsTableRoot
-  url="/api/db/tables/orders"
-  :preset="{
-    url: '/api/db/_presets',
-    tableKey: 'orders',
-    systemPresets: [
-      {
-        id: 'open',
-        label: 'Open',
-        content: { filterOps: { status: [{ type: 'eq', value: ['pending'] }] } },
-      },
-    ],
-    systemAspects: ['filterOps'],
-  }"
->
-  <AsPresetPicker />
-  <AsTable />
-</AsTableRoot>
-```
-
+::: warning Every signed-in user can read every public view
+The controller does not know who may open which table. So the names of public views, and the values in their filters, are
+readable for everybody who can sign in: a view "Unpaid" with the filter `customerId = 7` tells that this customer owes
+money. If some users should not know that, do not let others publish for that table.
 :::
 
-::: react
+### Who may publish {#who-may-publish}
 
-```tsx fragment
-const systemPresets: SystemPresetInput[] = [
-  {
-    id: "open",
-    label: "Open",
-    content: { filterOps: { status: [{ type: "eq", value: ["pending"] }] } },
-  },
-];
-const PRESET: AsPresetConfig = {
-  url: "/api/db/_presets",
-  tableKey: "orders",
-  systemPresets,
-  systemAspects: ["filterOps"],
-};
+By default **everybody** may. `canPublishPresets(app, tableKey, user)` decides it for each table:
 
-<AsTableRoot url="/api/db/tables/orders" preset={PRESET}>
-  <AsPresetPicker />
-  <AsTable />
-</AsTableRoot>;
+```ts fragment
+protected override async canPublishPresets(app: string, tableKey: string) {
+  return tableKey !== "payments" && (await currentUser())?.role === "admin";
+}
 ```
 
-:::
+It is asked when a view becomes public, not later. Somebody who loses the right keeps their public views, and can still
+rename and change them. Delete them in the table `as_presets` if they should go.
 
-A picker of your own, and a page without a table:
-[A picker of your own](/tables/presets#a-picker-of-your-own).
+`getUserLabel(user)` gives the name that others see next to a public view. Without it they see the id of the owner.
 
-`systemAspects` declares which aspects the built-in
-`systemPresets` own — here, filter conditions only, so switching
-between "Open" and "Closed" leaves the user's columns, displayed
-filters, sorters and page size in place. Omit it and a system preset
-owns every available aspect. See
-[Presets](/tables/presets#what-a-system-preset-owns).
+### Limit the number of views {#limit}
 
-If the controller is not mounted on the server, its endpoints answer 404. That is treated exactly like 401/403: the
-picker hides itself, no error is surfaced and nothing is retried — so
-a build that ships the table but not the presets controller degrades
-quietly.
+A user can have 10 views for each table. `maxPresetsPerUser` changes the number, and
+`getMaxPresetsPerUser(app, tableKey, user)` returns one for each case:
 
-What happens when a write fails:
-[When a preset write fails](/tables/presets#when-a-preset-write-fails).
+```ts fragment
+protected override async getMaxPresetsPerUser(app: string, tableKey: string) {
+  const known = app === "shop" && ["orders", "customers"].includes(tableKey);
+  return known ? 20 : 0;
+}
+```
 
-## Mounting once for the whole app
+Refuse names you do not know, as here: `tableKey` comes from the browser, and every new name has a limit of its own. The
+limit keeps the menu short. It is no protection against abuse: requests that arrive at the same time can all pass it, the
+settings do not count, and a view has no maximum size. Against that, limit the requests of a user and the size of a body.
 
-The controller mounts at one URL per app — there's no per-table
-routing. All `(app, tableKey)` scoping happens in the data layer.
-Mount once in your Moost app, pass the same URL to the `preset` of every
-table, and the controller filters rows by
-`(app, tableKey)` on the way out.
+## Answers {#answers}
+
+The routes are those of every [table controller](https://db.atscript.dev/http/routes), with these differences:
+
+- `GET /capabilities?app=shop&tableKey=orders` is new. It answers `{ canPublish, presetLimit, userId }`, so that the menu
+  can hide what this user may not do.
+- A list needs `app`, and `tableKey` too, except for `type=appConf`.
+- `PUT`, and `POST` or `PATCH` with a list, are refused.
+
+| Status | `code`                                 | When                                                        |
+| ------ | -------------------------------------- | ----------------------------------------------------------- |
+| `400`  | `missing_scope`                        | `app` or `tableKey` is missing                              |
+| `400`  | `reserved_id`                          | an id that begins with `sys:`, `uc:` or `ac:`               |
+| `400`  | `invalid_type`                         | `type` is not `preset`, `userConf` or `appConf`             |
+| `400`  | `type_immutable`, `identity_immutable` | a change of the kind, or of the app, the table or the owner |
+| `400`  | `missing_id`                           | a change without an id                                      |
+| `403`  | `publish_forbidden`                    | `canPublishPresets()` said no                               |
+| `404`  | `preset_not_found`                     | there is no such view, or it belongs to somebody else       |
+| `405`  | `action_unsupported`                   | `PUT`, or several records at once                           |
+| `409`  | `public_name_conflict`                 | another public view has this name                           |
+| `409`  | `CONFLICT`                             | the same, when two were saved at the same moment            |
+| `409`  | `preset_limit_reached`                 | too many views. `limit` and `count` are in the answer       |
+
+When the endpoint answers `401`, `403` or `404` to the list, the menu of views is hidden, without a message. So if it
+does not appear, look at the requests of the page.
+
+## The table
+
+One table holds three kinds of records. `type` says which:
+
+| `type`     | One for each        | Holds                                           |
+| ---------- | ------------------- | ----------------------------------------------- |
+| `preset`   | saved view          | its name and [content](/tables/presets#aspects) |
+| `userConf` | user, app and table | the default view and the favorites              |
+| `appConf`  | user and app        | the [settings of the user](/tables/app-prefs)   |
+
+The controller fills `label`, `userLabel`, `publicLabel`, `aspects` and `updatedAt`. All fields are in the
+[reference](/api/moost-ui-presets#schema-aspresetentry). When you delete a user, delete the records with this `user` too:
+the package does not know about it.
 
 ## Next steps
 
-- [Presets](/tables/presets) — the client-side model.
-- [db.atscript.dev](https://db.atscript.dev) — DB adapter wiring,
-  `AsDbController` reference, schema sync.
-- [moost](https://moost.org) — controller decorators, guards,
-  interceptors.
+- [Saved Views](/tables/presets): turn them on in a table
+- [Fields Hidden by Role](/tables/hidden-fields): a public view that names a field some users may not see
+- [Permissions](https://db.atscript.dev/http/permissions): the rules for the tables themselves
