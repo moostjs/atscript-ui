@@ -1,4 +1,4 @@
-import type { FormDef, TFormAction } from "./types";
+import { isObjectField, type FormDef, type FormFieldDef, type TFormAction } from "./types";
 import { getFieldMeta } from "../shared/field-resolver";
 import { UI_FORM_ACTION, WF_ACTION_WITH_DATA } from "../shared/annotation-keys";
 
@@ -10,24 +10,31 @@ export interface FormActionInfo {
 
 /**
  * Declared actions of a form — the union of `@ui.form.action` ids and
- * `@wf.action.withData` ids across all fields. `withData` distinguishes a
+ * `@wf.action.withData` ids across all fields, those inside objects
+ * included; not those of an array's rows or a union's variants. `withData` distinguishes a
  * data-carrying workflow action (sends the current form payload) from a plain
  * stateless action. Single source of truth for "what actions can a host fire".
  */
 export function getDeclaredFormActions(def: FormDef): FormActionInfo[] {
   const out: FormActionInfo[] = [];
-  for (const field of def.fields) {
+  // The fields of a recursive type are a circle.
+  const seen = new Set<FormFieldDef>();
+  const collect = (field: FormFieldDef): void => {
+    if (seen.has(field)) return;
+    seen.add(field);
     const withData = getFieldMeta(field.prop, WF_ACTION_WITH_DATA) as string | undefined;
     if (withData) {
       out.push({ id: withData, withData: true });
       // One action per field; withData wins, as in the server's getFormActions
       // (@atscript/moost-wf). A same-id @ui.form.action only gives the link its
       // label; a different id there is a compile error (wfPlugin).
-      continue;
+      return;
     }
     const plain = getFieldMeta(field.prop, UI_FORM_ACTION) as TFormAction | undefined;
     if (plain?.id) out.push({ id: plain.id, withData: false });
-  }
+    if (isObjectField(field)) field.objectDef.fields.forEach(collect);
+  };
+  def.fields.forEach(collect);
   return out;
 }
 
