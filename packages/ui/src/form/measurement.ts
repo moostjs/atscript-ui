@@ -1,3 +1,4 @@
+import { currencyDigits } from "@atscript/db/meta";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import {
   DB_AMOUNT_CURRENCY,
@@ -53,8 +54,13 @@ export interface Measurement {
   currency?: string;
   /** `unitCode`, else the text of the `unitRefField` sibling. */
   unit?: string;
-  /** The fraction digits the number is written with ({@link resolveMeasurement}). */
+  /** The fraction digits the number is typed with ({@link resolveMeasurement}). */
   scale?: number;
+  /**
+   * The fraction digits a number that is only shown is filled up to; more that it has stay.
+   * Those of `Intl` for a currency, which writes some with fewer than are stored (`1 234 Ft`).
+   */
+  shownScale?: number;
 }
 
 /**
@@ -72,6 +78,9 @@ export function refText(
   return typeof v === "string" && v.length > 0 ? v : undefined;
 }
 
+const min = (a: number | undefined, b: number | undefined): number | undefined =>
+  a === undefined ? b : b === undefined ? a : Math.min(a, b);
+
 /**
  * The currency, unit and scale of the number at `path` — the one
  * rule a form field and a table cell write it by. A `.ref` names a sibling: the
@@ -79,6 +88,8 @@ export function refText(
  * `price.amount`); only a non-empty string counts. The scale is
  * `min(currency digits, precisionScale)`, the currency's digits alone, or
  * `precisionScale` alone: a column never shows more digits than it stores.
+ * The currency's digits are those of ISO 4217 (`currencyDigits` of `@atscript/db/meta`),
+ * the same in every browser.
  */
 export function resolveMeasurement(
   info: MeasurementInfo,
@@ -87,11 +98,9 @@ export function resolveMeasurement(
   locale?: string,
 ): Measurement {
   const currency = info.currencyCode || refText(path, info.currencyRefField, read);
-  const digits = currency ? getCurrencyDecimals(currency, locale) : undefined;
+  const unit = info.unitCode || refText(path, info.unitRefField, read);
+  const digits = currency ? currencyDigits(currency) : undefined;
   const stored = info.precisionScale;
-  return {
-    currency,
-    unit: info.unitCode || refText(path, info.unitRefField, read),
-    scale: digits === undefined ? stored : stored === undefined ? digits : Math.min(digits, stored),
-  };
+  const shown = currency ? getCurrencyDecimals(currency, locale) : undefined;
+  return { currency, unit, scale: min(digits, stored), shownScale: min(shown, stored) };
 }

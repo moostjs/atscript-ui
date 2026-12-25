@@ -185,11 +185,9 @@ function numberText(
   const number = typeof value === "bigint" ? String(value) : value;
   if (typeof number !== "number" && typeof number !== "string") return scalarText(value);
   if (number === "") return "";
-  const out = formatDecimalForDisplay({
-    value: number,
-    locale,
-    ...resolveMeasurement(column, column.path, (path) => getCellValue(row, path), locale),
-  });
+  const read = (path: string) => getCellValue(row, path);
+  const { currency, unit, shownScale } = resolveMeasurement(column, column.path, read, locale);
+  const out = formatDecimalForDisplay({ value: number, locale, currency, unit, scale: shownScale });
   return out === "" ? String(number) : out;
 }
 

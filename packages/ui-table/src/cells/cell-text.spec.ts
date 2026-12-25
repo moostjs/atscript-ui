@@ -116,6 +116,9 @@ describe("formatCellText", () => {
     expect(text(money("USD", 4), "0.1234", { locale: "en" })).toBe("$0.1234");
     expect(text(money("JPY", 2), "1234.50", { locale: "en" })).toBe("¥1,234.50");
     expect(text(money("USD"), "12.505", { locale: "en" })).toBe("$12.505");
+    // forints are typed with two decimals and written without them, as people do
+    expect(text(money("HUF", 2), "1234", { locale: "en" })).toBe("Ft\u00a01,234");
+    expect(text(money("HUF", 2), "1234.5", { locale: "en" })).toBe("Ft\u00a01,234.5");
   });
 
   it("writes dates in the locale and time zone; the epoch and junk are empty", () => {
