@@ -81,3 +81,34 @@ test("42.4 the rows have the focus after the last of them is deleted", async ({ 
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(page.locator("table[data-as-main-table] tbody")).toBeFocused();
 });
+
+// WHY: the table read its rows again as for a new filter: a failure took them all away and showed
+// an error, although the action had worked.
+test("42.5 the rows stay when they cannot be read again after an action", async ({ page }) => {
+  await gotoTable(page, "products");
+  const rows = page.locator("table[data-as-main-table] tbody tr[id]");
+  const count = await rows.count();
+  const first = await rows.first().getAttribute("id");
+  const second = await rows.nth(1).getAttribute("id");
+  const remove = async (index: number) => {
+    await clickRowMenuItem(await openRowActionsMenu(page, rows.nth(index)), "Delete");
+    const deleted = page.waitForResponse((answer) => answer.request().method() === "DELETE");
+    const read = page.waitForResponse("**/api/db/tables/products/pages**");
+    await page.locator(".as-confirm-dialog-confirm").click();
+    expect((await deleted).ok()).toBe(true);
+    await read;
+  };
+  await page.route("**/api/db/tables/products/pages**", (route) =>
+    route.fulfill({ status: 503, json: { statusCode: 503, message: "away" } }),
+  );
+  await remove(0);
+  // The demo tells of every failed request in a dialog of its own.
+  await page.getByRole("dialog").getByRole("button", { name: "Dismiss" }).click();
+  await expect(rows).toHaveCount(count);
+  await expect(page.locator(".as-table-error")).toHaveCount(0);
+
+  await page.unroute("**/api/db/tables/products/pages**");
+  await remove(1);
+  await expect(page.locator(`[id="${first}"], [id="${second}"]`)).toHaveCount(0);
+  await expect(rows.first()).toBeVisible();
+});
