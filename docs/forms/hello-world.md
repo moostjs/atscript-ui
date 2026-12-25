@@ -114,6 +114,7 @@ The form above starts with this data:
 - A **number**, a **date** and a [picked record](./references) have no empty value. They are missing in the data until the user fills them, and a required one is refused with "Must not be empty".
 - An **optional** field is missing until the user fills it.
 - **`@meta.default`** gives another start value. It is always written as a text: `'1'`, `'true'`.
+  It has to keep the rules of the field: next to `@expect.min 1` the default `'0'` is not taken, and the field starts empty. For your own words when the user leaves it empty, write [`@expect.message`](./validation#a-required-field-left-empty).
 
 ::: vue
 
