@@ -7,6 +7,7 @@ import type {
 import { flattenAnnotatedType } from "@atscript/typescript/utils";
 import { deserializeServedType } from "../i18n/model-texts";
 import type { TDbActionInfo } from "@atscript/db-client";
+import { DEV } from "../shared/dev";
 import { getFieldMeta } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
 import { isIntegerNumber } from "../shared/integer-number";
@@ -76,6 +77,7 @@ export function createTableDef(
       : new Map<string, TAtscriptAnnotatedType>();
 
   const columns: ColumnDef[] = [];
+  const unlisted: string[] = [];
 
   for (const [path, prop] of flatMap.entries()) {
     if (path === "") continue;
@@ -100,13 +102,16 @@ export function createTableDef(
     if (!valueHelpInfo && !options && fieldMeta.groupable && fieldMeta.filterable) {
       // Distinct-values picker: opt-in per field, served by this table's own controller.
       const url = type.metadata.get(DB_HTTP_PATH) as string | undefined;
-      if (url && getFieldMeta(prop, UI_VALUE_HELP_DISTINCT) !== undefined) {
-        distinct = { url, field: path };
+      if (getFieldMeta(prop, UI_VALUE_HELP_DISTINCT) !== undefined) {
+        if (url) distinct = { url, field: path };
+        else unlisted.push(path);
       }
     }
 
     columns.push(buildColumn(path, prop, fieldMeta, { options, valueHelpInfo, distinct }));
   }
+
+  if (DEV && unlisted.length > 0) warnUnlisted(type, unlisted);
 
   columns.sort((a, b) => a.order - b.order);
 
@@ -257,6 +262,17 @@ export function readableLabel(
 ): ValueLabel | undefined {
   if (!isReadable(meta.fields?.[field])) return undefined;
   return { field, arrangement: arrangement ?? "textKey" };
+}
+
+const warnedUnlisted = new Set<string>();
+/** Once per type: a table's definition is made again in another language. */
+function warnUnlisted(type: TAtscriptAnnotatedType, paths: string[]): void {
+  const name = type.id ?? paths.join(", ");
+  if (warnedUnlisted.has(name)) return;
+  warnedUnlisted.add(name);
+  console.warn(
+    `[atscript-ui] @ui.valueHelp.distinct of ${paths.map((path) => `"${path}"`).join(", ")} does nothing: ${type.id ? `the type "${type.id}"` : "the table's type"} has no @db.http.path to ask for the values.`,
+  );
 }
 
 /** Sort by (order ?? 0). `toSorted` is stable per spec, so ties preserve declaration order. */
