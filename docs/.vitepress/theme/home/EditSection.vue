@@ -9,7 +9,7 @@ import SectionHead from "./SectionHead.vue";
       <SectionHead
         title="No lost edits."
         line="With change tracking, two people can edit one order: the form saves only the fields you changed, and names those you both edited."
-        more="/forms/change-tracking"
+        more="/forms/saving-edits"
         about="change tracking"
       />
       <div class="merge">

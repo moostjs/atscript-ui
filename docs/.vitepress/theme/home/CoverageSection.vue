@@ -19,8 +19,8 @@ const GROUPS: [title: string, all: string, links: [text: string, href: string][]
     "Tables",
     "/tables/",
     [
-      ["Scroll thousands of rows", "/tables/pagination"],
-      ["Filters like “last 7 days”", "/tables/filtering"],
+      ["Scroll thousands of rows", "/tables/window-table"],
+      ["Filters like “last 7 days”", "/tables/date-filters"],
       ["Saved views shared by a team", "/tables/server-presets"],
       ["CSV export", "/tables/export"],
       ["Custom cells", "/tables/custom-cells"],
@@ -34,9 +34,9 @@ const GROUPS: [title: string, all: string, links: [text: string, href: string][]
       ["Steps with conditions", "/workflows/server-authoring"],
       ["Server errors next to the field", "/workflows/form-input"],
       ["Continue from an email link", "/workflows/outlets-resume"],
-      ["Keep progress in your database", "/workflows/state-persistence"],
+      ["Keep progress in your database", "/workflows/store"],
       ["Finish screens and redirects", "/workflows/finish-screens"],
-      ["Sign-in and checkout recipes", "/workflows/recipes"],
+      ["A checkout from start to end", "/workflows/recipes"],
     ],
   ],
   [

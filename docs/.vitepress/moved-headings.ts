@@ -15,7 +15,7 @@ export function movedTo(page: string, id: string, map = movedHeadings): string |
   if (own) return own;
   const [, heading, framework] = /^(.+)-(vue|react)(?:-\d+)?$/.exec(id) ?? [];
   const target = heading && map[`${page}#${heading}`];
-  if (!target) return undefined;
+  if (!target || URL.canParse(target)) return target;
   const { pathname, hash } = new URL(target, "http://docs");
   return `${pathname}?framework=${framework}${hash}`;
 }

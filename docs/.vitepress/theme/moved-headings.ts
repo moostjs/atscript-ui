@@ -18,7 +18,10 @@ export function useMovedHeadings(): void {
     if (!id || id in variants || document.getElementById(id)) return;
     const path = page.value.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
     const target = movedTo(`/${path}`, id);
-    if (target) await router.go(target, { replace: true });
+    if (!target) return;
+    // Some moved to a sister site.
+    if (URL.canParse(target)) location.replace(target);
+    else await router.go(target, { replace: true });
   };
   onMounted(() => {
     watch([() => page.value.relativePath, hash], follow, { immediate: true, flush: "post" });

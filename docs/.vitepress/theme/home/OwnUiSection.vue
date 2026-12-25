@@ -20,7 +20,7 @@ const TICKETS = [
       <SectionHead
         title="Your own design, our table logic."
         line="The table still does the loading, filters, sorting and paging. You write the markup, with composables in Vue or hooks in React."
-        :more="$framework === 'react' ? '/tables/own-ui-react' : '/tables/own-ui'"
+        more="/tables/own-ui"
         about="a UI of your own"
       />
       <div class="faces show">
