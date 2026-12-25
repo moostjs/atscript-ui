@@ -92,6 +92,49 @@ describe("selectOnFocus", () => {
     expect(click(2)).toBe(false);
   });
 
+  // WHY: Chromium on Windows and Linux drags a selected text away, where a press should select a part.
+  describe("focused by a mouse press", () => {
+    function pressed(firesTouchEvents = false) {
+      const field = focused();
+      const { el } = field;
+      el.blur();
+      el.setSelectionRange(0, 0);
+      const matches = vi.spyOn(el, "matches").mockImplementation((s) => s === ":active");
+      vi.stubGlobal("event", { sourceCapabilities: { firesTouchEvents } });
+      el.focus();
+      vi.unstubAllGlobals();
+      matches.mockRestore();
+      return field;
+    }
+
+    it("selects at the release", () => {
+      const { selection, mouse, click } = pressed();
+      expect(selection()).toEqual([0, 0]);
+      expect(mouse("mouseup")).toBe(true);
+      expect(selection()).toEqual([0, 4]);
+      expect(click(2)).toBe(false);
+      expect(selection()).toEqual([2, 2]);
+    });
+
+    it("selects at once when a finger taps", () => {
+      expect(pressed(true).selection()).toEqual([0, 4]);
+    });
+
+    it("keeps the part a drag selected", () => {
+      const { el, selection, mouse } = pressed();
+      el.setSelectionRange(0, 2);
+      expect(mouse("mouseup")).toBe(false);
+      expect(selection()).toEqual([0, 2]);
+    });
+
+    it("selects before the menu of the right button opens", () => {
+      const { selection, mouse, click } = pressed();
+      expect(mouse("contextmenu", 2)).toBe(false);
+      expect(selection()).toEqual([0, 4]);
+      expect(click(2)).toBe(true);
+    });
+  });
+
   it("a drag released outside counts as the first click", () => {
     const { el, mouse, click } = focused();
     mouse("mousedown");
