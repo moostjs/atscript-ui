@@ -1,248 +1,288 @@
-# canonical-example
+# An edit page from start to end
 
-ONE complete edit form wired to a db client: compiled `.as` type →
-`createAsFormDef` → `<AsForm track-changes>` → `getPatch()` PATCH with `$cas`,
-`VersionMismatchError` recovery via `rebaseOnto()`, a 400 validation envelope
-mapped onto fields, a save without an answer shown in the banner, and one custom
-control registered through `components`. Copy this
-when asked "wire a form to the db client", "OCC form example", or "show server
-field errors on the fields".
-
-The component below is mounted by the library's test suite — every claim here
-is an assertion there.
-
-## Contents
-
-- [The type](#the-type)
-- [The component](#the-component)
-- [The custom control](#the-custom-control)
-- [Invariants](#invariants)
-- [See also](#see-also)
-
-## The type
+One component that loads a stored order, saves only what changed, keeps what is typed during the save, handles a second user and shows the errors of the server at their fields. Copy it and change the names. It needs a server for the table: [server.md](../../atscript-ui/references/server.md).
 
 ```atscript
-@meta.label 'Service Ticket'
-@db.table 'tickets'
+// src/order.as
+@meta.label 'Order'
+@db.table 'orders'
 @ui.form.submit.text 'Save'
-export interface ServiceTicket {
+export interface Order {
     @meta.id
+    @db.default.increment
     @ui.form.hidden
     id: number
 
-    @meta.label 'Subject'
-    @meta.required 'Subject is required'
-    subject: string
+    @meta.label 'Due'
+    @meta.required 'When is it due?'
+    due: string.date
 
-    /// Rendered by the control registered as `priority` in `components`.
-    @meta.label 'Priority'
-    @ui.form.component 'priority'
-    priority: 'low' | 'normal' | 'high'
+    @meta.label 'Status'
+    status: 'open' | 'paid' | 'shipped'
 
-    @meta.label 'Notes'
-    notes?: string
+    @meta.label 'Note'
+    @ui.type 'textarea'
+    note?: string
 
+    // counted up by the server at each save, never shown
     @db.column.version
     version: number
 }
 ```
 
-## The component
+## Vue
 
 ```vue
+<!-- src/OrderEditor.vue: <OrderEditor :key="id" :id="id" :client="client" /> -->
 <script setup lang="ts">
-import { ref, watch } from "vue";
 import { deepClone } from "@atscript/ui";
 import {
+  type Client,
   ClientError,
+  type PatchOf,
   TransportError,
   VersionMismatchError,
-  type Client,
-  type PatchOf,
 } from "@atscript/db-client";
 import {
   AsForm,
+  type AsFormExposed,
   createAsFormDef,
   createDefaultTypes,
-  type AsFormExposed,
 } from "@atscript/vue-form";
-import { ServiceTicket } from "../forms/ServiceTicket.as";
-import TicketPriority from "./TicketPriority.vue";
+import { ref } from "vue";
+import { Order } from "./order.as";
 
-// Mount with `:key="id"`: a form for each row.
-const props = defineProps<{ id: number; client: Client<typeof ServiceTicket> }>();
+// client: made once, new Client<typeof Order>("/api/orders")
+const props = defineProps<{ id: number; client: Client<typeof Order> }>();
 
 const types = createDefaultTypes();
-// The control `@ui.form.component 'priority'` names.
-const components = { priority: TicketPriority };
-// `formData` is the WRAPPED container `{ value: domainData }`.
-const { def, formData } = createAsFormDef(ServiceTicket, undefined, { mode: "edit" });
+const { def, formData } = createAsFormDef(Order, undefined, { mode: "edit" });
 
-// `AsForm` is generic: type the template ref with `AsFormExposed`,
-// never `InstanceType<typeof AsForm>` (does not compile).
-const asForm = ref<AsFormExposed<typeof formData> | null>(null);
+const form = ref<AsFormExposed<typeof formData>>();
 const loading = ref(true);
-const serverErrors = ref<Record<string, string>>({});
+const errors = ref<Record<string, string>>({});
 const notice = ref("");
+let saving = false;
 
-async function load(): Promise<void> {
-  loading.value = true;
-  notice.value = "";
+async function load() {
   try {
     const row = await props.client.one(props.id);
-    // Fill the SAME container whenever you like — a CLEAN swap re-baselines
-    // the tracker onto the loaded row, no `v-if` gate needed.
-    if (row) formData.value = row;
-    else notice.value = "There is no such ticket";
-    loading.value = !row;
+    if (!row) {
+      notice.value = "There is no such order.";
+      return;
+    }
+    formData.value = row;
+    loading.value = false;
   } catch {
-    // The form stays locked: without the row there is nothing to edit.
-    notice.value = "The ticket could not be loaded";
+    notice.value = "The order could not be loaded.";
   }
 }
-watch(() => props.id, load, { immediate: true });
+void load();
 
-let saving = false; // one save at a time; the user may type on meanwhile
-async function onSubmit(): Promise<void> {
-  if (saving) return;
-  const form = asForm.value!;
-  const patch = form.getPatch<PatchOf<typeof ServiceTicket>>(); // minimal diff + `$cas`
+async function save() {
+  if (saving) return; // one save at a time
+  const patch = form.value!.getPatch<PatchOf<typeof Order>>();
   if (Object.keys(patch).length === 0) {
-    notice.value = "No changes"; // nothing changed ⇒ NO request at all
+    notice.value = "Nothing has changed.";
     return;
   }
-  serverErrors.value = {};
-  notice.value = "";
-  const sent = deepClone(formData); // the container, as this request sends it
   saving = true;
+  errors.value = {};
+  notice.value = "";
+  const sent = deepClone(formData); // the container, not the data of @submit
   try {
     await props.client.update({ id: props.id, ...patch });
-    // What was sent is the baseline: whatever was typed since is an unsaved
-    // edit, also a value typed back to the one from before the save.
-    form.rebase(sent);
-    // The write returns no new version: re-read and fold in, else the next save
-    // is a 409.
-    const fresh = await props.client.one(props.id);
-    if (fresh) form.rebaseOnto({ value: fresh });
-    notice.value = "Saved";
-  } catch (e) {
-    // Reading the row again can fail too.
-    await onSubmitFailed(e).catch(showError);
+    form.value!.rebase(sent); // this is stored; what was typed since stays a change
+    const fresh = await props.client.one(props.id).catch(() => null); // has the new version
+    if (fresh) form.value!.rebaseOnto({ value: fresh });
+    notice.value = form.value!.isDirty ? "Saved, but not what you typed since." : "Saved.";
+  } catch (error) {
+    if (isStale(error)) await takeOver().catch(show);
+    else show(error);
   } finally {
     saving = false;
   }
 }
 
-async function onSubmitFailed(e: unknown): Promise<void> {
-  if (e instanceof VersionMismatchError) {
-    // Somebody wrote first: reload and fold upstream UNDER the local edits.
-    const fresh = await props.client.one(props.id);
-    if (!fresh) {
-      notice.value = "Somebody has deleted this ticket";
-      return;
-    }
-    const { conflicts } = asForm.value!.rebaseOnto({ value: fresh }, { conflict: "ours" });
-    notice.value = conflicts.length
-      ? `Row changed on the server — kept your edits to: ${conflicts.join(", ")}`
-      : "Row changed on the server — your edits were merged in";
+// somebody else has saved or deleted the order since it was loaded
+function isStale(error: unknown) {
+  return (
+    error instanceof VersionMismatchError || (error instanceof ClientError && error.status === 404)
+  );
+}
+async function takeOver() {
+  const fresh = await props.client.one(props.id);
+  if (!fresh) {
+    notice.value = "Somebody has deleted this order.";
     return;
   }
-  showError(e);
+  const { conflicts } = form.value!.rebaseOnto({ value: fresh });
+  notice.value = conflicts.length
+    ? `Somebody else has changed this too: ${conflicts.join(", ")}. Save again to replace it.`
+    : "Somebody else has changed this order. Check it and save again.";
 }
 
-function showError(e: unknown): void {
-  // 400: `{ message, statusCode, errors: [{ path, message }] }`. Onto the
-  // fields; an entry without a path becomes the form banner.
-  const mapped: Record<string, string> = {};
-  if (e instanceof ClientError) {
-    for (const err of e.errors) mapped[err.path || "__form"] = err.message;
+function show(error: unknown) {
+  const found: Record<string, string> = {};
+  if (error instanceof ClientError) {
+    for (const { path, message } of error.errors) found[path || "__form"] = message;
   }
-  // Everything else in the banner, also when nobody answered: the user has to
-  // know that the ticket is not saved.
-  if (Object.keys(mapped).length === 0) {
-    mapped.__form =
-      e instanceof TransportError ? "No answer from the server. Try again." : (e as Error).message;
+  if (Object.keys(found).length === 0) {
+    found.__form =
+      error instanceof TransportError
+        ? "The server did not answer. Try again."
+        : "The order could not be saved.";
   }
-  serverErrors.value = mapped;
+  errors.value = found;
 }
 </script>
 
 <template>
-  <div class="ticket-editor">
-    <p v-if="notice">{{ notice }}</p>
-    <!-- No `v-if` gate: the form may mount before the row lands, and `loading` locks it. -->
-    <AsForm
-      ref="asForm"
-      :def="def"
-      :form-data="formData"
-      :types="types"
-      :components="components"
-      :errors="serverErrors"
-      :loading="loading"
-      track-changes
-      @submit="onSubmit"
-    />
-  </div>
+  <p v-if="notice" role="status">{{ notice }}</p>
+  <AsForm
+    ref="form"
+    :def="def"
+    :form-data="formData"
+    :types="types"
+    :errors="errors"
+    :loading="loading"
+    track-changes
+    @submit="save"
+    @error="notice = ''"
+  />
 </template>
 ```
 
-## The custom control
+## React
 
-`@ui.form.component` names it, `:components` registers it (`@ui.type` takes
-built-in ids only). The control receives the resolved field state (`TAsComponentProps<T>`) including the
-`options` derived from the literal union — it owns the look only.
+```tsx
+// src/order-editor.tsx: <OrderEditor key={id} id={id} client={client} />
+import {
+  type Client,
+  ClientError,
+  type PatchOf,
+  TransportError,
+  VersionMismatchError,
+} from "@atscript/db-client";
+import { AsForm, createDefaultTypes, useAsForm, useAsFormDef } from "@atscript/react-form";
+import { useEffect, useRef, useState } from "react";
+import { Order } from "./order.as";
 
-```vue
-<script setup lang="ts">
-import { optKey, optLabel } from "@atscript/ui";
-import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
+const types = createDefaultTypes();
 
-const props = defineProps<TAsComponentProps<string>>();
+// client: made once, outside, new Client<typeof Order>("/api/orders")
+export function OrderEditor({ id, client }: { id: number; client: Client<typeof Order> }) {
+  const [row, setRow] = useState<Order>(); // as it was loaded first
+  const [errors, setErrors] = useState<Record<string, string>>();
+  const [notice, setNotice] = useState("");
+  const saving = useRef(false);
 
-function pick(next: string): void {
-  props.model.value = next;
-  props.onBlur();
+  const { def, formData } = useAsFormDef(Order, { data: row, mode: "edit" });
+  const form = useAsForm({
+    def,
+    formData,
+    errors,
+    loading: !row,
+    trackChanges: true,
+    onSubmit: save,
+    onError: () => setNotice(""),
+  });
+
+  useEffect(() => {
+    let gone = false;
+    client.one(id).then(
+      (found) => {
+        if (gone) return;
+        if (found) setRow(found);
+        else setNotice("There is no such order.");
+      },
+      () => gone || setNotice("The order could not be loaded."),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [client, id]);
+
+  async function save() {
+    if (saving.current) return; // one save at a time
+    const patch = form.getPatch<PatchOf<typeof Order>>();
+    if (Object.keys(patch).length === 0) {
+      setNotice("Nothing has changed.");
+      return;
+    }
+    saving.current = true;
+    setErrors(undefined);
+    setNotice("");
+    const sent = form.getState().data; // not the data of onSubmit
+    try {
+      await client.update({ id, ...patch });
+      form.rebase(sent); // this is stored; what was typed since stays a change
+      const fresh = await client.one(id).catch(() => null); // has the new version
+      if (fresh) form.rebaseOnto(fresh);
+      setNotice(form.getState().isDirty ? "Saved, but not what you typed since." : "Saved.");
+    } catch (error) {
+      if (isStale(error)) await takeOver().catch(show);
+      else show(error);
+    } finally {
+      saving.current = false;
+    }
+  }
+
+  // somebody else has saved or deleted the order since it was loaded
+  function isStale(error: unknown) {
+    return (
+      error instanceof VersionMismatchError ||
+      (error instanceof ClientError && error.status === 404)
+    );
+  }
+  async function takeOver() {
+    const fresh = await client.one(id);
+    if (!fresh) {
+      setNotice("Somebody has deleted this order.");
+      return;
+    }
+    const { conflicts } = form.rebaseOnto(fresh);
+    setNotice(
+      conflicts.length
+        ? `Somebody else has changed this too: ${conflicts.join(", ")}. Save again to replace it.`
+        : "Somebody else has changed this order. Check it and save again.",
+    );
+  }
+
+  function show(error: unknown) {
+    const found: Record<string, string> = {};
+    if (error instanceof ClientError) {
+      for (const { path, message } of error.errors) found[path || "__form"] = message;
+    }
+    if (Object.keys(found).length === 0) {
+      found.__form =
+        error instanceof TransportError
+          ? "The server did not answer. Try again."
+          : "The order could not be saved.";
+    }
+    setErrors(found);
+  }
+
+  return (
+    <>
+      {notice && <p role="status">{notice}</p>}
+      <AsForm form={form} types={types} />
+    </>
+  );
 }
-</script>
-
-<template>
-  <AsFieldShell v-bind="$props" field-class="ticket-priority">
-    <template #default="{ inputId }">
-      <div :id="inputId" role="group" :aria-describedby="ariaDescribedBy">
-        <button
-          v-for="opt in options"
-          :key="optKey(opt)"
-          type="button"
-          class="ticket-priority-option"
-          :disabled="disabled"
-          :aria-pressed="model.value === optKey(opt)"
-          @click="pick(optKey(opt))"
-        >
-          {{ optLabel(opt) }}
-        </button>
-      </div>
-    </template>
-  </AsFieldShell>
-</template>
 ```
 
-## Invariants
+## What must stay when you change it
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `createAsFormDef(type)` → `{ def, formData }`; `formData` is `{ value: domainData }` (what `:form-data` expects). `@submit` / `@action` / `@change` emit the **unwrapped** domain data, typed as the model (`TAsFormValue<typeof formData>`), so `save(p: Product)` binds as `@submit="save"`. Navigation fields the form leaves out (`@db.rel.*` without `@ui.form.*`) are absent from the `submit` payload.                                                                                                                 |
-| 2   | Fill the container whenever you like: replacing `formData.value` on a CLEAN form re-baselines the tracker onto the new value, so a form mounted before the row lands is not born dirty. A DIRTY swap keeps the old baseline — call `rebase()` (drop the edits) or `rebaseOnto()` (keep them) yourself.                                                                                                                                                                                                                        |
-| 3   | An unchanged submit yields `getPatch() === {}` — and an empty patch carries **no `$cas`**. Return before calling the client: send nothing.                                                                                                                                                                                                                                                                                                                                                                                    |
-| 4   | A changed submit sends only the diff plus `$cas: { version }`; the `@db.column.version` column is never sent as a normal field. After the write, `rebase(sent)`, then re-read the row and `rebaseOnto({ value: fresh })`: the form is clean (the next submit sends nothing) and the next `$cas` carries the version the save wrote. In this order: text typed during the save stays an unsaved edit, also when it equals the value from before the save. A submit during a save is ignored; the form is still dirty after it. |
-| 5   | `VersionMismatchError` (409) → reload + `rebaseOnto({ value: fresh }, { conflict: 'ours' })`: local edits survive, `conflicts` lists diverged paths, and the retry lifts the FRESH `$cas` automatically.                                                                                                                                                                                                                                                                                                                      |
-| 6   | `ClientError.errors` is `{ path, message, details? }[]`. Map to `Record<path, message>` for `:errors`; a pathless entry goes under `__form` (the banner). External errors auto-dismiss on edit.                                                                                                                                                                                                                                                                                                                               |
-| 7   | No answer (offline, server down) = `TransportError`, not a `ClientError`: show it (`__form`), never rethrow into nothing. The write may have been stored: keep the edits, the next save is then a version mismatch and rule 5 settles it.                                                                                                                                                                                                                                                                                     |
+1. **One save at a time**, and no request for an empty patch.
+2. The copy is made **before** the request; `rebase(sent)` comes before `rebaseOnto(fresh)`. Without the copy, text typed during the save counts as saved and is lost.
+3. The answer to a save has no new version. When reading the row again fails, the next save is refused and takes the row over.
+4. After a conflict the next save **replaces** the fields in `conflicts`: say so, and let the user press Save. Never send it by itself.
+5. No answer (`TransportError`): the changes stay in the form, and saving again is safe because of the version.
+6. The form is on the page before the row, locked by `loading`. With no row it stays locked.
 
-## See also
+Without `@db.column.version` the last save wins, and a save of a deleted order counts as saved: look at `matchedCount` of the answer.
 
-- [form-change-tracking.md](form-change-tracking.md) — the full patch / dirty /
-  rebase surface.
-- [customization.md](customization.md) — `TAsComponentProps` and the override
-  tiers.
-- [forms.md](forms.md) — validation and the external-error lifecycle.
-- Docs: https://ui.atscript.dev/forms/canonical-example
+**A rule of the server at a field:** in the controller `checkWrite` throws `new ValidatorError([{ path: "note", message: "…" }])` (`@atscript/typescript/utils`); see the skill `atscript-db`.
+
+Undo button, number of changes, what the patch holds: [form-change-tracking.md](form-change-tracking.md).
