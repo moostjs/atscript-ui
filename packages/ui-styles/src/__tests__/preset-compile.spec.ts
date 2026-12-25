@@ -599,3 +599,19 @@ it("a touch on the handle that resizes a column does not scroll the table", asyn
   const decls = allDeclarations(await parse("as-th-resize-handle"));
   expect(decls["touch-action"]).toBe("none");
 });
+
+it("the grip of a list in the settings: the finger drags by it alone, and hits it", async () => {
+  const utils = await parse("as-orderable-list-grip");
+  const at = (coarse: boolean) =>
+    allDeclarations(utils.filter((u) => String(u[3] ?? "").includes("pointer:coarse") === coarse));
+  expect(at(false)).toMatchObject({
+    "touch-action": "none",
+    "user-select": "none",
+    width: "0.8em",
+  });
+  expect(at(true)).toMatchObject({
+    width: "var(--v-fingertip-s)",
+    height: "var(--v-fingertip-s)",
+  });
+  expect(allDeclarations(await parse("as-orderable-list-item"))["touch-action"]).toBeUndefined();
+});

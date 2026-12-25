@@ -95,6 +95,51 @@ describe("the settings", () => {
   });
 });
 
+it("a pointer drags the rows of the settings by their grips", async () => {
+  const { table } = await page(server(), <AsTable />);
+  table.showConfigDialog("columns");
+  const settings = await dialog();
+  await settle();
+  const list = settings.querySelector("[role=listbox]")!;
+  const rows = () => [...list.querySelectorAll("[role=option]")];
+  const order = () => rows().map((row) => row.textContent);
+  const before = order();
+  const marks = () =>
+    [".as-orderable-list-item-dragging", ".as-orderable-list-drop-indicator"].map(
+      (mark) => list.querySelectorAll(mark).length,
+    );
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 80);
+  async function send(type: string, y: number, on: EventTarget = window) {
+    // The rows change places on the page.
+    for (const [at, row] of rows().entries()) {
+      row.getBoundingClientRect = () => new DOMRect(0, at * 20, 100, 20);
+    }
+    const init = { bubbles: true, cancelable: true, isPrimary: true, clientX: 5, clientY: y };
+    on.dispatchEvent(new PointerEvent(type, init));
+    await settle();
+  }
+  const grip = (row: number) => rows()[row]!.querySelector(".as-orderable-list-grip")!;
+  await send("pointerdown", 10, grip(0));
+  await send("pointermove", 45);
+  expect(marks()).toEqual([1, 1]);
+  await send("pointerup", 45);
+  expect(marks()).toEqual([0, 0]);
+  expect(order()).toEqual([before[1], before[0], before[2], before[3]]);
+  await send("pointerdown", 30, grip(1));
+  await send("pointermove", 5);
+  await send("pointercancel", 5);
+  expect(marks()).toEqual([0, 0]);
+  expect(order()).toEqual([before[1], before[0], before[2], before[3]]);
+  await send("pointerdown", 30, grip(1));
+  await send("pointerup", 5);
+  await send("pointermove", 5);
+  expect(order()).toEqual([before[1], before[0], before[2], before[3]]);
+  await send("pointerdown", 30, grip(1));
+  await send("pointermove", 5);
+  await send("pointerup", 5);
+  expect(order()).toEqual(before);
+});
+
 it("Clear all empties the list of the sorters too", async () => {
   const { table } = await page(server(), <AsTable />, {
     defaultSorters: [{ field: "price", direction: "desc" }],

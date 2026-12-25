@@ -1,4 +1,5 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
+import { whenCoarse } from "../form/_shared";
 import { searchIcon, searchWrap, smallInputBase } from "./_shared";
 
 export const asOrderableListShortcuts = defineShortcuts({
@@ -13,20 +14,27 @@ export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-toolbar-btn":
     "scope-neutral c8-chrome btn h-fingertip-s text-callout font-600 leading-none whitespace-nowrap",
 
-  "as-orderable-list-items": "flex-1 overflow-y-auto flex flex-col",
+  // Without the scroll anchor a row that is dropped at the end of a scrolled list stays in view.
+  "as-orderable-list-items": "flex-1 overflow-y-auto flex flex-col [overflow-anchor:none]",
   "as-orderable-list-item": {
     "": "relative cursor-pointer outline-none transition-colors duration-120 border-b-1 last:border-b-0",
     [whenHover]: "layer-1",
     "data-[highlighted]:": "layer-1",
+    // A long press selects no text.
+    [whenCoarse]: "select-none",
   },
   "as-orderable-list-item-dragging": "opacity-25",
   "as-orderable-list-item-disabled": "pointer-events-none cursor-default",
   "as-orderable-list-item-content": "flex items-center gap-$s px-$s py-[0.15em] min-h-fingertip-s",
+  // `touch-none` here only: a finger drags by the grip, and scrolls the list on the rest of the row.
+  // On a touch screen the grip is a fingertip large, over the padding of the row.
   "as-orderable-list-grip": {
-    "": "inline-grid place-items-center size-[0.8em] text-current/40 cursor-grab active:cursor-grabbing shrink-0 text-[1.25em]",
+    "": "inline-grid place-items-center size-[0.8em] text-current/40 cursor-grab active:cursor-grabbing shrink-0 text-[1.25em] touch-none select-none [-webkit-touch-callout:none]",
     [whenHover]: "text-current/70",
+    [whenCoarse]: "size-fingertip-s -mx-$xs",
   },
   "as-orderable-list-grip-disabled": "opacity-40 cursor-default pointer-events-none",
+  "as-orderable-list-grip-icon": "i-as-grip size-[0.8em]",
   "as-orderable-list-checkbox": {
     "": "scope-primary text-body size-[1.25em] border-1 rounded-[0.2em] flex items-center justify-center flex-shrink-0 cursor-pointer layer-0 transition-all duration-120",
     "group-data-[state=checked]:": "bg-current-hl border-current-hl text-white",

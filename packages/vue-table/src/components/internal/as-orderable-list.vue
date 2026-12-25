@@ -21,7 +21,7 @@ const props = defineProps<{
 defineOptions({ inheritAttrs: false });
 const modelValue = defineModel<string[]>({ default: () => [] });
 const { t } = useAsTexts();
-/** The per-item move buttons' titles, worded once per list (it re-renders on every dragover). */
+/** The per-item move buttons' titles, worded once per list (it re-renders as a row is dragged). */
 const moveTitles = computed(() => ({
   top: t("UI_TABLE_MOVE_TOP"),
   up: t("UI_TABLE_MOVE_UP"),
@@ -38,12 +38,6 @@ const list = createOrderableList<T>({
 });
 onScopeDispose(list.start());
 const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
-
-// By the value: Reka's item keeps the listeners it was made with, and the index of a moved row changes.
-function onDragOver(value: string, event: DragEvent) {
-  const item = shown.value.find((one) => one.value === value);
-  if (item) list.onDragOver(item.index, event);
-}
 </script>
 
 <template>
@@ -86,23 +80,20 @@ function onDragOver(value: string, event: DragEvent) {
           'as-orderable-list-item-dragging': dragIndex === item.index,
           'as-orderable-list-item-disabled': dragIndex >= 0 && isDisabled(item.value),
         }"
-        @dragenter.prevent="onDragOver(item.value, $event)"
-        @dragover.prevent="onDragOver(item.value, $event)"
-        @drop.prevent="list.onDrop"
       >
         <!-- drop indicator -->
         <div v-if="dropIndex === item.index" class="as-orderable-list-drop-indicator" />
 
         <div class="as-orderable-list-item-content">
           <span
-            class="as-orderable-list-grip i-as-grip"
+            class="as-orderable-list-grip"
             :class="{ 'as-orderable-list-grip-disabled': isDisabled(item.value) }"
-            :draggable="isDisabled(item.value) ? false : true"
             aria-hidden="true"
-            @dragstart="list.onDragStart(item.index, $event)"
-            @dragend="list.onDragEnd"
+            @pointerdown="list.onGripDown(item.index, $event)"
             @click.stop.prevent
-          />
+          >
+            <span class="as-orderable-list-grip-icon" />
+          </span>
           <div
             class="as-orderable-list-checkbox"
             :class="{ 'as-orderable-list-checkbox-disabled': isDisabled(item.value) }"
