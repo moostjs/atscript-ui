@@ -160,7 +160,7 @@ A popup below an input, for a list of your own. Escape, a press outside and Tab 
 | ----------- | ---------------------- | -------------------------------------------------------------------------------------------- |
 | `open`      | required               | Whether it shows                                                                             |
 | `onClose`   | required               | It wants to close                                                                            |
-| `anchor`    | required               | The input with what belongs to it, as an element. A press there is not outside               |
+| `anchor`    | required               | The input with what belongs to it, as JSX. A press there is not outside                      |
 | `anchorRef` | required               | A ref to that element                                                                        |
 | `inputRef`  | required               | A ref to the input: it keeps the focus while the list opens                                  |
 | `align`     | `"center"`             | Which side of a list wider than the input lines up with it: `"start"`, `"center"` or `"end"` |
