@@ -39,6 +39,9 @@ const created = { id: 1, name: "Ada", payload: { customer: { id: "c1" } } };
 describe("server-managed db fields", () => {
   it("a create form leaving derived / default / version empty passes the form validator", () => {
     const validate = getFormValidator(createFormDef(DerivedRow));
+    // The data of a compiled type, which has no index signature, is taken as it is.
+    const typed = created as unknown as DerivedRow;
+    expect(validate({ data: typed })).toEqual({});
     expect(validate({ data: created })).toEqual({});
     // A derived value is never validated — `@meta.required` on "" included.
     expect(validate({ data: { ...created, customerId: "" } })).toEqual({});

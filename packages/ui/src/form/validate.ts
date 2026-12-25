@@ -38,7 +38,8 @@ import { getUiTexts, type UiT } from "../i18n/ui-texts";
 
 /** Per-call options for the form validator function. */
 export interface TFormValidatorCallOptions {
-  data: Record<string, unknown>;
+  /** The form's data, unwrapped (`formData.value`). */
+  data: object;
   context?: Record<string, unknown>;
   /**
    * The app's texts: the `t` of `@ui.form.validate` rules and the language of
