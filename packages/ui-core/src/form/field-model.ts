@@ -280,6 +280,12 @@ export function createFieldModel(
   before?: FieldModelState,
 ): FieldModel {
   const { t, modelT, normalizedData } = form;
+  if (props.field.inReadonly) {
+    position = {
+      ...position,
+      lock: { disabled: position.lock?.disabled ?? false, readonly: true },
+    };
+  }
   const access = createFieldAccess(form, position);
   const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath } = access;
   const { shownAt, buildScope } = access;
