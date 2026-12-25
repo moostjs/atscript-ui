@@ -42,8 +42,8 @@ export interface DisplayColumnDef {
   type?: string;
 }
 
-/** Columns with no explicit `order` land after every server column. */
-const TRAILING_ORDER = Number.MAX_SAFE_INTEGER;
+/** As a server column without `order`, which it follows: the sort is stable. */
+const TRAILING_ORDER = Number.POSITIVE_INFINITY;
 
 /** Turn a {@link DisplayColumnDef} into the `ColumnDef` the table renders. */
 export function displayColumnToDef(def: DisplayColumnDef): ColumnDef {
