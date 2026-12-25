@@ -117,7 +117,7 @@ describe("ValueHelpClient.search", () => {
         valueField: "code",
       });
       expect(query.mock.calls[0][0].filter).toEqual({
-        $or: [{ name: { $regex: "/^AB/i" } }, { code: "AB" }],
+        $or: [{ name: { $regex: "/^AB/i" } }, { code: { $regex: "/^AB/i" } }],
       });
     });
 
@@ -138,7 +138,22 @@ describe("ValueHelpClient.search", () => {
       expect(await run("long", "9007199254740993")).toEqual({ $or: [{ id: "9007199254740993" }] });
       expect(await run("decimal", "12.50")).toEqual({ $or: [{ id: "12.50" }] });
       expect(await run("number", "7")).toEqual({ $or: [{ id: 7 }] });
-      expect(await run("string", "7")).toEqual({ $or: [{ id: "7" }] });
+    });
+
+    // WHY: `00` did not find the key `0042`, and `a-7` not `A-7`.
+    it("a key that is a text is matched by its beginning, exactly where the server takes no $regex", async () => {
+      const { query, vh } = setup();
+      const dictionary = {
+        primaryKeys: ["id"],
+        labelField: "id",
+        targetType: target(["id", "string"]),
+      };
+      await vh.search(resolved(dictionary), { text: "a-7" });
+      await vh.search(resolved({ ...dictionary, filterOps: { id: ["$eq"] } }), { text: "a-7" });
+      expect(query.mock.calls.map(([q]) => q.filter.$or)).toEqual([
+        [{ id: { $regex: "/^a-7/i" } }],
+        [{ id: "a-7" }],
+      ]);
     });
 
     it("text no field can match sends no request and finds nothing", async () => {
@@ -275,7 +290,9 @@ describe("a dictionary with fields the server refuses", () => {
     await d.vh.search({});
     expect(d.request().controls.$select).toEqual(["id", "name"]);
     await d.vh.search({ text: "jo" });
-    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ name: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
   });
 
   it("a column or fill the user may not read is left out of the read, and named once", async () => {
@@ -305,7 +322,7 @@ describe("a dictionary with fields the server refuses", () => {
     expect(d.resolved.labelField).toBe("id");
     await d.vh.search({ text: "jo" });
     expect(d.request()).toEqual({
-      filter: { $or: [{ id: "jo" }] },
+      filter: { $or: [{ id: { $regex: "/^jo/i" } }] },
       controls: { $select: ["id"], $limit: 20 },
     });
   });
@@ -335,7 +352,9 @@ describe("a dictionary with fields the server refuses", () => {
     expect(d.resolved.labelField).toBe("name");
     await d.vh.search({ text: "jo" });
     expect(d.request().controls.$select).toEqual(["id", "name", "descr"]);
-    expect(d.request().filter).toEqual({ $or: [{ descr: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ descr: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
   });
 
   it("a field whose filterOps lack the operator the search sends is left out", async () => {
@@ -370,7 +389,9 @@ describe("a dictionary with fields the server refuses", () => {
     );
     await d.vh.search({ text: "jo" });
     expect(d.request().controls.$select).toEqual(["id", "name"]);
-    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ name: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
   });
 
   // WHY: a value-help controller serves `@ui.dict.filterable` as a hint and filters by any field;
@@ -382,7 +403,11 @@ describe("a dictionary with fields the server refuses", () => {
       descr: text("ui.dict.descr"),
     });
     const all = {
-      $or: [{ name: { $regex: "/^jo/i" } }, { descr: { $regex: "/^jo/i" } }, { id: "jo" }],
+      $or: [
+        { name: { $regex: "/^jo/i" } },
+        { descr: { $regex: "/^jo/i" } },
+        { id: { $regex: "/^jo/i" } },
+      ],
     };
 
     it.each([
@@ -425,7 +450,9 @@ describe("a dictionary with fields the server refuses", () => {
       { id: open, name: {}, descr: unfilterable },
     );
     await d.vh.search({ text: "jo" });
-    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+    expect(d.request().filter).toEqual({
+      $or: [{ name: { $regex: "/^jo/i" } }, { id: { $regex: "/^jo/i" } }],
+    });
   });
 });
 

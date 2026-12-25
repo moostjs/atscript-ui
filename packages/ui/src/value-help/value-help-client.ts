@@ -32,7 +32,7 @@ export interface ValueHelpSearchOptions {
   filter?: FilterExpr;
   /**
    * The target field the picker commits (`ValueHelpInfo.targetField`). It is
-   * selected, and it is the exact-match key of a non-searchable search — a
+   * selected, and it is the key of a non-searchable search — a
    * composite-key dictionary's `primaryKeys[0]` is not the value. Default:
    * `primaryKeys[0]`, or `info.targetField`.
    */
@@ -165,8 +165,8 @@ export class ValueHelpClient {
    * Search the target with value-help semantics.
    *
    * - If target is searchable → sends `$search` (server full-text)
-   * - If not searchable → sends `$or` regex across select fields + exact PK match,
-   *   of the fields the server filters
+   * - If not searchable → sends `$or` of the beginnings of the select fields and of a text key,
+   *   or an exact match of any other key, of the fields the server filters
    */
   async search(
     resolved: ResolvedValueHelp,
@@ -188,7 +188,7 @@ export class ValueHelpClient {
         controls.$search = text;
       } else {
         // Non-searchable: `$or` regex across the dictionary's own fields (key, label,
-        // description — never the columns or fill targets) + exact match on the value key
+        // description — never the columns or fill targets) + a match on the value key
         const keyField = valueField ?? resolved.primaryKeys[0] ?? resolved.labelField;
         const fields = computeSelectFields(resolved, mode, valueField);
         const search = buildOrFilter(text, fields, keyField, resolved);
@@ -261,16 +261,16 @@ function computeSelectFields(
   return [...new Set(fields)];
 }
 
+/** Storage kinds that are texts. */
+const TEXTS: readonly (ColumnValueKind | undefined)[] = ["string", "date", "isoDate"];
 /** Storage kinds the server matches text against (`$regex`): strings and whole numbers. */
-const TEXT_MATCHED: ReadonlySet<ColumnValueKind | undefined> = new Set<ColumnValueKind | undefined>(
-  ["string", "date", "isoDate", "integer"],
-);
+const TEXT_MATCHED: ReadonlySet<ColumnValueKind | undefined> = new Set([...TEXTS, "integer"]);
 
 /**
  * Build a Uniquery `$or` filter for value-help search across multiple fields:
  * a case-insensitive prefix `$regex` on each field the server matches text
- * against, and an exact match on the key — typed by the key's storage kind, and
- * only when `text` is a value of it (the server refuses `"Acme"` against a
+ * against, a key that is a text included. Any other key is matched exactly — typed by its storage
+ * kind, and only when `text` is a value of it (the server refuses `"Acme"` against a
  * numeric key, and the whole `$or` with it). Only fields `/meta` lists as
  * filterable (when it marks any), with the operator sent (`filterOps`), take
  * part, for the same reason. `undefined` when no condition is
@@ -291,16 +291,21 @@ function buildOrFilter(
     (filterableFields.length === 0 || filterableFields.includes(field)) &&
     (filterOps?.[field]?.includes(op) ?? true);
 
+  const beginsWith = (field: string) => ({ [field]: { $regex: `/^${escaped}/i` } });
+
   for (const field of fields) {
     if (field === keyField || !takes(field, "$regex")) continue;
     const prop = props?.get(field);
-    if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) {
-      conditions.push({ [field]: { $regex: `/^${escaped}/i` } });
-    }
+    if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) conditions.push(beginsWith(field));
   }
 
-  const key = takes(keyField, "$eq") ? keyComparand(text, props?.get(keyField)) : undefined;
-  if (key !== undefined) conditions.push({ [keyField]: key });
+  const keyProp = props?.get(keyField);
+  if (keyProp && TEXTS.includes(inferValueKind(keyProp)) && takes(keyField, "$regex")) {
+    conditions.push(beginsWith(keyField));
+  } else {
+    const key = takes(keyField, "$eq") ? keyComparand(text, keyProp) : undefined;
+    if (key !== undefined) conditions.push({ [keyField]: key });
+  }
 
   return conditions.length > 0 ? { $or: conditions } : undefined;
 }
