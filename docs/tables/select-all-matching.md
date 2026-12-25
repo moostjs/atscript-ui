@@ -1,247 +1,246 @@
 ---
-outline: deep
+description: Let users select every row that matches the filter, also thousands that are not loaded, and run an action on them - what the server needs, what the user is asked, and what happens when rows change meanwhile.
 ---
 
 # Select All Matching Rows
 
-A selection normally lists row keys, so it can only hold rows the table has
-loaded. "Select all N matching" (the Gmail pattern) selects **every row that
-matches the current filter and search** — 40 000 of them if need be — and
-runs a bulk action on that set server-side, without loading a single extra
-row.
+A user filters the orders, finds 3,000 of them and wants to reopen them all. The table has loaded only 25. With `selectAllMatching` it selects by the filter in place of the keys, and the server does the rest:
 
 ::: vue
 
 ```vue
-<AsTableRoot url="/api/db/tables/tasks" select-all-matching>
-  <AsTableActions />
-  <AsTable select="multi" />
-</AsTableRoot>
+<!-- src/OrdersPage.vue -->
+<script setup lang="ts">
+import { AsFilters, AsTable, AsTableActions, AsTableRoot } from "@atscript/vue-table";
+</script>
+
+<template>
+  <AsTableRoot url="/api/orders" :row-value-fn="(row) => row.id" select-all-matching>
+    <AsFilters :filter-fields="['status']" />
+    <AsTableActions />
+    <AsTable select="multi" />
+  </AsTableRoot>
+</template>
 ```
 
 :::
 
 ::: react
 
-```tsx fragment
-<AsTableRoot url="/api/db/tables/tasks" selectAllMatching>
-  <AsTableActions />
-  <AsTable select="multi" />
-</AsTableRoot>
+```tsx
+// src/orders-page.tsx
+import { AsFilters, AsTable, AsTableActions, AsTableRoot } from "@atscript/react-table";
+
+export const OrdersPage = () => (
+  <AsTableRoot url="/api/orders" rowValueFn={(row) => row.id} selectAllMatching>
+    <AsFilters filterFields={["status"]} />
+    <AsTableActions />
+    <AsTable select="multi" />
+  </AsTableRoot>
+);
 ```
 
 :::
 
-Tick the header checkbox: once every loaded row is selected the table shows a
-banner — _All 25 rows on this page are selected. **Select all 1 204
-matching**_. Clicking it switches to a **query selection**; the toolbar then
-runs the actions that accept one on all 1 204 rows.
+The user ticks the box in the head. A line above the rows then says "All 25 rows on this page are selected" and offers "Select all 3000 matching". After a click on it, single rows can still be taken out, and `<AsTableActions>` runs its action on all the others.
 
-## What it needs
+## What it needs {#what-it-needs}
 
-The banner is offered only when all of these hold (`canSelectAllMatching` of
-the state):
+The line only appears if all of these are true:
 
-| Requirement                                 | Why                                                              |
-| ------------------------------------------- | ---------------------------------------------------------------- |
-| `selectAllMatching` of `<AsTableRoot>`      | Off by default.                                                  |
-| `select="multi"` on `<AsTable>`             | Single-select and no-select tables never hold a query selection. |
-| A server-backed table (`url`, no `queryFn`) | The server resolves the matching rows; a custom fetcher cannot.  |
-| More matching rows than loaded ones         | Otherwise "select all on the page" already is "all matching".    |
-| A `'rows'` action that takes a query target | Something must be able to act on the set (see below).            |
+- An action for several rows allows it on the server, with `queryTarget`: [Run on Every Matching Row](https://db.atscript.dev/http/query-targets).
+- `<AsTable>` or `<AsWindowTable>` has `select="multi"`.
+- The rows come from `url`. With a [`queryFn`](./query-function#path-b-custom-queryfn) or [`rows`](./local-rows) it does nothing.
+- More rows match than are loaded, and the server tells how many.
+- Your page has not hidden this action with [`rowActions`](./row-actions).
 
-An action takes a query target when the server opts it in — `queryTarget` on
-the `@DbAction` in moost-db, which `/meta` reports as
-`queryTarget: { maxRows }`. See the atscript-db
-[query targets](https://db.atscript.dev/http/query-targets) guide for the
-server side.
+::: danger Every user can do this without your page
+A request with a filter reaches all rows that this user may list. So limit [the rows](https://db.atscript.dev/http/row-access) and [the action](https://db.atscript.dev/http/query-targets#which-rows) on the server before you allow it.
+:::
 
-## The query selection
+## Run an action {#running-actions-on-it}
 
-While a query selection is held:
+`<AsTableActions>` shows the actions for several rows. One that does not allow it is disabled, "Not available for all matching rows". So is one with a lower limit, "At most 500 rows". What each row allows is not known here: the server decides for each.
 
-- `querySelection` of the state holds `{ query, signature, excluded, total }` —
-  `query` is the filter (force filters and custom filter conditions
-  included), `$search` term and search index the table was showing;
-  sorting, columns and paging are not part of it.
-- `selectedRows` is empty. Ticking a row off adds its key to
-  `excluded`; ticking it back removes it. Every row not excluded reads as
-  selected (`isPkSelected`), loaded or not.
-- `selectedCount` is `total − excluded.length`. `selection` is one value for
-  both kinds of selection: `{ mode: "ids", ids, count }` or
-  `{ mode: "query", query, excluded, total, count }`.
-- The header checkbox reads checked while no loaded eligible row is
-  excluded, indeterminate otherwise — never unchecked. Clicking a checked
-  header ends the query selection; clicking an indeterminate one re-selects
-  the excluded loaded rows.
-- The banner reads _All 1 204 matching rows are selected. **Clear
-  selection**_. `clearSelection()` ends it from code.
+A click then goes like this:
 
-To hold it in your page: `v-model:query-selection` on `<AsTableRoot>` in Vue,
-`querySelection` with `onQuerySelectionChange` in React. It is `null` while the
-selection is `selectedRows`.
+1. The table asks the server how many rows it will be. Nothing is changed yet.
+2. It asks the user with this number, always: with the [question of the action](./actions#input-forms), where `$N` is the number, or "Run “Reopen” on 3000 rows?". A form has the number in its title.
+3. It runs the action. If the number is another one by now, nothing runs, and the user is asked once more, with the new number.
+4. The selection is emptied, and the rows are loaded again.
 
-### When it is dropped
-
-| Change                                                  | Query selection                                                                          |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Filter, search term or search index                     | Dropped, and you are told: `@selection-reset` / `onSelectionReset` `{ reason: "scope" }` |
-| Sorting, columns, paging, scrolling, relevance toggle   | Kept                                                                                     |
-| The same query again (refresh, live refresh)            | Kept; `total` follows the new count                                                      |
-| A query-targeted action succeeded                       | Cleared — the rows it touched have changed                                               |
-| `selectedRows` written by your page                     | Dropped (the explicit selection wins)                                                    |
-| `select` is no longer `"multi"`, or the prop turned off | Cleared                                                                                  |
-
-`selectionPersistence` does not apply to a query selection — it has no keys
-to trim.
-
-## Running actions on it
-
-In a query selection `<AsTableActions>` resolves to the `'rows'` level with
-no ids:
-
-- an action with `queryTarget` whose `maxRows` covers the count is enabled;
-- one with a smaller `maxRows` is shown disabled — _At most 500 rows_;
-- every other `'rows'` action is shown disabled — _Not available for all
-  matching rows — select rows individually_.
-
-The loaded rows' `$actions` are not consulted: a page of rows cannot speak
-for the rest. The server checks every row when the action runs and reports
-the rows it skipped.
-
-Clicking an enabled action:
-
-1. counts the rows; nothing is changed by that. A refusal such as
-   `TARGET_TOO_LARGE` is the action's error result.
-2. confirms with that count — the action's `promptText` with `$N` = the
-   count, or _Run “Archive” on 1 203 rows?_ when it has none; an action with
-   an input form opens its dialog titled _Set priority · 1 203 rows_.
-3. runs it for the confirmed count. If the set changed in between (409 `TARGET_CHANGED`) the user is
-   asked once more with the new count.
-
-Your [listener for actions](/tables/actions#the-action-emit) gets `ids: []` and a result with
-`target: { matched, summary? }` — `summary` is the server's
-`TDbActionTargetSummary` (`processed`, `skipped` with reasons, `failed`)
-when the handler returned one:
+**Not every row need be changed.** The server skips rows that do not allow the action, and says which. Tell the user:
 
 ::: vue
 
-```ts
+```vue
+<!-- src/OrdersPage.vue -->
+<script setup lang="ts">
+import { ref } from "vue";
+import {
+  AsTable,
+  AsTableActions,
+  AsTableRoot,
+  type ActionResult,
+  type TVueTableActionInfo,
+} from "@atscript/vue-table";
+
+const message = ref("");
+
 function onAction(action: TVueTableActionInfo, ids: unknown[], result: ActionResult) {
-  if (result.ok && result.kind === "backend" && result.target?.summary) {
-    const { processed, skipped, matched } = result.target.summary;
-    toast(`${action.label}: ${processed} of ${matched} rows, ${skipped.length} skipped`);
+  if (!result.ok) {
+    message.value = `${action.label}: ${result.error.message}`;
+  } else if (result.kind === "backend" && result.target?.summary) {
+    const { matched, processed, skipped, failed, aborted } = result.target.summary;
+    message.value =
+      `${action.label}: ${processed} of ${matched} orders, ` +
+      `${skipped.length} left out, ${failed.length} failed`;
+    if (aborted) message.value += `. It stopped early: ${aborted.message}`;
   }
 }
+</script>
+
+<template>
+  <p role="status">{{ message }}</p>
+  <AsTableRoot url="/api/orders" select-all-matching @action="onAction">
+    <AsTableActions />
+    <AsTable select="multi" />
+  </AsTableRoot>
+</template>
 ```
 
 :::
 
 ::: react
 
-```ts
-import type { ActionResult, TTableActionInfo } from "@atscript/react-table";
-import { toast } from "./toast";
+```tsx
+// src/orders-page.tsx
+import { useState } from "react";
+import {
+  AsTable,
+  AsTableActions,
+  AsTableRoot,
+  type ActionResult,
+  type TTableActionInfo,
+} from "@atscript/react-table";
 
-function onAction(action: TTableActionInfo, ids: unknown[], result: ActionResult) {
-  if (result.ok && result.kind === "backend" && result.target?.summary) {
-    const { processed, skipped, matched } = result.target.summary;
-    toast(`${action.label}: ${processed} of ${matched} rows, ${skipped.length} skipped`);
+export function OrdersPage() {
+  const [message, setMessage] = useState("");
+
+  function onAction(action: TTableActionInfo, ids: unknown[], result: ActionResult) {
+    if (!result.ok) {
+      setMessage(`${action.label}: ${result.error.message}`);
+    } else if (result.kind === "backend" && result.target?.summary) {
+      const { matched, processed, skipped, failed, aborted } = result.target.summary;
+      const end = aborted ? `. It stopped early: ${aborted.message}` : "";
+      setMessage(
+        `${action.label}: ${processed} of ${matched} orders, ` +
+          `${skipped.length} left out, ${failed.length} failed${end}`,
+      );
+    }
   }
+  return (
+    <>
+      <p role="status">{message}</p>
+      <AsTableRoot url="/api/orders" selectAllMatching onAction={onAction}>
+        <AsTableActions />
+        <AsTable select="multi" />
+      </AsTableRoot>
+    </>
+  );
 }
 ```
 
 :::
 
-To run one from code, pass the target to `invoke` yourself:
-`actions.invoke(action, undefined, { target, expectCount })`, with
-`actions.countTarget(action, target)` for the count.
+`summary` is there if the method of the action returns it: see [Batches or all at once](https://db.atscript.dev/http/query-targets#batches). `ids` is empty.
 
-## A banner of your own {#banner-and-slots}
+::: warning Only the number is compared
+If one order has left the filter meanwhile and another one has come into it, the number is the same, and the action runs on what matches now. For something that cannot be undone, let the [rule of the action](./action-availability) test each row.
+:::
 
-`<AsTable>` and `<AsWindowTable>` show the banner above the rows. A screen
-reader hears it, and the focus goes to the new button when the banner changes.
-Replace what is in it:
+## When it is dropped {#when-it-is-dropped}
+
+| Change                                                                 | The selection                                                    |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| the filter or the search                                               | is dropped: it was made for other rows                           |
+| sorting, columns, page, scrolling                                      | stays                                                            |
+| the rows are loaded again                                              | stays, with the new number. Rows that the user took out stay out |
+| the action has run                                                     | is emptied. After a refusal it stays                             |
+| your code writes `selectedRows`, or `select` is not `"multi"` any more | is dropped                                                       |
+
+[`selectionPersistence`](./selection#persistence) has no part in this. To tell the user that a filter has dropped it, listen to `@selection-reset` in Vue, `onSelectionReset` in React.
+
+## Read it in your page {#read}
+
+Show `selectedCount`, not the length of `selectedRows`: that list is empty while all matching rows are selected. `selection` tells the two apart:
+
+| `selection.mode` | It has                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `"ids"`          | `ids`, `count`                                                                                                 |
+| `"query"`        | `query`: the filter and the search, `excluded`: the keys that were taken out, `total`: how many match, `count` |
+
+`querySelection` is the second one, or `null`. A page can hold it with `v-model:query-selection` in Vue, `querySelection` and `onQuerySelectionChange` in React.
+
+[`rowSelectable`](./selection#per-row-selectability) only stops the user from picking loaded rows. It takes no row out of "all matching": that is up to the server.
+
+## In a table without pages {#window}
+
+[`<AsWindowTable>`](./window-table) works the same way. It says "All 100 rows loaded are selected", and shows the box in the head from the start, for the rows that are loaded.
+
+## Another line above the rows {#banner-and-slots}
 
 ::: vue
 
 ```vue
 <AsTable select="multi">
-  <template #selection-banner="{ selection, selectAllMatching, clearSelection, loadedCount }">
+  <template #selection-banner="{ selection, selectAllMatching, clearSelection }">
     <template v-if="selection.mode === 'query'">
-      {{ selection.count }} selected · <button @click="clearSelection">Clear</button>
+      {{ selection.count }} orders selected
+      <button type="button" @click="clearSelection">None</button>
     </template>
     <template v-else>
-      {{ loadedCount }} selected · <button @click="selectAllMatching">Select all</button>
+      {{ selection.count }} orders selected
+      <button type="button" @click="selectAllMatching">All that match</button>
     </template>
   </template>
 </AsTable>
 ```
 
-`#header-__select` also receives `mode` (`"ids"` / `"query"`),
-`canSelectAllMatching` and `selectAllMatching`, and `#cell-__select`'s
-`selected` reflects the query selection. The slot of `<AsTableRoot>`
-has `selection`, `canSelectAllMatching`, `selectAllMatching` and
-`clearSelection`.
-
 :::
 
 ::: react
 
-```tsx fragment
-<AsTable
-  select="multi"
-  renderSelectionBanner={({ kind, text, loadedCount, selectAllMatching, clearSelection }) =>
-    kind === "query" ? (
-      <>
-        {text} <button onClick={clearSelection}>Clear</button>
-      </>
-    ) : (
-      <>
-        {loadedCount} selected · <button onClick={selectAllMatching}>Select all</button>
-      </>
-    )
-  }
-/>
-```
+```tsx
+import { AsTable } from "@atscript/react-table";
 
-It is called while there is something to say. `renderSelectHeader` has `mode`
-(`"ids"` / `"query"`), `canSelectAllMatching` and `selectAllMatching` too, for a
-checkbox with a menu. A component of yours elsewhere takes them from
-`useTableState` and calls `selectAllMatching()` of `useTableContext()`.
+export const OrdersTable = () => (
+  <AsTable
+    select="multi"
+    renderSelectionBanner={({ kind, text, selectAllMatching, clearSelection }) => (
+      <>
+        {text}{" "}
+        {kind === "query" ? (
+          <button type="button" onClick={clearSelection}>
+            None
+          </button>
+        ) : (
+          <button type="button" onClick={selectAllMatching}>
+            All that match
+          </button>
+        )}
+      </>
+    )}
+  />
+);
+```
 
 :::
 
-`<AsWindowTable>` offers the banner while the dataset is only partly
-loaded, and reads "All N rows loaded are selected".
-For that, a window table that can offer it shows the header checkbox while
-partly loaded too, acting on the **cached** rows (normally it appears only
-once every row is loaded — see
-[What the header checkbox acts on](/tables/actions#what-the-header-checkbox-acts-on));
-tables without the opt-in keep that rule.
+It replaces what is in the line, not when it appears. To offer the same elsewhere, `canSelectAllMatching` and `selectAllMatching()` are in the state of the table.
 
-A row the user has unticked stays unticked when the rows are loaded again,
-without a `rowValueFn` too.
+## Next steps
 
-## DOs and DON'Ts
-
-- **Do** opt the server action in with `queryTarget` and keep the action's
-  own `disabled` predicate — the server skips rows it rejects and reports
-  them. **Don't** expect `rowSelectable` to keep unloaded rows out: it can
-  only gate loaded rows; in a query selection the server gate decides.
-- **Do** read `selection` of the state (or `selectedCount`) for counts. **Don't**
-  read `selectedRows.length` — it is `0` in a query selection.
-- **Do** show `result.target.summary` after a run — skipped rows (disabled,
-  out of scope, changed since the count) are reported, never silently
-  dropped.
-- **Don't** expect a custom `queryFn` table to offer the banner — only the
-  server can resolve "every matching row".
-
-## See also
-
-- [Actions & Selection](/tables/actions) — action levels, the toolbar, the
-  explicit selection.
-- [Row actions on a view](/tables/actions#row-actions-on-a-view) —
-  delegated actions also accept query targets.
-- The types `QuerySelection` and `ActionQueryTarget`:
-  [API reference](/api/vue-table).
+- [Selection](./selection): checkboxes, keys and what is kept
+- [Actions](./actions): questions, forms and messages
+- [Export](./export): the matching rows as a file, without selecting them

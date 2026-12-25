@@ -1,32 +1,45 @@
 ---
-outline: deep
+description: Download all rows of a table's filter as a CSV file - with the labels of the cells, without formulas that run in a spreadsheet, with progress and cancel - or let the server write the file.
 ---
 
 # Export
 
-`useTableExport()` exports the table's data **as it is queried right
-now** — the active filters, sorters, search term, force-filters and the
-visible column order all come along. It pages through every matching
-row (not just the page on screen) and hands back either a CSV string or
-plain scalar arrays.
-
-## Quick start
+`useTableExport()` reads **all** rows that match the filter and the search, page by page, and writes a CSV file from the visible columns:
 
 ::: vue
 
 ```vue
+<!-- src/ExportButton.vue -->
 <script setup lang="ts">
-import { useTableExport, downloadExport } from "@atscript/vue-table";
+import { ref } from "vue";
+import { downloadExport, useTableExport } from "@atscript/vue-table";
 
-const { exportRows, exporting } = useTableExport();
+const { exportRows, exporting, progress } = useTableExport();
+const failed = ref(false);
+let cancel = new AbortController();
 
-async function onExport() {
-  downloadExport(await exportRows({ filename: "orders.csv" }));
+async function run() {
+  failed.value = false;
+  cancel = new AbortController();
+  try {
+    const file = await exportRows({
+      filename: "orders.csv",
+      csv: { bom: true },
+      signal: cancel.signal,
+    });
+    downloadExport(file);
+  } catch (error) {
+    failed.value = (error as Error).name !== "AbortError";
+  }
 }
 </script>
 
 <template>
-  <button :disabled="exporting" @click="onExport">Export CSV</button>
+  <button v-if="!exporting" type="button" @click="run">Export</button>
+  <button v-else type="button" @click="cancel.abort()">
+    Cancel ({{ progress?.done }} of {{ progress?.total }})
+  </button>
+  <span v-if="failed" role="alert">The export did not work. Try again.</span>
 </template>
 ```
 
@@ -35,225 +48,216 @@ async function onExport() {
 ::: react
 
 ```tsx
+// src/export-button.tsx
+import { useRef, useState } from "react";
 import { downloadExport, useTableExport } from "@atscript/react-table";
 
 export function ExportButton() {
-  const { exportRows, exporting } = useTableExport();
-  const onExport = async () => downloadExport(await exportRows({ filename: "orders.csv" }));
+  const { exportRows, exporting, progress } = useTableExport();
+  const [failed, setFailed] = useState(false);
+  const cancel = useRef<AbortController>(null);
+
+  async function run() {
+    setFailed(false);
+    cancel.current = new AbortController();
+    try {
+      const file = await exportRows({
+        filename: "orders.csv",
+        csv: { bom: true },
+        signal: cancel.current.signal,
+      });
+      downloadExport(file);
+    } catch (error) {
+      setFailed((error as Error).name !== "AbortError");
+    }
+  }
+  if (exporting) {
+    return (
+      <button type="button" onClick={() => cancel.current?.abort()}>
+        Cancel ({progress?.done} of {progress?.total})
+      </button>
+    );
+  }
   return (
-    <button disabled={exporting} onClick={() => void onExport()}>
-      Export CSV
-    </button>
+    <>
+      <button type="button" onClick={() => void run()}>
+        Export
+      </button>
+      {failed && <span role="alert">The export did not work. Try again.</span>}
+    </>
   );
 }
 ```
 
 :::
 
-Call it in any component **inside** `<AsTableRoot>`: a toolbar button, a menu
-item.
+Put the button inside `<AsTableRoot>`. Outside of it, give the function the table: in Vue `useTableExport(context)` with the result of `useTableContext()`, in React `useTableExport(table)` with the handle of [`useTable`](./state#from-outside).
+
+The filter, the search, the sorting and `forceFilters` of that moment count, [selected rows](./selection) do not. Rows that a user may not see are not in the file, as the server does not send them.
+
+## Options {#options}
+
+All are optional:
+
+| Option                     | Default        | What it does                                                                                                      |
+| -------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `columns`                  | `"visible"`    | the visible columns in their order, or [a list of paths](#columns)                                                |
+| `filename`                 | `"export.csv"` | `.csv` is added if it is missing                                                                                  |
+| `csv.bom`                  | `false`        | `true` writes a mark at the start of the file. Without it, Excel shows "Müller" as "MÃ¼ller"                      |
+| `csv.delimiter`            | `","`          | Excel expects `";"` in countries that write `1,5`                                                                 |
+| `csv.escapeFormulas`       | `true`         | [formulas](#formula-escaping) become texts                                                                        |
+| `formatters`, `formatCell` |                | [other values](#cell-values) for one column, or for all                                                           |
+| `maxRows`                  |                | stops after so many rows. **The file does not say that it is cut:** compare `rowCount` of the result with `total` |
+| `pageSize`                 | `500`          | rows in one request                                                                                               |
+| `signal`                   |                | cancels. `exportRows` then fails with an error whose `name` is `"AbortError"`                                     |
+| `onProgress`               |                | is called with `(done, total)` after each page. `progress` has the same                                           |
+| `format`                   | `"csv"`        | `"rows"` gives [lists of values](#format-rows) in place of a text                                                 |
+
+- One export runs at a time. A second call fails until the first one has ended, so hide or disable the button while `exporting` is `true`.
+- If one request fails, the whole export fails, and there is no half file.
+- It is not a snapshot. If orders are added or deleted while it runs, one may be missing or be there twice. The key of the table is added to the sorting, so that equal rows do not change places by themselves.
+
+## The columns {#columns}
+
+`columns: ["id", "due", "total"]` writes these, in this order, whether they are visible or not. Take paths of the table's own columns. Any other field, such as one with `@ui.table.exclude`, comes out **empty**, unless [`alwaysSelected`](./extra-fields#alwaysselected) asks for it.
+
+[Columns that the server does not know](./display-columns) are left out, until you say what to write:
+
+```ts fragment
+const file = await exportRows({
+  formatters: { profit: (value, column, row) => Number(row.total) - Number(row.cost) },
+});
+```
+
+## What is written {#cell-values}
+
+The file is for a spreadsheet, so it has the words of the cells, but plain values:
+
+| Value                                               | In the file                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------- |
+| a fixed value, a boolean                            | the [label](./value-labels), "Yes" or "No"                       |
+| a [reference](./filter-pickers#dictionary-bindings) | the text as in the cell: "Ada Lovelace (7)"                      |
+| a number, an amount                                 | the number alone: `1250.5`, without the currency or the unit     |
+| a day, `string.date`                                | `2026-10-05`                                                     |
+| a moment, `number.timestamp`                        | **milliseconds**, `1767225600000`. Give it a formatter, as below |
+| a list                                              | the texts with ", " between them                                 |
+| an object                                           | JSON                                                             |
+| nothing                                             | an empty field                                                   |
+
+[Cells of your own](./custom-cells) have no part in this. A formatter gets the value, the column and the row. What it returns is written, and `undefined` means "as usual":
+
+```ts fragment
+const file = await exportRows({
+  formatters: {
+    createdAt: (value) => new Date(Number(value)).toISOString(),
+    total: (value) => `${value} EUR`,
+  },
+});
+```
+
+`formatCell` is asked for every column that has no formatter of its own.
+
+## Formulas {#formula-escaping}
+
+A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@`. If a customer writes `=HYPERLINK(…)` into a note, it would run on the computer of whoever opens the file. So the export puts a `'` before every text that starts with one of these, or with a tab or a line break. Negative numbers stay numbers.
+
+The `'` is a part of the file: a phone number comes as `'+49 555 1234`.
+
+::: danger Switch it off only for programs
+Set `escapeFormulas: false` if a program reads the file, never if people open it in a spreadsheet.
+:::
+
+## Another format {#format-rows}
+
+With `format: "rows"` you get `columns` with the labels, `columnPaths`, and `rows`, one list of values for each row. Give them to a library that writes Excel files, for example:
+
+```ts fragment
+const { columns, rows } = await exportRows({ format: "rows" });
+const sheet = XLSX.utils.aoa_to_sheet([columns, ...rows]);
+```
+
+`downloadExport` takes only a CSV export. Without a browser, as on a server, it does nothing and returns `false`.
+
+## Let the server write it {#server}
+
+The browser holds the whole file in its memory. For hundreds of thousands of rows, or a file that arrives later, write an [action](https://db.atscript.dev/http/actions) that makes the file on the server and returns its address. Open it in your [listener](./actions#the-action-emit):
 
 ::: vue
 
-Outside of it, pass the context: `useTableExport(context)`.
+```vue
+<script setup lang="ts">
+import {
+  AsTable,
+  AsTableActions,
+  AsTableRoot,
+  type ActionResult,
+  type TVueTableActionInfo,
+} from "@atscript/vue-table";
+
+function onAction(action: TVueTableActionInfo, ids: unknown[], result: ActionResult) {
+  if (action.name === "exportAll" && result.ok && result.kind === "backend") {
+    location.assign((result.data as { url: string }).url);
+  }
+}
+</script>
+
+<template>
+  <AsTableRoot url="/api/orders" @action="onAction">
+    <AsTableActions />
+    <AsTable />
+  </AsTableRoot>
+</template>
+```
 
 :::
 
 ::: react
 
-Outside of it, pass the handle of `useTable`: `useTableExport(table)`.
+```tsx
+import {
+  AsTable,
+  AsTableActions,
+  AsTableRoot,
+  type ActionResult,
+  type TTableActionInfo,
+} from "@atscript/react-table";
+
+function onAction(action: TTableActionInfo, ids: unknown[], result: ActionResult) {
+  if (action.name === "exportAll" && result.ok && result.kind === "backend") {
+    location.assign((result.data as { url: string }).url);
+  }
+}
+
+export const OrdersPage = () => (
+  <AsTableRoot url="/api/orders" onAction={onAction}>
+    <AsTableActions />
+    <AsTable />
+  </AsTableRoot>
+);
+```
 
 :::
 
-## What the export sends
+The method for the action has to be one with `@DbAction`: the server never hears of an action with `processor: "custom"`. An action for the table does not get the filter. To send it along, make it one for [all matching rows](./select-all-matching).
 
-`exportRows` takes the query of the table as it is at that moment and runs it
-as the table does, with a `queryFn` of yours too. Two things are different
-from what the table asks for:
+### The CSV writer alone {#writing-csv-on-the-server}
 
-- **`$select`** is the export's column list, not the table's — with the
-  `selectWith` fields of those columns.
-  Client-owned [display columns](/tables/customization#display-only-columns)
-  are stripped: they have no server field behind them.
-- **`$sort`** gets the table's primary key(s) appended as a tiebreaker.
-  Without it, two rows that tie on every user sorter can swap places
-  between requests, and paging would skip or duplicate rows.
-
-The actions of the rows are not asked for.
-
-## Options
-
-```ts
-const result = await exportRows({
-  columns: "visible", // or ["id", "customer.name", "total"]
-  format: "csv", // or "rows"
-  pageSize: 500,
-  filename: "orders.csv",
-  csv: { bom: true, escapeFormulas: true, delimiter: "," },
-  maxRows: 50_000,
-  signal: controller.signal,
-  onProgress: (done, total) => console.log(done, total),
-  formatCell: (value, column, row) => undefined,
-  formatters: { total: (value) => Number(value) },
-});
-```
-
-| Option       | Default        | What it does                                                                   |
-| ------------ | -------------- | ------------------------------------------------------------------------------ |
-| `columns`    | `"visible"`    | Visible columns in display order, or an explicit list of paths in that order.  |
-| `format`     | `"csv"`        | `"csv"` → `{ csv, filename }`; `"rows"` → `{ rows }` (arrays of scalars).      |
-| `pageSize`   | `500`          | Rows per request while paging.                                                 |
-| `filename`   | `"export.csv"` | `.csv` is appended when missing.                                               |
-| `csv`        | —              | CSV writer settings: `bom`, `escapeFormulas`, `delimiter`. See below.          |
-| `maxRows`    | —              | Hard ceiling; the pager stops once it is reached.                              |
-| `signal`     | —              | `AbortSignal`; the promise rejects with an `AbortError` between pages.         |
-| `onProgress` | —              | `(done, total?)` after each settled page. `total` is the first page's `count`. |
-| `formatCell` | —              | Global cell formatter.                                                         |
-| `formatters` | —              | Per-column formatters keyed by column path; they win over `formatCell`.        |
-
-The `csv` block goes straight to the writer:
-
-| `csv` key        | Default | What it does                                                          |
-| ---------------- | ------- | --------------------------------------------------------------------- |
-| `bom`            | `false` | Prepend a UTF-8 BOM — Excel needs it to detect UTF-8 on double-click. |
-| `escapeFormulas` | `true`  | CSV-injection defence, see below.                                     |
-| `delimiter`      | `","`   | Field delimiter.                                                      |
-
-`useTableExport()` also has `progress` — `{ done, total? }` while an export
-runs, else `null` — and `exporting`, for a progress bar and a disabled button.
-It runs **one** export at a time: calling `exportRows` again meanwhile
-rejects.
-
-Client-owned [display columns](/tables/customization#display-only-columns)
-are left out of the default `columns: "visible"` set — no server field
-backs them, so they would export as an empty column. Give one a
-`formatters` entry (or list it in an explicit `columns` array) and it
-exports.
-
-## Cell values
-
-Values come out of the same column metadata the cells read:
-
-- union / enum and boolean columns export the option's **label**, not its key
-  (a boolean reads `Yes` / `No` unless `@ui.literalLabel` names its values); a
-  boolean exports as `Yes` / `No` in any column, a hand-built one without
-  `options` too, worded in the app's UI texts as the cells are;
-- a code exports with its text, as the cell shows it: a dictionary's label
-  ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
-  `Laptops (2)` — each page's texts are read, in one request per dictionary,
-  before its rows are written), or the row's
-  [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
-  text (`Berlin (BER)` — fetched with the column, also when an explicit
-  `columns` list leaves it out);
-- `Date` values export as ISO 8601 (re-importable, unlike a
-  locale-formatted date);
-- arrays join their items' words with `", "` — option labels, `Yes` / `No`,
-  codes with their dictionary text; other objects become JSON;
-- numbers and strings stay scalars, so a spreadsheet keeps them numeric;
-- `null` / `undefined` become an empty field.
-
-Override one column with `formatters`, or everything with `formatCell`.
-Returning `undefined` from either falls through to the default.
-
-```ts
-await exportRows({
-  formatters: {
-    total: (value) => Number(value ?? 0),
-    createdAt: (value) => new Date(String(value)).toLocaleDateString("de-DE"),
-  },
-});
-```
-
-## Formula escaping
-
-A CSV cell that starts with `=`, `+`, `-`, `@`, TAB or CR is executed as
-a formula by spreadsheet apps — which is how a exported row of user
-content turns into an attack on whoever opens the file. By default every
-such cell gets a leading `'` so it stays text — except a negative number
-written as text (`"-12.50"`, a `decimal` or `long` value),
-which is no formula. Turn it off only when the
-file is consumed by a parser rather than a spreadsheet:
-
-```ts
-await exportRows({ csv: { escapeFormulas: false } });
-```
-
-Only **string** cells are guarded. A numeric cell keeps its own minus
-sign (`-5` stays `-5`), so a spreadsheet still reads it as a number — but
-a `formatters` entry that returns `"-5"` as text is user content again,
-and gets the apostrophe.
-
-## Cancelling
-
-```ts
-const controller = new AbortController();
-const promise = exportRows({ signal: controller.signal });
-// …user clicks Cancel
-controller.abort();
-
-try {
-  downloadExport(await promise);
-} catch (err) {
-  if ((err as Error).name !== "AbortError") throw err;
-}
-```
-
-The signal is checked before and after every request, so a cancel lands
-between pages — never mid-flight.
-
-## Building your own file format
-
-`format: "rows"` returns `{ columns, columnPaths, rows, rowCount }` with
-`rows` as arrays of scalars in the same order as `columns`. Feed it to
-an XLSX writer, a PDF table, or an upload:
-
-```ts
-const { columns, rows } = await exportRows({ format: "rows" });
-const sheet = XLSX.utils.aoa_to_sheet([columns, ...rows]);
-```
-
-## The pure pieces
-
-The parts of it live in `@atscript/ui-table` and need no table on the page:
-`toCsv` / `csvCell` (RFC 4180 writer),
-`collectExportRows` / `withStableOrder` (the pager) and
-`resolveExportValue` (the value resolver). See the
-[`@atscript/ui-table` API](/api/ui-table#export).
-
-## Writing CSV on the server
-
-The CSV writer is also published on its own as `@atscript/ui-table/csv`.
-It imports nothing, so a server that writes a CSV file
-loads only the writer, not the table engine and its dependencies. It applies
-the same quoting and [formula escaping](#formula-escaping) as the browser
-export:
+`@atscript/ui-table/csv` has the writer without the table. It needs no other package, quotes the values, and treats formulas in the same way:
 
 ```ts
 import { toCsv } from "@atscript/ui-table/csv";
 
-const csv = toCsv(
-  ["Name", "Total"],
-  orders.map((o) => [o.name, o.total]),
+const orders = [{ id: 7, note: "=1+1" }];
+
+export const csv = toCsv(
+  ["No.", "Note"],
+  orders.map((order) => [order.id, order.note]),
   { bom: true },
 );
 ```
 
-## Server-side exports
+## Next steps
 
-An export that must run **server-side** (a big report, a signed URL) is
-best modelled as a `processor: 'custom'` table action matched by
-name where the table tells of its actions — see
-[Actions & Selection](/tables/actions#the-action-emit). Use the native
-hook when the data the user sees is the data they want.
-
-## DOs and DON'Ts
-
-- **DO** export from inside `<AsTableRoot>` so the query is the one on
-  screen.
-- **DO** pass `csv: { bom: true }` when the file is opened in Excel.
-- **DON'T** raise `pageSize` to "one big page" — the tiebreak sort makes
-  paging safe, and a huge page is what times out.
-- **DON'T** disable `csv.escapeFormulas` for files a human opens in a
-  spreadsheet.
-- **DON'T** start a second export while one runs — it
-  rejects; disable the button with `exporting` instead.
+- [Filters](./filtering): what decides which rows are in the file
+- [Select All Matching Rows](./select-all-matching)
+- [Labels for Values](./value-labels)

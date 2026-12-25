@@ -1,348 +1,24 @@
 ---
-outline: deep
+description: What a table shows for each type of field - texts, amounts, dates, Yes and No, lists, objects and unions - with empty, long and unexpected values, and the language and time zone of cells.
 ---
 
-# Cells
+# Built-in Cells
 
-Every visible column in `<AsTable>` has a component for its cells: one of the
-built-in ones, by the column's type, or one of yours, by a name in the `.as`
-file.
-
-## Default cell-type map
-
-`createDefaultCellTypes()` returns a fresh, mutable map seeded with
-every built-in. Spread it to add or replace entries:
-
-::: vue
-
-```ts
-import { createDefaultCellTypes } from "@atscript/vue-table";
-
-const types = {
-  ...createDefaultCellTypes(),
-  rating: MyRatingCell,
-};
-```
-
-:::
-
-::: react
-
-```tsx
-import { createDefaultCellTypes } from "@atscript/react-table";
-import { MyRatingCell } from "./cells/MyRatingCell";
-
-const types = {
-  ...createDefaultCellTypes(),
-  rating: MyRatingCell,
-};
-```
-
-:::
-
-The seeded entries:
-
-| Column type                      | Component          |
-| -------------------------------- | ------------------ |
-| `text`, `boolean`, `enum`, `ref` | `AsTableCellValue` |
-| `number`                         | `AsCellNumber`     |
-| `date`, `datetime`, `relative`   | `AsCellDate`       |
-| `array`                          | `AsCellArray`      |
-| `object`                         | `AsCellJson`       |
-| `union`                          | `AsCellUnion`      |
-| `__actions` (synthesised pseudo) | `AsRowActions`     |
-
-A `T | null` column takes the type of its value: `number.timestamp | null`
-is a `datetime` column, `string.date | null` a `date` one, `number | null`
-a `number` one. A union of literals is an `enum` column (`boolean | null` a
-`boolean` one); only a union of several types is a `union` column.
-
-Pass the map to the table root:
-
-::: vue
-
-```vue
-<AsTableRoot url="/db/products" :types="types">
-  <AsTable />
-</AsTableRoot>
-```
-
-:::
-
-::: react
-
-```tsx fragment
-<AsTableRoot url="/db/products" types={types}>
-  <AsTable />
-</AsTableRoot>
-```
-
-:::
-
-Without `types` each cell shows its plain text. Every built-in cell also has
-a path of its own, for a map with a few of them:
-`@atscript/vue-table/as-cell-date` (a default export) or
-`@atscript/react-table/as-cell-date` (`{ AsCellDate }`).
-
-## Resolution rules
-
-The component of a column is the one `@ui.table.component "name"` names in
-`components`, else the one of its type in `types`, else `AsTableCellValue`.
-
-::: vue
-
-A table of your own does the same with
-[`resolveCellComponent(column, useTableContext())`](/api/vue-table#resolvecellcomponent-column-ctx),
-and binds a cell's `@ui.table.classes` / `styles` / `attr` with
-[`state.cellBindings(row, column, index)`](/api/vue-table#cell-bindings).
-
-:::
-
-::: react
-
-A table of your own does the same with `useAsCellComponents(columns)`, and
-gets a cell's `@ui.table.classes` / `styles` / `attr` from `useAsRowCells`:
-see [Your own UI](/tables/own-ui-react#a-table-of-your-own).
-
-:::
-
-## Display-only columns
-
-A column declared through
-[`displayColumns`](/tables/customization#display-only-columns) follows the
-same rule. It has no server field behind it, so it has no value, and the
-default cell is empty — say what goes into it:
-
-::: vue
-
-```vue
-<AsTableRoot :display-columns="[{ key: 'margin', label: 'Margin' }]" url="/db/orders">
-  <AsTable>
-    <template #cell-margin="{ row }">
-      <td>{{ format(Number(row.revenue) - Number(row.cost)) }}</td>
-    </template>
-  </AsTable>
-</AsTableRoot>
-```
-
-:::
-
-::: react
-
-```tsx fragment
-const DISPLAY_COLUMNS = [{ key: "margin", label: "Margin" }];
-const cells: AsCells = {
-  margin: ({ row }) => format(Number(row.revenue) - Number(row.cost)),
-};
-
-<AsTableRoot displayColumns={DISPLAY_COLUMNS} url="/db/orders">
-  <AsTable cells={cells} />
-</AsTableRoot>;
-```
-
-:::
-
-…or give it a named component (`component: 'marginCell'` with `components`),
-or a cell type (`type: 'number'` with `types`). Whatever it reads must be in
-the row — add it with `alwaysSelected` when it isn't one of the visible
-columns.
-
-## Built-in cells
-
-What a cell gets, and how to write one: [Custom Cells](/tables/custom-cells#the-cell-contract).
-
-The text cells — `AsTableCellValue`, `AsCellNumber`, `AsCellDate` and the
-primitive branch of `AsCellUnion` — all show one text. A cell of yours gets
-it from [`useCellText`](/tables/custom-cells#the-cell-contract). It covers:
-
-- option labels of a union or boolean column (`@ui.literalLabel`), and
-  `Yes` / `No` for a boolean in any column;
-- a code with its text — a dictionary's label
-  ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
-  read by key, the code alone until it arrives) or the row's
-  [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
-  text: `Laptops (2)`;
-- numbers and dates as described below, in the cell locale and the table's
-  time zone;
-- an array's items, each worded as above, joined with `, `;
-- anything else as text; nullish values render as empty.
-
-The chips of `AsCellArray` and of `AsCellUnion`'s array branch are the same
-item texts, one per chip.
-
-### `AsTableCellValue`
-
-The default for scalar types (`text`, `boolean`, `enum`, `ref`). Adds
-`as-cell-number` when the column happens to be numeric so right
-alignment kicks in.
-
-### `AsCellNumber`
-
-Locale-formatted, right-aligned, tabular-nums: the number in its currency
-(`@db.amount.currency` / `.ref`), else with its scale (`@db.column.precision`)
-and unit (`@db.unit` / `.ref`, written after it: `12.5 kg`) — resolved by
-[`resolveMeasurement`](/api/ui#misc-utilities), as a form field's.
-
-These annotations reach the table in the `/meta` type.
-
-A number reads the same in a table and in a form.
-
-A `decimal` or `long` column renders here too (`type: 'number'`). Its value
-arrives as text and is shown from that text, never through a JS number — in
-this cell and in `AsTableCellValue`: no digit is rounded (a
-long above 2^53, a decimal past 15 significant digits), and without
-`@db.column.precision` a decimal keeps the fraction digits it is served with
-(`"12.50"` from PostgreSQL or MySQL shows two). A currency amount too:
-`Intl.NumberFormat` formats it from its text, never rounded to the
-currency's digits (`"12.505"` USD shows `$12.505`, `"1234.50"` JPY
-`¥1,234.50`). A local sort orders such a column by value, not by its text.
-
-### `AsCellDate`
-
-Locale-and-timezone aware. The column type picks the format:
-
-- `date` → `{ year, month: 'short', day: '2-digit' }`
-- `datetime` → adds `{ hour: '2-digit', minute: '2-digit' }`
-- `relative` → how long ago, in the largest unit reached (e.g. `3 hours ago`).
-
-A `number.timestamp` or `string.isoDate` column is a `datetime` column by
-default and a `string.date` column a `date` one. A date-only value
-(`2026-10-05`) shows the same day in every zone; a value with a time is
-shown in the cell time zone — see
-[`toDate`](/api/ui#misc-utilities). Null-like values (`null` /
-`undefined` / `""`), an impossible day (`2026-02-30`) and the Unix-epoch
-sentinel (the instant `0`) render as blank cells; the calendar date
-`1970-01-01` shows.
-
-The tooltip (`title`) has the exact time as an ISO string.
-
-### `AsCellArray`
-
-Chips when every element is primitive — each item's text (option labels,
-`Yes` / `No`, codes with their dictionary text); a popover button with a JSON tree when at least one element is a
-non-primitive. Empty arrays render as blank.
-
-### `AsCellJson`
-
-Button glyph (`{}`) opens a popover that pretty-prints the object as
-a JSON tree. Used for free-form `@db.json` columns.
-
-### `AsCellUnion`
-
-Dispatches by runtime shape — primitive → text, object → JSON
-popover, array of primitives → chips (option labels too, as in
-`AsCellArray`), array of objects → JSON popover. Useful for tagged-union columns where each variant renders
-differently per row.
-
-## The language and time zone of cells {#cell-locale}
-
-Numbers and dates are shown in the language and the time zone of the browser,
-unless you say otherwise: a language tag and an IANA time zone for every
-table below, such as the ones the user has chosen.
+Each column has a cell component, chosen by the type of its field. You get ours with `createDefaultCellTypes()`:
 
 ::: vue
 
 ```vue
 <script setup lang="ts">
-import { provideCellLocale, useAppPrefs } from "@atscript/vue-table";
+import { AsTable, AsTableRoot, createDefaultCellTypes } from "@atscript/vue-table";
 
-const { prefs } = useAppPrefs({ url: "/api/db/_presets" });
-provideCellLocale(() => ({
-  language: prefs.value.language,
-  timezone: prefs.value.timezone,
-}));
+const types = createDefaultCellTypes();
 </script>
-```
 
-`provideCellLocale` takes a value, a ref or a getter. A cell of yours reads
-them with `useCellLocale()`.
-
-:::
-
-::: react
-
-```tsx
-import type { ReactNode } from "react";
-import { AsCellLocaleProvider, useAppPrefs } from "@atscript/react-table";
-
-export function UserLocale({ children }: { children: ReactNode }) {
-  const { prefs } = useAppPrefs({ url: "/api/db/_presets", app: "shop" });
-  return (
-    <AsCellLocaleProvider locale={prefs.language} timeZone={prefs.timezone}>
-      {children}
-    </AsCellLocaleProvider>
-  );
-}
-```
-
-A cell of yours reads them with `useCellLocale()`: `{ locale, timeZone }`.
-
-:::
-
-## Adding a custom cell renderer
-
-Two-step: tag the field with `@ui.table.component`, then register the
-component in the `components` map. `@ui.table.type` and `@ui.type` are for
-the built-in cell types above.
-
-```atscript
-@meta.label 'Rating'
-@ui.table.component 'rating'
-rating: number
-```
-
-::: vue
-
-```ts
-import MyRatingCell from "./cells/rating.vue";
-
-const components = { rating: MyRatingCell };
-```
-
-:::
-
-::: react
-
-```tsx
-import { MyRatingCell } from "./cells/MyRatingCell";
-
-const components = { rating: MyRatingCell };
-```
-
-:::
-
-Pass it as `components` of `<AsTableRoot>`.
-
-::: tip Which map
-
-- `types` — by cell type: the built-in ids (`text`, `number`, `date`,
-  `array`, …), chosen by the column or by `@ui.table.type` / `@ui.type`.
-- `components` — your cells by name, chosen by `@ui.table.component`.
-
-:::
-
-## Interactive controls inside a cell
-
-A `<button>`, link, form control or `role="button"`-style widget
-inside a cell keeps Enter and Space for itself — table nav does not
-consume them, so a keyboard user can operate the control without the
-row activating underneath. Recognised as interactive: `button`,
-`a[href]`, `input`, `select`, `textarea`, `summary`,
-`[contenteditable]`, and `role` in `button` / `link` / `checkbox` /
-`menuitem` / `switch` / `tab` / `option`.
-
-To opt a control back OUT — i.e. let Enter fall through to the row's
-default action even though focus is on the control — add
-`data-as-nav-keys`:
-
-::: vue
-
-```vue
-<template #cell-status="{ row }">
-  <td>
-    <!-- Enter opens the row, as it would anywhere else in the table. -->
-    <button type="button" data-as-nav-keys>{{ row.status }}</button>
-  </td>
+<template>
+  <AsTableRoot url="/api/orders" :types="types">
+    <AsTable />
+  </AsTableRoot>
 </template>
 ```
 
@@ -350,21 +26,164 @@ default action even though focus is on the control — add
 
 ::: react
 
-```tsx fragment
-const cells: AsCells = {
-  // Enter opens the row, as it would anywhere else in the table.
-  status: ({ value }) => (
-    <button type="button" data-as-nav-keys>
-      {String(value)}
-    </button>
-  ),
-};
+```tsx
+import { AsTable, AsTableRoot, createDefaultCellTypes } from "@atscript/react-table";
+
+const types = createDefaultCellTypes(); // outside of the component
+
+export const OrdersPage = () => (
+  <AsTableRoot url="/api/orders" types={types}>
+    <AsTable />
+  </AsTableRoot>
+);
 ```
 
 :::
 
+Without `types` the values are written the same way, but every cell is a plain text: numbers stand at the left, a list is `gift, insurance`, an object is JSON.
+
+## Which cell a column gets {#default-cell-type-map}
+
+| The field                                                      | Column type | Component          | Shows, for example                                                    |
+| -------------------------------------------------------------- | ----------- | ------------------ | --------------------------------------------------------------------- |
+| `string`                                                       | `text`      | `AsTableCellValue` | `Ring twice`                                                          |
+| `number`, `decimal`, `long`                                    | `number`    | `AsCellNumber`     | `1250`, `€1,250.00`, `12.5 kg`, at the right                          |
+| `boolean`                                                      | `boolean`   | `AsTableCellValue` | `Yes`, `No`, or [your labels](./value-labels)                         |
+| `string.date`                                                  | `date`      | `AsCellDate`       | `Oct 05, 2026`                                                        |
+| `number.timestamp`, `string.isoDate`                           | `datetime`  | `AsCellDate`       | `Oct 05, 2026, 02:30 PM`                                              |
+| a date with `@ui.table.type 'relative'`                        | `relative`  | `AsCellDate`       | `3 days ago`                                                          |
+| fixed values, `'open' \| 'paid'`                               | `enum`      | `AsTableCellValue` | the [label](./value-labels) of the value                              |
+| a [reference](./filter-pickers#dictionary-bindings) to a table | `ref`       | `AsTableCellValue` | `Ada Lovelace (7)`: the text of the other row, and the key            |
+| a list, `string[]`, or a tuple                                 | `array`     | `AsCellArray`      | a small box for each value. Objects: a button that opens them as JSON |
+| an object with `@db.json`                                      | `object`    | `AsCellJson`       | a button that opens it as JSON                                        |
+| an object without `@db.json`                                   | –           | –                  | a column for each of its fields, `shipTo.city`                        |
+| several types, `Card \| Invoice`                               | `union`     | `AsCellUnion`      | what fits the value: text, boxes, or the button                       |
+
+`?` and `| null` change nothing: `number.timestamp | null` is a `datetime` column.
+
+`@ui.table.type` above the field takes another one of these types. It can [change the filter too](./annotations#cell-and-filter). For a look of your own, write [a cell of your own](./custom-cells).
+
+## Numbers
+
+| In the type                  | Shows                                                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| nothing                      | the digits without separators, `1250`, so that a number of an order stays one                                   |
+| `@db.amount.currency 'EUR'`  | an amount in this currency: `€1,250.00`. `@db.amount.currency.ref 'currency'` takes the code from another field |
+| `@db.unit 'kg'`              | the unit behind it: `1,250 kg`. `@db.unit.ref 'unit'` takes it from another field                               |
+| `@db.column.precision 10, 2` | the second number is the number of digits after the point: `1,250.50`                                           |
+
+- Digits of an amount are never cut: `12.505` in dollars is `$12.505`. Other numbers are cut to their precision, not rounded.
+- `decimal` and `long` are shown from their text, so no digit of a large number is lost.
+- The field with the currency or the unit is asked for with the column. Its own column can be hidden.
+
+## Dates
+
+- The tooltip has the exact moment as an ISO text, in UTC.
+- A day, such as `2026-10-05`, is the same day in every time zone. A moment is shown in the [zone of the cells](#cell-locale).
+- `relative` takes the largest unit: seconds, minutes, hours, days, weeks, months, years, also `in 2 days`. It is reckoned when the row is shown and does not move on by itself.
+
+## Codes and labels
+
+A cell shows the words for a value where the type has them: the label of a fixed value, the text of a referenced row, or [a text that the row keeps](/forms/reference-texts#a-code-with-a-text-of-the-row-ui-valuelabel). The texts of references are loaded with one request for each page of rows. Until they are there, and when there is none, the cell shows the code.
+
+## Empty, long and wrong values {#unexpected-values}
+
+| Value                                                                             | The cell                                                                     |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `null`, a missing field, `""`, an empty list                                      | is empty                                                                     |
+| `0`                                                                               | is `0`, or `€0.00`. As a date it is empty, not 1970                          |
+| a text that is longer than the column                                             | is cut with "…". The user can [make the column wider](./config-dialog#width) |
+| a line break in a text                                                            | is a space                                                                   |
+| HTML in a text                                                                    | is shown as text, never run                                                  |
+| a value that is no date, an impossible day such as `2026-02-30`, in a date column | is empty                                                                     |
+| a text in a number column                                                         | is shown as it is                                                            |
+| a value that has no label                                                         | is shown as it is                                                            |
+
+An empty cell does not say why it is empty. If a date column is empty in all rows, look at what the server sends: a time in seconds in place of milliseconds shows a day in January 1970.
+
+To give long texts a tooltip, let the type say it: [`@ui.table.fn.attr 'title', '(row) => row.note'`](./annotations#ui-table-fn-—-dynamic-column-annotations).
+
+## The language and time zone of cells {#cell-locale}
+
+Numbers and dates follow the browser of the user. To take the choice of the user, or of your app, say it once around your tables: a language tag, and a time zone by its IANA name.
+
+::: vue
+
+```vue
+<!-- src/App.vue -->
+<script setup lang="ts">
+import { ref } from "vue";
+import { provideCellLocale } from "@atscript/vue-table";
+import OrdersPage from "./OrdersPage.vue";
+
+const user = ref({ language: "de-DE", timezone: "Europe/Berlin" });
+provideCellLocale(user);
+</script>
+
+<template>
+  <OrdersPage />
+</template>
+```
+
+It takes a ref, a function or a plain object. Another value shows all cells anew.
+
+:::
+
+::: react
+
+```tsx
+// src/App.tsx
+import { useState } from "react";
+import { AsCellLocaleProvider } from "@atscript/react-table";
+import { OrdersPage } from "./orders-page";
+
+export function App() {
+  const [user] = useState({ language: "de-DE", timeZone: "Europe/Berlin" });
+  return (
+    <AsCellLocaleProvider locale={user.language} timeZone={user.timeZone}>
+      <OrdersPage />
+    </AsCellLocaleProvider>
+  );
+}
+```
+
+:::
+
+- What you leave out comes from the browser.
+- `timeZone` of `<AsTableRoot>` sets the zone for one table. Cells and [date filters](./date-filters#time-zone) use the same one.
+- The words "Yes" and "No" and the texts of menus follow the [language of your app](/guide/i18n), not this setting.
+- To store the choice for each user, see [Settings of the User](./app-prefs).
+
+## Only some of them
+
+Each cell can be imported alone, for a small map of your own:
+
+::: vue
+
+```ts
+import AsCellDate from "@atscript/vue-table/as-cell-date";
+import AsCellNumber from "@atscript/vue-table/as-cell-number";
+
+export const types = { number: AsCellNumber, date: AsCellDate, datetime: AsCellDate };
+```
+
+:::
+
+::: react
+
+```ts
+import { AsCellDate } from "@atscript/react-table/as-cell-date";
+import { AsCellNumber } from "@atscript/react-table/as-cell-number";
+
+export const types = { number: AsCellNumber, date: AsCellDate, datetime: AsCellDate };
+```
+
+:::
+
+A type without an entry shows the plain text. More on size is in [Bundle Size](/guide/bundle-optimization).
+
 ## Next steps
 
-- [Custom Cells](/tables/custom-cells) — write your own.
-- [Customization](/tables/customization) — replace dialogs, header
-  cells, row actions, the column menu.
+- [Cells of Your Own](./custom-cells)
+- [Labels for Values](./value-labels)
+- [Columns: Order, Width, Visibility](./config-dialog)
