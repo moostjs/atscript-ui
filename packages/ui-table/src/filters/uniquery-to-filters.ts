@@ -428,7 +428,7 @@ export interface DecomposeUniqueryFilterOptions {
   /**
    * Keep left-out pieces whose fields are all known as `residual` instead of
    * reporting them. Default `false`. See
-   * [Custom filter conditions](https://ui.atscript.dev/tables/filtering#custom-filter-conditions).
+   * [Custom filter conditions](https://ui.atscript.dev/tables/custom-conditions).
    */
   carry?: boolean;
 }

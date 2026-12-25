@@ -21,7 +21,7 @@ export type ExportCellFormatter = (
 export interface ExportRowsOptions {
   /**
    * `'visible'` (default) exports the visible columns in their current display
-   * order, minus the client-owned ([display](/tables/customization)) ones —
+   * order, minus the client-owned ([display](/tables/display-columns)) ones —
    * nothing on the server backs them, so they would export as an empty column
    * unless a `formatters` entry fills them in. An array of column paths
    * exports exactly those, in that order, display columns included.

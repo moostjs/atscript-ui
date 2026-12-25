@@ -30,7 +30,7 @@ export interface UseAppPrefsReturn {
   loading: boolean;
   /** Why the last request failed. */
   error: unknown;
-  /** `false`: the user may not have any (401, 403). Hide what changes them. */
+  /** `false`: the user may not have any (401, 403), or the server has none (404). Hide what changes them. */
   available: boolean;
   reload: () => Promise<void>;
   /** Changes single preferences, at once. When the server refuses, they are taken back and it fails. */
@@ -74,7 +74,7 @@ export interface UsePresetsReturn {
   defaultId: string | null;
   /** What the server lets the user do; `null` while it is not known. */
   capabilities: PresetCapabilities | null;
-  /** `false`: the user may not have any (401, 403). */
+  /** `false`: the user may not have any (401, 403), or the server has none (404). */
   available: boolean;
   loading: boolean;
   /** Why they could not be loaded. A write that fails throws. */

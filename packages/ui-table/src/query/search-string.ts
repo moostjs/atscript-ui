@@ -38,7 +38,7 @@ const LEGIBLE: Readonly<Record<string, string>> = {
   "+": "%2B",
 };
 
-/** Only what an address cannot hold is encoded, so that `$sort=-name` and `total>=5` stay legible. */
+/** Only what an address cannot hold is encoded, so that `$sort=-name` stays legible; `>` is one of those (`total%3E%3D5`). */
 const encode = (text: string) =>
   encodeURI(text).replace(/%20|%5B|%5D|%5E|%60|%7B|%7C|%7D|[&#+]/g, (part) => LEGIBLE[part]!);
 

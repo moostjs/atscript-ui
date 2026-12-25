@@ -126,7 +126,10 @@ export interface UrlQuerySync {
   sorters?: boolean | string[];
   /** Whether `searchTerm` syncs as `$search`. Default true. */
   search?: boolean;
-  /** Whether pagination (`$skip` + `$limit`) syncs. Page and limit are coupled — one knob. */
+  /**
+   * Whether the page syncs, as `$skip`. The page size (`$limit`) is neither written nor read: that
+   * of the one who opens the address counts.
+   */
   pagination?: boolean;
   /**
    * Whether the encoder writes {@link URL_SNAPSHOT_KEY} and the decoder
@@ -218,7 +221,7 @@ function pickFilterPaths(filters: FieldFilters, gate: AspectGate): FieldFilters 
  *
  * Reuses `buildTableQuery` for the filter/sort/search shape (no `$select`,
  * `$actions`, `forceFilters`, `forceSorters` — those are not user state) and
- * appends `$skip` / `$limit` for pagination.
+ * appends `$skip` for the page; the page size is not written.
  *
  * Stamps {@link URL_SNAPSHOT_KEY} unless `defaults.sync.snapshot` is `false`
  * (or neither filters nor sorters sync), so the default view serializes to
@@ -400,9 +403,8 @@ export interface UrlQueryParseOptions {
  *   `unsupported` with reason `"syntax"` and the segment in `raw`; the other
  *   segments still apply
  *
- * `page` and `itemsPerPage` are returned only when the URL specified them
- * (`$skip` / `$limit`); callers compose them onto state without overwriting
- * defaults when the URL was silent.
+ * `skip` is returned only when the URL has a `$skip`: the caller makes the page of it with its own
+ * page size. A `$limit` in the URL is not read.
  */
 export function urlQueryStringToState(
   urlString: string,

@@ -68,7 +68,7 @@ export interface UsePresetsReturn {
   capabilities: Ref<PresetCapabilities | null>;
   systemPresets: ComputedRef<SystemPreset[]>;
   systemPresetsById: ComputedRef<Map<string, SystemPreset>>;
-  /** False on 401/403 from initial load — UI hides itself. */
+  /** False on 401, 403 or 404 from the initial load — UI hides itself. */
   available: ComputedRef<boolean>;
   /**
    * True while the preset rows load. Capabilities load beside it and never
