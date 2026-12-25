@@ -97,4 +97,18 @@ export interface MeasurementsForm {
     @db.column.precision 30, 2
     @ui.form.grid.colSpan '6'
     exact?: decimal
+
+    // ── 12. amount stored in CENTS with DYNAMIC currency ──
+    @meta.label 'Sum in cents (integer + dynamic currency)'
+    @meta.description 'Stored in the smallest unit: 19.99 is 1999. Another currency keeps the amount.'
+    @db.amount.minor.ref 'currency'
+    @expect.min 100
+    @ui.form.grid.colSpan '6'
+    sumInCents?: number.int
+
+    // ── 13. LONG amount stored in cents, exact beyond 2^53 ──
+    @meta.label 'Balance in cents (long + static EUR)'
+    @db.amount.minor 'EUR'
+    @ui.form.grid.colSpan '6'
+    balanceInCents?: long
 }

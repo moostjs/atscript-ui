@@ -154,6 +154,15 @@ export const seedOffices = () => [
   { name: "Remote desk", cityCode: "MAD" },
 ];
 
+/** Payments: whole numbers of the smallest unit of their currency. */
+export const seedPayments = () => [
+  { reference: "Rent", currency: "EUR", amount: 125000, fee: "0" },
+  { reference: "Coffee beans", currency: "EUR", amount: 1999, fee: "35" },
+  { reference: "Train to Kyoto", currency: "JPY", amount: 1999, fee: "120" },
+  { reference: "Refund", currency: "USD", amount: 4550, fee: "9007199254740993" },
+  { reference: "Dates from Kuwait", currency: "KWD", amount: 12345 },
+];
+
 const COLORS = ["red", "blue", "green", "black"];
 const SIZES = ["S", "M", "L", "XL"];
 

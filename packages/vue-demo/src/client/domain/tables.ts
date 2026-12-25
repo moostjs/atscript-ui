@@ -309,6 +309,17 @@ export const DEMO_TABLES: DemoTable[] = [
   },
   // A city code shown with its name (`@ui.valueLabel`); the name is fetched with it.
   { path: "offices", label: "Offices", resource: "offices", icon: "i-ph:buildings" },
+  // Amounts stored in the smallest unit of a currency per row: the amount filter asks for one
+  // currency first.
+  {
+    path: "payments",
+    label: "Payments",
+    resource: "payments",
+    icon: "i-ph:money",
+    systemPresets: [
+      { id: "standard", label: "Standard", content: { filters: ["currency", "amount", "fee"] } },
+    ],
+  },
   // Query-target showcase: `selectAllMatching` adds the "Select all N
   // matching" banner; `archive` / `set-priority` / `reopen` accept a query
   // target (`reopen` caps it at 25 rows), `notify` does not.

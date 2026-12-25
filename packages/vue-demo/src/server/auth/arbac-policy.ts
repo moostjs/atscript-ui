@@ -114,6 +114,7 @@ const managerRole = defineRole<DemoUserAttrs, ArbacDbScope>()
     allowTableWrite("attribute_values"),
     allowTableWrite("cities"),
     allowTableWrite("offices"),
+    allowTableWrite("payments"),
     // tasks: read + write — the task actions (`@ArbacAction("update")`) too,
     // also when the task board runs them by delegation.
     allowTableWrite("tasks"),
@@ -134,6 +135,7 @@ const viewerBuilder = defineRole<DemoUserAttrs, ArbacDbScope>()
     allowTableRead("categories"),
     allowTableRead("cities"),
     allowTableRead("offices"),
+    allowTableRead("payments"),
     // products, customers, orders: narrow reads
     allowTableRead("products", { scope: () => ({ projection: proj(VIEWER_PRODUCTS_COLS) }) }),
     // `$groupBy: false`: no distinct-values picker (grouped reads are refused)

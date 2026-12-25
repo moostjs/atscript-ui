@@ -13,6 +13,7 @@ import { CitiesTable } from "./schemas/cities.as";
 import { CustomersTable } from "./schemas/customers.as";
 import { OfficesTable } from "./schemas/offices.as";
 import { OrdersTable } from "./schemas/orders.as";
+import { PaymentsTable } from "./schemas/payments.as";
 import { ProductsTable } from "./schemas/products.as";
 import { RolesTable } from "./schemas/roles.as";
 import { TaskBoardView } from "./schemas/task-board.as";
@@ -28,6 +29,7 @@ export const dbTables = [
   CustomersTable,
   OfficesTable,
   OrdersTable,
+  PaymentsTable,
   ProductsTable,
   RolesTable,
   TasksTable,
