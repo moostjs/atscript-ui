@@ -1,30 +1,41 @@
 ---
-outline: deep
+description: A complete small server for a table and a form - one .as type, an SQLite file, one controller - inside the dev server of your Vite app.
 ---
 
 # A Server for Tables and Forms
 
-A table reads its columns, its rows and its actions from an address, and an edit form loads and saves a row
-there. This page has a complete small server for both: one `.as` type, an SQLite file, one controller. It runs
-inside the Vite dev server of your app, so there is one command to start and one port.
+A table reads its columns and rows from an address, and a form saves a row there. This page has a complete small server for both. It runs inside the Vite dev server of your app, so there is one command to start and one port. It goes on from the app of the [Quick Start](./quick-start).
 
-The server side is [atscript-db](https://db.atscript.dev) and [Moost](https://moost.org). This page shows
-only the shortest way through them; their docs have the rest. With a backend of another kind, see
-[Query Function](/tables/query-function).
+The server is made with [Atscript DB](https://db.atscript.dev) and [Moost](https://moost.org). This page takes the shortest way through them; their docs have the rest. If you have a server of another kind, see [Rows from Your Own Server](/tables/query-function).
 
 ## 1. Install
 
 ```bash
-pnpm add moost @moostjs/event-http @atscript/db @atscript/db-sqlite @atscript/moost-db better-sqlite3
-pnpm add -D @moostjs/vite
+npm install moost @moostjs/event-http @atscript/db @atscript/db-client @atscript/db-sqlite @atscript/moost-db better-sqlite3
+npm install -D @moostjs/vite
 ```
 
-`better-sqlite3` has a build script, which pnpm runs only after `pnpm approve-builds`. For PostgreSQL, MySQL or
-MongoDB take [their adapter](https://db.atscript.dev/adapters/) instead; only `db.ts` below changes.
+::: vue
+
+```bash
+npm install @atscript/vue-table
+```
+
+:::
+
+::: react
+
+```bash
+npm install @atscript/react-table
+```
+
+:::
+
+`better-sqlite3` is the SQLite driver. npm may warn that its install script did not run; that is fine, as the package brings ready-made binaries. pnpm needs `pnpm approve-builds` once. For PostgreSQL, MySQL or MongoDB take [their adapter](https://db.atscript.dev/adapters/): only `db.ts` below changes.
 
 ## 2. Configure
 
-The compiler needs the plugins for `@ui.*` and `@db.*`, and `ts()`, which writes the code and the types:
+Add the plugin for the `@db.*` annotations to the compiler:
 
 ```js
 // atscript.config.js
@@ -33,11 +44,12 @@ import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 
 export default {
+  rootDir: "src",
   plugins: [ts(), dbPlugin(), uiPlugin()],
 };
 ```
 
-`moostVite` runs the server in the dev server. Everything under `/api` goes to it, the rest is your app:
+`moostVite` runs your server in the dev server. Requests that start with `/api` go to it, all others to your app:
 
 ::: vue
 
@@ -79,15 +91,13 @@ export default defineConfig({
 
 :::
 
-Keep the plugins you have for [styles](/styling/installation). The controllers use decorators, so the
-`tsconfig` that covers `src` turns them on:
+The controllers use decorators. Turn them on in the `tsconfig` that covers `src`, here `tsconfig.app.json`:
 
 ```json
 {
   "compilerOptions": {
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "skipLibCheck": true
+    "emitDecoratorMetadata": true
   }
 }
 ```
@@ -97,62 +107,67 @@ Keep the plugins you have for [styles](/styling/installation). The controllers u
 It is the table in the database, the table on the page and the form:
 
 ```atscript
-// src/schemas/product.as
-@meta.label 'Product'
-@db.table 'products'
-export interface Product {
+// src/order.as
+@meta.label 'Order'
+@db.table 'orders'
+@ui.form.submit.text 'Save'
+export interface Order {
     @meta.id
     @db.default.increment
     @ui.form.hidden
     id: number
 
-    @meta.label 'Name'
-    @meta.required 'Name is required'
-    @db.index.fulltext 'products_search'
-    name: string
+    @meta.label 'Due'
+    @meta.required 'When is it due?'
+    due: string.date
 
     @meta.label 'Status'
-    @meta.default 'active'
-    status: 'active' | 'archived'
+    status: 'open' | 'paid' | 'shipped'
 
-    @meta.label 'Price'
+    @meta.label 'Total'
+    @db.amount.currency 'EUR'
     @db.column.precision 10, 2
-    price: decimal
+    total: decimal
+
+    @meta.label 'Note'
+    @db.index.fulltext 'orders_search'
+    note?: string
 
     @meta.label 'Created'
     @db.default.now
     @ui.form.hidden
     createdAt?: number.timestamp
 
-    // Counted up by the server at each save. An edit form sends it back, so that
-    // two people don't overwrite each other's changes.
+    // The server counts it up at each save. An edit form sends it back, so that
+    // two people do not overwrite each other's changes.
     @db.column.version
     version: number
 }
 ```
 
-Every column can be sorted and filtered; no index is needed for that. `@db.index.fulltext` is for the search
-box, which looks for a text in these columns.
+Every column can be sorted and filtered without an index. `@db.index.fulltext` names the columns in which the search box looks for a text.
+
+Run `npx asc` to write the types.
 
 ## 4. The server
 
 ```ts
 // src/server/db.ts
 import { createAdapter } from "@atscript/db-sqlite";
-import { Product } from "../schemas/product.as";
+import { Order } from "../order.as";
 
-export const db = createAdapter("./app.db");
-export const products = db.getTable(Product);
+export const db = createAdapter("./shop.db");
+export const orders = db.getTable(Order);
 ```
 
 ```ts
-// src/server/products.controller.ts
+// src/server/orders.controller.ts
 import { AsDbController, TableController } from "@atscript/moost-db";
-import type { Product } from "../schemas/product.as";
-import { products } from "./db";
+import type { Order } from "../order.as";
+import { orders } from "./db";
 
-@TableController(products, "products")
-export class ProductsController extends AsDbController<typeof Product> {}
+@TableController(orders, "orders")
+export class OrdersController extends AsDbController<typeof Order> {}
 ```
 
 ```ts
@@ -160,54 +175,78 @@ export class ProductsController extends AsDbController<typeof Product> {}
 import { syncSchema } from "@atscript/db/sync";
 import { MoostHttp } from "@moostjs/event-http";
 import { Moost } from "moost";
-import { Product } from "../schemas/product.as";
+import { Order } from "../order.as";
 import { db } from "./db";
-import { ProductsController } from "./products.controller";
+import { OrdersController } from "./orders.controller";
 
 // Creates the table in the database, and changes it when the type has changed.
-await syncSchema(db, [Product], { logger: console });
+await syncSchema(db, [Order], { logger: console });
 
 const app = new Moost({ globalPrefix: "api" });
 void app.adapter(new MoostHttp()).listen(3000);
-app.registerControllers(ProductsController);
+app.registerControllers(OrdersController);
 await app.init();
 ```
 
-Start it with `npx vite`, and add a product:
+Start it with `npm run dev`, and add an order:
 
 ```bash
-curl -X POST http://localhost:5173/api/products \
-  -H "Content-Type: application/json" -d '{ "name": "Lamp", "status": "active", "price": "12.50" }'
+curl -X POST http://localhost:5173/api/orders \
+  -H "Content-Type: application/json" -d '{ "due": "2027-01-15", "status": "open", "total": "12.50" }'
 ```
 
-`/api/products/meta` answers what the table and the form need to know, `/api/products/pages` the rows.
+`/api/orders/meta` describes the table and the form, `/api/orders/pages` has the rows.
 
-| File                     | What it says                                                                                       | More                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `db.ts`                  | which database, which tables                                                                       | [Adapters](https://db.atscript.dev/adapters/)                            |
-| `products.controller.ts` | the address, and what of the table goes out. Hooks of the class limit rows, columns and operations | [HTTP Setup](https://db.atscript.dev/http/)                              |
-| `main.ts`                | the schema sync and the start                                                                      | [Schema Sync](https://db.atscript.dev/sync/), [Moost](https://moost.org) |
+| File                   | What it says                                                                 | More                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `db.ts`                | which database, which tables                                                 | [Adapters](https://db.atscript.dev/adapters/)                            |
+| `orders.controller.ts` | the address, and what goes out. Its hooks limit rows, columns and operations | [HTTP API](https://db.atscript.dev/http/)                                |
+| `main.ts`              | the schema sync and the start                                                | [Schema Sync](https://db.atscript.dev/sync/), [Moost](https://moost.org) |
 
-::: warning Before it goes online
-As it stands, everybody who reaches the address can read and change every row. See
-[Permissions](https://db.atscript.dev/http/permissions) and
-[Customization](https://db.atscript.dev/http/customization) for who may do what. And let the schema sync run once
-per release, with `npx asc db sync`, rather than at each start of a server of several processes.
+::: danger Before it goes online
+As it stands, everybody who reaches the address can read, change and delete every row. See [Permissions](https://db.atscript.dev/http/permissions) and [Limit Rows](https://db.atscript.dev/http/row-access).
+
+Also run the schema sync once per release, with `npx asc db sync`, and not at each start of a server with several processes.
 :::
 
 ## 5. The table and the form
 
-The table needs the address, nothing else:
+The table needs only the address. The form sends its order there with a client:
 
 ::: vue
 
 ```vue
+<!-- src/App.vue -->
 <script setup lang="ts">
+import { Client, ClientError } from "@atscript/db-client";
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { AsTable, AsTableRoot } from "@atscript/vue-table";
+import { ref } from "vue";
+import { Order } from "./order.as";
+
+const client = new Client<typeof Order>("/api/orders");
+const types = createDefaultTypes();
+const { def, formData } = createAsFormDef(Order);
+const errors = ref<Record<string, string>>({});
+const saved = ref(0);
+
+async function add(order: Order) {
+  errors.value = {};
+  try {
+    await client.insert(order);
+    saved.value++;
+  } catch (e) {
+    const found = e instanceof ClientError ? e.errors.map((x) => [x.path, x.message]) : [];
+    errors.value = found.length
+      ? Object.fromEntries(found)
+      : { __form: "The order could not be saved. Try again." };
+  }
+}
 </script>
 
 <template>
-  <AsTableRoot url="/api/products">
+  <AsForm :def="def" :form-data="formData" :types="types" :errors="errors" @submit="add" />
+  <AsTableRoot :key="saved" url="/api/orders">
     <AsTable />
   </AsTableRoot>
 </template>
@@ -218,102 +257,60 @@ import { AsTable, AsTableRoot } from "@atscript/vue-table";
 ::: react
 
 ```tsx
+// src/App.tsx
+import { Client, ClientError } from "@atscript/db-client";
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
 import { AsTable, AsTableRoot } from "@atscript/react-table";
+import { useState } from "react";
+import { Order } from "./order.as";
 
-export function Products() {
+const client = new Client<typeof Order>("/api/orders");
+const types = createDefaultTypes();
+
+export default function App() {
+  const { def, formData } = useAsFormDef(Order);
+  const [errors, setErrors] = useState<Record<string, string>>();
+  const [saved, setSaved] = useState(0);
+
+  async function add(order: Order) {
+    setErrors(undefined);
+    try {
+      await client.insert(order);
+      setSaved((count) => count + 1);
+    } catch (e) {
+      const found = e instanceof ClientError ? e.errors.map((x) => [x.path, x.message]) : [];
+      setErrors(
+        found.length
+          ? Object.fromEntries(found)
+          : { __form: "The order could not be saved. Try again." },
+      );
+    }
+  }
+
   return (
-    <AsTableRoot url="/api/products">
-      <AsTable />
-    </AsTableRoot>
+    <>
+      <AsForm def={def} formData={formData} types={types} errors={errors} onSubmit={add} />
+      <AsTableRoot key={saved} url="/api/orders">
+        <AsTable />
+      </AsTableRoot>
+    </>
   );
 }
 ```
 
 :::
 
-A form talks to the same address with a client. This one adds a product:
-
-::: vue
-
-```vue
-<script setup lang="ts">
-import { ref } from "vue";
-import { Client, ClientError } from "@atscript/db-client";
-import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
-import { Product } from "../schemas/product.as";
-
-const client = new Client<typeof Product>("/api/products");
-const types = createDefaultTypes();
-const { def, formData } = createAsFormDef(Product);
-const errors = ref<Record<string, string>>({});
-
-async function add(product: Product) {
-  errors.value = {};
-  try {
-    await client.insert(product);
-  } catch (e) {
-    const entries = e instanceof ClientError ? e.errors.map((x) => [x.path, x.message]) : [];
-    errors.value = entries.length
-      ? Object.fromEntries(entries)
-      : { __form: "The product could not be saved. Try again." };
-  }
-}
-</script>
-
-<template>
-  <AsForm :def="def" :form-data="formData" :types="types" :errors="errors" @submit="add" />
-</template>
-```
-
-:::
-
-::: react
-
-```tsx
-import { Client, ClientError } from "@atscript/db-client";
-import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
-import { useState } from "react";
-import { Product } from "./schemas/product.as";
-
-const client = new Client<typeof Product>("/api/products");
-const types = createDefaultTypes();
-
-export function NewProduct() {
-  const { def, formData } = useAsFormDef(Product);
-  const [errors, setErrors] = useState<Record<string, string>>();
-
-  async function add(product: Product) {
-    setErrors(undefined);
-    try {
-      await client.insert(product);
-    } catch (e) {
-      const entries = e instanceof ClientError ? e.errors.map((x) => [x.path, x.message]) : [];
-      setErrors(
-        entries.length
-          ? Object.fromEntries(entries)
-          : { __form: "The product could not be saved. Try again." },
-      );
-    }
-  }
-
-  return <AsForm def={def} formData={formData} types={types} errors={errors} onSubmit={add} />;
-}
-```
-
-:::
-
-To change a stored row, with only the changes sent and two people at the same row, take
-[the canonical example](/forms/canonical-example): its `client` is the one above, its type this one.
+`errors` shows what the server refused, each message at its field. The table gets a new `key` after each save, so it loads again, and its filters start over; [Refresh and Failures](/tables/refresh) has the finer ways. To change a stored order, take [An Edit Page from Start to End](/forms/canonical-example).
 
 ## 6. For production
 
-`npx vite build` builds the app and the server, and `node dist/server/server.js` runs both. The port is in
-`PORT`. See [the Vite plugin of Moost](https://moost.org/webapp/vite).
+`npx vite build` builds the app and the server, and `node dist/server/server.js` runs both. The port is in `PORT`. See [the Vite plugin of Moost](https://moost.org/webapp/vite).
+
+If your own setup renders pages on the server with Vite, keep the driver of the database out of the bundle, in the Vite config: `ssr: { external: ["better-sqlite3"] }`.
 
 ## Next steps
 
-- [Tables: Hello World](/tables/hello-world) — the parts of the table on the page.
-- [Actions](/tables/actions) — buttons of the table that call the server.
-- [References (FK)](/forms/references) — a field that picks a row of another table.
-- [Server presets](/tables/server-presets) — saved views of a table.
-- [Workflows: server authoring](/workflows/server-authoring) — the server of multi-step forms.
+- [Your First Table](/tables/hello-world): the parts of the table on the page.
+- [Actions](/tables/actions): buttons of the table that call the server.
+- [Pick a Record](/forms/references): a field that takes a row of another table.
+- [Workflows](/workflows/): forms of several steps, led by the server.

@@ -1,73 +1,43 @@
 ---
-outline: deep
+description: Set up Atscript UI in a React 19 app - packages, the compiler of .as files, Vite, TypeScript, and styles with or without UnoCSS.
 framework: react
 counterpart: /guide/installation
 ---
 
 # Installation with React
 
-Everything to set up in a React 19 app: the packages, Vite, the styles, and the `.as` compiler. The
-[Quick Start](./quick-start) goes through the same steps with a first form at the end. For Next.js see
-[Next.js](./nextjs).
+What to set up in a React 19 app with Vite: the packages, the compiler of the `.as` files, and the styles. If you start from nothing, take the [Quick Start](./quick-start) first. The setup for Next.js is on [its own page](./nextjs).
 
 ## Pick your packages
 
-| Use case               | Install                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| Forms                  | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                                      |
-| Tables                 | + `@atscript/react-table`, and `@atscript/moost-ui-presets` on the server for saved views        |
-| Workflows              | + `@atscript/react-wf` on the client, `@atscript/moost-wf` on the server                         |
-| Sign-in and sign-up UI | + `@atscript/react-aooth`, and `qrcode` for `AsQrCode`                                           |
-| Dynamic annotations    | + `@atscript/ui-fns` (opt-in: enables `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate`) |
+| You want           | Install                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Forms              | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                                                                               |
+| Tables             | the packages for forms, and `@atscript/react-table`. For [saved views](/tables/server-presets) `@atscript/moost-ui-presets` on the server |
+| Workflows          | the packages for forms, and `@atscript/react-wf`. On the server `@atscript/moost-wf`                                                      |
+| Sign-in components | the packages for forms, and `@atscript/react-aooth`; `qrcode` for the QR code                                                             |
+| Functions in types | `@atscript/ui-fns`, for `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate`                                                         |
 
-With each of them come `@atscript/db-client` (its types are shared between your app and the forms), the
-compiler of the `.as` files, and what builds the styles:
+Each app also needs the compiler and a CSS reset:
 
 ```bash
-pnpm add @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/db-client
-pnpm add -D @atscript/core @atscript/typescript unplugin-atscript unocss @unocss/reset vunor
+npm install @atscript/ui @atscript/ui-styles @atscript/react-form @unocss/reset
+npm install -D @atscript/core @atscript/typescript unplugin-atscript
 ```
 
-The `@atscript/react-*` packages need the very same version of each other: update them together.
+You install what your own files import. The packages that these need, such as `vunor` and `@atscript/db-client`, are peer dependencies: npm and pnpm add them in the right version by themselves. When you import one of them too, add it to your `package.json`.
 
-An app with the [pre-built stylesheet](#without-unocss) needs neither `unocss` nor `vunor`.
+All packages of Atscript UI are released together with one version number. Update them together: the `@atscript/react-*` packages need the very same version of each other.
 
-The React packages need **React 19**, and work with TypeScript 6 and 7. `@atscript/db-client` and `@atscript/typescript` are peers as well: your
-app and the forms share one copy of each. pnpm and npm install a missing peer for you.
+::: info Why `vue` is in the lockfile
+The React packages use the reactivity of the package `vue` to keep the state of a form or table. There is no Vue component or template in your page, and nothing to install or configure.
 
-::: info `vue` is in the lockfile
-`@atscript/react-form` depends on the package `vue`. It uses its reactivity to keep the state of a form:
-which field reads what, and so which field renders again. There is no Vue component, template or app in
-your page, and you have nothing to install or configure: no plugin, no import. In the bundle it is about
-8 KB (gzipped).
-
-There has to be one copy of it, which is what a package manager installs. If an app has two (`pnpm why vue`
-shows them), fields stop following each other.
+There has to be one copy of it, which is what a package manager installs. If an app has two, fields stop following each other. `npm ls vue` or `pnpm why vue` shows them.
 :::
 
-## Vite
+## The `.as` compiler {#the-as-compiler}
 
-Two plugins next to the one of React: one compiles `.as` files, one makes the styles.
-
-```ts
-// vite.config.ts
-import react from "@vitejs/plugin-react";
-import atscript from "unplugin-atscript/vite";
-import UnoCSS from "unocss/vite";
-import { defineConfig } from "vite";
-
-export default defineConfig({
-  plugins: [atscript(), UnoCSS(), react()],
-});
-```
-
-`unplugin-atscript` also has entries for webpack, Rollup, Rolldown and esbuild. The setup for
-Next.js is a page of its own: [Next.js](./nextjs).
-
-## The `.as` compiler
-
-`atscript.config.js` at the root of the project lists the plugins whose annotations you use. The compiler
-refuses an annotation that no plugin declares.
+`atscript.config.js` lies next to `package.json`:
 
 ```js
 // atscript.config.js
@@ -75,9 +45,12 @@ import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 
 export default {
+  rootDir: "src",
   plugins: [ts(), uiPlugin()],
 };
 ```
+
+A plugin declares annotations, and the compiler refuses those that no plugin declares. Add the ones you use:
 
 | Annotations                                            | Plugin                      | Package              |
 | ------------------------------------------------------ | --------------------------- | -------------------- |
@@ -86,16 +59,64 @@ export default {
 | `@db.*`                                                | `@atscript/db/plugin`       | `@atscript/db`       |
 | `@wf.*`                                                | `@atscript/moost-wf/plugin` | `@atscript/moost-wf` |
 
-The dynamic annotations need a call at the start of the app too:
-[Install the resolver](/forms/dynamic-fields#install-the-resolver).
+`ts()` always stays in the list. Without it the compiler writes nothing, and does not fail either.
 
-Vite compiles the files as it serves and builds. For the types, run `npx asc`: it writes a `.as.d.ts` next
-to each `.as` file, which is where TypeScript finds the type of `import { Contact } from "./contact.as"`.
-Run it again when a type changes, and before `tsc` in CI. Keep `"skipLibCheck": true` in the
-`tsconfig.json`, as the Vite templates have it: the types of `@atscript/db`, which come with
-`@atscript/db-client`, use some of Node.js, which the project of a browser app does not have.
+The functions of the second row also need a call when the app starts, in the browser and on a server that renders pages: [Install the resolver](/forms/dynamic-fields#install-the-resolver).
 
-## UnoCSS
+## Vite
+
+```ts
+// vite.config.ts
+import react from "@vitejs/plugin-react";
+import atscript from "unplugin-atscript/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [atscript(), react()],
+});
+```
+
+`unplugin-atscript` also has entries for webpack, Rollup, Rolldown and esbuild.
+
+## TypeScript
+
+Vite compiles `.as` files as it serves and builds. TypeScript and your editor read files that `asc` writes:
+
+```bash
+npx asc
+```
+
+It puts an `order.as.d.ts` next to each `order.as`, and one `atscript.d.ts` with the names of all annotations into `rootDir`. Run it when a type changes, and before the type check in CI.
+
+**Include `atscript.d.ts`.** The `include` of your `tsconfig` has to cover it, or TypeScript does not know the annotations. Without `skipLibCheck` it then reports `Cannot find name 'AtscriptMetadata'`. With `rootDir: "src"` the file lies in `src`, which the Vite template includes.
+
+TypeScript 6 and 7 both work.
+
+## Styles without UnoCSS {#without-unocss}
+
+Import the reset and the finished stylesheet once, where the app starts:
+
+```tsx
+// src/main.tsx
+import "@unocss/reset/tailwind.css";
+import "@atscript/ui-styles/css/all";
+import { createRoot } from "react-dom/client";
+import App from "./App";
+
+createRoot(document.getElementById("root")!).render(<App />);
+```
+
+It has the default colors and icons, and there is nothing to build. Sizes, dark mode and Tailwind: [Pre-built CSS](/styling/prebuilt-css).
+
+## Styles with UnoCSS {#unocss}
+
+Take [UnoCSS](https://unocss.dev) when you want your own colors, radius or icons.
+
+```bash
+npm install -D unocss vunor
+```
+
+`vunor` is the [design system](https://vunor.atscript.dev) behind the styles. Three files change:
 
 ```ts
 // uno.config.ts
@@ -104,58 +125,48 @@ import { defineConfig } from "unocss";
 import { vunorShortcuts } from "vunor/theme";
 
 export default defineConfig({
-  content: { filesystem: ["src/**/*.{ts,tsx}"] },
-  presets: asPresetVunor(),
+  // UnoCSS reads your .tsx files by default. This adds .ts and .as.
+  content: { pipeline: { include: [/\.(tsx?|as)($|\?)/] } },
+  presets: asPresetVunor({
+    palette: { colors: { primary: "#7c3aed" } },
+  }),
   shortcuts: [vunorShortcuts(allShortcuts)],
 });
 ```
 
-`asPresetVunor()` returns a list of presets: pass it as it is, not in another array. It finds the
-components in your sources (an import from `@atscript/react-form`, a tag such as `<AsForm>`, a call of
-`createDefaultTypes()`) and generates the styles of these alone. You don't add `node_modules` to `content`.
+```ts
+// vite.config.ts
+import react from "@vitejs/plugin-react";
+import UnoCSS from "unocss/vite";
+import atscript from "unplugin-atscript/vite";
+import { defineConfig } from "vite";
 
-Import the result once, where the app starts:
+export default defineConfig({
+  plugins: [atscript(), react(), UnoCSS()],
+});
+```
 
 ```tsx
 // src/main.tsx
-import { createRoot } from "react-dom/client";
 import "@unocss/reset/tailwind.css";
 import "virtual:uno.css";
-import { App } from "./app";
+import { createRoot } from "react-dom/client";
+import App from "./App";
 
 createRoot(document.getElementById("root")!).render(<App />);
 ```
 
-Colors, spacing, icons and fonts: [Styling](/styling/).
+`asPresetVunor()` returns a list of presets, so pass it as it is. It looks for our components in your files and generates the styles of those that it finds: from a tag such as `<AsForm>`, from an import, or from a call such as `createDefaultTypes()`. You do not add `node_modules` to `content`.
 
-## Without UnoCSS
+::: warning A form without styles
+If inputs show up unstyled, UnoCSS does not read the file that calls `createDefaultTypes()`. Check the `include` above.
+:::
 
-The package has a finished stylesheet, with the default colors and icons. It replaces the `uno.config.ts`,
-the plugin and `virtual:uno.css`; the reset stays:
-
-```ts
-import "@unocss/reset/tailwind.css";
-import "@atscript/ui-styles/css/all";
-```
-
-There is one per package too, and they don't combine: [Pre-built CSS](/styling/prebuilt-css).
-
-## Imports
-
-Every component has a name in its package, and a file of its own:
-
-```tsx
-import { AsForm, AsInput } from "@atscript/react-form";
-import { AsSelect } from "@atscript/react-form/as-select";
-```
-
-Bundlers leave out what you don't use in both cases. The second one is for a bundler or a test runner that
-loads the whole package otherwise.
+A server that renders pages needs the UnoCSS plugin in its build too. All options are in [Theme & Palette](/styling/theme).
 
 ## Language, numbers and dates
 
-The built-in texts ("Add item", "Not set") are English, and numbers and dates follow the browser. Name the
-language of the user around the app:
+The built-in texts are English, and numbers and dates follow the browser. Name the language of the user around the app:
 
 ```tsx
 import { AsLocaleProvider } from "@atscript/react-form";
@@ -166,13 +177,12 @@ export function Localized({ language, children }: { language: string; children: 
 }
 ```
 
-The language and the time zone of the cells in a table are the browser's too, unless you put an
-[`<AsCellLocaleProvider>`](/tables/cells#cell-locale) around the tables.
+The cells of a table have a setting of their own, with a time zone: [Language and time zone](/tables/cells#cell-locale). Translated texts: [Language & Translations](./i18n).
 
-Translated texts: [Language & Translations](./i18n).
+## Next steps
 
-## What's next
-
-- [The `.as` file](./the-as-file): the annotations you will use.
-- [What has to stay the same between renders](./react-renders): the one rule to know before the second form.
-- [Forms](/forms/), [Tables](/tables/) and [Workflows](/workflows/).
+- [The `.as` File](./the-as-file): the annotations that the components read
+- [What Stays the Same](./react-renders): the one rule to know before the second form
+- [Forms](/forms/), [Tables](/tables/) and [Workflows](/workflows/)
+- [A Server for Tables and Forms](./server)
+- [Bundle Size](./bundle-optimization): what of all this reaches the browser

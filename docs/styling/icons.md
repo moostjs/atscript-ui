@@ -1,76 +1,71 @@
+---
+description: Replace a built-in icon, add your own, use a whole icon collection next to ours, and icons named in an .as file.
+---
+
 # Icons
 
-`@atscript/ui-styles` ships a sealed set of semantic icons under the `i-as-*` namespace. Forms, tables, and workflow forms reference these by alias (`i-as-search`, `i-as-loading`, `i-as-close`) — never by Iconify ID — so a single `iconOverrides` map rebrands every glyph across the UI.
+Our components use about forty icons, by names such as `i-as-search` and `i-as-close`. They are part of the package, so nothing is loaded while you build. With [UnoCSS](/guide/installation#unocss) you can replace them, add others, and use them as classes in your own markup:
 
-## What ships out of the box
-
-The default set covers everything the built-in components render: dialog close buttons, table filter/sort/columns triggers, refresh, value-help affixes, in-flight overlays, optional-field toggles (technical optional fields, optional sections), chevrons, drag handles, trash, plus / minus, pin, star, theme toggle, validation warning.
-
-The SVGs are baked at our publish time — no Iconify API calls happen during your build, no `.icons/` folder appears in your project, no extra dependency. The full alias map is also re-exported as a read-only constant:
-
-```typescript
-import { bakedIcons } from "@atscript/ui-styles";
-
-console.log(Object.keys(bakedIcons).sort());
-// ['arrow-down', 'arrow-up', 'check', 'check-square', 'chevron-down', ...]
+```html
+<span class="i-as-search" aria-hidden="true"></span>
 ```
 
-You typically don't need to read `bakedIcons` — it's there for tooling and debugging.
+## Replace or add an icon
 
-## Overriding an icon
+`iconOverrides` takes the name without `i-as-`, and an SVG as text:
 
-Pass `iconOverrides` to `asPresetVunor()`. Keys are the alias names (`search`, `close`, `loading`, …); values are full `<svg>...</svg>` strings.
-
-```typescript
-import { defineConfig } from "unocss";
+```ts
+// uno.config.ts
 import { allShortcuts, asPresetVunor } from "@atscript/ui-styles";
+import { defineConfig } from "unocss";
 import { vunorShortcuts } from "vunor/theme";
 
 export default defineConfig({
+  content: { pipeline: { include: [/\.(vue|tsx?|as)($|\?)/] } },
   presets: asPresetVunor({
     iconOverrides: {
+      // replaces ours everywhere
       search:
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M21 21l-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16z" stroke="currentColor" stroke-width="2"/></svg>',
-      loading:
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>',
+      // a new name: the class i-as-truck
+      truck:
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 6h12v10H2zM15 9h4l3 4v3h-7z"/></svg>',
     },
   }),
   shortcuts: [vunorShortcuts(allShortcuts)],
 });
 ```
 
-Two recommendations for override SVGs if you want them to behave like the built-in icons:
+- **Use `currentColor`**, so that the icon has the color of the text around it, in dark mode too.
+- **Give it a `viewBox` and no fixed width or height.** It is then as large as the text: `1em`.
+- The value is an SVG. A name from an icon collection, such as `ph:truck`, does not work here.
 
-1. **Use `currentColor` for fill / stroke.** Icons inherit color from the surrounding text via vunor's scope / layer system. A hardcoded `fill="#000"` keeps that color in dark mode and inside `scope-error` rather than tinting with context — fine if that's the look you want.
-2. **Set `viewBox` and let `width` / `height` default to `1em`.** The `i-as-*` class system sizes via `em`, so SVGs without pinned pixel dimensions scale with surrounding text.
+The names of all built-in icons: `Object.keys(bakedIcons)`, with `bakedIcons` from `@atscript/ui-styles`.
 
-A key of your own adds an icon: `iconOverrides: { brand: "<svg…>" }` is the class `i-as-brand`. For one or two icons of your own this is the shortest way.
+## A whole icon collection {#own-preset}
 
-## Adding brand-new icons
+To use a collection such as Lucide, you need the icon preset of UnoCSS, and only one of them can be in a config. So switch ours off, and give yours our icons too:
 
-For a whole Iconify collection, or icons with a prefix of their own, you need your own `presetIcons()`. Two instances in one config fight over the `i-` prefix, and yours would never resolve. So switch ours off and register both collections on yours, as the next section shows.
+```bash
+npm install -D @iconify-json/lucide
+```
 
-## Running a single `presetIcons` instance
-
-Use this when you add a collection, or want your own `cdn`, `customizations`, `extraProperties` or another `unit` than `em`. Switch ours off with `icons: false` and register the `as` collection on yours:
-
-```typescript
-import { defineConfig } from "unocss";
+```ts
+// uno.config.ts
 import { allShortcuts, asPresetVunor, bakedIcons } from "@atscript/ui-styles";
+import { defineConfig, presetIcons } from "unocss";
 import { vunorShortcuts } from "vunor/theme";
-import presetIcons from "@unocss/preset-icons";
 
 export default defineConfig({
+  content: { pipeline: { include: [/\.(vue|tsx?|as)($|\?)/] } },
   presets: [
     ...asPresetVunor({ icons: false }),
     presetIcons({
-      unit: "rem",
       collections: {
-        lucide: () => import("@iconify-json/lucide/icons.json").then((i) => i.default),
         as: (name) => bakedIcons[name],
-        // Icons of your own: `i-brand-logo`
-        brand: {
-          logo: '<svg xmlns="..." viewBox="0 0 100 100">...</svg>',
+        lucide: () => import("@iconify-json/lucide/icons.json").then((file) => file.default),
+        shop: {
+          logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9l9-6 9 6v12H3z"/></svg>',
         },
       },
     }),
@@ -79,31 +74,30 @@ export default defineConfig({
 });
 ```
 
-`icons: false` skips **only** the baked-icons preset entry. Shortcuts, the component extractor, the keyframes presets and the form-grid variant/safelist are untouched, so nothing else about the preset changes. Note that `iconOverrides` does not apply either — merge your overrides into the map yourself (`{ ...bakedIcons, ...myOverrides }`).
+Now `i-lucide-truck` and `i-shop-logo` work next to `i-as-search`.
 
-To resolve the `as` aliases from Iconify (or your own `.icons/*.svg`) at build time rather than from the baked map, use `createIconsLoader` — the same Node-only loader we bake with:
+::: warning `iconOverrides` has no effect with `icons: false`
+Merge your changes yourself: `as: (name) => ({ ...bakedIcons, ...mine })[name]`.
+:::
 
-```typescript
-import { createIconsLoader, defaultAsIconAliases } from "@atscript/ui-styles";
+## Icons in an `.as` file {#icons-in-types}
 
-// as: createIconsLoader({ aliases: defaultAsIconAliases, iconsDir: ".icons" })
+A field can have an icon in its input:
+
+```atscript
+@meta.label 'Ship to'
+@ui.form.prefix.icon 'i-as-truck'
+city: string
 ```
 
-It reads `.icons/<name>.svg` for bare tokens, fetches `prefix:name` ids from the Iconify API, and caches both on disk. Node only — never import it from browser code.
+UnoCSS generates an icon only when it finds the name in a file that it reads. The `include` above has `as` in it for this reason. A type that comes from a server is not in your files, so list its icons in the config: `safelist: ["i-as-truck"]`.
 
-## Em-based sizing
+## Size
 
-Every `as-*` shortcut that renders an icon sizes it with `em`, not pixels:
-
-```typescript
-"as-overlay-icon": "i-as-loading text-[3em]",
-"as-cell-json-trigger-glyph": "font-700",
-"as-field-remove-btn-icon": "i-as-close text-[1em]",
-```
-
-Icons scale with the surrounding text. Inside a `text-callout` row, `text-[1em]` is `0.85em`; inside a `text-body-l` row, `text-[1em]` is `1.15em`. If you add your own `as-*` shortcut that renders an icon and want it to follow the same rhythm, use `text-[1em]` for inline glyphs, `text-[1.25em]` for slightly larger control glyphs (close buttons), `text-[3em]` for overlay spinners. Pinning a fixed `w-[16px] h-[16px]` is also fine — it just won't scale with the surrounding typography.
+Our icons grow with the text around them, as their size is in `em`. Do the same in your own markup: `text-[1.25em]` on the icon makes it a little larger than the text.
 
 ## Next steps
 
-- [The as-\* Shortcut System](/styling/shortcuts) — how shortcut bodies reference icons via `i-as-*`.
-- [Theme & Palette](/styling/theme) — palette tuning that feeds icon colors via `currentColor`.
+- [Change the Style of a Part](/styling/shortcuts)
+- [Icons preset](https://unocss.dev/presets/icons) of UnoCSS
+- [`@atscript/ui-styles`](/api/ui-styles): `createIconsLoader`, which reads icons from a folder while you build

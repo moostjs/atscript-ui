@@ -1,62 +1,52 @@
+---
+description: Two ways to style Atscript UI - a finished stylesheet, or UnoCSS with your own colors, icons and shapes - and which page changes what.
+---
+
 # Styling
 
-`@atscript/ui-styles` is the styling layer that powers every `@atscript/vue-*` and `@atscript/react-*` package: the components of both have the same classes. It ships a UnoCSS preset, a tree of `as-*` shortcut classes, baked icons, and pre-built CSS bundles. Forms, tables, and workflow forms all emit `as-*` class names and inherit the same theme from a single source of truth.
+Forms, tables and workflows come with one common look, in light and dark. The components have class names such as `as-form` or `as-field-label`, the same in Vue and React, and the package `@atscript/ui-styles` has the CSS for them.
 
-## How styling is layered
+## Two ways
 
-atscript-ui ships generic on purpose. The UI components emit semantic `as-*` class names like `as-form`, `as-cell-decimal`, `as-filter-dialog` — never colors, pixel values, or design-system specifics. The translation from `as-*` to actual CSS rules happens inside `@atscript/ui-styles`, which composes those classes from the `vunor` shortcuts engine it depends on internally (`scope-*`, `layer-*`, `surface-*`, `c8-*`, `i8-*`, spacing tokens, fingertip heights, typography).
+|                        | [Finished stylesheet](/styling/prebuilt-css)        | [UnoCSS](https://unocss.dev)                             |
+| ---------------------- | --------------------------------------------------- | -------------------------------------------------------- |
+| Set up                 | one import                                          | [a plugin and a config file](/guide/installation#unocss) |
+| Your colors and radius | no                                                  | yes                                                      |
+| Your icons             | no                                                  | yes                                                      |
+| Take it when           | the default look is fine, or you want no more tools | the app has a design of its own                          |
 
-Because `as-*` shortcuts resolve through vunor's primitives, tuning vunor's palette/tokens at preset registration time restyles every atscript-ui component without touching component source. From there you can layer your own `as-*` shortcuts on top of `allShortcuts` to extend or repaint individual concepts.
+Both give the same look, and you can change from one to the other later: the components stay as they are.
 
-The supported customization path: **components emit `as-*` class names; tune the vunor primitives or merge your own `as-*` shortcuts on top of `allShortcuts` and your brand color set in `asPresetVunor({ palette })` propagates into every form input, table cell, filter pill, and dialog.** You can also write app-level CSS that targets `as-*` selectors directly — see the trade-offs below.
+## Your brand color
 
-## Two ways to use it
-
-There are two integration paths. Pick one based on whether you already use UnoCSS.
-
-### a) UnoCSS preset (recommended)
-
-Install `unocss` and `@atscript/ui-styles`, then call `asPresetVunor()` in `uno.config.ts`. You get:
-
-- Full theme control (palette, radius, fingertip heights).
-- A class extractor that walks your sources and safelists exactly what each form / table actually renders.
-- Dynamic icon overrides via `iconOverrides`.
-- The freedom to merge your own `as-*` shortcuts on top of `allShortcuts`.
-
-Walk through it on the [Installation](/styling/installation) page.
-
-### b) Pre-built CSS bundles (no build step)
-
-If your app doesn't use UnoCSS, import a CSS reset and a pre-baked stylesheet at your entry:
+With UnoCSS, one line changes all buttons, links, focus rings and selected rows:
 
 ```ts
-import "@unocss/reset/tailwind.css";
-import "@atscript/ui-styles/css/all";
+// uno.config.ts
+import { allShortcuts, asPresetVunor } from "@atscript/ui-styles";
+import { defineConfig } from "unocss";
+import { vunorShortcuts } from "vunor/theme";
+
+export default defineConfig({
+  content: { pipeline: { include: [/\.(vue|tsx?|as)($|\?)/] } },
+  presets: asPresetVunor({
+    palette: { colors: { primary: "#7c3aed" } },
+  }),
+  shortcuts: [vunorShortcuts(allShortcuts)],
+});
 ```
 
-The bundle ships the classes our components use, baked against the default vunor theme; classes that only your own markup names need the UnoCSS setup. No build-time customization is possible — you trade theming for zero setup. See [Pre-built CSS](/styling/prebuilt-css) for details and per-package bundles.
+The styles are built on [Vunor](https://vunor.atscript.dev), a theme for UnoCSS. You can use its classes in your own pages too.
 
-## The `as-*` shortcut model
+Fonts are yours: the components take the font of the page around them.
 
-Our components render only `as-*` class names on their elements. The rules behind those classes come from `@atscript/ui-styles` and are composed from vunor primitives.
+## What each page covers
 
-You have two ways to customize the look:
+- [Theme & Palette](/styling/theme): colors, radius, sizes and dark mode
+- [Touch Screens](/styling/touch): controls that are large enough for a finger
+- [Change the Style of a Part](/styling/shortcuts): the title of a form, the mark of a required field, a hover
+- [Styles for Your Own Markup](/styling/own-markup): match your own parts to ours
+- [Icons](/styling/icons): replace one, or add your own
+- [Pre-built CSS](/styling/prebuilt-css): the finished stylesheet
 
-1. **Tune through vunor / merge `as-*` shortcuts** (recommended). Brand changes happen once, at the vunor layer, and the rest of the UI follows. Trade-off: you learn the shortcut tree.
-2. **Write app-level CSS that targets `as-*` selectors directly.** Works fine, especially for one-off tweaks. Trade-off: hand-rolled overrides need to keep up if the shortcut body later gains a `hover:` or `focus-within:` variant, and the rule won't follow palette changes.
-
-The first-class customization vectors are:
-
-- **Theme:** `asPresetVunor({ baseRadius, palette })` — see [Theme & Palette](/styling/theme).
-- **Icons:** `asPresetVunor({ iconOverrides })` — see [Icons](/styling/icons).
-- **New shortcuts (additive):** `mergeVunorShortcuts([allShortcuts, defineShortcuts({ 'as-foo-extra': '...' })])` — see [The as-\* Shortcut System](/styling/shortcuts).
-- **Removing default-component styles:** `asPresetVunor({ excludeComponents })` when you swap a default for your own component.
-
-## Next steps
-
-- [Installation](/styling/installation) — wire UnoCSS and the CSS into a Vite app.
-- [Theme & Palette](/styling/theme) — set brand colors, radius, and dark mode.
-- [Icons](/styling/icons) — swap baked icons, add brand glyphs.
-- [The as-\* Shortcut System](/styling/shortcuts) — extend or compose shortcuts.
-- [Pre-built CSS](/styling/prebuilt-css) — no-UnoCSS integration.
-- [Bundle Optimization](/guide/bundle-optimization) — how the extractor safelists only what you use, companion expansion, `excludeComponents`, per-branch shortcut mounting.
+For other markup than ours, see what you can replace [in a form](/forms/customization) and [in a table](/tables/customization).

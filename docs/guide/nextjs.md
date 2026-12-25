@@ -1,48 +1,47 @@
 ---
-outline: deep
+description: A form in a Next.js app with the app router - compile the types, render the form on the server, save it with a server action.
 framework: react
 ---
 
 # Next.js
 
-A form in a Next.js app with the app router: Next compiles the `.as` types, the form is a client component,
-and a server component hands it the data.
+A form in a Next.js app with the app router. Next compiles the `.as` types, a client component shows the form, a server component gives it the data, and a server action saves it.
 
-## Install
+## 1. Install and compile
 
 ```bash
-pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/react-form @atscript/db-client @atscript/typescript
-pnpm add -D @atscript/core unplugin-atscript @unocss/reset
+npm install @atscript/ui @atscript/ui-styles @atscript/react-form @unocss/reset
+npm install -D @atscript/core @atscript/typescript unplugin-atscript
 ```
 
-`@atscript/ui-fns` is for `@ui.form.fn.*` and `@ui.form.validate`: leave it out without them.
-
-The config of the compiler is the same as in any app: [The `.as` compiler](./installation-react#the-as-compiler).
-Name it `atscript.config.mjs`: a Next.js app has no `"type": "module"`, and Node warns about a `.js` file with
-`import` in it.
-
-## Compile the types
-
-| Bundler                | How                                                              | After a change of a `.as` file        |
-| ---------------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| webpack (`--webpack`)  | a plugin compiles `.as` files as Next meets them                 | The open page follows by itself       |
-| Turbopack, the default | `asc` writes JavaScript to a folder of its own, before Next runs | Run `asc` again, then reload the page |
-
-**We recommend webpack**: you import the `.as` file itself, as on the other pages here, and nothing has to be
-run again while you work. Take the other way when your app has to stay on Turbopack.
-
-### With webpack
-
 ```js
-// next.config.mjs
-import atscript from "unplugin-atscript/webpack";
+// atscript.config.mjs
+import ts from "@atscript/typescript";
+import uiPlugin from "@atscript/ui/plugin";
 
 export default {
-  webpack(config) {
-    config.plugins.push(atscript());
-    return config;
+  rootDir: "forms",
+  plugins: [ts(), uiPlugin()],
+};
+```
+
+The file ends with `.mjs`, as the `package.json` of a Next.js app has no `"type": "module"`. If you use other annotations, add [their plugins](./installation-react#the-as-compiler).
+
+Next has two bundlers. **Take webpack** if you can: a plugin compiles the types there, and an open page follows a change by itself.
+
+```ts fragment
+// next.config.ts
+import type { NextConfig } from "next";
+import atscript from "unplugin-atscript/webpack";
+
+const config: NextConfig = {
+  webpack(webpackConfig) {
+    webpackConfig.plugins.push(atscript());
+    return webpackConfig;
   },
 };
+
+export default config;
 ```
 
 ```json
@@ -54,50 +53,20 @@ export default {
 }
 ```
 
-An app with a `next.config.ts` adds the same `webpack` function there. Without the flag Next takes Turbopack.
-
-`asc` writes the types that TypeScript reads, a `.as.d.ts` next to each
-`.as` file: `next build` checks them, and so does your editor.
+Without the flag Next takes Turbopack. `asc` writes the types for TypeScript, which `next build` checks.
 
 ### With Turbopack
 
-The plugin does not run in Turbopack, and Turbopack cannot read a `.as` file. `asc` writes both the JavaScript
-and the types, and the app imports these:
+Turbopack does not run the plugin and cannot read an `.as` file. Let `asc` write JavaScript into a folder of its own, with `outDir: "../generated"` in the config and `asc -f dts,js` in the scripts, and import from there: `../../generated/order.as` where the examples below have `../../forms/order.as`.
 
-```js
-// atscript.config.mjs
-import ts from "@atscript/typescript";
-import uiPlugin from "@atscript/ui/plugin";
+- **Keep that folder apart from the sources.** Next to them, Turbopack finds the `.as` file first and stops with "Unknown module type".
+- **After a change of a type, run `asc` again and reload the page.**
 
-export default {
-  rootDir: "forms",
-  outDir: "../generated", // from `rootDir`
-  plugins: [ts(), uiPlugin()],
-};
-```
+Both ways in detail: [Next.js](https://atscript.dev/packages/typescript/nextjs) in the Atscript docs.
 
-```json
-{
-  "scripts": {
-    "as": "asc -f dts,js",
-    "dev": "pnpm as && next dev",
-    "build": "pnpm as && next build"
-  }
-}
-```
+## 2. The layout
 
-- **Import from `generated`:** `../../generated/contact.as` where the examples below have
-  `../../forms/contact.as`.
-- **Keep the folder apart from the sources.** Next to them, Turbopack finds the `.as` file first and stops with
-  "Unknown module type".
-- **After a change, run `pnpm as` and reload the page.** A form that is open keeps the type it was loaded with.
-
-More about both ways: [Next.js in the Atscript docs](https://atscript.dev/packages/typescript/nextjs).
-
-## The layout
-
-The pre-built stylesheet needs no build step. A client component around the pages holds what is there once
-for the whole app:
+The finished stylesheet needs no build step. A client component around the pages holds what the whole app shares:
 
 ```tsx
 // app/layout.tsx
@@ -122,57 +91,50 @@ export default function Layout({ children }: { children: ReactNode }) {
 "use client";
 
 import { AsLocaleProvider } from "@atscript/react-form";
-import { installDynamicResolver } from "@atscript/ui-fns";
 import type { ReactNode } from "react";
-
-// For `@ui.form.fn.*` and `@ui.form.validate`. Leave it out without them.
-installDynamicResolver();
 
 export function Providers({ children }: { children: ReactNode }) {
   return <AsLocaleProvider locale="en">{children}</AsLocaleProvider>;
 }
 ```
 
-Name the locale: the server and the browser then write numbers and dates the same way. `installDynamicResolver`
-belongs in a client component because that one runs on both sides: the server renders the form with its
-computed labels and values, and the browser goes on with the same.
+Name the locale, so that the server and the browser write numbers and dates in the same way.
 
-## The form
+If your types have functions, `@ui.form.fn.*` or `@ui.form.validate`, also call [`installDynamicResolver()`](/forms/dynamic-fields#install-the-resolver) at the top of `providers.tsx`. A client component runs on both sides, and both need it.
 
-A form is a client component. A type is code (it carries its rules), so it cannot be a prop from a server
-component: import it where you use it, on either side, and pass plain data.
+## 3. The form {#the-form}
 
 ```atscript
-// forms/contact.as
-@meta.label 'Contact'
-@ui.form.submit.text 'Send'
-export interface Contact {
-    @meta.label 'Name'
-    @meta.required 'Name is required'
-    name: string
+// forms/order.as
+@meta.label 'Order'
+@ui.form.submit.text 'Save'
+export interface Order {
+    @meta.label 'Due'
+    @meta.required 'When is it due?'
+    due: string.date
 
-    @meta.label 'Message'
+    @meta.label 'Status'
+    status: 'open' | 'paid' | 'shipped'
+
+    @meta.label 'Note'
     @ui.type 'textarea'
-    message: string
+    note?: string
 }
 ```
 
 ```tsx
-// app/contact/contact-form.tsx
+// app/orders/order-form.tsx
 "use client";
 
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
 import { useState, useTransition } from "react";
-import { Contact } from "../../forms/contact.as";
-import { saveContact } from "./actions";
+import { Order } from "../../forms/order.as";
+import { saveOrder } from "./actions";
 
 const types = createDefaultTypes();
 
-export function ContactForm({ contact }: { contact?: Contact }) {
-  const { def, formData } = useAsFormDef(Contact, {
-    data: contact,
-    mode: contact ? "edit" : "create",
-  });
+export function OrderForm({ order }: { order?: Order }) {
+  const { def, formData } = useAsFormDef(Order, { data: order, mode: order ? "edit" : "create" });
   const [errors, setErrors] = useState<Record<string, string>>();
   const [saving, startSaving] = useTransition();
   return (
@@ -182,66 +144,67 @@ export function ContactForm({ contact }: { contact?: Contact }) {
       types={types}
       errors={errors}
       loading={saving}
-      onSubmit={(data) => startSaving(async () => setErrors(await saveContact(data)))}
+      onSubmit={(data) => startSaving(async () => setErrors(await saveOrder(data)))}
     />
   );
 }
 ```
 
 ```tsx
-// app/contact/page.tsx
-import { ContactForm } from "./contact-form";
+// app/orders/page.tsx
+import { OrderForm } from "./order-form";
 
 export default async function Page() {
-  return <ContactForm contact={{ name: "Ada", message: "Hello" }} />;
+  // From your database
+  return <OrderForm order={{ due: "2027-01-15", status: "open" }} />;
 }
 ```
 
-The browser hydrates what the server sends:
+A type is code, as it carries its rules. So it cannot be a prop from a server component: import it where you use it, and pass plain data.
 
-| Component | In the server's HTML                                                       | In the browser           |
-| --------- | -------------------------------------------------------------------------- | ------------------------ |
-| Form      | The fields with their values, and what `@ui.form.fn.*` gives               | Times in the user's zone |
-| Table     | An empty table that is loading, also when it gets its `rows` from the page | The columns and the rows |
-| Workflow  | Nothing                                                                    | The first step           |
+## 4. Save with a server action
 
-Until the script has run, the user can type, and the browser fills in what it has saved:
+::: danger A server action is a public endpoint
+Anybody can call it with any data, without your form. Check in it who is calling, and check the data again.
+:::
 
-- **What is in the inputs by then becomes the form's**, as if it was typed now. It works in `<AsForm>` and in a
-  `<form {...form.formProps}>` of your own, for your own inputs too. Only a textarea that had a text gets that
-  text back: React does it.
-- **A form submitted that early** is sent by the browser as a POST to the address of the page, so what was typed
-  is not in the address. Nothing is saved: your `onSubmit` was not there yet.
-
-## Saving with a server action
-
-`onSubmit` gets data that passed the rules of the type. A server action takes it, and can answer with
-errors by path, which the form shows at its fields:
+The same type has the rules for the check. The action answers with errors by path, and the form shows them at the fields:
 
 ```ts
-// app/contact/actions.ts
+// app/orders/actions.ts
 "use server";
 
-import { Contact } from "../../forms/contact.as";
+import { Order } from "../../forms/order.as";
 
-export async function saveContact(contact: Contact): Promise<Record<string, string> | undefined> {
-  const validator = Contact.validator();
-  if (!validator.validate(contact, true)) {
+export async function saveOrder(order: Order): Promise<Record<string, string> | undefined> {
+  const validator = Order.validator();
+  if (!validator.validate(order, true)) {
     return Object.fromEntries(validator.errors.map(({ path, message }) => [path, message]));
   }
-  const taken = contact.name === "Ada"; // your check, and your database
-  return taken ? { name: "Already taken" } : undefined;
+  // Your own check, and then your database
+  if (order.due < "2027-01-01") return { due: "We are closed until January" };
 }
 ```
 
-A server action is a public endpoint, so it checks the data again, by the rules of the same type. Keep the
-answer in state, as above, so that `errors` is a new object only when there is a new answer.
+`validate(order, true)` answers `false` for wrong data and does not throw. Keep the answer in state, as in the form above, so that `errors` is a new object only when there is a new answer.
 
-`<form action={…}>` with `FormData` is not the way for these forms: their data has objects, lists, numbers
-and dates in it, and it reaches you typed in `onSubmit`.
+Do not use `<form action={…}>` with `FormData` for these forms. Their data has objects, lists, numbers and dates in it, and `onSubmit` gives it to you as typed.
 
-## See also
+## What is in the HTML of the server {#in-the-html}
 
-- [Validation](/forms/validation): errors of a server in detail.
-- [Your UI texts in another language](./i18n#server-rendering), rendered on the server.
-- [Routers](/workflows/client#the-address-of-the-page) for workflows that go on after a reload.
+| Component | In the HTML                                                                 | Added in the browser               |
+| --------- | --------------------------------------------------------------------------- | ---------------------------------- |
+| Form      | the fields with their values, also those that a function in a type computes | times in the time zone of the user |
+| Table     | an empty table that is loading, also when your page gives it `rows`         | the columns and the rows           |
+| Workflow  | nothing                                                                     | the first step                     |
+
+Before the script has loaded, a user can already type, and the browser fills in what it has saved:
+
+- **What is in the inputs by then goes into the form**, as if typed now. This works in `<AsForm>` and in a `<form {...form.formProps}>` of your own. Only a textarea that had a text gets that text back.
+- **A form that is submitted that early saves nothing**, as your `onSubmit` is not there yet. The browser sends it as a POST to the address of the page, so what was typed does not end up in the address.
+
+## Next steps
+
+- [Errors from the Server](/forms/errors): where an error shows
+- [What Stays the Same](./react-renders): the objects that a form needs unchanged
+- [The address of the page](/workflows/reloads#the-address-of-the-page): workflows that go on after a reload

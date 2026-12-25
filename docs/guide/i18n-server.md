@@ -1,118 +1,189 @@
-# Translations on the server
+---
+description: Serve tables, workflow forms and errors in the language of each user with a Moost server, and hand the texts of a server render to the browser.
+---
 
-A moost server with a translator serves workflow forms in the user's language:
-labels, placeholders, validation messages, finish screens and the built-in UI
-texts the browser shows. The browser only says which language it wants
-(`Accept-Language`, sent by `<AsWfForm>` from
-[the locale of the app](/guide/i18n)).
+# Translations on the Server
+
+A table and a workflow get their texts from your server: labels, options, messages and errors. The browser only says which language it wants, with the header `Accept-Language`. It sends the [locale that you gave](./i18n#provideaslocale-getter-translate). This page is for a server with [Moost](https://moost.org).
+
+## Give the server its translations
 
 ```ts
-// server: main.ts
-import { setTranslator } from "moost";
+// src/server/texts.ts
+import { AS_UI_MESSAGES } from "@atscript/ui/messages";
+import { registerMessages, setTranslator } from "moost";
+
+registerMessages(AS_UI_MESSAGES);
 
 setTranslator({
-  en: {}, // the source language first: the default locale
+  en: {}, // the language of your types comes first: it is the default
   de: {
-    "First name": "Vorname", // a model text: the text is its own id
-    MIN_LENGTH: "Mindestens {min} Zeichen", // a validator message: by code
-    UI_CANCEL: "Abbrechen", // a built-in UI text: by code
+    Due: "Fällig am", // a text that you wrote: by itself
+    MIN: "Mindestens {min}", // the message of a rule: by its code
+    UI_CANCEL: "Abbrechen", // a built-in text of the page: by its code
   },
 });
 ```
 
-That is all: `@atscript/moost-wf` registers the message catalogs its forms
-need when it is imported (`VALIDATOR_MESSAGES` of `@atscript/typescript/utils` and
-`AS_UI_MESSAGES` of `@atscript/ui/messages` list all codes), and every form step answers in the request's
-language. `setTranslator` also takes a function (i18next, FormatJS, …) — see
-moost's i18n docs for the translator contract and how the request's locale is
-picked.
+Import this file where your server starts, before it listens. `setTranslator` also takes a function, for a library such as i18next. That, and how the language of a request is chosen, is in the [Moost docs](https://moost.org/moost/i18n).
 
-## What a workflow serves translated
+`registerMessages(AS_UI_MESSAGES)` makes the server send the [built-in texts](./i18n#what-there-is-to-translate) too, so that you translate them in one place. With `@atscript/moost-wf` in your server you can leave it out: that package does it.
 
-| What                                                                                      | Translated by                                                     |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Form schema texts: `@meta.label`, `@meta.description`, constraint messages, `@ui.*` texts | the text itself                                                   |
-| Validation errors of `resolveInput()` / `@WfInput()`                                      | the error's code (`MIN_LENGTH`), params filled                    |
-| `requireInput({ errors, formMessage })`                                                   | the text you pass                                                 |
-| `finishWf` / `abortWf`: `message.text`, button labels, `skipButton.label`                 | the text you pass                                                 |
-| `$i18n` on the form schema                                                                | — the client's dictionary: message templates and expression texts |
+::: danger Registered templates are public
+Every text registered with `registerMessages` is sent to the browser, with each table and each form. Register only texts that every user may see.
+:::
 
-The `@ui.*` texts are `placeholder`, `hint`, option labels, `submit.text`,
-`label.singular`, action labels, `prefix` / `suffix`, `literalLabel` labels,
-`nav.group` and the array add / remove labels. An option without a value
-keeps its source label as its value, so submitted values never depend on the
-language. `@ui.form.attr` values, class names and styles are not texts.
+## What is translated
 
-The workflow's state and context are never translated: they are data. For the
-languages in the translator's `locales` (a map's keys, or the `locales`
-option), the schema is computed once per form and language — and per
-translator `scope` (a tenant, a brand) when the translator has one — and reused
-for every request; any other locale is translated per request.
+| What                                                                                   | Looked up by                         |
+| -------------------------------------------------------------------------------------- | ------------------------------------ |
+| Texts of a type: `@meta.label`, `@meta.description`, `@ui.*` texts, messages of rules  | the text                             |
+| Validation errors                                                                      | the code of the error, such as `MIN` |
+| Titles and questions of [table actions](https://db.atscript.dev/http/i18n#message-ids) | the text                             |
+| `requireInput({ errors, formMessage })` in a workflow                                  | the text that you pass               |
+| Message and buttons of [`finishWf` and `abortWf`](/workflows/finish-screens)           | the text that you pass               |
 
-## `$i18n` — what the browser translates itself
+Not translated are:
 
-The form schema carries `$i18n`, merged by `<AsWfForm>` into the app's texts:
+- **Values.** The values of options, the state of a workflow, and the `reason` of `abortWf` are data. Put what the user should read into `message`.
+- **Labels made from the name of a field.** Without `@meta.label`, `customerId` shows as "Customer Id" in every language.
+- **Texts that you put together yourself.** In a [function of a type](/forms/dynamic-fields#texts-in-the-users-language) write `t("Hello {name}", { name })`, not `"Hello " + name`.
 
-- the validator's message templates (`MIN_LENGTH`, …) and the built-in UI texts
-  (`UI_*`) in the request's language, with `{name}` placeholders kept;
-- the translated string literals of the form's expressions
-  (`@ui.form.fn.label`, `@ui.form.fn.value`, `@ui.form.validate`, …): a result
-  that is exactly one of them is shown translated, and `t(text, params)` in an
-  expression reads them — the way to translate the text of a display-only
-  `ui.paragraph`.
-  See [Texts in the user's language](/forms/dynamic-fields#texts-in-the-users-language).
+Pass source texts to `finishWf` and `requireInput`, and let the server translate them.
 
-Only entries that differ from English are sent. `$i18n` is also what marks a
-schema as translated by the server: it is present whenever the server translated
-the schema, even as an empty `{}`, and the client then does not translate the
-schema's texts a second time.
+## Tables, value help and action forms
 
-## Registered templates are public
+`@atscript/moost-db` translates what it sends: columns, options, actions and errors. Tables, pickers and the forms of actions ask for it in the locale of your app, and so do [saved views](/tables/presets). The details of the server are in [Translations](https://db.atscript.dev/http/i18n) of Atscript DB.
 
-Every template registered with moost's `registerMessages` is sent, translated,
-in the `$i18n` of every form schema (and of `/meta` responses of
-`@atscript/moost-db`). Register only texts a user may see — never secrets or
-internal messages.
-
-## Tables without workflows
-
-`@atscript/moost-db` serves `/meta` and action forms in the
-request's language with their own `$i18n`, which tables, value help and
-action forms merge into the app's texts
-([Tables, value help and action forms](/guide/i18n#tables-value-help-and-action-forms)).
-`@atscript/moost-wf` registers `AS_UI_MESSAGES` on import. An app that serves
-tables but no workflow forms registers the built-in UI texts once itself, so
-`/meta` carries them translated:
+With a [client factory of your own](/api/ui#client-factory), pass on the options that it gets. The locale is one of them:
 
 ```ts
-import { registerMessages } from "moost";
-import { AS_UI_MESSAGES } from "@atscript/ui/messages";
+import { Client } from "@atscript/db-client";
+import type { ClientFactory } from "@atscript/ui";
 
-registerMessages(AS_UI_MESSAGES);
+const clientFactory: ClientFactory = (url, options) =>
+  new Client(url, { ...options, headers: { "X-Shop": "berlin" } });
 ```
 
-## Opting out
+If it keeps its clients, keep one for each address **and** locale.
 
-`serializeFormSchema(Form, { translate: false })`,
-`useAtscriptWf(Form, { translate: false })` and `@WfInput({ translate: false })`
-serve a form's source texts — for wording that depends on more than the
-language (per tenant, per role), which the per-language schema cache cannot
-hold. Error messages and finish texts are still translated per request.
+### Tables without workflows
 
-## DOs and DON'Ts
+A server without `@atscript/moost-wf` has to register the built-in texts itself, as in the first example. Otherwise the page looks up its own buttons and menus in your app only, and shows English where you have no text.
 
-- **Do** write texts as whole literals in expressions (`t("Hello {name}", { name })`),
-  never `"Hello " + name`.
-- **Do** branch on error `code`s, never on messages. The abort `reason` is a
-  machine value and is never translated: put the user-facing text in `message`.
-- **Don't** translate texts yourself before passing them to `finishWf` or
-  `requireInput`: pass the source text, the server translates it.
-- Labels derived from field names (no `@meta.label`) are not translated —
-  give translatable fields a `@meta.label`.
+## Workflows
 
-## See also
+`<AsWfForm>` asks in the locale of your app, and shows what the server answers. A form is translated once for each language and then kept, for every language in your translations.
 
-- [Language & Translations](/guide/i18n): the client side.
-- [@atscript/moost-wf reference](/api/moost-wf): `serializeFormSchema`,
-  `useAtscriptWf`, `finishWf`.
-- [Finish Screens](/workflows/finish-screens).
+If a text depends on more than the language, on the customer or the role of the user for example, a kept form would show the text of somebody else. Serve the source texts of this form then:
+
+```ts fragment
+@Step("review")
+review(@WfInput({ translate: false }) input?: Review) { … }
+```
+
+`useAtscriptWf(Form, { translate: false })` and `serializeFormSchema(Form, { translate: false })` do the same. Errors and finish texts are still translated. For other wording per customer there is also the [scope of the translator](https://moost.org/moost/i18n-templates#per-tenant-wording).
+
+## Server rendering
+
+When a server renders your page, that render collects the texts which your API sent. The browser starts without them: it would show English first and change a moment later. So hand them over, with the state that you send anyway:
+
+::: vue
+
+```ts
+// src/entry-server.ts
+import { getAsServedTexts } from "@atscript/vue-form";
+import { renderToString } from "vue/server-renderer";
+import { createApp } from "./app";
+
+export async function render() {
+  const { app } = createApp();
+  // One object per render: it collects the texts of this one.
+  const ssrContext = {};
+  const html = await renderToString(app, ssrContext);
+  const state = { asTexts: getAsServedTexts(ssrContext) };
+  // It goes into a <script>: no text may close that.
+  return { html, state: JSON.stringify(state).replace(/</g, "\\u003c") };
+}
+```
+
+```ts
+// src/entry-client.ts
+import { type AsServedTexts, provideAsServedTexts } from "@atscript/vue-form";
+import { createApp } from "./app";
+
+declare global {
+  interface Window {
+    __SSR_STATE__: { asTexts?: AsServedTexts };
+  }
+}
+
+const { app } = createApp();
+provideAsServedTexts(app, window.__SSR_STATE__.asTexts);
+app.mount("#app");
+```
+
+`provideAsLocale` starts with these texts. A render without `provideAsLocale` collects nothing.
+
+:::
+
+::: react
+
+```tsx
+// src/entry-server.tsx
+import { AsLocaleProvider, getAsServedTexts } from "@atscript/react-form";
+import { renderToString } from "react-dom/server";
+import { Routes } from "./routes";
+
+export function render(locale: string) {
+  // One object per render: it collects the texts of this one.
+  const ssrContext = {};
+  const html = renderToString(
+    <AsLocaleProvider locale={locale} ssrContext={ssrContext}>
+      <Routes />
+    </AsLocaleProvider>,
+  );
+  const state = { locale, asTexts: getAsServedTexts(ssrContext) };
+  // It goes into a <script>: no text may close that.
+  return { html, state: JSON.stringify(state).replace(/</g, "\\u003c") };
+}
+```
+
+```tsx
+// src/entry-client.tsx
+import { AsLocaleProvider, type AsServedTexts } from "@atscript/react-form";
+import { hydrateRoot } from "react-dom/client";
+import { Routes } from "./routes";
+
+declare global {
+  interface Window {
+    __SSR_STATE__: { locale: string; asTexts?: AsServedTexts };
+  }
+}
+
+const { locale, asTexts } = window.__SSR_STATE__;
+hydrateRoot(
+  document.getElementById("app")!,
+  <AsLocaleProvider locale={locale} served={asTexts}>
+    <Routes />
+  </AsLocaleProvider>,
+);
+```
+
+The provider starts with these texts. A render without `ssrContext` collects nothing. [Next.js](./nextjs) has no place for this object and needs none.
+
+:::
+
+::: warning Escape `<` in the state
+A text may contain `</script>`. The `replace` above keeps it from ending the script.
+:::
+
+Texts that came while the server was rendering show translated at once. Those that came later show in English first, on both sides, and change after the first request of the browser. Tables and pickers ask for nothing during a server render.
+
+Each render has its own texts, so users with different languages do not get each other's. Never call [`setUiLocale`](./i18n#in-your-own-components) on a server.
+
+## Next steps
+
+- [Language & Translations](./i18n) and [Texts of Your Types](./i18n-types): the part of the browser
+- [Texts in Expressions](/forms/dynamic-fields#texts-in-the-users-language)
+- [Finish Screens](/workflows/finish-screens)
