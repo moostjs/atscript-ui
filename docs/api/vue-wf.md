@@ -148,7 +148,7 @@ callback reaches `useWfForm`.
 | -------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | default        | `{ form, state, actions }`           | Wraps everything below — opt into a fully custom shell. `form` = `{ def, formData, formContext, errors, key }` (`errors`: the server's field errors, `key`: bind as `:key` on your `<AsForm>`, a new schema remounts it), `state` = `{ loading, error, expired, finished, response }`, `actions` = `{ start, restart, submit, retry, action, supportsAction }` — `submit(data)` sends the form value (`form.formData.value`, not the `{ value }` container), `action(name, data?)` fires a workflow action (without `data` a `withData` one sends the step's data, normalized — from a custom body too), `supportsAction(name)` gates it against the current step (see [Exposed instance methods](#exposed-instance-methods)). |
 | `wf.loading`   | —                                    | First-load placeholder (only fires before the first FormDef arrives).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `wf.error`     | `{ error, retry, expired, restart }` | Transport / 4xx error. Renders before a form loads, as a banner above a mounted form, and (with `expired`) instead of the form of an [expired run](/workflows/client#expired-runs). Without a form, the default adds a button: Retry, or Start over once expired.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `wf.error`     | `{ error, retry, expired, restart }` | Transport / 4xx error. Renders without a form (before the first one, or when a later step failed after taking its data), as a banner above a mounted form, and (with `expired`) instead of the form of an [expired run](/workflows/client#expired-runs). Without a form, the default adds a button: Retry, or Start over once expired.                                                                                                                                                                                                                                                                                                                                                                                         |
 | `wf.finished`  | `{ response, payload }`              | Terminal state. `payload` is the typed `WfFinished` envelope. See [Finish Screens](/workflows/finish-screens) for the `wf.finish.*` sub-slots.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `form.header`  | AsForm `slotProps` bag               | Form chrome above the fields.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `form.before`  | AsForm `slotProps` bag               | Above the field tree.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -328,7 +328,7 @@ interface UseWfFormReturn {
 
 ```vue
 <script setup lang="ts">
-import { useWfForm } from "@atscript/vue-wf";
+import { useWfForm, type WfFormError } from "@atscript/vue-wf";
 import { AsForm, createDefaultTypes } from "@atscript/vue-form";
 
 const wf = useWfForm({ path: "/api/auth/flow", name: "auth/login" });
@@ -345,18 +345,24 @@ function onSubmit(data: unknown) {
   <p v-else-if="wf.expired.value" role="alert">
     This session has expired. <button @click="wf.restart()">Start over</button>
   </p>
-  <AsForm
-    v-else-if="wf.formDef.value && wf.formData.value"
-    :key="wf.formKey.value"
-    :def="wf.formDef.value"
-    :form-data="wf.formData.value"
-    :form-context="wf.formContext.value"
-    :errors="wf.errors.value"
-    :types="types"
-    @submit="onSubmit"
-    @action="wf.dispatchAction"
-    @unsupported-action="wf.dispatchAction"
-  />
+  <p v-else-if="wf.error.value && !wf.formDef.value" role="alert">
+    {{ (wf.error.value as WfFormError).message }}
+    <button @click="wf.retry()">Try again</button>
+  </p>
+  <template v-else-if="wf.formDef.value && wf.formData.value">
+    <p v-if="wf.error.value" role="alert">{{ (wf.error.value as WfFormError).message }}</p>
+    <AsForm
+      :key="wf.formKey.value"
+      :def="wf.formDef.value"
+      :form-data="wf.formData.value"
+      :form-context="wf.formContext.value"
+      :errors="wf.errors.value"
+      :types="types"
+      @submit="onSubmit"
+      @action="wf.dispatchAction"
+      @unsupported-action="wf.dispatchAction"
+    />
+  </template>
 </template>
 ```
 

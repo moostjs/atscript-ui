@@ -35,6 +35,11 @@ async function started(options: Partial<UseWfFormOptions>, ...answers: Parameter
 }
 
 const failed = (wfs = "run-1", status = 200) => ({ status, body: { error: "Down", wfs } });
+/** `failed()` of a server that says whether the step that failed is the one that got the input. */
+const failedAt = (resendInput: boolean | undefined, wfs?: string) => {
+  const { status, body } = failed(wfs);
+  return { status, body: { ...body, resendInput } };
+};
 const link = { initialToken: "link" };
 const persisted = { persistToken: "session" } as const;
 const cookie = { tokenTransport: "cookie" } as const;
@@ -178,6 +183,37 @@ describe("`input` is start data", () => {
       expect(bodies).toEqual([RESUME]);
     });
 
+    it.each([
+      [false, RESUME],
+      [true, AGAIN],
+      [undefined, AGAIN],
+    ])("`resendInput: %s`", async (resend, again) => {
+      const { wf, bodies } = await started({}, failedAt(resend), await form("run-1"));
+      await wf.retry();
+      expect(bodies).toEqual([NEW_RUN, again]);
+    });
+
+    it("a later step failed, again and again: no input; with a new run it goes out", async () => {
+      const no = failedAt(false);
+      const { wf, bodies } = await started({}, no, no, await form("run-1"), gone(), await form());
+      await wf.retry();
+      await wf.retry();
+      await wf.retry();
+      expect(wf.expired.value).toBe(true);
+      await wf.retry();
+      expect(bodies).toEqual([NEW_RUN, RESUME, RESUME, RESUME, NEW_RUN]);
+    });
+
+    it.each(["restart", "retry"] as const)(
+      "a later step failed and the run died: %s() is a new run, with it",
+      async (method) => {
+        const { wf, bodies } = await started({}, failedAt(false), gone(), await form("run-2"));
+        await wf.retry();
+        await wf[method]();
+        expect(bodies).toEqual([NEW_RUN, RESUME, NEW_RUN]);
+      },
+    );
+
     it("restart() is a new run, with it", async () => {
       const { wf, bodies } = await started({}, failed(), await form("run-2"));
       await wf.restart();
@@ -204,6 +240,94 @@ describe("`input` is start data", () => {
     await wf.retry();
     const sent = { wfs: "link", input: { formData: { code: "1" } } };
     expect(bodies.slice(1)).toEqual([sent, sent]);
+  });
+
+  // WHY: the answers of one step went to the next one, which had failed after it.
+  describe.each<[string, Partial<UseWfFormOptions>, object]>([
+    ["body", {}, { wfs: "run-1" }],
+    // The token is in the cookie, not in the answer.
+    ["cookie", cookie, {}],
+  ])("%s: a retry of a submit or an action that failed", (_, options, token) => {
+    const down = (resend?: boolean) => {
+      const { status, body } = failedAt(resend);
+      return { status, body: { ...body, wfs: undefined, ...token } };
+    };
+    const formOf = () => form("wfs" in token ? "run-1" : undefined);
+
+    it.each([
+      ["submit", false],
+      ["submit", true],
+      ["submit", undefined],
+      ["action", false],
+      ["action", true],
+      ["actionWithData", false],
+      ["actionWithData", true],
+      ["actionWithData", undefined],
+    ] as const)("%s, `resendInput: %s`", async (method, resend) => {
+      const { wf, bodies } = await started(options, await formOf(), down(resend), await formOf());
+      const data = { code: "1" };
+      if (method === "submit") await wf.submit(data);
+      else await wf[method]("save", data);
+      const sent = bodies[1];
+      expect(sent).toHaveProperty("input");
+      await wf.retry();
+      expect(bodies[2]).toEqual(resend === false ? token : sent);
+      expect(wf.error.value).toBeNull();
+    });
+
+    // WHY: the form of the step before stayed, and its Submit sent the old answers to the next one.
+    it.each([
+      ["goes with", false],
+      ["stays with", true],
+      ["stays with", undefined],
+    ])("the form %s `resendInput: %s`", async (_, resend) => {
+      const { wf } = await started(options, await formOf(), down(resend), await formOf());
+      const { value: def } = wf.formDef;
+      const { value: data } = wf.formData;
+      const { value: key } = wf.formKey;
+      await wf.submit({ code: "1" });
+      expect(wf.error.value).toMatchObject({ message: "Down" });
+      expect(wf.formDef.value).toBe(resend === false ? null : def);
+      expect(wf.formData.value).toBe(resend === false ? null : data);
+      await wf.retry();
+      expect(wf.formDef.value).not.toBeNull();
+      expect(wf.formKey.value).toBe(resend === false ? key + 1 : key);
+    });
+
+    it("the form stays when the request had no input: its step is the one that failed", async () => {
+      const { wf } = await started(options, await formOf(), down(false));
+      await wf.start();
+      expect(wf.error.value).toMatchObject({ message: "Down" });
+      expect(wf.formDef.value).not.toBeNull();
+    });
+
+    // Another tab finished the run: with cookie transport the server cleared the cookie they share.
+    it("the run is over by the retry: expired, and a restart is a new run", async () => {
+      const missing = { status: 400, body: { message: "Missing", code: "WF_MISSING" } };
+      const over = "wfs" in token ? gone() : missing;
+      const answers = [await formOf(), down(false), over, await formOf()];
+      const { wf, bodies } = await started(options, ...answers);
+      await wf.submit({ code: "1" });
+      await wf.retry();
+      expect(wf.expired.value).toBe(true);
+      await wf.retry();
+      expect(bodies.slice(2)).toEqual([token, NEW_RUN]);
+      expect(wf.formDef.value).not.toBeNull();
+    });
+
+    it("the retry fails, too: the next has none either; a new submit has its own", async () => {
+      const answers = [await formOf(), down(false), down(false), await formOf(), await formOf()];
+      const { wf, bodies } = await started(options, ...answers);
+      await wf.submit({ code: "1" });
+      await wf.retry();
+      await wf.retry();
+      await wf.submit({ code: "2" });
+      expect(bodies.slice(2)).toEqual([
+        token,
+        token,
+        { ...token, input: { formData: { code: "2" } } },
+      ]);
+    });
   });
 
   it("submit() and the actions of a resumed run keep theirs", async () => {

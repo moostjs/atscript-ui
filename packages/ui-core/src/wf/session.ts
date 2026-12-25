@@ -248,7 +248,11 @@ export interface UseWfFormReturn {
    * `formPayload`). Any other sends its name alone (`action`).
    */
   dispatchAction: (name: string, data?: unknown) => Promise<void>;
-  /** Sends the last request again; once `expired`, the same as `restart()`. */
+  /**
+   * Sends the last request again; once `expired`, the same as `restart()`. Its data goes only to the
+   * step that failed on it: when the server says that a later step failed (`resendInput: false`),
+   * that one runs again without.
+   */
   retry: () => Promise<void>;
 }
 
@@ -543,18 +547,15 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
   /**
    * The run cannot go on: a `410` that hands over no token — or a submit or an
-   * action of a step the server found no token with (the cookie went with the run
-   * that another tab finished).
+   * action the server found no token with (the cookie went with the run that
+   * another tab finished), unless this form has shown the finish itself.
    */
   function isGone(status: number, data: unknown, body: Record<string, unknown>): boolean {
     const answer = data as Record<string, unknown> | null;
     if (answer?.[tokenName]) return false;
     return (
       status === 410 ||
-      (status === 400 &&
-        answer?.code === "WF_MISSING" &&
-        !(wfidName in body) &&
-        formDef.value !== null)
+      (status === 400 && answer?.code === "WF_MISSING" && !(wfidName in body) && !finished.value)
     );
   }
 
@@ -771,7 +772,14 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       else afterAnswer(usedLink, res);
       if (superseded) return;
       settleAuto();
-      if (wfidName in payload && payload.input && isFailedStep(res, data)) {
+      // An earlier step has used the input of this request: the one that failed after it must
+      // not get it. (With cookie transport the answer has no token, so only this field tells.)
+      const inputUsed = (data as { resendInput?: unknown } | null)?.resendInput === false;
+      // Its step is done, too: a submit of its form would answer the next one.
+      if (inputUsed && payload.input) dropForm();
+      if (!(wfidName in payload)) {
+        if (inputUsed) lastRequestBody = {};
+      } else if (payload.input && !inputUsed && isFailedStep(res, data)) {
         failedStart = token.value;
       }
 

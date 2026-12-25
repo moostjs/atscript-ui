@@ -260,6 +260,30 @@ describe("the props of <AsWfForm>", () => {
     expect(requests.map(({ body }) => body)).toEqual([{ wfid: "login", wfs: token }]);
   });
 
+  // WHY: the form of the step before stayed, and its Submit sent the old answers to the next one.
+  it("the next step failed: the message and Retry take the place of the form", async () => {
+    const down = { body: { error: "Down", resendInput: false, wfs: "token" } };
+    const { container, requests, input, submit } = await open([
+      step(LoginForm),
+      down,
+      step(MfaForm),
+    ]);
+    await type(input("username"), "ann");
+    await type(input("password"), "hunter2-typed");
+    await submit(input("password"));
+    expect(requests).toHaveLength(2);
+    expect(container.querySelector("form")).toBeNull();
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe("Down");
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons.map(({ textContent }) => textContent)).toEqual(["Retry"]);
+    expect(document.activeElement).toBe(buttons[0]);
+
+    await click(button(container, "Retry"));
+    expect(requests[2]!.body).toEqual({ wfs: "token" });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(document.activeElement).toBe(input("code"));
+  });
+
   it("neither a token nor a typed password is in the page", async () => {
     const { container, input } = await open([step(LoginForm, { token: "run-token" })], {
       initialToken: "link-token",

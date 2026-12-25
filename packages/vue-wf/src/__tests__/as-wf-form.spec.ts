@@ -533,6 +533,37 @@ it.each([
   expect(calls.map(({ body }) => body)).toEqual([{ wfid: "auth/login", wfs: token }]);
 });
 
+// WHY: the form of the step before stayed, and its Submit sent the old answers to the next one.
+it("the next step failed: the message and Retry take the place of the form", async () => {
+  const { LoginForm } = await import("./fixtures/login-form.as");
+  const { ActionForm } = await import("./fixtures/action-form.as");
+  const { calls } = mockFetch([
+    mockInputRequired(LoginForm, { token: "t" }),
+    { error: "Down", resendInput: false, wfs: "t" },
+    mockInputRequired(ActionForm, { token: "t" }),
+  ]);
+  const wrapper = mount(AsWfForm as any, {
+    props: { path: "/api/wf", name: "auth/login", types },
+    attachTo: document.body,
+  });
+  await flushPromises();
+  for (const box of wrapper.findAll("input")) await box.setValue("typed-text");
+  wrapper.find("input").element.focus();
+  await wrapper.find("form").trigger("submit");
+  await flushPromises();
+  expect(wrapper.find("form").exists()).toBe(false);
+  expect(wrapper.find('[role="alert"]').text()).toBe("Down");
+  expect(wrapper.findAll("button").map((button) => button.text())).toEqual(["Retry"]);
+  expect(document.activeElement).toBe(wrapper.find("button").element);
+
+  await wrapper.find("button").trigger("click");
+  await flushPromises();
+  expect(calls[2]!.body).toEqual({ wfs: "t" });
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  expect(document.activeElement).toBe(wrapper.find("form input").element);
+  wrapper.unmount();
+});
+
 // WHY: with the token of a run anybody goes on with it; scripts and recordings read attributes.
 it("neither a token nor a typed password is in the page", async () => {
   const { LoginForm } = await import("./fixtures/login-form.as");
