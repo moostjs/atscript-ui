@@ -58,8 +58,8 @@ export class AppPrefsClient {
   private readonly clientNow: () => ClientLike;
 
   constructor(cfg: AppPrefsClientConfig) {
-    if (!cfg.url) throw new Error("AppPrefsClient: `url` is required");
-    if (!cfg.app) throw new Error("AppPrefsClient: `app` is required");
+    if (!cfg.url) throw new Error("[atscript-ui] AppPrefsClient: `url` is required");
+    if (!cfg.app) throw new Error("[atscript-ui] AppPrefsClient: `app` is required");
     this.app = cfg.app;
     this.clientNow = clientPerLocale(cfg);
   }

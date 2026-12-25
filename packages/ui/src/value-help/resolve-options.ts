@@ -1,4 +1,9 @@
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type {
+  TAtscriptAnnotatedType,
+  TAtscriptTypeArray,
+  TAtscriptTypeComplex,
+  TAtscriptTypeFinal,
+} from "@atscript/typescript/utils";
 import type { TFormEntryOptions } from "./types";
 import { UI_FORM_FN_OPTIONS, UI_FORM_OPTIONS } from "../shared/annotation-keys";
 import { resolveFieldProp, asArray } from "../shared/field-resolver";
@@ -60,6 +65,38 @@ export function parseStaticOptions(raw: unknown, t?: UserTextT): TFormEntryOptio
   });
 }
 
+/** The scalars a field may hold: its own, those of its union, or those of its items. */
+function scalarsOf({ type }: TAtscriptAnnotatedType): TAtscriptTypeFinal[] {
+  if (type.kind === "") return [type as TAtscriptTypeFinal];
+  if (type.kind === "union") return (type as TAtscriptTypeComplex).items.flatMap(scalarsOf);
+  return type.kind === "array" ? scalarsOf((type as TAtscriptTypeArray).of) : [];
+}
+
+/** `options` with the value to store at each whose key is not that itself: `1` in a `number`. */
+function withValues(
+  options: TFormEntryOptions[],
+  prop: TAtscriptAnnotatedType,
+): TFormEntryOptions[] {
+  const scalars = scalarsOf(prop);
+  const takes = new Set(scalars.map((one) => (one.value === undefined ? one.designType : "")));
+  const valueOf = (key: string): unknown => {
+    const literal = scalars.find(({ value }) => value !== undefined && String(value) === key);
+    if (literal) return literal.value;
+    if (takes.has("string") || takes.has("decimal") || takes.has("long")) return key;
+    if (takes.has("number") && key.trim() && Number.isFinite(Number(key))) return Number(key);
+    return takes.has("boolean") && (key === "true" || key === "false") ? key === "true" : key;
+  };
+  return options.map((option) => {
+    if (typeof option === "object" && option.value !== undefined) return option;
+    // A function without types may return a number as the key.
+    const key = String(optKey(option));
+    const value = valueOf(key);
+    return typeof value === "number" || typeof value === "boolean"
+      ? { key, label: optLabel(option), value }
+      : option;
+  });
+}
+
 /**
  * Resolves options from metadata with a fallback chain:
  * 1. `@ui.form.fn.options` (dynamic, compiled by ui-fns)
@@ -67,6 +104,9 @@ export function parseStaticOptions(raw: unknown, t?: UserTextT): TFormEntryOptio
  * 3. Literal union / boolean extraction (auto-derived from type); `labelsFrom`
  *    (`FormFieldDef.labelsFrom`) adds an enclosing prop's labels
  * 4. Future: dictionary / value-help lookup
+ *
+ * An option of 1 or 2 stores its key in the type of the field (`value`): `1`, not `"1"`, in a
+ * `number` or a `number[]`.
  *
  * `t` words the default boolean labels (`UI_YES` / `UI_NO`); the active UI
  * texts when omitted — a component passes its app's (`useAsLocale().t`).
@@ -87,7 +127,7 @@ export function resolveOptions(
     scope,
     { transform: (raw) => parseStaticOptions(raw, text) },
   );
-  if (resolved !== undefined) return resolved;
+  if (resolved !== undefined) return resolved && withValues(resolved, prop);
   return labelsFrom
     ? extractLiteralOptions(prop, labelsFrom, t, text)
     : extractFieldLiteralOptions(prop, t, text);

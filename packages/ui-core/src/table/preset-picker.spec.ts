@@ -51,6 +51,15 @@ describe("createPresetPicker", () => {
     expect(fav!.items).toMatchObject([{ id: "theirs", meta: "· Bob" }]);
   });
 
+  it("offers to publish only when the server has said that the user may", () => {
+    const { picker, capabilities } = setup([presetRow("mine")]);
+    expect(picker.canPublish.value).toBe(false);
+    capabilities.value = { canPublish: true, presetLimit: 10, userId: "alice" };
+    expect(picker.canPublish.value).toBe(true);
+    capabilities.value = { canPublish: false, presetLimit: 10, userId: "alice" };
+    expect(picker.canPublish.value).toBe(false);
+  });
+
   it("the save-as form starts from the active preset", () => {
     const { picker, activeId } = setup([presetRow("narrow")]);
     activeId.value = "narrow";

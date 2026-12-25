@@ -107,6 +107,7 @@ import type { CellLocaleRefs } from "../locale/cell-locale";
 import { createAskApp, type AskApp } from "../ask-app";
 import { createCellBindings } from "./cell-bindings";
 import { createValuePickers } from "./value-pickers";
+import { writeAs } from "./url-query-owner";
 import type { UseLocalDraftReturn } from "./local-draft";
 import type { UsePresetsReturn } from "./presets";
 
@@ -1173,9 +1174,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   } = selection;
 
   // 3b. Query selection ("Select all N matching").
-  const hasQueryTargetAction = computed(
-    () => tableDef.value?.actions.rows.some((a) => !!a.queryTarget) ?? false,
-  );
+  const hasQueryTargetAction = computed(() => {
+    const rows = tableDef.value?.actions.rows ?? [];
+    const shown = rowActionsPolicy.value.apply({ default: undefined, others: [], rows });
+    return shown.rows.some((a) => !!a.queryTarget);
+  });
 
   const canSelectAllMatching = computed(
     () =>
@@ -1809,7 +1812,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     const next = serializeStateForUrl();
     if (next === lastEmittedUrl) return;
     lastEmittedUrl = next;
-    queryOpts.onUrlQueryChange(next);
+    writeAs(isUrlFilter, () => queryOpts.onUrlQueryChange!(next));
   }
 
   const filtersGate = resolveAspectGate(urlQuerySync?.filters);
@@ -1818,6 +1821,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // (a private field inside, or residual sync off) never leave the table.
   const residualSync = urlQuerySync?.residual !== false;
   const urlOwnsResidual = (expr: FilterExpr) => residualSync && residualGateOwns(filtersGate, expr);
+
+  /** Whether the table reads a plain `field=value` of the URL as its filter. */
+  const isUrlFilter = (path: string) =>
+    (knownFields.value?.server.has(path) ?? false) && gateOwns(filtersGate, path);
 
   // What a marker-less URL overlays: the URL-owned filters and sorters the
   // table booted with (preset, persisted drafts, props), captured once before
@@ -1871,7 +1878,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     captureUrlBaseline();
     const known = knownFields.value;
     // The page's own keys (`?utm=1`) are not in what the table wrote.
-    const own = known ? tableUrlPart(urlString, (path) => known.columns.has(path)) : urlString;
+    const own = known ? tableUrlPart(urlString, isUrlFilter) : urlString;
     // A router or an app may spell what the table wrote its own way. Taken for another URL, it
     // would send a second query for every change.
     if (sameUrlQuery(own, lastEmittedUrl)) return;

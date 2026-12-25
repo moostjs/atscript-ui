@@ -44,7 +44,7 @@ export function WfInput(opts?: UseAtscriptWfOpts & { pass?: boolean }): Paramete
       const type = metas?.targetMeta?.type as TAtscriptAnnotatedType | undefined;
       if (!type || !isAnnotatedType(type)) {
         throw new Error(
-          "@WfInput(): no atscript type available on the parameter. " +
+          "[atscript-ui] @WfInput(): no atscript type available on the parameter. " +
             "Annotate the parameter with an atscript-derived type.",
         );
       }

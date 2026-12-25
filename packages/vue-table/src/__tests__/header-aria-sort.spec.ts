@@ -1,6 +1,7 @@
-import { nextTick } from "vue";
+import { h, nextTick } from "vue";
 import { afterEach, expect, it } from "vitest";
 import AsTable from "../components/as-table.vue";
+import AsWindowTable from "../components/as-window-table.vue";
 import { mockColumn, mountWithTableContext, thByPath } from "./helpers";
 
 afterEach(() => {
@@ -19,4 +20,26 @@ it("a header says how its column is sorted", async () => {
   await nextTick();
   expect(sort("name")).toBe("descending");
   expect(sort("id")).toBeNull();
+});
+
+it.each([
+  ["AsTable", AsTable],
+  ["AsWindowTable", AsWindowTable],
+])("the description of a column is the tooltip of its header's button in %s", async (_, table) => {
+  mountWithTableContext(table, {
+    columns: [
+      mockColumn("iban", { description: "As the bank knows it" }),
+      mockColumn("name"),
+      mockColumn("own", { description: "Not shown" }),
+    ],
+    slots: { "header-own": () => h("b", "Own") },
+  });
+  await nextTick();
+  const tooltip = (path: string) => thByPath(document.body, path).querySelector("button")?.title;
+  expect([tooltip("iban"), tooltip("name"), tooltip("own")]).toEqual([
+    "As the bank knows it",
+    "",
+    undefined,
+  ]);
+  expect(thByPath(document.body, "own").outerHTML).not.toContain("Not shown");
 });

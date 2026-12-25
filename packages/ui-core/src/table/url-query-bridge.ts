@@ -10,6 +10,7 @@ import {
   type UrlQueryRecordOptions,
 } from "@atscript/ui-table";
 import { ECHO_MS } from "./echoes";
+import { isWritersField } from "./url-query-owner";
 
 /**
  * The slice of a router's current route the bridge reads — vue-router's
@@ -101,7 +102,8 @@ export interface UseTableUrlQueryOptions {
  *
  * Scope: the bridge owns **only what the table reads back**.
  * A key is the table's iff `urlQueryStringToState` would consume it — see
- * `urlQueryConsumesKey` — or the bridge has written it before. Read and
+ * `urlQueryConsumesKey` —, the bridge has written it before, or it is a plain
+ * `field=value` on a column whose filter the table keeps in the URL. Read and
  * write therefore agree in both directions: a key the parser ignores (a host
  * flag, an unrecognised `$control`) is never removed, and a key the parser
  * reads is the bridge's to remove. Every write merges into the current
@@ -126,13 +128,14 @@ export function createUrlQueryBridge(
   };
 
   // Keys this bridge has written, in their on-the-wire (prefixed) form. A key
-  // that drops out of a later write is removed from the query; keys never
-  // written by the bridge belong to the page and survive every write.
+  // that drops out of a later write is removed from the query, as is a filter
+  // of the table that came with the address; any other key belongs to the page
+  // and survives every write.
   const written = new Set<string>();
 
   function isOwn(key: string): boolean {
     if (prefix) return key.startsWith(prefix);
-    return written.has(key) || urlQueryConsumesKey(key);
+    return written.has(key) || urlQueryConsumesKey(key) || isWritersField(key);
   }
 
   // Segments the table emitted on a preserved key are not in the URL, so the

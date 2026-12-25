@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { parseSearch } from "@atscript/ui-table";
 import {
   AsTableRoot,
+  useTable,
   useTableSearch,
   useTableState,
   useTableUrlQuery,
+  type AsTableHandle,
+  type AsTableRootProps,
+  type UseTableOptions,
   type UseTableUrlQueryOptions,
 } from "../index";
 import { click, input, render, settle } from "./helpers";
@@ -190,4 +195,73 @@ it("goes from a plus to a space, which are two texts", async () => {
   await click(space);
   await settle();
   expect(field.value).toBe("a b");
+});
+
+/** A new filter waits for the next one for half a second. */
+const settled = () => wait(560);
+
+describe("a filter of the address that is a plain `field=value`", () => {
+  async function open(
+    first: string,
+    { ms = 0, props = {} as AsTableRootProps, options = {} as UseTableUrlQueryOptions } = {},
+  ) {
+    const api = server();
+    const now = {} as { table: AsTableHandle; address: string; go: (search: string) => void };
+    const show = (next: typeof now) => void Object.assign(now, next);
+    function Page() {
+      const [address, setSearch] = useState(first);
+      const go = (next: string) => void setTimeout(() => setSearch(next), ms);
+      const urlQuery = useTableUrlQuery({ search: address, replace: go }, options);
+      const table = useTable({
+        url: api.url,
+        clientFactory: api.clientFactory,
+        ...urlQuery,
+        ...(props as UseTableOptions),
+      });
+      useEffect(() => show({ table, address, go }));
+      return <AsTableRoot table={table} />;
+    }
+    await render(<Page />);
+    await settle();
+    const asked = () =>
+      api.pages.mock.calls.map(([query, page]) => [(query as { filter?: unknown }).filter, page]);
+    return { asked, table: now.table, address: () => parseSearch(now.address), go: now.go };
+  }
+
+  it.each([
+    ["?tab=2&status=on", 0],
+    ["?tab=2&status=on&$snapshot", 0],
+    ["?tab=2&status=on", 40],
+  ])("stays cleared once it is cleared: %s, with a router of %i ms", async (first, ms) => {
+    const { asked, table, address, go } = await open(first, {
+      ms,
+      props: { defaultSorters: [{ field: "name", direction: "asc" }] },
+    });
+    expect(asked()).toEqual([[{ status: "on" }, 1]]);
+    table.resetFilters();
+    await settled();
+    expect(table.getState().filters).toEqual({});
+    expect(asked().slice(1)).toEqual([[undefined, 1]]);
+    const isSnapshot = first.includes("$snapshot");
+    expect(address()).toEqual({
+      tab: "2",
+      ...(!isSnapshot && { $sort: "name" }),
+      $snapshot: null,
+    });
+    go("?status=off");
+    await settled();
+    expect(asked().slice(2)).toEqual([[{ status: "off" }, 1]]);
+  });
+
+  it.each([
+    ["`preserveKeys` says so", { options: { preserveKeys: ["status"] } }],
+    ["no filter is in the address", { props: { urlQuerySync: { filters: false } } }],
+  ])("is the page's own when %s, and a change asks once", async (_, given) => {
+    const { asked, table, address } = await open("?status=on&tab=2", given);
+    expect(asked()).toEqual([[undefined, 1]]);
+    table.set({ pagination: { page: 2, itemsPerPage: 25 } });
+    await settled();
+    expect(asked().slice(1)).toEqual([[undefined, 2]]);
+    expect(address()).toMatchObject({ status: "on", tab: "2", $skip: "25" });
+  });
 });

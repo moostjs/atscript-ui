@@ -10,6 +10,7 @@ export type {
   NavKeyOptions,
   TableNavBridge,
   MainActionRequest,
+  AsTableErrorKind,
   QueryErrorKind,
   TVueTableActionInfo,
   RowHookContext,
@@ -100,6 +101,8 @@ export type {
   ExportScalar,
   QueryOptions,
   SelectionQuery,
+  UnsupportedFilter,
+  UnsupportedFilterReason,
   UrlQuerySync,
 } from "@atscript/ui-table";
 export { ExportAbortError } from "@atscript/ui-table";
@@ -175,6 +178,7 @@ export {
   AsFilterInput,
   AsPresetDialog,
   AsRefPicker,
+  AsResidualFilter,
   AsRowActions,
   AsTableCellValue,
   AsTableHeaderCell,

@@ -29,7 +29,7 @@ export function resolveComponent<C>(entry: Resolvable, maps: ComponentMaps<C>): 
   if (DEV && name && !maps.components?.[name] && !warned.has(name)) {
     warned.add(name);
     console.warn(
-      `[ui] component "${name}" is not in the components map — rendering the type's component`,
+      `[atscript-ui] component "${name}" is not in the components map — rendering the type's component`,
     );
   }
   return findComponent(entry, maps);

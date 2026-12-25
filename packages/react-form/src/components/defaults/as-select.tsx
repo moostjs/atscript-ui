@@ -28,7 +28,7 @@ function Select(props: AsComponentProps) {
   // The options of a dictionary, and an optional field without an unset button, get an option
   // that empties the field.
   const offersEmpty = listsDictionary(field) || (!!optional && !isTriState(props));
-  const selected = codeOf(value) ?? "";
+  const selected = chosenKey(value);
   const known =
     options.some((option) => optKey(option) === selected) ||
     (selected === "" && (offersEmpty || !!placeholder));
@@ -79,7 +79,11 @@ function SelectedText(props: AsComponentProps) {
         value={useTracked(displayText)}
         placeholder={placeholder}
       />
-      {name && <input type="hidden" name={name} value={codeOf(value) ?? ""} disabled={disabled} />}
+      {name && <input type="hidden" name={name} value={chosenKey(value)} disabled={disabled} />}
     </>
   );
 }
+
+/** The key of the option that holds `value`; `""` for none. */
+const chosenKey = (value: unknown): string =>
+  typeof value === "boolean" ? String(value) : (codeOf(value) ?? "");

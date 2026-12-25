@@ -227,7 +227,7 @@ describe("uniqueryFilterToFieldFilters — reporting", () => {
       expect(filters).toEqual({});
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0][0])).toMatch(
-        /^\[ui-table\] Filter left out \(cross-field\)/,
+        /^\[atscript-ui\] Filter left out \(cross-field\)/,
       );
     } finally {
       warn.mockRestore();

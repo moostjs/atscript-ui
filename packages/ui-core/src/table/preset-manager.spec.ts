@@ -159,6 +159,10 @@ describe("createPresetManager", () => {
     const { manager, open, row, capabilities } = setup();
     manager.start();
     await open();
+    // Not known yet, or refused.
+    expect(manager.canTogglePublic(row("a"))).toBe(false);
+    expect(manager.canTogglePublic(row("b"))).toBe(true);
+    capabilities.value = { canPublish: true, presetLimit: 5 } as never;
     expect(manager.canTogglePublic(row("a"))).toBe(true);
     capabilities.value = { canPublish: false, presetLimit: 5 } as never;
     expect(manager.canTogglePublic(row("a"))).toBe(false);

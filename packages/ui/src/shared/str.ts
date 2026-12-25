@@ -1,7 +1,10 @@
-/** Converts a dot-path to a human-readable label (e.g. 'firstName' → 'First Name'). */
+/** Converts a dot-path to a human-readable label: `firstName` → `First Name`, `open_orders` → `Open orders`. */
 export function humanizePath(path: string): string {
   const last = path.slice(path.lastIndexOf(".") + 1);
-  return last.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (s) => s.toUpperCase());
+  return last
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/(?<=[^_-])[_-]+(?=[^_-])/g, " ")
+    .replace(/^./, (s) => s.toUpperCase());
 }
 
 /** Escape special regex characters in user input for safe embedding in a `$regex` filter. */

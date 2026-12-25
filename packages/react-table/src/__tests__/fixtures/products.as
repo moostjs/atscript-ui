@@ -7,6 +7,7 @@ export interface Product {
     name: string
 
     @meta.label 'Price'
+    @meta.description 'Without tax'
     price: number
 
     @meta.label 'Status'

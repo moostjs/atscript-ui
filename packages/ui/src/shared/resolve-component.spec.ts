@@ -25,8 +25,8 @@ describe("resolveComponent (since 0.1.208)", () => {
     expect(resolveComponent({ component: "missing", type: "ref" }, maps)).toBe("Ref");
     expect(resolveComponent({ component: "absent", type: "text" }, maps)).toBe("Text");
     expect(warn.mock.calls.map((c) => c[0])).toEqual([
-      `[ui] component "missing" is not in the components map — rendering the type's component`,
-      `[ui] component "absent" is not in the components map — rendering the type's component`,
+      `[atscript-ui] component "missing" is not in the components map — rendering the type's component`,
+      `[atscript-ui] component "absent" is not in the components map — rendering the type's component`,
     ]);
   });
 });

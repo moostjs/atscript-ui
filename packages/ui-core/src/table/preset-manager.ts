@@ -324,8 +324,7 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
     },
     canTogglePublic(row) {
       if (row.kind !== "owned") return false;
-      const capabilities = preset.capabilities.value;
-      return row.isPublic || capabilities === null || capabilities.canPublish;
+      return row.isPublic || preset.capabilities.value?.canPublish === true;
     },
     editingId,
     editingValue,

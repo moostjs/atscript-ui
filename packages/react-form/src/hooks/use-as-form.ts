@@ -333,8 +333,14 @@ export function useAsFormState(
 ): unknown {
   const around = use(FormContext);
   const handle = form ?? around?.handle;
-  if (!handle) throw new Error("useAsFormState needs a form: pass its handle, or call it inside.");
+  if (!handle)
+    throw new Error(
+      "[atscript-ui] useAsFormState needs a form: pass its handle, or call it inside.",
+    );
   const { state, readAll } = coreOf(handle);
-  const read = useCallback(() => (select ? select(state) : readAll()), [select, state, readAll]);
+  const read = useCallback(() => {
+    const said = select ? select(state) : state;
+    return said === state ? readAll() : said;
+  }, [select, state, readAll]);
   return useTracked(read);
 }

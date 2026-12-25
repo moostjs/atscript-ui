@@ -242,7 +242,9 @@ export class AsWfStore implements WfStateStore {
     for (const column of this.#rowIdentity()) {
       const value = (row as Record<string, unknown>)[column];
       if (value === undefined) {
-        throw new Error(`AsWfStore: findRow() must return the whole row, "${column}" is missing`);
+        throw new Error(
+          `[atscript-ui] AsWfStore: findRow() must return the whole row, "${column}" is missing`,
+        );
       }
       filter[column] = value;
     }
@@ -339,7 +341,7 @@ export class AsWfStore implements WfStateStore {
     this.#warnedFields.add(field);
     // biome-ignore lint/suspicious/noConsole: diagnostic for misconfigured shadow column
     console.warn(
-      `[AsWfStore] @wf.store.fromContext field "${field}" expected ${expected} but got ${typeof actual} — writing null. Subsequent mismatches on this field are silent.`,
+      `[atscript-ui] AsWfStore: @wf.store.fromContext field "${field}" expected ${expected} but got ${typeof actual} — writing null. Subsequent mismatches on this field are silent.`,
     );
   }
 

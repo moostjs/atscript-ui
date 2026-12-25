@@ -293,6 +293,28 @@ describe("actions", () => {
   });
 });
 
+it("the toolbar holds to `rowActions` for several selected rows too", async () => {
+  const bulk = (name: string) => ({
+    name,
+    label: name,
+    level: "rows",
+    processor: "backend",
+    value: name,
+  });
+  const { container } = await page(
+    server(undefined, [bulk("retire"), bulk("archive")] as never),
+    <>
+      <AsTableActions />
+      <AsTable select="multi" />
+    </>,
+    { rowActions: { exclude: ["archive"], overrides: { retire: { label: "Put away" } } } },
+  );
+  await click(container.querySelector("tbody tr:nth-child(1)"));
+  await click(container.querySelector("tbody tr:nth-child(2)"));
+  expect(container.querySelector(".as-table-actions-btn")!.textContent).toBe("Put away");
+  expect(container.querySelector(".as-table-actions-more")).toBeNull();
+});
+
 describe("the address", () => {
   it("restores the table, follows its changes and Back, and keeps the keys of the page", async () => {
     const api = server();

@@ -4,6 +4,7 @@ import type { ColumnDef } from "@atscript/ui";
 import type { SelectionMode } from "@atscript/ui-table";
 import {
   type ColumnMenuConfig,
+  type EnterAction,
   type RowActionsColumnPlacement,
   type RowAttrsHook,
   type RowClassHook,
@@ -40,13 +41,19 @@ const props = withDefaults(
      * Selection mode — rendering concern owned by the renderer. `"multi"`
      * shows a leading checkbox column and turns row clicks into selection
      * toggles; `"none"` (default) hides the column and routes clicks
-     * through the main-action path. Independent of `state.selectedRows` —
-     * flipping `select` to `"none"` hides the checkbox UI but leaves the
-     * user's selected pks in place, surviving a future re-enable.
+     * through the main-action path. A switch to `"none"` clears the
+     * selection; a table that starts with `"none"` leaves the one it was
+     * given (`selectedRows`) as it is.
      */
     select?: SelectionMode;
     /** See {@link SelectOn}. */
     selectOn?: SelectOn;
+    /**
+     * What Enter does on the active row. Default `"main-action"`: it opens the row, or toggles it
+     * in a table without anything to open. `"toggle-select"`: the same as Space.
+     * `"passthrough"`: nothing, the key is left to the page.
+     */
+    enterAction?: EnterAction;
     /**
      * Built-in row-delete: `false` (off, default), `true` (on with defaults),
      * or a `RowDeleteOpt` overriding label/icon/intent/promptText. The
@@ -169,6 +176,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
       :selected-rows="state.selectedRows.value"
       :select="props.select"
       :select-on="props.selectOn"
+      :enter-action="props.enterAction"
       :row-value-fn="state.rowValueFn"
       :querying="state.loading.value"
       :query-error="state.queryError.value ?? state.metadataError.value"

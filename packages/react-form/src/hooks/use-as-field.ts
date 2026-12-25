@@ -140,7 +140,7 @@ function sayingItsValue<T extends UseAsFieldReturn<any>>(returned: T): T {
     enumerable: true,
     get() {
       console.error(
-        `[react-form] \`value\` of the field "${returned.path}" is not there: the fields inside it ` +
+        `[atscript-ui] \`value\` of the field "${returned.path}" is not there: the fields inside it ` +
           "render on their own. A control for the whole value asks for it: " +
           "`useAsField(field, { followValue: true })`; `followValue: false` ends this message.",
       );

@@ -45,7 +45,7 @@ export function resolveSystemPresets(
       const id = normaliseSystemPresetId(item.id);
       if (seen.has(id)) {
         // eslint-disable-next-line no-console
-        console.warn(`[ui-table] Duplicate system-preset id "${id}"; keeping first.`);
+        console.warn(`[atscript-ui] Duplicate system-preset id "${id}"; keeping first.`);
         continue;
       }
       seen.add(id);

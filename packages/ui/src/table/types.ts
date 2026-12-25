@@ -216,6 +216,8 @@ export interface ColumnDef extends MeasurementInfo {
   path: string;
   /** Display label — from @meta.label or humanized path. */
   label: string;
+  /** From @meta.description: the tooltip of the column's header. */
+  description?: string;
   /** Display type — from @ui.table.type, then @ui.type, then inferred from designType. */
   type: string;
   /**

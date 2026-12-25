@@ -53,7 +53,12 @@ describe("a dialog that cannot be loaded", () => {
     const { table } = await page();
     net.blocked = true;
     table.showConfigDialog();
-    await vi.waitFor(() => expect(log).toHaveBeenCalledWith(new Error("blocked AsConfigDialog")));
+    await vi.waitFor(() =>
+      expect(log).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[atscript-ui\] /),
+        new Error("blocked AsConfigDialog"),
+      ),
+    );
   });
 
   it("does not open, tells the app, leaves the table, and opens at the next try", async () => {
@@ -96,7 +101,10 @@ describe("a dialog that cannot be loaded", () => {
     net.blocked = true;
     await click(browse());
     await vi.waitFor(() =>
-      expect(log).toHaveBeenCalledWith(new Error("blocked AsValueHelpDialog")),
+      expect(log).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[atscript-ui\] /),
+        new Error("blocked AsValueHelpDialog"),
+      ),
     );
     expect(settings()).toBeNull();
     net.blocked = false;

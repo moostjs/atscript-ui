@@ -71,10 +71,12 @@ export function useFieldScope(): FieldScope {
 export function useFormContext(componentName: string): { form: FormHandle; scope: FieldScope } {
   const form = useFormHandle();
   if (!form.state) {
-    throw new Error(`${componentName} must be used inside an AsForm component`);
+    throw new Error(`[atscript-ui] ${componentName} must be used inside an AsForm component`);
   }
   if (!form.data) {
-    throw new Error(`${componentName} must be used inside an AsForm component (missing root data)`);
+    throw new Error(
+      `[atscript-ui] ${componentName} must be used inside an AsForm component (missing root data)`,
+    );
   }
   return { form: form as FormHandle, scope: useFieldScope() };
 }

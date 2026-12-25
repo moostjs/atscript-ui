@@ -6,6 +6,7 @@ import {
 import { serializeMetaType } from "@atscript/db/meta";
 import { describe, expect, it } from "vitest";
 import { getColumn, getFilterableColumns, getSortableColumns } from "./column-resolver";
+import { humanizePath } from "../shared/str";
 import { createTableDef } from "./create-table-def";
 import type { MetaResponse } from "./types";
 
@@ -73,12 +74,30 @@ describe("createTableDef", () => {
     expect(def.columns[0]!.label).toBe("First Name");
   });
 
+  it("@meta.description is the column's description, as the server serves it", async () => {
+    const { WithDescription } = await import(F);
+    const [iban, city] = createTableDef(
+      buildMeta(serializeMetaType(WithDescription), ["iban", "city"]),
+    ).columns;
+    expect(iban.description).toBe("As the bank knows it");
+    expect("description" in city).toBe(false);
+  });
+
   it("humanizes path when no @meta.label", async () => {
     const { WithoutLabel } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(WithoutLabel), ["firstName"]);
     const def = createTableDef(meta);
 
     expect(def.columns[0]!.label).toBe("First Name");
+  });
+
+  it.each([
+    ["open_orders", "Open orders"],
+    ["user.home-address", "Home address"],
+    ["billingAddress_2", "Billing Address 2"],
+    ["_id", "_id"],
+  ])("%s without a label reads %s", (path, label) => {
+    expect(humanizePath(path)).toBe(label);
   });
 
   it("uses bare @ui.type as the cell renderer when no @ui.table.type override exists", async () => {

@@ -1,6 +1,8 @@
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { describe, expect, it } from "vitest";
+import { OptionsForm } from "../__tests__/fixtures/choices.as";
 import { UI_FORM_OPTIONS } from "../shared/annotation-keys";
+import { optionValue } from "../table/value-kind";
 import {
   optKey,
   optLabel,
@@ -178,5 +180,30 @@ describe("resolveOptions — a boolean field", () => {
     ]);
     flag.metadata.set("ui.literalLabel", [{ value: "true", label: "Active" }] as never);
     expect(resolveOptions(flag, {})?.map(optLabel)).toEqual(["Active", "No"]);
+  });
+});
+
+// WHY: the options of a number stored texts, and the submit refused them.
+describe("the values of options, in the type of the field", () => {
+  const { props } = OptionsForm.type;
+
+  it.each([
+    ["rating", [1, 0.5]],
+    ["rounds", [1]],
+    ["sizes", [7]],
+    ["level", [1, "x"]],
+    ["active", [true]],
+    ["price", ["1"]],
+    ["code", ["1"]],
+    ["either", ["1"]],
+    ["wrong", ["many"]],
+  ] as const)("%s", (name, values) => {
+    expect(resolveOptions(props.get(name)!, {})!.map(optionValue)).toEqual(values);
+  });
+
+  it("keeps the labels, and a value an option has", () => {
+    const rating = props.get("rating")!;
+    expect(resolveOptions(rating, {})![0]).toEqual({ key: "1", label: "One", value: 1 });
+    expect(resolveOptions(props.get("sizes")!, {})![0]).toEqual({ key: "7", label: "7", value: 7 });
   });
 });

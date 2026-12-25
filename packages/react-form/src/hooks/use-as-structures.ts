@@ -81,7 +81,8 @@ export function useAsArray(given: FormFieldDef, options: UseAsArrayOptions = {})
   const create = (
     live: Pick<UseAsArrayOptions, "itemName" | "locked"> & { field: FormFieldDef },
   ) => {
-    if (!isArrayField(field)) throw new Error("useAsArray takes the field of an array.");
+    if (!isArrayField(field))
+      throw new Error("[atscript-ui] useAsArray takes the field of an array.");
     const inherited = isLocked(scope);
     const array = createArrayField(
       form,
@@ -157,7 +158,8 @@ export function useAsTuple(given: FormFieldDef, options: UseAsTupleOptions = {})
   const { form, inside } = useInsideField("useAsTuple", field, options);
   const { scope } = inside;
   const create = (live: { field: FormFieldDef }) => {
-    if (!isTupleField(field)) throw new Error("useAsTuple takes the field of a tuple.");
+    if (!isTupleField(field))
+      throw new Error("[atscript-ui] useAsTuple takes the field of a tuple.");
     const tuple = createTupleField(form, scope, () => live.field as FormTupleFieldDef);
     return {
       ...tuple,
@@ -197,8 +199,10 @@ export function useAsUnion(given: FormFieldDef, options: UseAsUnionOptions = {})
   const { form, inside } = useInsideField("useAsUnion", field, options);
   const { scope, level, model } = inside;
   const create = (live: UnionFieldProps) => {
-    if (!isUnionField(field)) throw new Error("useAsUnion takes the field of a union.");
-    if (!model) throw new Error("useAsUnion needs the position `useAsField(field)` returns.");
+    if (!isUnionField(field))
+      throw new Error("[atscript-ui] useAsUnion takes the field of a union.");
+    if (!model)
+      throw new Error("[atscript-ui] useAsUnion needs the position `useAsField(field)` returns.");
     return {
       ...createUnionField(form, scope, live),
       editing: ref(false),

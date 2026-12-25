@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import {
   allShortcuts,
   asPresetVunor,
@@ -7,8 +6,6 @@ import {
 } from "@atscript/ui-styles";
 import { defineConfig, presetIcons, type UserConfig } from "unocss";
 import { vunorShortcuts, whenCanHover, whenHover } from "vunor/theme";
-
-const hereDir = fileURLToPath(new URL(".", import.meta.url));
 
 // Phosphor brand/UI glyphs (i-ph:*) used across the demo (e.g. the
 // demo-card arrow, the SSO provider icons in Section C of the aooth page).
@@ -95,14 +92,14 @@ const demoShortcuts = defineShortcuts({
 });
 
 export default defineConfig({
-  content: {
-    filesystem: [`${hereDir}src/**/*.{vue,ts,tsx}`],
-  },
+  // Without it UnoCSS reads no `.ts` file: the classes of a list of links, or the call of
+  // `createDefaultTypes()` in a module of its own.
+  content: { pipeline: { include: [/\.(vue|tsx?|as)($|\?)/] } },
   presets: [...asPresetVunor(), phosphorIcons],
   shortcuts: [vunorShortcuts(mergeVunorShortcuts([allShortcuts, demoShortcuts]))],
   // `@ui.form.{prefix,suffix}.icon` paints its value verbatim as a class on
-  // the icon span. UnoCSS' static extractor doesn't scan `.as` files, so any
-  // icon referenced from a schema must be safelisted by the consumer.
+  // the icon span. The forms of the workflows come from the server: no file of
+  // the client names their icons.
   safelist: [
     "i-as-star-filled",
     "i-as-pin-filled",

@@ -19,7 +19,7 @@ export function useRequiredPresetsApp(own: string | undefined): string {
   const app = own || provided;
   if (app) return app;
   throw new Error(
-    "[react-table] Presets need the app's name: put <AsPresetsAppProvider app=…> around the app, " +
+    "[atscript-ui] Presets need the app's name: put <AsPresetsAppProvider app=…> around the app, " +
       "or pass `app`.",
   );
 }
@@ -31,7 +31,7 @@ export function usePresetsApp(preset: { app?: string } | undefined): string | un
   const app = preset.app || provided;
   if (app) return app;
   throw new Error(
-    "[react-table] `preset` needs the app's name: put <AsPresetsAppProvider app=…> around the " +
+    "[atscript-ui] `preset` needs the app's name: put <AsPresetsAppProvider app=…> around the " +
       "app, or pass `preset.app`.",
   );
 }

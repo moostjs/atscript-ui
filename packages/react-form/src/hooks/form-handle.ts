@@ -190,7 +190,7 @@ function rebasesOf<TFormData>(
     return (value !== undefined || current === undefined) && isDataFor(value, current, def());
   }
   const report = (message: string) => {
-    if (DEV) console.error(`[react-form] ${message}`);
+    if (DEV) console.error(`[atscript-ui] ${message}`);
   };
   return {
     // `rebase()` and `rebase(undefined)`, the answer of a save without one, are not the same.
@@ -303,7 +303,7 @@ export function createFormHandle<TFormData, TFormContext>(
     // It would be sent without the rules of any field.
     if (!running) {
       console.warn(
-        "[react-form] submit() of a form that is not on the page: render <AsForm form={form}>, " +
+        "[atscript-ui] submit() of a form that is not on the page: render <AsForm form={form}>, " +
           "or your fields inside <AsFormRoot form={form}>.",
       );
     }
@@ -345,7 +345,7 @@ export function createFormHandle<TFormData, TFormContext>(
         start() {
           if (DEV && running) {
             console.error(
-              "[react-form] One form is on the page twice: a handle of `useAsForm` belongs to one " +
+              "[atscript-ui] One form is on the page twice: a handle of `useAsForm` belongs to one " +
                 "<AsForm> or <AsFormRoot>. Call `useAsForm` once for each.",
             );
           }

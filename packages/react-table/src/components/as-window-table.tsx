@@ -10,7 +10,8 @@ import {
   type AsRow,
   type UseAsWindowTableGridOptions,
 } from "../hooks";
-import { Table, useBodyWithFocus, useCellRenderers, type AsTableRenderProps } from "./as-table";
+import type { AsTableRenderProps } from "./as-table";
+import { Table, useBodyWithFocus, useCellRenderers } from "./internal/table-body";
 import {
   SelectionBanner,
   TableColumns,
@@ -21,14 +22,17 @@ import {
 import { TableRow } from "./internal/table-row";
 import { WindowScrollbar } from "./internal/window-scrollbar";
 
-export interface AsWindowTableProps extends UseAsWindowTableGridOptions, AsTableRenderProps {}
+export interface AsWindowTableProps<TRow extends Record<string, any> = AsRow>
+  extends UseAsWindowTableGridOptions<TRow>, AsTableRenderProps {}
 
 /**
  * A table of any length without pages: it renders the rows in view and loads them as they are
  * scrolled to. As tall as its box, or as `rows`, `minRows` and `maxRows` say. Inside
  * `<AsTableRoot>`.
  */
-export function AsWindowTable(props: AsWindowTableProps) {
+export function AsWindowTable<TRow extends Record<string, any> = AsRow>(
+  props: AsWindowTableProps<TRow>,
+) {
   const {
     cells,
     headers,

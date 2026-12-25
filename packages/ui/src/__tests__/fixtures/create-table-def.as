@@ -22,6 +22,14 @@ export interface WithLabel {
     firstName: string
 }
 
+/// A described field. Backs:
+///   - "@meta.description is the column's description, as the server serves it"
+export interface WithDescription {
+    @meta.description 'As the bank knows it'
+    iban: string
+    city: string
+}
+
 /// Single string prop without `@meta.label` — humanized path is used. Backs:
 ///   - "humanizes path when no @meta.label"
 ///   - "fields not in meta.fields default to not sortable/filterable"

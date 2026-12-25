@@ -35,7 +35,8 @@ import { defineConfig } from "unocss";
 import { vunorShortcuts } from "vunor/theme";
 
 export default defineConfig({
-  content: { filesystem: ["src/**/*.{ts,tsx}"] },
+  // `.ts` files too: by default UnoCSS reads none, e.g. a `types.ts` with `createDefaultTypes()`
+  content: { pipeline: { include: [/\.(tsx?|as)($|\?)/] } },
   presets: asPresetVunor(), // already an array
   shortcuts: [vunorShortcuts(allShortcuts)],
 });

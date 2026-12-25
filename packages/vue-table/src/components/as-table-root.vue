@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import {
   computed,
-  defineAsyncComponent,
+  getCurrentInstance,
   onScopeDispose,
   ref,
   watch,
   type Component,
   type Ref,
 } from "vue";
-import { stableValueKey, type ColumnDef, type SortControl, type ClientFactory } from "@atscript/ui";
+import {
+  stableValueKey,
+  type ClientFactory,
+  type ColumnDef,
+  type PaginationControl,
+  type SortControl,
+} from "@atscript/ui";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
 import type {
   ColumnWidthsMap,
   DisplayColumnDef,
+  FieldFilters,
   UnsupportedFilter,
   UrlQuerySync,
 } from "@atscript/ui-table";
@@ -22,11 +29,13 @@ import {
   createEchoes,
   createLocalTable,
   createUrlQuerySync,
+  DEFAULT_ITEMS_PER_PAGE,
   warnFieldsDropped,
   warnUnsupportedFilter,
 } from "@atscript/ui-core/table";
 import type {
   ActionResult,
+  AsTableErrorKind,
   DroppedFieldsReport,
   PresetConfig,
   QuerySelection,
@@ -41,6 +50,7 @@ import { provideTable, useTable } from "../composables/use-table";
 import { useRegisterMainActionListener, useTableEnv } from "../composables/use-table-state";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
+import { useOwnedModel } from "../composables/use-owned-model";
 import { useTableNavBridge } from "../composables/use-table-nav-bridge";
 import type { SelectionPersistence } from "../composables/use-table-selection";
 import type { ClientLike, PageResult } from "@atscript/db-client";
@@ -50,19 +60,18 @@ import type { ClientLike, PageResult } from "@atscript/db-client";
 // state first flips true (see the `everOpened*` latches below). Consumers who
 // want eager loading or a custom dialog assign `controls.X` to override.
 import { AsConfirmDialog } from "./defaults";
+import { lazyPart } from "./internal/lazy-part";
 
-const AsConfigDialog = defineAsyncComponent(() => import("./defaults/as-config-dialog.vue"));
-const AsFilterDialog = defineAsyncComponent(() => import("./defaults/as-filter-dialog.vue"));
-const AsPresetDialog = defineAsyncComponent(() => import("./defaults/as-preset-dialog.vue"));
+const AsConfigDialog = lazyPart(() => import("./defaults/as-config-dialog.vue"));
+const AsFilterDialog = lazyPart(() => import("./defaults/as-filter-dialog.vue"));
+const AsPresetDialog = lazyPart(() => import("./defaults/as-preset-dialog.vue"));
 
 // `AsActionFormDialog` pulls in the whole `@atscript/vue-form` runtime, so
 // it's lazy-loaded and only mounted when `hasInputFormActions` flips true
 // (see below). Consumers who want eager loading or a custom dialog assign
 // `controls.actionFormDialog` to override this fallback. Don't inline-import
 // here — it silently re-bundles vue-form into every table consumer.
-const LazyActionFormDialog = defineAsyncComponent(
-  () => import("./defaults/as-action-form-dialog.vue"),
-);
+const LazyActionFormDialog = lazyPart(() => import("./defaults/as-action-form-dialog.vue"));
 
 const props = withDefaults(
   defineProps<{
@@ -115,7 +124,10 @@ const props = withDefaults(
      * another key (a `304`) instead of downloading it.
      */
     metaKey?: string;
-    /** Skin-slot overrides for table chrome — header cells, filter dialog, column menu, etc. Use {@link createDefaultControls} to seed defaults. */
+    /**
+     * Skin-slot overrides for table chrome — header cells, filter dialog, column menu, etc. Use
+     * {@link createDefaultControls} to seed defaults. `null` leaves a dialog out.
+     */
     controls?: TAsTableControls;
     /** Cell-type → component dispatch map. Use {@link createDefaultCellTypes} to seed defaults. */
     types?: TAsCellTypeComponents;
@@ -136,6 +148,8 @@ const props = withDefaults(
      * Default: the surrounding cell locale's, else the browser's.
      */
     timeZone?: string;
+    /** The first day of a week for `week` filters, `1` for Monday to `7`. Default: the locale's. Live. */
+    weekStart?: number;
     /**
      * Always-applied filter. App-authored: unlike presets and URLs it is
      * never pruned of fields the caller cannot see — keep it to fields every
@@ -265,6 +279,13 @@ const emit = defineEmits<{
    * scrolling keep it).
    */
   (e: "selection-reset", event: SelectionResetEvent): void;
+  /**
+   * A request for rows failed: each failure once, also of a block a window table loads. With the
+   * kind `"dialog"`: the code of a dialog could not be loaded, so the dialog did not open; the next
+   * try asks for it again. Unbound → such a failure goes to the app's `errorHandler`, else the
+   * console.
+   */
+  (e: "error", error: Error, kind: AsTableErrorKind): void;
 }>();
 
 const filterFields = defineModel<string[]>("filterFields", { default: () => [] });
@@ -273,6 +294,22 @@ const columnWidths = defineModel<ColumnWidthsMap>("columnWidths", {
   default: () => ({}),
 });
 const sorters = defineModel<SortControl[]>("sorters", { default: () => [] });
+// The table owns these three (`useOwnedModel`): what the page hands back is taken over when it is
+// another value than before.
+/** The applied field filters, by column path. Given without `v-model`: the ones to start with. */
+const filtersModel = defineModel<FieldFilters>("filters", { default: () => ({}) });
+/** The text searched for in the whole table. */
+const searchTermModel = defineModel<string>("searchTerm", { default: "" });
+/** The page shown, from 1, and the rows per page, which win over `limit`. */
+const paginationModel = defineModel<PaginationControl>("pagination", {
+  default: (props: { limit?: number }) => ({
+    page: 1,
+    itemsPerPage: props.limit ?? DEFAULT_ITEMS_PER_PAGE,
+  }),
+});
+const filters = useOwnedModel(filtersModel);
+const searchTerm = useOwnedModel(searchTermModel);
+const pagination = useOwnedModel(paginationModel);
 /**
  * Opt-in for relevance-ranked backends (e.g. Atlas Search): while true AND a
  * search term is active, user sorters are omitted from the query so relevance
@@ -311,33 +348,15 @@ const urlEchoes = createEchoes(sameUrlQuery);
 const localMode = props.rows !== undefined;
 
 if (!localMode && !props.url) {
-  throw new Error("[vue-table] <AsTableRoot> requires either :url or :rows (local mode).");
+  throw new Error("[atscript-ui] <AsTableRoot> requires either :url or :rows (local mode).");
 }
 
 /**
  * Build the local-mode state: a `createLocalTable` over the `:rows`
  * array, provided to the subtree exactly like the fetching path so cells,
  * keyboard nav, header slots, selection and the config dialog all work.
- * Features that need a client are inert here and warned about once.
  */
 function createLocalState(): ReactiveTableState {
-  // Dev-only: these are authoring mistakes, and the strings have no business
-  // in a production bundle.
-  if (DEV) {
-    if (props.url) {
-      console.warn("[vue-table] <AsTableRoot>: :rows is set, so :url is ignored (local mode).");
-    }
-    if (props.preset) {
-      console.warn("[vue-table] <AsTableRoot>: presets need a server and are off in local mode.");
-    }
-    if (urlQueryActive) {
-      console.warn("[vue-table] <AsTableRoot>: v-model:urlQuery is not wired in local mode.");
-    }
-    if (props.queryFn) {
-      console.warn("[vue-table] <AsTableRoot>: :queryFn is ignored in local mode.");
-    }
-  }
-
   const table = createLocalTable(
     {
       rows: () => props.rows ?? [],
@@ -351,7 +370,7 @@ function createLocalState(): ReactiveTableState {
       timeZone: () => props.timeZone,
       selection: { rowValueFn: props.rowValueFn, selectedRows, querySelection },
       selectionPersistence: props.selectionPersistence,
-      model: { filterFields, columnNames, columnWidths, sorters },
+      model: { filterFields, columnNames, columnWidths, sorters, searchTerm, pagination },
       actions: {
         resolveHref: props.resolveHref,
         onResolved: (action, ids, result, event) => emit("action", action, ids, result, event),
@@ -387,6 +406,7 @@ const state = localMode
       forceSorters: () => props.forceSorters,
       alwaysSelected: () => props.alwaysSelected,
       timeZone: () => props.timeZone,
+      weekStart: () => props.weekStart,
       queryFn: props.queryFn,
       queryOnMount: props.queryOnMount,
       // Getter, not a snapshot: a table mounted while blocked must start fetching
@@ -410,6 +430,9 @@ const state = localMode
       columnNames,
       columnWidths,
       sorters,
+      filters,
+      searchTerm,
+      pagination,
       ignoreSortersWhenSearched,
       selectedRows,
       querySelection,
@@ -443,6 +466,25 @@ provideCellLocale(() => ({
 
 /** A column's key in a `displayColumns` / `columns` list. */
 const listKey = (c: { key?: string; path?: string }) => c.key ?? c.path;
+
+// Dev-only: these are authoring mistakes, and the strings have no business in a production bundle.
+if (DEV && localMode) {
+  const names = ["url", "preset", "queryFn", "forceFilters", "forceSorters"] as const;
+  const given = {
+    ...Object.fromEntries(names.map((name) => [`:${name}`, () => props[name] !== undefined])),
+    // The rows of the app are not filtered: that is done where they come from.
+    ":filters": () => Object.keys(filtersModel.value).length > 0,
+    "v-model:urlQuery": () => urlQueryActive,
+  };
+  for (const [name, isGiven] of Object.entries(given)) {
+    const check = (is: boolean) => {
+      if (is) {
+        console.warn(`[atscript-ui] <AsTableRoot>: ${name} does nothing in a table with :rows.`);
+      }
+    };
+    watch(isGiven, check, { immediate: true });
+  }
+}
 
 // Setup-only props are read once; a change after mount does nothing. Say so
 // instead of failing silently — `:key` the component to switch one. (The
@@ -485,7 +527,7 @@ if (DEV) {
         warned.add(name);
         const fn = typeof next === "function" || typeof prev === "function";
         console.warn(
-          `[vue-table] <AsTableRoot>: :${name} ${fn ? "provided/removed" : "changed"} after mount; ` +
+          `[atscript-ui] <AsTableRoot>: :${name} ${fn ? "provided/removed" : "changed"} after mount; ` +
             "it is read once — key the component (:key) to switch it.",
         );
       },
@@ -550,6 +592,44 @@ const hasInputFormActions = computed(() => {
   }
   return false;
 });
+const everOpenedForm = latchOpened(
+  () => state.actionFormDisplay.value ?? hasInputFormActions.value,
+);
+
+const hasErrorListener = useHasEmitListener("onError");
+const app = getCurrentInstance()!.appContext;
+/** Closes a dialog that could not be loaded, for the next try to load it, and tells why. */
+function onNotLoaded(everOpened: Ref<boolean>, close: () => void, error: Error): void {
+  close();
+  everOpened.value = false;
+  if (hasErrorListener.value) emit("error", error, "dialog");
+  else if (app.config.errorHandler) app.config.errorHandler(error, null, "a dialog of a table");
+  else console.error("[atscript-ui] A dialog of the table could not be loaded.", error);
+}
+const failedDialog = {
+  filter: (error: Error) => onNotLoaded(everOpenedFilter, state.closeFilterDialog, error),
+  config: (error: Error) =>
+    onNotLoaded(everOpenedConfig, () => (state.configDialogOpen.value = false), error),
+  preset: (error: Error) =>
+    onNotLoaded(everOpenedPreset, () => (state.preset.dialogOpen.value = false), error),
+  form(error: Error) {
+    // It is loaded ahead: nobody has asked for it yet.
+    if (!state.actionFormDisplay.value) everOpenedForm.value = false;
+    else {
+      onNotLoaded(
+        everOpenedForm,
+        () => {
+          state.dismissActionForm();
+          state.releaseActionForm();
+        },
+        error,
+      );
+    }
+  },
+};
+watch(state.lastError, (failure) => {
+  if (failure) emit("error", failure.error, failure.kind);
+});
 
 defineExpose({ state, navBridge });
 </script>
@@ -608,22 +688,30 @@ defineExpose({ state, navBridge });
     :cell-items="state.cellItems"
   />
 
-  <component
-    v-if="everOpenedFilter || props.controls?.filterDialog"
-    :is="props.controls?.filterDialog ?? AsFilterDialog"
+  <component :is="controls.filterDialog" v-if="controls?.filterDialog" />
+  <AsFilterDialog
+    v-else-if="everOpenedFilter && controls?.filterDialog !== null"
+    @failed="failedDialog.filter"
+  />
+  <component :is="controls.configDialog" v-if="controls?.configDialog" />
+  <AsConfigDialog
+    v-else-if="everOpenedConfig && controls?.configDialog !== null"
+    @failed="failedDialog.config"
   />
   <component
-    v-if="everOpenedConfig || props.controls?.configDialog"
-    :is="props.controls?.configDialog ?? AsConfigDialog"
+    :is="controls?.confirmDialog ?? AsConfirmDialog"
+    v-if="controls?.confirmDialog !== null"
   />
-  <component :is="props.controls?.confirmDialog ?? AsConfirmDialog" />
-  <component
-    v-if="state.preset.available.value && (everOpenedPreset || props.controls?.presetDialog)"
-    :is="props.controls?.presetDialog ?? AsPresetDialog"
-  />
-
-  <component
-    v-if="hasInputFormActions || props.controls?.actionFormDialog"
-    :is="props.controls?.actionFormDialog ?? LazyActionFormDialog"
+  <template v-if="state.preset.available.value">
+    <component :is="controls.presetDialog" v-if="controls?.presetDialog" />
+    <AsPresetDialog
+      v-else-if="everOpenedPreset && controls?.presetDialog !== null"
+      @failed="failedDialog.preset"
+    />
+  </template>
+  <component :is="controls.actionFormDialog" v-if="controls?.actionFormDialog" />
+  <LazyActionFormDialog
+    v-else-if="everOpenedForm && controls?.actionFormDialog !== null"
+    @failed="failedDialog.form"
   />
 </template>

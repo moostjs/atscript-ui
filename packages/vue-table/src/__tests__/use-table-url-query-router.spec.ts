@@ -24,7 +24,10 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+/** Above the time a new filter waits for the next one. */
+const FILTER_DEBOUNCE_MS = 500;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const settled = () => wait(FILTER_DEBOUNCE_MS + 60);
 
 const spelledByBrowser: Pick<RouterOptions, "parseQuery" | "stringifyQuery"> = {
   parseQuery: (search) => Object.fromEntries(new URLSearchParams(search)) as LocationQuery,
@@ -37,14 +40,21 @@ const spelledByBrowser: Pick<RouterOptions, "parseQuery" | "stringifyQuery"> = {
 /** A page with one table per prefix, all in the address of one router. */
 async function openPage(
   prefixes: (string | undefined)[],
-  { url = "/", ms = 0, options = {} as Partial<RouterOptions> } = {},
+  {
+    url = "/",
+    ms = 0,
+    options = {} as Partial<RouterOptions>,
+    bridge = {} as UseTableUrlQueryOptions,
+    props: tableProps = {} as Record<string, unknown>,
+  } = {},
 ) {
+  const asked: unknown[] = [];
   const Table = defineComponent({
     props: { prefix: String },
     setup(props) {
-      const options: UseTableUrlQueryOptions = { prefix: props.prefix };
+      const options: UseTableUrlQueryOptions = { prefix: props.prefix, ...bridge };
       const urlQuery = useTableUrlQuery(useRoute(), useRouter(), options);
-      return () => tableOf(urlQuery);
+      return () => tableOf(urlQuery, tableProps, asked);
     },
   });
   const Page = defineComponent(() => () => prefixes.map((prefix) => h(Table, { prefix })));
@@ -58,19 +68,26 @@ async function openPage(
   const wrapper = mount(RouterView, { global: { plugins: [router] } });
   await flushPromises();
   await flushPromises();
-  return { router, tables: statesOf(wrapper) };
+  return { router, tables: statesOf(wrapper), asked };
 }
 
-function tableOf(urlQuery: Ref<string>) {
-  const { client } = createMockClient({
+/** `asked`: the filter and the page of each request. */
+function tableOf(urlQuery: Ref<string>, props = {}, asked: unknown[] = []) {
+  const { client, pagesFn } = createMockClient({
     meta: createMockMeta(["id", "status", "customer"]),
     data: [],
+    count: 100,
+  });
+  pagesFn.mockImplementation(async (query: { filter?: unknown }, page: number, size: number) => {
+    asked.push([query.filter, page]);
+    return { data: [], count: 100, page, itemsPerPage: size, pages: 100 / size };
   });
   return h(
     AsTableRoot as unknown as Parameters<typeof h>[0],
     {
       url: "/orders",
       clientFactory: () => client as Client,
+      ...props,
       urlQuery: urlQuery.value,
       "onUpdate:urlQuery": (next: string) => (urlQuery.value = next),
     },
@@ -173,5 +190,57 @@ describe("a router or an app that spells the address its own way", () => {
     query.value = first;
     await flushPromises();
     expect(table.searchTerm.value).toBe("Item 1+2");
+  });
+});
+
+describe("a filter of the address that is a plain `field=value`", () => {
+  const SORTED = { sorters: [{ field: "id", direction: "asc" }] };
+
+  it.each(["?tab=2&status=open", "?tab=2&status=open&$snapshot", "?status=open&tab=2&$sort=id"])(
+    "stays cleared once it is cleared: %s",
+    async (search) => {
+      const { router, tables, asked } = await openPage([undefined], {
+        url: `/${search}`,
+        props: SORTED,
+      });
+      expect(asked).toEqual([[{ status: "open" }, 1]]);
+      tables[0].resetFilters();
+      await settled();
+      expect(tables[0].filters.value).toEqual({});
+      expect(asked.slice(1)).toEqual([[undefined, 1]]);
+      expect(queryOf(router)).toEqual({
+        tab: "2",
+        ...(search.includes("$snapshot") ? {} : { $sort: "id" }),
+        $snapshot: null,
+      });
+      // A link brings it back, and another filter takes its place.
+      await router.push("/?status=open");
+      await settled();
+      expect(asked.slice(2)).toEqual([[{ status: "open" }, 1]]);
+      tables[0].setFieldFilter("customer", [{ type: "eq", value: ["7"] }]);
+      tables[0].removeFieldFilter("status");
+      await settled();
+      expect(asked.slice(3)).toEqual([[{ customer: "7" }, 1]]);
+      expect(queryOf(router)).not.toHaveProperty("status");
+    },
+  );
+
+  it.each([
+    ["`preserveKeys` says so", { bridge: { preserveKeys: ["status"] } }],
+    ["no filter is in the address", { props: { urlQuerySync: { filters: false } } }],
+    ["this filter is not in the address", { props: { urlQuerySync: { filters: ["customer"] } } }],
+  ])("is the page's own when %s, and a change asks once", async (_, given) => {
+    const { router, tables, asked } = await openPage([undefined], {
+      url: "/?status=open&tab=2",
+      ...given,
+    });
+    expect(asked).toEqual([[undefined, 1]]);
+    tables[0].pagination.value = { page: 2, itemsPerPage: 50 };
+    await settled();
+    expect(asked.slice(1)).toEqual([[undefined, 2]]);
+    tables[0].sorters.value = [{ field: "id", direction: "desc" }];
+    await settled();
+    expect(asked.slice(2)).toEqual([[undefined, 2]]);
+    expect(queryOf(router)).toMatchObject({ status: "open", tab: "2", $sort: "-id" });
   });
 });

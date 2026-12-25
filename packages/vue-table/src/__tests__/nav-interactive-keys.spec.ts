@@ -5,10 +5,11 @@
 // custom cell could never be pressed with the keyboard: the table ate the
 // key and activated the row instead. Space / Enter now stay with an
 // interactive descendant unless it opts back in with `data-as-nav-keys`.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import { ListboxRoot } from "reka-ui";
+import AsTable from "../components/as-table.vue";
 import AsTableBase from "../components/internal/as-table-base.vue";
 import AsWindowTableBase from "../components/internal/as-window-table-base.vue";
 import { provideTableContext } from "../composables/use-table-state";
@@ -241,4 +242,22 @@ describe("<AsTableBase> — Reka-wrapped rendering keeps Space for the item", ()
     await nextTick();
     expect(state.selectedRows.value).toEqual([]);
   });
+});
+
+it("`enterAction` of <AsTable> says what Enter does", () => {
+  const onMainAction = vi.fn();
+  const enter = (enterAction?: string) => {
+    const { wrapper, state } = mountWithTableContext(AsTable, {
+      columns: [mockColumn("name")],
+      seedRows: [{ id: 1, name: "a" }],
+      props: { select: "multi", selectOn: "control", enterAction, onMainAction },
+    });
+    state.setActive(0);
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    wrapper.find("tbody").element.dispatchEvent(event);
+    return [onMainAction.mock.calls.length, state.selectedCount.value, event.defaultPrevented];
+  };
+  expect(enter()).toEqual([1, 0, true]);
+  expect(enter("toggle-select")).toEqual([1, 1, true]);
+  expect(enter("passthrough")).toEqual([1, 0, false]);
 });

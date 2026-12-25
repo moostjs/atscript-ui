@@ -31,6 +31,7 @@ export {
   type LocalTableOptions,
 } from "./table/local-table";
 export { createEchoes, ECHO_MS } from "./table/echoes";
+export { createModel, type ModelOptions, type TableModel } from "./table/model";
 export { createUrlQuerySync } from "./table/url-query-sync";
 export {
   createTableRenderer,
@@ -242,6 +243,7 @@ export type {
   NavKeyOptions,
   PresetConfig,
   PresetSurface,
+  AsTableErrorKind,
   QueryErrorKind,
   QuerySelection,
   ReactiveTableState,

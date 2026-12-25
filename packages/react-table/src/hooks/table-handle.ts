@@ -1,7 +1,8 @@
 import type { ClientLike } from "@atscript/db-client";
 import { DEV } from "@atscript/ui";
+import { keep, sameParts } from "@atscript/react-form/internal";
 import type { ReactiveTableState } from "@atscript/ui-core/table";
-import type { Unit } from "@atscript/ui-core/reactivity";
+import { computed, type ComputedRef, type Unit } from "@atscript/ui-core/reactivity";
 import { forReact } from "../events";
 import type { OwnRows, RenderedRows } from "./own-rows";
 import { createRowFunctions, type RowFunctions, type TableRowFunctions } from "./row-functions";
@@ -196,16 +197,31 @@ let lastId = 0;
 type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own"> &
   Partial<Pick<AsTableCore, "functions">>;
 
+/** Tells the console that the code of a dialog did not come. */
+export function logNotLoaded(error: Error): void {
+  console.error("[atscript-ui] A dialog of the table could not be loaded.", error);
+}
+
+/** `view` as plain values, another object at each change: who selects it whole renders again. */
+const snapshots = <T extends object>(view: T): ComputedRef<T> =>
+  computed((before) => keep(before, { ...view }, sameParts));
+
 /** `makeAgain` makes another table like `core`, for {@link AsTableCore.atFirst}. */
 export function createTableHandle(
   core: TableParts,
-  reportError: AsTableCore["reportError"] = (error) => console.error(error),
+  reportError: AsTableCore["reportError"] = logNotLoaded,
   makeAgain?: () => TableParts,
 ): AsTableHandle {
   const { state, unit } = core;
+  const actions = snapshots(pick(forReact(plainView(state.actions)), ACTIONS_STATE, {}));
+  const preset = snapshots(pick(plainView(state.preset), PRESET_STATE, {}));
   const view: AsTableState = pick(plainView(state), STATE, {
-    actions: pick(forReact(plainView(state.actions)), ACTIONS_STATE, {}),
-    preset: pick(plainView(state.preset), PRESET_STATE, {}),
+    get actions() {
+      return actions.value;
+    },
+    get preset() {
+      return preset.value;
+    },
   });
   let running = 0;
   let wasStarted = false;
@@ -250,7 +266,7 @@ export function createTableHandle(
 function warnTwice(running: number): void {
   if (!DEV || running < 2) return;
   console.error(
-    "[react-table] One table is on the page twice: a handle of `useTable` belongs to one " +
+    "[atscript-ui] One table is on the page twice: a handle of `useTable` belongs to one " +
       "<AsTableRoot>. Call `useTable` once for each.",
   );
 }

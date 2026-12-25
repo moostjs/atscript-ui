@@ -3,6 +3,7 @@ import type { TDbActionInfo } from "@atscript/db-client";
 import { describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import { createActionsToolbar, type ActionsLevel } from "./actions-toolbar";
+import type { ReactiveTableState } from "./types";
 import {
   flushPromises,
   mockColumn,
@@ -24,12 +25,22 @@ const edit = action("edit", "row");
 const block = action("block", "row");
 const purge = action("purge", "rows");
 
-function setup(opts: { table?: TDbActionInfo[]; run?: () => Promise<unknown> } = {}) {
+/** Offers all 10 matching rows, and selects them. */
+function allMatching(state: ReactiveTableState, select = true) {
+  state.selectMode.value = "multi";
+  state.allowSelectAllMatching.value = true;
+  state.totalCount.value = 10;
+  if (select) state.selectAllMatching();
+}
+
+function setup(
+  opts: { table?: TDbActionInfo[]; rows?: TDbActionInfo[]; run?: () => Promise<unknown> } = {},
+) {
   const def = mockTableDef([mockColumn("id")]);
   def.actions = {
     table: opts.table ?? [add],
     row: [edit, block],
-    rows: [purge],
+    rows: opts.rows ?? [purge],
     default: { row: edit },
   };
   const { state } = startTableState({
@@ -76,6 +87,43 @@ describe("createActionsToolbar", () => {
     expect(names()).toEqual(["edit", ["block"], []]);
   });
 
+  it("rowActions holds from two selected rows on, and for every row of a query", () => {
+    const query = (name: string) => ({ ...action(name, "rows"), queryTarget: { maxRows: 50 } });
+    const { state, toolbar, names } = setup({ rows: [query("purge"), query("export")] });
+    const labels = () => toolbar.resolved.value.otherActions.map((a) => a.label);
+    state.rowActions.value = { overrides: { export: { label: "Download" } } };
+    state.selectedRows.value = [1, 2];
+    expect(labels()).toEqual(["purge", "Download"]);
+    state.rowActions.value = { exclude: ["purge"] };
+    expect(names()).toEqual(["export", [], []]);
+    state.rowActions.value = { include: ["purge"], overrides: { purge: { label: "Erase" } } };
+    expect(toolbar.resolved.value.defaultAction?.label).toBe("Erase");
+
+    allMatching(state);
+    expect(toolbar.resolved.value.defaultAction).toMatchObject({ name: "purge", label: "Erase" });
+    state.rowActions.value = { exclude: ["purge", "export"] };
+    expect(toolbar.hasAny.value).toBe(false);
+  });
+
+  it("an override does not enable an action no selected row allows", () => {
+    const { state, names } = setup();
+    seedWindowCache(state, [
+      { id: 1, $actions: [] },
+      { id: 2, $actions: [] },
+    ]);
+    state.rowActions.value = { include: ["purge"], overrides: { purge: { label: "Erase" } } };
+    state.selectedRows.value = [1, 2];
+    expect(names()).toEqual([undefined, [], []]);
+  });
+
+  it("offers every matching row only for an action that rowActions leaves", () => {
+    const { state } = setup({ rows: [{ ...purge, queryTarget: { maxRows: 50 } }] });
+    allMatching(state, false);
+    expect(state.canSelectAllMatching.value).toBe(true);
+    state.rowActions.value = { exclude: ["purge"] };
+    expect(state.canSelectAllMatching.value).toBe(false);
+  });
+
   it("gives an only action the button, several a menu", () => {
     expect(setup().toolbar.hasAny.value).toBe(true);
     expect(setup({ table: [] }).toolbar.hasAny.value).toBe(false);
@@ -84,6 +132,27 @@ describe("createActionsToolbar", () => {
       ["add", "sync"],
       [],
     ]);
+  });
+
+  it("names a running action as its button does", async () => {
+    const { state, toolbar } = setup();
+    state.rowActions.value = {
+      overrides: { block: { label: "Lock" } },
+      extra: [{ name: "audit", label: "Audit trail", onInvoke: () => {} }],
+    };
+    state.selectedRows.value = [1];
+    toolbar.start();
+    const { otherActions } = toolbar.resolved.value;
+    for (const [name, label] of [
+      ["block", "Lock"],
+      ["audit", "Audit trail"],
+    ]) {
+      const done = state.actions.invoke(otherActions.find((a) => a.name === name)!);
+      await nextTick();
+      expect(toolbar.liveMessage.value).toContain(label);
+      await done;
+      await flushPromises();
+    }
   });
 
   it("says that an action runs and how it ended, only while started", async () => {

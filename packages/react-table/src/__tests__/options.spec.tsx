@@ -200,20 +200,31 @@ describe("in development the console says", () => {
         preset: { url: "/p", tableKey: "x" },
         queryFn: async () => ({ data: [], count: 0, page: 1, itemsPerPage: 1, pages: 0 }),
         onUrlQueryChange: () => {},
+        forceSorters: [{ field: "id", direction: "asc" }],
+        filters: {},
       }),
     );
     expect(said()).toEqual(
-      ["url", "preset", "queryFn", "onUrlQueryChange"].map(
-        (name) => `[react-table] \`${name}\` does nothing in a table with \`rows\`.`,
+      ["url", "preset", "queryFn", "onUrlQueryChange", "forceSorters", "filters"].map(
+        (name) => `[atscript-ui] \`${name}\` does nothing in a table with \`rows\`.`,
       ),
     );
+  });
+
+  it("the same of a filter that comes later, once", async () => {
+    const said = warnings();
+    const own = { rows: products(1), columns: [] };
+    const view = await render(page(own));
+    expect(said()).toEqual([]);
+    for (const id of [1, 2]) await view.rerender(page({ ...own, forceFilters: { id } }));
+    expect(said()).toEqual(["[atscript-ui] `forceFilters` does nothing in a table with `rows`."]);
   });
 
   it("that `urlQuery` needs `onUrlQueryChange`", async () => {
     const { url, clientFactory } = server();
     const said = warnings();
     await render(page({ url, clientFactory, urlQuery: "name=x" }));
-    expect(said()).toEqual(["[react-table] `urlQuery` does nothing without `onUrlQueryChange`."]);
+    expect(said()).toEqual(["[atscript-ui] `urlQuery` does nothing without `onUrlQueryChange`."]);
   });
 
   it("that `limit` is read once", async () => {

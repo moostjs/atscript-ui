@@ -72,7 +72,7 @@ export function createQrCode(opts: QrCodeOptions): QrCode {
       if (token !== renderToken) return;
       fail(
         "Install the optional 'qrcode' dependency to render QR codes.",
-        "[AsQrCode] qrcode peer dependency is not installed",
+        "[atscript-ui] AsQrCode: qrcode peer dependency is not installed",
         err,
       );
       return;
@@ -87,7 +87,7 @@ export function createQrCode(opts: QrCodeOptions): QrCode {
       if (token === renderToken) svg.value = out;
     } catch (err) {
       if (token !== renderToken) return;
-      fail(opts.t("UI_AOOTH_QR_FAILED"), "[AsQrCode] failed to render QR code", err);
+      fail(opts.t("UI_AOOTH_QR_FAILED"), "[atscript-ui] AsQrCode: failed to render QR code", err);
     }
   }
 

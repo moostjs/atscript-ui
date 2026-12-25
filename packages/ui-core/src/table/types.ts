@@ -479,6 +479,9 @@ export interface PresetConfig {
 
 export type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange";
 
+/** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
+export type AsTableErrorKind = QueryErrorKind | "dialog";
+
 /**
  * Tri-state for the multi-select header checkbox, measured against the rows
  * the header acts on: the loaded rows in `<AsTable>`, every row in
@@ -967,7 +970,8 @@ export interface ReactiveTableState extends TableStateMethods {
    * Whether "Select all N matching" can be offered: `allowSelectAllMatching`
    * ∧ `selectMode === "multi"` ∧ a server-backed table (no custom query
    * function, not local mode) ∧ more matching rows than loaded ones
-   * ∧ at least one `'rows'` action that takes a query target.
+   * ∧ at least one `'rows'` action that takes a query target and that
+   * `rowActions` does not leave out.
    */
   canSelectAllMatching: ComputedRef<boolean>;
   /**
@@ -1231,7 +1235,10 @@ export interface PresetSurface {
    * `null`.
    */
   defaultId: ComputedRef<string | null>;
-  /** Server-issued capabilities (`canPublish`, `presetLimit`); null when unavailable. */
+  /**
+   * Server-issued capabilities (`canPublish`, `presetLimit`); null while they load and when the
+   * server refused them: publishing is not offered then.
+   */
   capabilities: Ref<PresetCapabilities | null>;
   /** Standard always at index 0; consumer-supplied named presets follow. */
   systemPresets: ComputedRef<SystemPreset[]>;

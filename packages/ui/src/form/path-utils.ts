@@ -136,11 +136,12 @@ function parseStaticDefault(raw: unknown, prop: TAtscriptAnnotatedType): unknown
   // A text value is kept as written (a decimal's `"12.50"` stays `"12.50"`).
   if (prop.type.kind === "" && prop.type.designType === "string") return raw;
   if (isExactNumberText(prop)) return raw;
+  let parsed: unknown;
   try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
+    parsed = JSON.parse(raw);
+  } catch {}
+  // A union may take the text itself: `'paid'` of `'open' | 'paid'`, `'2'` of `'1' | '2'`.
+  return !isValueOf(prop, parsed) && isValueOf(prop, raw) ? raw : parsed;
 }
 
 /**

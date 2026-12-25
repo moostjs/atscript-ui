@@ -8,6 +8,7 @@ export type {
   ActionSelectionTarget,
   ActionTriggerOpts,
   ApplyUrlQueryOptions,
+  AsTableErrorKind,
   CellBindings,
   ColumnMenuConfig,
   ConfirmOptions,
@@ -51,7 +52,9 @@ export { REMOVE_PROCESSOR } from "@atscript/ui-table";
 /**
  * Skin-slot override map for table chrome (header cells, column menu, filter
  * dialog, etc.). Unstyled defaults ship out of the box; users replace any
- * piece by passing a partial map via `<AsTableRoot :controls="...">`.
+ * piece by passing a partial map via `<AsTableRoot :controls="...">`. `null`
+ * for a dialog leaves it out: for a table that never opens it, or an app that
+ * shows its own elsewhere.
  *
  * For per-cell rendering, use `types` (cell-type dispatch) and `components`
  * (named overrides via `@ui.table.component "name"`) instead — this map
@@ -66,7 +69,7 @@ export interface TAsTableControls {
 
   // Filters
   filterInput?: Component;
-  filterDialog?: Component;
+  filterDialog?: Component | null;
   filterField?: Component;
   filterValueHelp?: Component;
   /**
@@ -76,7 +79,7 @@ export interface TAsTableControls {
   residualFilter?: Component;
 
   // Config
-  configDialog?: Component;
+  configDialog?: Component | null;
   fieldsSelector?: Component;
   sortersConfig?: Component;
 
@@ -85,17 +88,17 @@ export interface TAsTableControls {
    * `window.confirm()` for action prompts; the confirm button picks up the
    * caller's `scope` so destructive ops show in the error scope, etc.
    */
-  confirmDialog?: Component;
+  confirmDialog?: Component | null;
 
   /**
    * Dialog rendered for actions that declare an `@InputForm` schema. The
    * table loads the form (`state.actionForm`); the dialog renders it and
    * answers with `state.acceptActionForm(input)` / `dismissActionForm()`.
    */
-  actionFormDialog?: Component;
+  actionFormDialog?: Component | null;
 
   /** Tier-2 management dialog (rename / delete / public-toggle / favorite / default). */
-  presetDialog?: Component;
+  presetDialog?: Component | null;
 }
 
 /**

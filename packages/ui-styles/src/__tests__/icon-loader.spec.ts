@@ -51,7 +51,7 @@ describe("createIconsLoader logging", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 404 }));
     const load = createIconsLoader({ iconsDir, enableCache: false });
     expect(await load("ph:missing")).toBeUndefined();
-    expect(warn).toHaveBeenCalledWith("Failed to fetch icon: ph:missing (HTTP 404)");
+    expect(warn).toHaveBeenCalledWith("[atscript-ui] Failed to fetch icon: ph:missing (HTTP 404)");
   });
 
   it("sends every load to a given logger", async () => {
@@ -60,7 +60,7 @@ describe("createIconsLoader logging", () => {
     await load("ph:star");
     expect(logger.info).toHaveBeenCalledOnce();
     expect(logger.info).toHaveBeenCalledWith(
-      `Loading cached icon ph:star from ${iconsDir}/ph/star.svg`,
+      `[atscript-ui] Loading cached icon ph:star from ${iconsDir}/ph/star.svg`,
     );
     expect(logger.warn).not.toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();

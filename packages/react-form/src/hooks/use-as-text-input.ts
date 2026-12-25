@@ -133,7 +133,7 @@ function createSecretInput(
     commit() {
       if (latest.current.isSecret) write();
       else if (element && isSecretInput(element.type, element.getAttribute("autocomplete"))) {
-        if (DEV) console.error(`[react-form] ${NOT_TOLD}`);
+        if (DEV) console.error(`[atscript-ui] ${NOT_TOLD}`);
         onFound();
       }
     },

@@ -265,31 +265,31 @@ const presetsHandle = usePresets({
 
 Returns:
 
-| Field                                  | Type                                                               | Notes                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `presets`                              | `ShallowRef<AsPresetEntryRow[]>`                                   | Owned + public rows for `(app, tableKey)`.                               |
-| `presetsById`                          | `ComputedRef<Map<string, AsPresetEntryRow>>`                       | O(1) lookup.                                                             |
-| `userConf`                             | `ShallowRef<AsPresetEntryRow \| null>`                             | This user's `type='userConf'` row.                                       |
-| `favoriteIds` / `defaultId`            | `ComputedRef<ReadonlySet<string>>` / `ComputedRef<string \| null>` | `userConf.favPresetIds` / `.defaultPresetId` (as stored).                |
-| `capabilities`                         | `Ref<PresetCapabilities \| null>`                                  | `{ canPublish, presetLimit, userId }`.                                   |
-| `systemPresets`                        | `ComputedRef<SystemPreset[]>`                                      | Resolved order (Standard first).                                         |
-| `available`                            | `ComputedRef<boolean>`                                             | False on 401/403/404 (404 = controller not mounted) — UI hides itself.   |
-| `loading`                              | `Ref<boolean>`                                                     | Preset rows only (caps never hold it); false on a cache hit.             |
-| `error`                                | `Ref<unknown>`                                                     | Last non-auth load error; mutator failures rethrow, never set it.        |
-| `currentUser`                          | `ComputedRef<string \| null>`                                      | From capabilities or row scan.                                           |
-| `activePresetId`                       | `Ref<string \| null>`                                              | Owned by the table state, not auto-resolved here.                        |
-| `activePreset`                         | `ComputedRef<ActivePresetView \| null>`                            | `{ kind: 'system' \| 'stored', entry }`.                                 |
-| `isOwned(id)`                          | `(id: string) => boolean`                                          | False for system. True for private. Public: only if owner.               |
-| `reload()`                             | `() => Promise<void>`                                              |                                                                          |
-| `batch(fn)`                            | `<T>(fn) => Promise<T>`                                            | Defer trailing reloads until `fn` resolves; one coalesced reload at end. |
-| `savePreset(snapshot)`                 | overwrite active                                                   | Throws on system preset.                                                 |
-| `savePresetAs(label, snapshot, opts?)` | `{ public?: boolean }`                                             | Returns new id; sets `activePresetId`.                                   |
-| `renamePreset(id, label)`              | —                                                                  | Throws on system.                                                        |
-| `deletePreset(id)`                     | —                                                                  | Throws on system. Active id falls back to Standard.                      |
-| `togglePublic(id)`                     | —                                                                  | Throws on system.                                                        |
-| `setDefault(id \| null)`               | —                                                                  | Writes `userConf.defaultPresetId`.                                       |
-| `toggleFav(id)`                        | —                                                                  | Writes `userConf.favPresetIds`.                                          |
-| `setFavorites(ids)`                    | —                                                                  | Replace full list (one round-trip).                                      |
+| Field                                  | Type                                                               | Notes                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `presets`                              | `ShallowRef<AsPresetEntryRow[]>`                                   | Owned + public rows for `(app, tableKey)`.                                                         |
+| `presetsById`                          | `ComputedRef<Map<string, AsPresetEntryRow>>`                       | O(1) lookup.                                                                                       |
+| `userConf`                             | `ShallowRef<AsPresetEntryRow \| null>`                             | This user's `type='userConf'` row.                                                                 |
+| `favoriteIds` / `defaultId`            | `ComputedRef<ReadonlySet<string>>` / `ComputedRef<string \| null>` | `userConf.favPresetIds` / `.defaultPresetId` (as stored).                                          |
+| `capabilities`                         | `Ref<PresetCapabilities \| null>`                                  | `{ canPublish, presetLimit, userId }`; `null` while unknown or refused: publishing is not offered. |
+| `systemPresets`                        | `ComputedRef<SystemPreset[]>`                                      | Resolved order (Standard first).                                                                   |
+| `available`                            | `ComputedRef<boolean>`                                             | False on 401/403/404 (404 = controller not mounted) — UI hides itself.                             |
+| `loading`                              | `Ref<boolean>`                                                     | Preset rows only (caps never hold it); false on a cache hit.                                       |
+| `error`                                | `Ref<unknown>`                                                     | Last non-auth load error; mutator failures rethrow, never set it.                                  |
+| `currentUser`                          | `ComputedRef<string \| null>`                                      | From capabilities or row scan.                                                                     |
+| `activePresetId`                       | `Ref<string \| null>`                                              | Owned by the table state, not auto-resolved here.                                                  |
+| `activePreset`                         | `ComputedRef<ActivePresetView \| null>`                            | `{ kind: 'system' \| 'stored', entry }`.                                                           |
+| `isOwned(id)`                          | `(id: string) => boolean`                                          | False for system. True for private. Public: only if owner.                                         |
+| `reload()`                             | `() => Promise<void>`                                              |                                                                                                    |
+| `batch(fn)`                            | `<T>(fn) => Promise<T>`                                            | Defer trailing reloads until `fn` resolves; one coalesced reload at end.                           |
+| `savePreset(snapshot)`                 | overwrite active                                                   | Throws on system preset.                                                                           |
+| `savePresetAs(label, snapshot, opts?)` | `{ public?: boolean }`                                             | Returns new id; sets `activePresetId`.                                                             |
+| `renamePreset(id, label)`              | —                                                                  | Throws on system.                                                                                  |
+| `deletePreset(id)`                     | —                                                                  | Throws on system. Active id falls back to Standard.                                                |
+| `togglePublic(id)`                     | —                                                                  | Throws on system.                                                                                  |
+| `setDefault(id \| null)`               | —                                                                  | Writes `userConf.defaultPresetId`.                                                                 |
+| `toggleFav(id)`                        | —                                                                  | Writes `userConf.favPresetIds`.                                                                    |
+| `setFavorites(ids)`                    | —                                                                  | Replace full list (one round-trip).                                                                |
 
 Mutators trigger a follow-up reload — `batch(fn)` collapses N round-trips when the manage dialog flushes several edits at once.
 

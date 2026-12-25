@@ -104,7 +104,9 @@ export function createIconsLoader(options: IconsLoaderOptions = {}): CustomIconL
       const cachedPath = getCachedIconPath(prefix || "", name || "");
 
       if (existsSync(cachedPath)) {
-        logger.info(`Loading cached icon ${id} from ${iconsDir}/${parts.join("/")}.svg`);
+        logger.info(
+          `[atscript-ui] Loading cached icon ${id} from ${iconsDir}/${parts.join("/")}.svg`,
+        );
         const svg = readFileSync(cachedPath, "utf-8");
         memoryCache.set(id, svg);
         return svg;
@@ -113,17 +115,17 @@ export function createIconsLoader(options: IconsLoaderOptions = {}): CustomIconL
 
     const cached = memoryCache.get(id);
     if (cached) {
-      logger.info("Using memory cached icon:", id);
+      logger.info("[atscript-ui] Using memory cached icon:", id);
       return cached;
     }
 
     const url = `${iconifyApiUrl}/${prefix}/${name}.svg`;
-    logger.info("Fetching icon from API:", id, url);
+    logger.info("[atscript-ui] Fetching icon from API:", id, url);
 
     try {
       const response = await fetch(url);
       if (!response.ok) {
-        logger.warn(`Failed to fetch icon: ${id} (HTTP ${response.status})`);
+        logger.warn(`[atscript-ui] Failed to fetch icon: ${id} (HTTP ${response.status})`);
         return undefined;
       }
 
@@ -134,12 +136,12 @@ export function createIconsLoader(options: IconsLoaderOptions = {}): CustomIconL
         const cachedPath = getCachedIconPath(prefix || "", name || "");
         ensureDirectoryExists(cachedPath);
         writeFileSync(cachedPath, svg, "utf-8");
-        logger.info("Cached icon to disk:", cachedPath);
+        logger.info("[atscript-ui] Cached icon to disk:", cachedPath);
       }
 
       return svg;
     } catch (error) {
-      logger.error(`Error fetching icon ${id}:`, error);
+      logger.error(`[atscript-ui] Error fetching icon ${id}:`, error);
       return undefined;
     }
   }

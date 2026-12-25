@@ -46,7 +46,7 @@ export function AsRefPicker(props: AsRefPickerProps) {
               info={valueHelp}
               onFailed={(error) => {
                 setDialog(undefined);
-                console.error(error);
+                console.error("[atscript-ui] The dialog of a picker could not be loaded.", error);
               }}
               open={dialog.open}
               onOpenChange={(open) => setDialog({ ...dialog, open })}

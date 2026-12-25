@@ -49,6 +49,17 @@ describe("mergeDisplayColumns", () => {
     expect(merged.map((c) => c.path)).toEqual(["a", "b", "extra"]);
   });
 
+  it("appends them after server columns without an order too", () => {
+    const merged = mergeDisplayColumns(
+      [col("b", 1), col("a", Number.POSITIVE_INFINITY), col("c", Number.POSITIVE_INFINITY)],
+      [
+        { key: "extra", label: "Extra" },
+        { key: "links", label: "Links" },
+      ],
+    );
+    expect(merged.map((c) => c.path)).toEqual(["b", "a", "c", "extra", "links"]);
+  });
+
   it("places an ordered display column among the server columns", () => {
     const merged = mergeDisplayColumns(
       [col("a", 0), col("b", 2)],

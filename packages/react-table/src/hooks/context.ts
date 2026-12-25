@@ -19,7 +19,7 @@ export const useMaybeTableContext = (): TableContextValue | null => use(TableCon
 
 export function useRequiredContext(hook: string): TableContextValue {
   const context = use(TableContext);
-  if (!context) throw new Error(`${hook} works inside <AsTableRoot> only.`);
+  if (!context) throw new Error(`[atscript-ui] ${hook} works inside <AsTableRoot> only.`);
   return context;
 }
 
@@ -31,7 +31,8 @@ export function useCore(hook: string, table?: AsTableHandle): AsTableCore {
   const around = use(TableContext)?.table;
   const hydrating = useHydrating();
   const handle = table ?? around;
-  if (!handle) throw new Error(`${hook} works inside <AsTableRoot>, or with a table's handle.`);
+  if (!handle)
+    throw new Error(`[atscript-ui] ${hook} works inside <AsTableRoot>, or with a table's handle.`);
   const core = coreOf(handle);
   return hydrating ? core.atFirst() : core;
 }

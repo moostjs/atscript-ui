@@ -75,7 +75,8 @@ export const useMaybeFormContext = (): FormContextValue | null => use(FormContex
 /** The form around the caller; `hook` is named in the error of a caller outside one. */
 export function useFormContext(hook: string): FormContextValue {
   const context = use(FormContext);
-  if (!context) throw new Error(`${hook} works inside <AsForm> or <AsFormRoot> only.`);
+  if (!context)
+    throw new Error(`[atscript-ui] ${hook} works inside <AsForm> or <AsFormRoot> only.`);
   return context;
 }
 
@@ -99,7 +100,7 @@ export function useFieldDeps(field: FormFieldDef, scope: FieldScope): readonly u
 export function givenField(field: FormFieldDef, hook: string): FormFieldDef {
   if (field) return field;
   throw new Error(
-    `${hook} got no field. \`fieldOf(def, "name")\` finds one, and says so when there is none.`,
+    `[atscript-ui] ${hook} got no field. \`fieldOf(def, "name")\` finds one, and says so when there is none.`,
   );
 }
 
@@ -134,7 +135,7 @@ export function useInsideField(
   // A row, a variant and the form's own object have no path of their own to compare.
   if (path && at !== path && !at.endsWith(`.${path}`)) {
     throw new Error(
-      `${hook} needs the position of the field "${path}", and is at "${at}". Give it the one of ` +
+      `[atscript-ui] ${hook} needs the position of the field "${path}", and is at "${at}". Give it the one of ` +
         "the field: `const { position } = useAsField(field)`, then `{ position }` as its option.",
     );
   }

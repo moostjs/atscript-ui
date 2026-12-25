@@ -1,5 +1,4 @@
-import { ClientError } from "@atscript/db-client";
-import type { Client } from "@atscript/db-client";
+import { Client, ClientError } from "@atscript/db-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AsPresetEntryRow } from "./preset-data-types";
@@ -398,5 +397,53 @@ describe("PresetsClient — the app's UI locale", () => {
     await sut.list();
     expect(factory.mock.calls[0]).toEqual(["/db/_presets"]);
     expect(headers[0]).toEqual({ Accept: "application/json" });
+  });
+});
+
+// Why: with a token in a header the capabilities request went out without it, so it was refused
+// (401), and the UI offered to publish to a user who may not.
+describe("PresetsClient — a client of the app with a header", () => {
+  function setup(answer: (url: string) => Response) {
+    const asked: [url: string, headers: Record<string, string>][] = [];
+    const fetchImpl = makeMockFetch((url, init) => {
+      asked.push([url, { ...(init.headers as Record<string, string>) }]);
+      return url.includes("/capabilities") ? answer(url) : new Response("[]", { status: 200 });
+    });
+    const sut = new PresetsClient({
+      url: "/db/_presets",
+      app: "demo",
+      tableKey: "my products",
+      locale: "de",
+      clientFactory: (url, opts) =>
+        new Client(url, {
+          ...opts,
+          baseUrl: "https://api.test",
+          fetch: fetchImpl,
+          headers: async () => ({ authorization: "Bearer 1" }),
+        }),
+    });
+    return { sut, asked };
+  }
+
+  it("asks for the capabilities with it, too", async () => {
+    const caps = { canPublish: true, presetLimit: 10, userId: "alice" };
+    const { sut, asked } = setup(() => new Response(JSON.stringify(caps), { status: 200 }));
+    expect((await sut.list()).capabilities).toEqual(caps);
+    expect(asked).toHaveLength(2);
+    for (const [, headers] of asked) {
+      expect(headers).toMatchObject({ authorization: "Bearer 1", "Accept-Language": "de" });
+    }
+    expect(asked.map(([url]) => url)).toContain(
+      "https://api.test/db/_presets/capabilities?app=demo&tableKey=my+products",
+    );
+  });
+
+  it("a refusal has the status it had", async () => {
+    const { sut } = setup(() => new Response("{}", { status: 401 }));
+    await expect(sut.loadCapabilities()).rejects.toMatchObject({
+      name: "PresetsHttpError",
+      status: 401,
+    });
+    expect((await sut.list()).denied).toBe(true);
   });
 });
