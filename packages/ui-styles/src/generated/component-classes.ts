@@ -419,6 +419,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "i-as-arrow-down",
     "i-as-arrow-up",
     "i-as-close",
+    "i-as-columns",
     "i-as-eye-slash",
     "i-as-filter",
     "i-as-refresh",

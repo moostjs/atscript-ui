@@ -200,6 +200,12 @@ export function createColumnDrag(opts: UseColumnHeaderDragResizeOptions) {
     opts.onAutoFit(found.th, found.path);
   }
 
+  /** The same without the handle: the column's header is looked up in `root`. */
+  function fitWidth(root: HTMLElement | null, path: string) {
+    const th = root?.querySelector<HTMLTableCellElement>(`th[data-column-path="${path}"]`);
+    if (th) opts.onAutoFit?.(th, path);
+  }
+
   function widthStyle(col: ColumnDef, fillPath?: string): { width: string } | undefined {
     return columnWidthStyle(opts.columnWidths(), col, fillPath);
   }
@@ -213,6 +219,7 @@ export function createColumnDrag(opts: UseColumnHeaderDragResizeOptions) {
     onResizeHandlePointerMove,
     onResizeHandleEnd,
     onResizeHandleDoubleClick,
+    fitWidth,
     widthStyle,
     dragSourcePath,
     dropTarget,

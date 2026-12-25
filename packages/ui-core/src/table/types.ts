@@ -554,7 +554,10 @@ export interface ColumnMenuConfig {
   sort?: boolean;
   filters?: boolean;
   hide?: boolean;
-  /** Show "Reset width" entry. Renders only when the column's `w !== d`. */
+  /**
+   * Show the entries of the width: "Fit width" where columns can be resized, and "Reset width" when
+   * the column's `w !== d`.
+   */
   resetWidth?: boolean;
 }
 

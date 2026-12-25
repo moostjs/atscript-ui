@@ -77,6 +77,8 @@ export interface AsTableHeaderCellProps {
   onHide: () => void;
   onFilter: () => void;
   onFiltersOff: () => void;
+  /** Makes it as wide as its content; none where columns cannot be resized. */
+  onFitWidth?: (() => void) | undefined;
   onResetWidth: () => void;
 }
 

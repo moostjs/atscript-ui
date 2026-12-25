@@ -63,7 +63,7 @@ describe("the menu of a column", () => {
     const items = [...document.querySelectorAll("[role=menuitem]")];
     expect(
       items.map((item) => item.querySelector(".as-column-menu-item-hint")!.textContent),
-    ).toEqual(["A", "D", "F", "H"]);
+    ).toEqual(["A", "D", "F", "T", "H"]);
     expect(document.activeElement).toBe(items[0]);
     press(document.activeElement!, "Escape");
     await settle();

@@ -20,6 +20,8 @@ export interface ColumnMenuOptions {
   onSort: (direction: "asc" | "desc" | null) => void;
   onFilter: () => void;
   onFiltersOff: () => void;
+  /** Makes the column as wide as its content; none where columns cannot be resized. */
+  onFitWidth: () => (() => void) | undefined;
   onResetWidth: () => void;
   onHide: () => void;
 }
@@ -31,6 +33,7 @@ export interface ColumnMenuOptions {
 export interface ColumnMenu extends Unit {
   showSort: ComputedRef<boolean>;
   showFilters: ComputedRef<boolean>;
+  showFitWidth: ComputedRef<boolean>;
   showResetWidth: ComputedRef<boolean>;
   showHide: ComputedRef<boolean>;
   hasAnyItem: ComputedRef<boolean>;
@@ -44,13 +47,19 @@ export function createColumnMenu(opts: ColumnMenuOptions): ColumnMenu {
   const showSort = computed(() => !!opts.config().sort && opts.column().sortable);
   const showFilters = computed(() => !!opts.config().filters && isColumnFilterable(opts.column()));
   const showHide = computed(() => !!opts.config().hide);
+  const showFitWidth = computed(() => !!opts.config().resetWidth && !!opts.onFitWidth());
   const showResetWidth = computed(() => {
     const entry = opts.widthEntry();
     return !!opts.config().resetWidth && !!entry && entry.w !== entry.d;
   });
   const filledCount = computed(() => opts.filters()?.filter(isFilled).length ?? 0);
   const hasAnyItem = computed(
-    () => showSort.value || showFilters.value || showResetWidth.value || showHide.value,
+    () =>
+      showSort.value ||
+      showFilters.value ||
+      showFitWidth.value ||
+      showResetWidth.value ||
+      showHide.value,
   );
 
   function sort(direction: "asc" | "desc") {
@@ -67,6 +76,8 @@ export function createColumnMenu(opts: ColumnMenuOptions): ColumnMenu {
         return showFilters.value && opts.onFilter;
       case "c":
         return showFilters.value && filledCount.value > 0 && opts.onFiltersOff;
+      case "t":
+        return showFitWidth.value && opts.onFitWidth()!;
       case "w":
         return showResetWidth.value && opts.onResetWidth;
       case "h":
@@ -86,6 +97,7 @@ export function createColumnMenu(opts: ColumnMenuOptions): ColumnMenu {
   return {
     showSort,
     showFilters,
+    showFitWidth,
     showResetWidth,
     showHide,
     hasAnyItem,
