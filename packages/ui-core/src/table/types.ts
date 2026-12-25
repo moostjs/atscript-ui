@@ -845,7 +845,8 @@ export interface ReactiveTableState extends TableStateMethods {
    * Map a navigate action's interpolated href before it is used as an
    * anchor's `href` attribute or a mod/middle-click `window.open` target —
    * e.g. `router.resolve(url).href` for apps served under a base path.
-   * Identity when not configured. A plain click goes there, too, when the
+   * Identity when not configured, and for an address that is no path of the app
+   * (`https://…`, `//…`, `mailto:`). A plain click goes there, too, when the
    * browser loads the page; the Client's `navigate` hook gets the raw path.
    */
   resolveHref: (url: string) => string;

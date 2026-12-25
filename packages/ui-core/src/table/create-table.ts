@@ -148,6 +148,7 @@ export interface TableOptions {
    * mod-click `window.open` target (e.g. `router.resolve(url).href` under a
    * base path). A plain click goes there, too, when the browser loads the
    * page; the Client's `navigate` hook gets the raw path. Default: identity.
+   * Not asked for an address that is no path of the app (`https://…`, `//…`, `mailto:`).
    */
   resolveHref?: (url: string) => string;
   /** Bridge for `<AsTableRoot>`'s `@action` emit; see `TableActionsOptions.onResolved`. */

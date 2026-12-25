@@ -99,6 +99,7 @@ import { createMainActionRegistry } from "./main-action-registry";
 import { createNavController } from "./nav-controller";
 import { firstClicks } from "./row-clicks";
 import { createPresetState } from "./preset-state";
+import { linkKindOf } from "../link-kind";
 import { createWatcher, startUnits } from "../units";
 import { createWindowFetcher, type LoadedPage } from "./window-fetcher";
 import { resolveRowActions } from "./resolve-row-actions";
@@ -1309,6 +1310,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   });
   units.push(actionForm);
 
+  const resolveHref = opts.actions?.resolveHref;
+
   // 4. Actions namespace. Built before `mainAction` so the registry's fallback
   // path can resolve `actions.default.row` and call `actions.trigger`. Refetch
   // policy is honored inline inside `invoke` — `createActions` calls
@@ -1699,7 +1702,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     cellItems,
     cellBindings,
     valuePickers,
-    resolveHref: opts.actions?.resolveHref ?? ((url: string) => url),
+    resolveHref: (url) => (resolveHref && linkKindOf(url) === "path" ? resolveHref(url) : url),
     isPkSelected,
     rowSelectable,
     isRowSelectable,
