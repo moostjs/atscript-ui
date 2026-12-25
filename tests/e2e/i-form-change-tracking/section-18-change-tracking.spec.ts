@@ -471,7 +471,8 @@ test.describe("Section 18 — form change tracking · live patch", () => {
     await firstQtyInput(page).blur();
     await expect(saveBtn(page)).toBeEnabled();
 
-    await page.getByTestId("reset-btn").click();
+    // By key: a click gives a button no focus in Safari.
+    await page.getByTestId("reset-btn").press("Enter");
 
     await expect(dirtyState(page)).toHaveText("No unsaved changes");
     await expect(saveBtn(page)).toBeDisabled();

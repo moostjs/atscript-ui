@@ -176,7 +176,8 @@ test.describe("Section 5 (forms) — a held Enter in the picker dialog", () => {
     await page.waitForLoadState("networkidle");
     const form = page.getByTestId("value-help-dialog-form");
     const browse = form.locator(".as-ref-picker-browse").first();
-    await browse.click();
+    // By key: a click gives a button no focus in Safari.
+    await browse.press("Enter");
     const dialog = page.locator(".as-value-help-dialog-content");
     await expect(dialog.locator("tbody tr").first()).toBeVisible();
     await dialog.locator(".as-filter-value-help-search").press("ArrowDown");
