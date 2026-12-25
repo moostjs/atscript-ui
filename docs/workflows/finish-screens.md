@@ -266,7 +266,7 @@ actions**: redirects are yours then. [`useWfFinish`](/api/react-wf#usewffinish-o
 - The first button gets the focus, unless something outside of the workflow has it.
 - A screen reader hears the message, the countdown, and "Redirecting…" for a redirect at once.
 - To use the button that fills up elsewhere, see
-  [the progress button](/styling/own-markup#progress-button-—-c8-progress).
+  [the progress button](/styling/own-markup#c8-progress).
 
 ## Next
 

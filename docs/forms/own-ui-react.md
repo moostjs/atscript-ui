@@ -1,7 +1,6 @@
 ---
 description: Write every element of a React form yourself and keep the data, the rules and the errors from the package - with hooks for a field, an object, a list, and for numbers, dates and pickers.
 framework: react
-counterpart: /forms/own-ui
 ---
 
 # Hooks Only with React

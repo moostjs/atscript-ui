@@ -553,7 +553,13 @@ export default defineConfig({
   markdown: {
     theme: { light: "github-light", dark: "github-dark" },
     lineNumbers: true,
-    config: frameworkBlocks,
+    config: (md) => {
+      frameworkBlocks(md);
+      // Without `v-pre`, a `{{ … }}` in the inline code of a page is run by Vue.
+      const inline = md.renderer.rules.code_inline!;
+      md.renderer.rules.code_inline = (...args) =>
+        inline(...args).replace(/^<code(?! v-pre)/, "<code v-pre");
+    },
     codeTransformers: [codeParts],
     languages: ["typescript", "javascript", "json", "bash", "vue", "tsx", atscriptGrammar as any],
   },

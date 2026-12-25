@@ -153,7 +153,7 @@ A new form starts without a customer, also when the field is required. Then a su
 
 `@meta.required` is for text, and a compile error on an id that is a number.
 
-The × leaves this behind {#clearing-a-reference}:
+### What the × writes {#clearing-a-reference}
 
 | Field                        | The × writes                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

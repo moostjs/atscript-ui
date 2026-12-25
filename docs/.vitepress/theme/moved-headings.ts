@@ -1,7 +1,6 @@
 import { useData, useRouter } from "vitepress";
 import { nextTick, onMounted, watch } from "vue";
 import type { FrameworkFrontmatter } from "../frameworks";
-import { movedTo } from "../moved-headings";
 
 /**
  * Takes the reader of an old link to the place where its heading is now, in place of the old address
@@ -17,6 +16,8 @@ export function useMovedHeadings(): void {
     const { variants = {} } = page.value.frontmatter as FrameworkFrontmatter;
     if (!id || id in variants || document.getElementById(id)) return;
     const path = page.value.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
+    // The list is long, and few readers come by an old link.
+    const { movedTo } = await import("../moved-headings");
     const target = movedTo(`/${path}`, id);
     if (!target) return;
     // Some moved to a sister site.
