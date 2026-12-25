@@ -106,7 +106,7 @@ The way to read a dictionary. The rows that it reads also give the [texts](#valu
 | `valueField` | `targetField`     | The field that a pick stores                                                                                               |
 | `info`       | set by the source | Only for a [`ValueHelpClient`](#valuehelpclient) of your own: the binding, for its columns and fills                       |
 
-If the server can search the table, it does. Otherwise the search looks at the **beginning** of the label, the description and a text key, without regard to case. A key that is a number has to be typed completely. When the text fits no field at all, such as a name in a table of numbers, no request is sent and the list is empty. When a request fails, `search()` rejects.
+If the server can search the table, it does. Otherwise the search looks at the **beginning** of the label, the description and a text key, without regard to case. A key that is a number has to be typed completely. So does an ObjectId, and a UUID, a date or an IP address where the server does not search the column by its beginning. When the text fits no field at all, such as a name in a table of numbers, no request is sent and the list is empty. When a request fails, `search()` rejects.
 
 ### `resolveValueHelp()` {#resolvevaluehelp}
 
