@@ -366,7 +366,7 @@ function onSubmit(data: unknown) {
 </template>
 ```
 
-To keep keyboard focus across round-trips, pass `:loading` and wrap the keyed `<AsForm>` in an element given to [`useAsBusyFocus`](/api/vue-form#useasbusyfocus-root-busy) — see [Keyboard focus](/workflows/client#keyboard-focus).
+To keep keyboard focus across round-trips, pass `:loading` and wrap the keyed `<AsForm>` in an element given to [`useAsBusyFocus`](/api/vue-form-controls#useasbusyfocus-root-busy) — see [Keyboard focus](/workflows/client#keyboard-focus).
 
 ## Error resolution
 

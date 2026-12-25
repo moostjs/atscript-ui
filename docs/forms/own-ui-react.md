@@ -194,14 +194,14 @@ An app needs one such component for each kind of field that it uses. When a form
 
 | For                                                    | Hook                                                                          |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| numbers and amounts, written as in the user's language | [`useAsNumberInput`, `useAsDecimalInput`](/api/react-form#inputs)             |
-| dates and times                                        | [`useAsDate`](/api/react-form#inputs)                                         |
-| a dropdown with its keys and its `aria-…` attributes   | [`useAsPicker`](/api/react-form#pickers)                                      |
-| chips                                                  | [`useAsTags`](/api/react-form#pickers)                                        |
-| a record from your server, with a search               | [`useAsRefPicker`](/api/react-form#pickers)                                   |
+| numbers and amounts, written as in the user's language | [`useAsNumberInput`, `useAsDecimalInput`](/api/react-form-controls#inputs)    |
+| dates and times                                        | [`useAsDate`](/api/react-form-controls#inputs)                                |
+| a dropdown with its keys and its `aria-…` attributes   | [`useAsPicker`](/api/react-form-controls#pickers)                             |
+| chips                                                  | [`useAsTags`](/api/react-form-controls#pickers)                               |
+| a record from your server, with a search               | [`useAsRefPicker`](/api/react-form-controls#pickers)                          |
 | "Not set", and the buttons to unset or remove a field  | [`useAsFieldShell`](/api/react-form#useasfieldshell-props)                    |
 | sections that open and close                           | [`useAsSection`, `useAsNestedSections`](/api/react-form#useassection-options) |
-| where the focus goes when a row or an input goes away  | [Focus](/api/react-form#focus)                                                |
+| where the focus goes when a row or an input goes away  | [Focus](/api/react-form-controls#focus)                                       |
 
 They return props for your elements, and draw nothing.
 

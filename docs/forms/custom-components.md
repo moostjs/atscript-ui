@@ -304,7 +304,7 @@ export function RibbonPicker(props: AsComponentProps<string | null>) {
 
 ::: react
 
-For a group of checkboxes, call `onBlur` once, when the user has left all of them: [`useAsGroupUse(onBlur).groupProps`](/api/react-form#helpers-for-controls) on the element around them does it.
+For a group of checkboxes, call `onBlur` once, when the user has left all of them: [`useAsGroupUse(onBlur).groupProps`](/api/react-form-controls#helpers-for-controls) on the element around them does it.
 
 :::
 
@@ -314,12 +314,12 @@ Some inputs are hard to get right by hand. Take our part for the text in the inp
 
 ::: vue
 
-| For                                                      | Take                                                                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| a number or an amount, written as in the user's language | [`useAsNumber`](/api/vue-form#useasnumber-options), [`useAsDecimalInput`](/api/vue-form#useasdecimalinput-options) |
-| a date                                                   | [`useAsDate`](/api/vue-form#useasdate-options)                                                                     |
-| a number that is selected when the input gets the focus  | [`@focus="selectOnFocus"`](/api/vue-form#selectonfocus)                                                            |
-| the user's language                                      | [`useAsLocale()`](/api/vue-form#useaslocale-provideaslocale-getter)                                                |
+| For                                                      | Take                                                                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| a number or an amount, written as in the user's language | [`useAsNumber`](/api/vue-form-controls#useasnumber-options), [`useAsDecimalInput`](/api/vue-form-controls#useasdecimalinput-options) |
+| a date                                                   | [`useAsDate`](/api/vue-form-controls#useasdate-options)                                                                              |
+| a number that is selected when the input gets the focus  | [`@focus="selectOnFocus"`](/api/vue-form-controls#selectonfocus)                                                                     |
+| the user's language                                      | [`useAsLocale()`](/api/vue-form#useaslocale-provideaslocale-getter)                                                                  |
 
 ::: warning A password or a one-time code
 Bind it with `v-model`, not with `:value`. Vue writes `:value` into the HTML, where a script that records the page can read it.
@@ -329,12 +329,12 @@ Bind it with `v-model`, not with `:value`. Vue writes `:value` into the HTML, wh
 
 ::: react
 
-| For                                                      | Take                                                              |
-| -------------------------------------------------------- | ----------------------------------------------------------------- |
-| a number or an amount, written as in the user's language | [`useAsNumberInput`, `useAsDecimalInput`](/api/react-form#inputs) |
-| a date                                                   | [`useAsDate`](/api/react-form#inputs)                             |
-| a number that is selected when the input gets the focus  | [`onFocus={selectOnFocus}`](/api/react-form#focus)                |
-| the user's language                                      | [`useAsLocale()`](/api/react-form#useaslocale)                    |
+| For                                                      | Take                                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| a number or an amount, written as in the user's language | [`useAsNumberInput`, `useAsDecimalInput`](/api/react-form-controls#inputs) |
+| a date                                                   | [`useAsDate`](/api/react-form-controls#inputs)                             |
+| a number that is selected when the input gets the focus  | [`onFocus={selectOnFocus}`](/api/react-form-controls#focus)                |
+| the user's language                                      | [`useAsLocale()`](/api/react-form#useaslocale)                             |
 
 ::: warning A password or a one-time code
 React writes the `value` of an input into the HTML, where a script that records the page can read it. Give `useAsTextInput` the props of the field as third argument, `useAsTextInput(value, write, props)`: it knows such a field by its `type` and `autocomplete`, and keeps the text out of the HTML.
