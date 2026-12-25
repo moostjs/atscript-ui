@@ -66,11 +66,14 @@ test.describe("Section 37 — passkeys", () => {
     // Without a limit there are dozens more by then.
     await page.waitForTimeout(1500);
     expect(answers).toHaveLength(3);
+    const refusal = page.getByText("We do not know this passkey.");
+    await expect(refusal).toHaveCount(1);
 
     await page.getByRole("button", { name: "Sign in with a passkey" }).click();
     await expect.poll(() => answers.length).toBe(4);
     await page.waitForTimeout(500);
     expect(answers).toHaveLength(4);
+    await expect(refusal).toHaveCount(1);
   });
 
   test("a browser without passkeys: a text, and nothing in the form to sign in", async ({
