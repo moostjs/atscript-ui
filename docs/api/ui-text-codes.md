@@ -8,7 +8,7 @@ outline: 2
 The built-in texts in English, by code. Translate them with [the function of your app](/guide/i18n) or [on the server](/guide/i18n-server). In code they are [`AS_UI_MESSAGES`](/api/ui-values#as-ui-messages) of `@atscript/ui/messages`.
 
 - **Keep the placeholders** such as `{item}`. In the two questions before a delete, `$1` is the row and `$N` the number of rows.
-- **Texts with a number** come in pairs, such as `UI_TABLE_ROWS_ONE` for one row and `UI_TABLE_ROWS` for more. Translate both. Only `UI_FORM_ITEMS_COUNT_ONE` can be left out: then your `UI_FORM_ITEMS_COUNT` is used.
+- **Texts with a number** come in pairs, such as `UI_TABLE_ROWS_ONE` for one row and `UI_TABLE_ROWS` for more. When only the one for more is translated, it is used for one row too.
 - The messages of the rules (`MIN_LENGTH`) are [codes of Atscript](https://atscript.dev/packages/typescript/validation-reference#error-codes).
 
 <!-- generated -->

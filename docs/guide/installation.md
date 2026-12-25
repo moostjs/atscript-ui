@@ -25,7 +25,7 @@ npm install @atscript/ui @atscript/ui-styles @atscript/vue-form @unocss/reset
 npm install -D @atscript/core @atscript/typescript unplugin-atscript
 ```
 
-You install what your own files import. The packages that these need, such as `reka-ui`, `vunor` and `@atscript/db-client`, are peer dependencies: npm and pnpm add them in the right version by themselves. When you import one of them too, add it to your `package.json`.
+You install what your own files import. The packages that these need, such as `reka-ui`, `vunor` and `@atscript/db-client`, are peer dependencies: npm and pnpm add them in the right version by themselves. When you import one of them too, add it to your `package.json`: for own filters or links to a table, for example, `@atscript/ui-table`.
 
 All packages of Atscript UI are released together with one version number. Update them together.
 

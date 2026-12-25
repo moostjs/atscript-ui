@@ -47,7 +47,7 @@ The presets for `uno.config.ts`: the theme of [Vunor](https://vunor.atscript.dev
 | `icons`             | `true`    | `false` leaves our icons out, for a [`presetIcons()` of your own](/styling/icons#own-preset). `iconOverrides` then has no effect                  |
 | `excludeComponents` | none      | [Components without styles](/guide/bundle-optimization#excludecomponents), such as `"as-config-dialog"`. The type `AsComponentName` has all names |
 
-All other [options of Vunor](https://vunor.atscript.dev/guide/theme-settings) are taken too. Guide: [Theme & Palette](/styling/theme).
+All other [options of Vunor](https://vunor.atscript.dev/guide/theme-settings) are taken too. Their type is `AsVunorPresetOptions`. Guide: [Theme & Palette](/styling/theme).
 
 ### `defaultAsVunorOptions` {#defaultasvunoroptions}
 
