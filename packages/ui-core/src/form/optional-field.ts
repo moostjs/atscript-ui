@@ -1,10 +1,14 @@
-import type { FormFieldDef } from "@atscript/ui";
+import { isRelatedRow, type FormFieldDef } from "@atscript/ui";
 import { computed, ref, toRaw, type ComputedRef, type Ref } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
 import { createFieldAccess, isLocked } from "./field-access";
 
 export interface UseAsOptionalFieldReturn {
-  /** Whether the field is declared optional in its atscript type. */
+  /**
+   * Whether the field can be switched on and off: it is declared optional, and
+   * is no related row (`@db.rel.to`) of a stored record (`mode: "edit"`), which
+   * the database neither adds nor removes with the record.
+   */
   optional: boolean;
   /**
    * Whether the optional field currently holds a value (`!= null`), or was switched on and has
@@ -15,13 +19,16 @@ export interface UseAsOptionalFieldReturn {
    * Enable (initialize with annotated defaults, like AsField's optional
    * toggle) or disable (clear to `undefined`) the field. Emits the
    * blur-committed `update` change for the field's absolute path. Does
-   * nothing inside a disabled or read-only structured field (as `useAsArray`).
+   * nothing for a field that is not {@link optional}, nor inside a disabled or
+   * read-only structured field (as `useAsArray`).
    */
   toggle: (enabled: boolean) => void;
 }
 
 /** An optional field's switch. */
 export interface OptionalField extends UseAsOptionalFieldReturn {
+  /** The field is a related row of a stored record: it is there or not, whatever the user does. */
+  given: boolean;
   /** The field is switched on and has no value yet: its empty input shows. */
   switchedOn: Ref<boolean>;
 }
@@ -44,12 +51,14 @@ export function createOptionalField(
 ): OptionalField {
   const { buildPath, getByPath, setByPath, emptyValueOf } = createFieldAccess(form, scope);
   const locked = isLocked(scope);
+  const given = form.optional.edit.value && isRelatedRow(field);
+  const optional = !given && (field.prop.optional ?? false);
 
   const switchedOn = ref(false);
   const enabled = computed(() => getByPath(buildPath(field.path)) != null || switchedOn.value);
 
   function toggle(on: boolean) {
-    if (locked.value) return;
+    if (!optional || locked.value) return;
     const path = buildPath(field.path);
     const value = on ? emptyValueOf(field.prop, path) : undefined;
     switchedOn.value = on && value === undefined;
@@ -59,5 +68,5 @@ export function createOptionalField(
     form.change("update", path, getByPath(path));
   }
 
-  return { optional: field.prop.optional ?? false, enabled, switchedOn, toggle };
+  return { optional, given, enabled, switchedOn, toggle };
 }

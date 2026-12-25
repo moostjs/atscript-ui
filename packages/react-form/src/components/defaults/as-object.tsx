@@ -6,10 +6,13 @@ import { AsIterator } from "../as-iterator";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
 import type { AsComponentProps } from "../types";
+import { AsFieldShell } from "./as-field-shell";
 
 /** An object: the form's own as a title and a grid of its fields, any other one as a section. */
 export function AsObject(props: AsComponentProps) {
-  return (props.level ?? 0) <= 0 ? <RootObject {...props} /> : <ObjectSection {...props} />;
+  if ((props.level ?? 0) <= 0) return <RootObject {...props} />;
+  if (props.optional && !props.isSet && !props.onToggleOptional) return <Absent {...props} />;
+  return <ObjectSection {...props} />;
 }
 AsObject.readsValue = false;
 
@@ -32,6 +35,11 @@ function RootObject(props: AsComponentProps) {
     </>
   );
 }
+
+/** Not there, and not to be added: "Not set", as a read-only field. */
+const Absent = (props: AsComponentProps) => (
+  <AsFieldShell {...props} label={props.title} optionalMode="technical" />
+);
 
 function ObjectSection(props: AsComponentProps) {
   const { title, path, arrayIndex, optional, isSet, onRemove, onToggleOptional } = props;

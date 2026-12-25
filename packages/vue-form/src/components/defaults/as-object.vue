@@ -7,6 +7,7 @@ import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow";
 import AsIterator from "../as-iterator.vue";
 import AsCollapsible from "../as-collapsible.vue";
+import AsFieldShell from "./as-field-shell.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
 import AsRemoveBtn from "../internal/as-remove-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
@@ -60,6 +61,14 @@ function handleAddData(): void {
       <AsIterator :def="objectDef" :fields="objectDef.mainFields" />
     </div>
   </template>
+
+  <!-- Not there, and not to be added: "Not set", as a read-only field. -->
+  <AsFieldShell
+    v-else-if="optional && !optionalEnabled && !onToggleOptional"
+    v-bind="props"
+    :label="title"
+    optional-mode="technical"
+  />
 
   <AsCollapsible
     v-else

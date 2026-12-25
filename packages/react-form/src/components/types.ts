@@ -66,11 +66,15 @@ export interface AsComponentProps<V = unknown> {
   className: string;
   /** For the root element: `@ui.form.styles` / `@ui.form.fn.styles`. */
   style?: CSSProperties | undefined;
-  /** Whether the field is optional (`name?: T`), in both optional modes (see `optionalMode`). */
+  /**
+   * Whether the field is optional (`name?: T`), in both optional modes (see `optionalMode`). For a
+   * related row (`@db.rel.to`) in the form of a stored record: whether the record has none.
+   */
   optional?: boolean | undefined;
   /**
    * Switches an optional field on (its default, else its empty value: see `switchedOn`) and off
    * (`undefined`). Set when `optional` is true; the default inputs offer it only when `optionalMode` is `"technical"`.
+   * Not set for a related row in the form of a stored record: it can be neither added nor removed.
    */
   onToggleOptional?: ((enabled: boolean) => void) | undefined;
   /**

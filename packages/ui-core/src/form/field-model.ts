@@ -724,7 +724,9 @@ export function createFieldModel(
   // read-only write-back and the fn scope's `entry`: a lock never writes data.
   const { lock: parentLock } = position;
   const shownDisabled = orFlag(disabled, parentLock?.disabled);
-  const shownReadonly = orFlag(readonly, parentLock?.readonly);
+  // A related row that a stored record does not have cannot be filled in either.
+  const absent = optional.given ? computed(() => !optional.enabled.value) : undefined;
+  const shownReadonly = orFlag(orFlag(readonly, parentLock?.readonly), absent);
 
   // ── Hidden: its own flag or an enclosing field's ──
   // The rules a control registers under a hidden field never run. The field's own rule, the form
@@ -950,8 +952,8 @@ export function createFieldModel(
       formAction: formActionOf(),
       singularLabel: singularLabelOf(),
       style: unref(styles),
-      optional: prop.optional ?? false,
-      onToggleOptional: prop.optional ? toggleOptional : undefined,
+      optional: optional.optional || !!absent?.value,
+      onToggleOptional: optional.optional ? toggleOptional : undefined,
       ...(optional.switchedOn.value && { switchedOn: true }),
       required: unref(shownRequired),
       disabled: unref(shownDisabled),

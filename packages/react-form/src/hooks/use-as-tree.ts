@@ -100,7 +100,10 @@ export function useAsVisibleFields(fields: readonly FormFieldDef[] | undefined):
 }
 
 export interface UseAsOptionalFieldReturn {
-  /** Whether the field is optional at all (`name?: T`). */
+  /**
+   * Whether the field can be switched on and off: it is optional (`name?: T`), and no related row
+   * (`@db.rel.to`) of a stored record (`mode: "edit"`).
+   */
   optional: boolean;
   /** Whether it holds a value, or was switched on and has none yet: a number starts empty. */
   enabled: boolean;

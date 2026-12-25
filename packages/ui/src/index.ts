@@ -205,6 +205,8 @@ export type {
 // ── Form diff engine (framework-agnostic) ───────────────────
 export { buildFormDiff, deepEqual } from "./form/diff";
 export { omitSkippedNavFields } from "./form/skipped-nav";
+/** @internal Shared with `@atscript/ui-core`. */
+export { isRelatedRow } from "./form/skipped-nav";
 export { omitDerivedFields, formPayload } from "./form/omit-derived";
 export type { FormDiffResult, FormDiffOptions, FormFieldChange } from "./form/diff";
 

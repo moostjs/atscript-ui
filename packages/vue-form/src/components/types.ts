@@ -58,13 +58,17 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   class?: Record<string, boolean> | string;
   /** Inline styles from `@ui.form.styles` or `@ui.form.fn.styles`. */
   style?: Record<string, string> | string;
-  /** Whether the field is optional (`name?: T`). Present in both optional modes (see `optionalMode`). */
+  /**
+   * Whether the field is optional (`name?: T`). Present in both optional modes (see `optionalMode`).
+   * For a related row (`@db.rel.to`) in the form of a stored record: whether the record has none.
+   */
   optional?: boolean | undefined;
   /**
    * Toggle an optional field on/off. `true` sets its default, else its empty value (`undefined` for
    * a number, a date or a reference: see `switchedOn`); `false` sets `undefined`.
    * Only present when `optional` is true — in both optional modes; the default inputs
-   * offer their unset control only when `optionalMode` is `"technical"`.
+   * offer their unset control only when `optionalMode` is `"technical"`. Absent for a related
+   * row in the form of a stored record: it can be neither added nor removed.
    */
   onToggleOptional?: (enabled: boolean) => void;
   /**

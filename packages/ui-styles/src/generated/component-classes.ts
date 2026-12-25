@@ -2235,7 +2235,7 @@ export const componentCompanions: Readonly<
   "as-iterator": ["as-field"],
   "as-multi-select": ["as-field-shell"],
   "as-number": ["as-field-shell"],
-  "as-object": ["as-collapsible", "as-iterator"],
+  "as-object": ["as-collapsible", "as-field-shell", "as-iterator"],
   "as-passkey": [
     "as-action",
     "as-array",

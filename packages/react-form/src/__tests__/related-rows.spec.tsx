@@ -1,7 +1,7 @@
 import { reactive } from "@atscript/ui-core/reactivity";
 import { describe, expect, it } from "vitest";
 import { AsForm, createAsFormDef, useAsForm, type AsFormHandle } from "../index";
-import { RelatedOrder } from "./fixtures/related-rows.as";
+import { BilledOrder, RelatedOrder } from "./fixtures/related-rows.as";
 import { types } from "./form-helpers";
 import { render, settle } from "./helpers";
 
@@ -61,5 +61,58 @@ describe("lines of an order, the rows of another table", () => {
       },
       $cas: { version: 1 },
     });
+  });
+});
+
+// WHY: the server refuses both: `customer: null`, and a customer that the order did not have.
+describe("the customer of an order, one row of another table", () => {
+  async function open(mode: "create" | "edit", order: Record<string, unknown>) {
+    const { def, formData } = createAsFormDef(BilledOrder, undefined, { mode });
+    (formData as { value: unknown }).value = { id: 5, note: "a", ...order };
+    const { container } = await render(
+      <AsForm def={def} formData={formData as any} types={types} />,
+    );
+    return {
+      container,
+      data: reactive(formData) as { value: any },
+      inputs: () => [...container.querySelectorAll<HTMLInputElement>('input[type="text"]')],
+      buttons: () =>
+        [...container.querySelectorAll("button")].map(
+          (button) => button.getAttribute("aria-label") ?? button.textContent,
+        ),
+    };
+  }
+  const ann = { id: 1, name: "Ann" };
+
+  it("a stored order: its customer is edited, not removed", async () => {
+    const { buttons, inputs } = await open("edit", { customer: { ...ann } });
+    expect(buttons()).not.toContain("Unset Customer");
+    expect(inputs().map((input) => [input.value, input.readOnly])).toEqual([
+      ["Ann", false],
+      ["a", false],
+    ]);
+  });
+
+  it("a stored order without one: Not set, and nothing to add; it shows once it is loaded", async () => {
+    const { container, buttons, inputs, data } = await open("edit", {});
+    expect(buttons().join()).not.toContain("Customer");
+    expect(container.textContent).toContain("Customer");
+    expect(container.querySelector(".as-no-data")!.hasAttribute("role")).toBe(false);
+    expect(inputs()).toHaveLength(1);
+
+    data.value = { id: 6, note: "b", customer: { ...ann } };
+    await settle();
+    expect(container.querySelector(".as-no-data")).toBeNull();
+    expect(inputs()).toHaveLength(2);
+  });
+
+  it("a new order: it can be added, and removed again", async () => {
+    const { container, buttons, data } = await open("create", {});
+    [...container.querySelectorAll("button")]
+      .find((button) => button.textContent.includes("Add Customer"))!
+      .click();
+    await settle();
+    expect(data.value.customer).toBeDefined();
+    expect(buttons()).toContain("Unset Customer");
   });
 });

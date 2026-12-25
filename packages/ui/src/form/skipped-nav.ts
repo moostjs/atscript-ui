@@ -25,6 +25,16 @@ export function isSkippedNavField(prop: TAtscriptAnnotatedType): boolean {
   return true;
 }
 
+/**
+ * Whether `field` is one row of another table (`@db.rel.to`). An update of the
+ * record changes the fields of the row it has; it can neither add nor remove it.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function isRelatedRow(field: FormFieldDef): boolean {
+  return isObjectField(field) && isNavRelation(field.prop);
+}
+
 /** Per def: the paths of its own skipped navigation fields. */
 const ownSkippedNav = new WeakMap<FormDef, string[]>();
 
