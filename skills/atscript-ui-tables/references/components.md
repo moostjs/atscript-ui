@@ -27,7 +27,7 @@ Holds the table and brings its dialogs (settings, filter, question, form of an a
 | `alwaysSelected` ●                              |                 | fields to load without a visible column                                                                |
 | `timeZone` ●, `weekStart` ●                     | of the cells    | where "today" begins; `1` Monday to `7` Sunday                                                         |
 | `displayColumns`                                |                 | [columns.md](columns.md#a-column-the-server-does-not-have)                                             |
-| `rowValueFn`                                    | the row         | `(row) => row.id`: what the selection holds                                                            |
+| `rowValueFn`                                    | the row         | `(row) => row.id`: what the selection holds: [selection.md](selection.md)                              |
 | `selectionPersistence`                          | `"trim"`        | `"persist"`, `"clear"`: [selection.md](selection.md#after-a-new-request)                               |
 | `selectAllMatching` ●                           | `false`         | [selection.md](selection.md#all-matching-rows)                                                         |
 | `rowActions` ●                                  |                 | which actions this page shows, and own ones: [actions.md](actions.md#actions-of-one-page)              |
@@ -80,7 +80,7 @@ Events: Vue `@row-click(row, event)`, `@row-dblclick`, `@main-action`; React `on
 
 ## `<AsWindowTable>`
 
-All rows with one scrollbar: [pages-sorting-search.md](pages-sorting-search.md#thousands-of-rows). The props of `<AsTable>` without `stickyHeader`, `virtual…` and the last row; in Vue also without `columns`. Its own: `rows`, `minRows`, `maxRows` (here **numbers**: the height in rows), `rowHeight` `32`, `wheelRowsPerTick` `1`.
+All rows with one scrollbar: [pages-sorting-search.md](pages-sorting-search.md#thousands-of-rows). The props of `<AsTable>` without `stickyHeader`, `virtual…` and the last row; in Vue also without `columns`. Its own: `rows`, `minRows`, `maxRows` (here **numbers**: the height in rows, `maxRows` at most), `rowHeight` `32`, `wheelRowsPerTick` `1`.
 
 ## `<AsFilters>`
 

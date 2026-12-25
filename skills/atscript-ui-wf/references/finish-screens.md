@@ -31,7 +31,7 @@ finishWf({
 - `abortWf("cart-gone", { message, next })` is a finish with `aborted: true` and a `reason` for code. The page gets `@finished`, not `@error`.
 - Without `finishWf()` the page shows nothing at the end. The context is never sent.
 - Pass source texts; a translator on the server translates message and buttons, not `reason`.
-- On the page: `const { aborted, data } = response as WfFinished<{ orderId: number }>` in the finish callback. `{ sent: true }` comes there too.
+- On the page: `const { aborted, data } = response as WfFinished<{ orderId: number }>` in the finish callback. `{ sent: true }` comes there too: [below](#a-run-that-goes-on-elsewhere).
 
 ## Redirects
 
@@ -82,9 +82,10 @@ A part gets a `trigger()` that does what the built-in button does. Call it, do n
   path="/api/wf"
   name="orders/checkout"
   types={types}
-  renderWfFinished={({ payload }) => (
+  renderWfFinished={({ payload, response }) => (
     <AsWfFinish
       payload={payload}
+      response={response}
       navigate={(url) => navigate(url)}
       renderPrimary={({ button, trigger }) => (
         <BrandButton onClick={trigger}>{button.label}</BrandButton>
@@ -102,4 +103,8 @@ A part gets a `trigger()` that does what the built-in button does. Call it, do n
 | `wf.finish.primary`   | `renderPrimary`              | `{ button, trigger }`                              |
 | `wf.finish.option`    | `renderOption`               | `{ button, index, trigger }`                       |
 
-`#wf.finished` / `renderWfFinished` replaces everything: redirects and countdown are yours then, unless you render `<AsWfFinish :payload="payload" :navigate="navigate" />` in it. Styles: `as-wf-finish-…`.
+`#wf.finished` / `renderWfFinished` replaces everything: redirects and countdown are yours then, unless you render `<AsWfFinish :payload="payload" :response="response" :navigate="navigate" />` in it. Styles: `as-wf-finish-…`.
+
+## A run that goes on elsewhere
+
+After `{ sent: true }` the screen says "A message has been sent. The link in it leads to the next step." (`UI_WF_SENT`), after `{ outlet: "…" }` or `{ waiting: true }` "There is nothing more to do here for now. This continues later." (`UI_WF_WAITING`). `payload` is `null`, `response` is the answer. Another text: `message` next to `sent` or `outlet` in the answer (a text or `{ level, text }`), `wf.finish.message` / `renderMessage`, or a translation of the two codes.

@@ -21,7 +21,7 @@ const ids = ref<unknown[]>([]);
 
 React: `rowValueFn={(row) => row.id} selectedRows={ids} onSelectedRowsChange={setIds}`, with `useState<unknown[]>([])`.
 
-**`rowValueFn` has to return the key.** Without it the row itself is kept, and each new answer, a silent refresh too, empties the selection. For a key of several fields return one text: `` `${row.year}/${row.number}` ``.
+**Keys or rows.** `rowValueFn` returns the key: `selectedRows` holds keys, also of rows that are no longer loaded. Without it, it holds the rows: the table compares them by `@meta.id`, and after each request, a silent refresh too, the new rows take the place of the old ones, so the model changes. Local `rows` and a type without `@meta.id` need `rowValueFn`, else other row objects empty the selection. For a key of several fields return one text: `` `${row.year}/${row.number}` ``.
 
 ## After a new request
 
@@ -35,13 +35,13 @@ React: `rowValueFn={(row) => row.id} selectedRows={ids} onSelectedRowsChange={se
 
 ## From your code
 
-| State                                                                                                       |                                                     |
-| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `selectedRows`                                                                                              | what `rowValueFn` gave; write a new list            |
-| `selectedCount`                                                                                             | the number to show, right for all matching rows too |
-| `selectedRowObjects`                                                                                        | the picked rows that are loaded                     |
-| `isPkSelected(key)`, `isRowSelectable(row, index)`                                                          | the second gives `{ ok, reason }`                   |
-| `clearSelection()`, `selectAll(rows)`, `deselectAll(rows)`, `toggleAll()`, `toggleRow(row, index, "multi")` |                                                     |
+| State                                                                                                       |                                                         |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `selectedRows`                                                                                              | what `rowValueFn` gave, else the rows; write a new list |
+| `selectedCount`                                                                                             | the number to show, right for all matching rows too     |
+| `selectedRowObjects`                                                                                        | the picked rows that are loaded                         |
+| `isPkSelected(key)`, `isRowSelectable(row, index)`                                                          | the second gives `{ ok, reason }`                       |
+| `clearSelection()`, `selectAll(rows)`, `deselectAll(rows)`, `toggleAll()`, `toggleRow(row, index, "multi")` |                                                         |
 
 **Checkboxes of your own**: Vue slots `#cell-__select="{ row, selected, selectable, reason, toggle }"` and `#header-__select="{ state, toggle, selectedCount }"`; React `renderSelectCell`, `renderSelectHeader` with the same. `state` is `"none"`, `"some"`, `"all"`, or missing when there is nothing to pick all of. Give each checkbox a name, call `toggle` on change, and **stop the click** (`@click.stop`), else the row takes it back at once.
 

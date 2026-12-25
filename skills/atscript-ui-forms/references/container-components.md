@@ -91,7 +91,7 @@ export function AddressFields(props: AsComponentProps) {
 AddressFields.readsValue = false;
 ```
 
-`onToggleOptional(false)` takes the object away, with what was typed in it.
+`onToggleOptional(false)` takes the object away, with what was typed in it. For a [related row](structural-fields.md#rows-of-a-related-table) of a stored record it is missing: show no checkbox then.
 
 ## Tabs
 

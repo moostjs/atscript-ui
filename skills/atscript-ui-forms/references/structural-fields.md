@@ -149,4 +149,4 @@ export interface Order {
 6. A related table **without `@meta.id`**: a change or a removal replaces all its rows. Give it a key.
 7. A new row cannot bring related rows of its own: save it first.
 8. Many-to-many (`@db.rel.via`): an added row with a key is linked, a removed one unlinked. A changed text changes the shared row, for everybody.
-9. One related row (`@db.rel.to`): its fields can be changed when it was loaded. To choose, add or remove one, show the foreign key instead; the server refuses it in the form.
+9. One related row (`@db.rel.to`): with `mode: "edit"` its fields can be changed, but there is no button to add or remove it, as the server refuses both. To choose or remove one, show the foreign key. **Load the row (`$with`) and the foreign key**: a row that was not loaded does not show, and "Not set" stands there when the key is empty or missing in the data.

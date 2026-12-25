@@ -82,7 +82,7 @@ Holds a table and brings its dialogs. It draws nothing around its `children`. Ev
 
 | Prop                   | Default           | Meaning                                                                                                                                    |
 | ---------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `rowValueFn`           | the row           | `(row) => row.id`: what the selection holds for a row                                                                                      |
+| `rowValueFn`           | the row           | `(row) => row.id`: what the selection holds for a row. Without it, the table compares rows by their [`@meta.id`](/tables/selection#key)    |
 | `selectionPersistence` | `"trim"`          | What new rows do to the selection. `"trim"` keeps what is loaded again, `"clear"` nothing, `"persist"` everything                          |
 | `selectAllMatching`    | `false`           | Offers to [select all matching rows](/tables/select-all-matching)                                                                          |
 | `rowActions`           | all of the server | [`RowActionsConfig`](#rowactionsconfig): which actions a row has                                                                           |
@@ -102,7 +102,7 @@ Holds a table and brings its dialogs. It draws nothing around its `children`. Ev
 | `pagination`, `defaultPagination`, `onPaginationChange`                                              | `{ page: 1, itemsPerPage: 25 }`. It wins over `limit`                                                                         |
 | `columnNames`, `defaultColumnNames`, `onColumnNamesChange`                                           | The visible columns, in their order. An empty list means all                                                                  |
 | `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange`                                        | The widths: [`ColumnWidthsMap`](/api/ui-table#column-widths)                                                                  |
-| `selectedRows`, `defaultSelectedRows`, `onSelectedRowsChange`                                        | The selection, as `rowValueFn` gives it                                                                                       |
+| `selectedRows`, `defaultSelectedRows`, `onSelectedRowsChange`                                        | The selection, as `rowValueFn` gives it, else the rows                                                                        |
 | `querySelection`, `defaultQuerySelection`, `onQuerySelectionChange`                                  | The selection of all matching rows, or `null`                                                                                 |
 | `urlQuery`, `onUrlQueryChange`                                                                       | The part of the [address](/tables/url-state), from [`useTableUrlQuery()`](/api/react-table-state#usetableurlquery). Pass both |
 
@@ -110,14 +110,14 @@ Holds a table and brings its dialogs. It draws nothing around its `children`. Ev
 
 **What the table tells you.**
 
-| Prop                  | Called with                     | When                                                                                                                                                                                                                                                                     |
-| --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `onAction`            | `(action, ids, result, event?)` | [An action has run](/tables/actions#the-action-emit) or has failed. One with the processor `"custom"` is run by you, here. `ids` are objects: `{ id: 1024 }`                                                                                                             |
-| `onMainAction`        | `(row, index, event)`           | A row was opened, by a double click or Enter. With it, the default action of the row does not run                                                                                                                                                                        |
-| `onError`             | `(error, kind)`                 | [A request failed](/tables/refresh#when-a-request-fails). `kind`: `"initial"` for the first request for rows, `"query"`, `"queryNext"`, `"loadRange"` for later ones, `"dialog"` for the code of a dialog. Not for `/meta`: see `metadataError`. Type `AsTableErrorKind` |
-| `onUnsupportedFilter` | `(issue)`                       | [A part of a link](/tables/url-links#links-the-filter-model-cannot-hold) could not be used: the table shows more rows than was meant                                                                                                                                     |
-| `onFieldsDropped`     | `(report)`                      | A view or a link names [fields this user may not see](/tables/hidden-fields#the-report). `report` is a [`DroppedFields`](/api/ui-table-presets#droppedfields) with `source` and `presetId` (type `DroppedFieldsReport`)                                                  |
-| `onSelectionReset`    | `({ reason: "scope" })`         | The selection of all matching rows [was dropped](/tables/select-all-matching#when-it-is-dropped), because the filter or the search has changed                                                                                                                           |
+| Prop                  | Called with                     | When                                                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `onAction`            | `(action, ids, result, event?)` | [An action has run](/tables/actions#the-action-emit) or has failed. One with the processor `"custom"` is run by you, here. `ids` are objects: `{ id: 1024 }`                                                                                                                                           |
+| `onMainAction`        | `(row, index, event)`           | A row was opened, by a double click or Enter. With it, the default action of the row does not run                                                                                                                                                                                                      |
+| `onError`             | `(error, kind)`                 | [A request failed](/tables/refresh#when-a-request-fails). `kind`: `"initial"` for the first request for rows, `"query"`, `"queryNext"`, `"loadRange"` for later ones, `"refresh"` for a silent one, `"dialog"` for the code of a dialog. Not for `/meta`: see `metadataError`. Type `AsTableErrorKind` |
+| `onUnsupportedFilter` | `(issue)`                       | [A part of a link](/tables/url-links#links-the-filter-model-cannot-hold) could not be used: the table shows more rows than was meant                                                                                                                                                                   |
+| `onFieldsDropped`     | `(report)`                      | A view or a link names [fields this user may not see](/tables/hidden-fields#the-report). `report` is a [`DroppedFields`](/api/ui-table-presets#droppedfields) with `source` and `presetId` (type `DroppedFieldsReport`)                                                                                |
+| `onSelectionReset`    | `({ reason: "scope" })`         | The selection of all matching rows [was dropped](/tables/select-all-matching#when-it-is-dropped), because the filter or the search has changed                                                                                                                                                         |
 
 `event` is that of React, of the mouse or of a key (type `AsTableEvent`).
 
@@ -173,12 +173,12 @@ All rows with one scrollbar, loaded while the user scrolls. Guide: [Scroll Thous
 
 It takes the props of [`<AsTable>`](#astable) (types `AsGridOptions` and `AsTableRenderProps`), except `rows` as a list, `stickyHeader`, `virtualRowHeight`, `virtualOverscan` and `lastRow`. In addition:
 
-| Prop                 | Default | Meaning                                                |
-| -------------------- | ------- | ------------------------------------------------------ |
-| `rows`               | —       | The height, as a number of rows. Else that of its box  |
-| `minRows`, `maxRows` | —       | The least and the greatest height, as a number of rows |
-| `rowHeight`          | `32`    | The height of a row in px. All are the same            |
-| `wheelRowsPerTick`   | `1`     | How many rows one step of the mouse wheel moves        |
+| Prop                 | Default | Meaning                                                                                                                 |
+| -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `rows`               | —       | The height, as a number of rows. Else that of its box                                                                   |
+| `minRows`, `maxRows` | —       | The least and the greatest height, as a number of rows. With fewer rows than `maxRows` the table is as high as they are |
+| `rowHeight`          | `32`    | The height of a row in px. All are the same                                                                             |
+| `wheelRowsPerTick`   | `1`     | How many rows one step of the mouse wheel moves                                                                         |
 
 ### `<AsFilters>` {#asfilters}
 

@@ -83,8 +83,7 @@ function Screen() {
   const state = useWfFormState();
   const screen = useWfFocus(); // a locked form loses the focus: this brings it back
   if (state.finished) {
-    if (!state.finishedPayload) return <p>We have sent an email.</p>;
-    return <AsWfFinish payload={state.finishedPayload} />;
+    return <AsWfFinish payload={state.finishedPayload} response={state.response} />;
   }
   if (!state.formDef && !state.error) return <p>One moment…</p>;
   return (
@@ -113,4 +112,4 @@ function Screen() {
 }
 ```
 
-`<AsFormRoot>` in place of `<AsForm>` for fields of your own. A finish without our markup: `useWfFinish({ payload, navigate })`.
+`<AsFormRoot>` in place of `<AsForm>` for fields of your own. A finish without our markup: `useWfFinish({ payload, response, navigate })`.

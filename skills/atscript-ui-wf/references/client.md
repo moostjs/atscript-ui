@@ -111,7 +111,7 @@ import { ref } from "vue";
 const types = createDefaultTypes();
 const wf = useWfForm({ path: "/api/wf", name: "orders/checkout", persistToken: "session" });
 const { formDef, formData, formContext, formKey, errors, loading, finished, expired } = wf;
-const { error, finishedPayload } = wf;
+const { error, finishedPayload, response } = wf;
 
 const step = ref<HTMLElement>();
 // a locked form loses the focus: this brings it back
@@ -142,7 +142,7 @@ useAsBusyFocus(
     {{ (error as WfFormError).message }}
     <button type="button" @click="wf.retry()">{{ expired ? "Start over" : "Try again" }}</button>
   </div>
-  <AsWfFinish v-else-if="finished" :payload="finishedPayload" />
+  <AsWfFinish v-else-if="finished" :payload="finishedPayload" :response="response" />
 </template>
 ```
 
@@ -150,7 +150,7 @@ useAsBusyFocus(
 - Show the error in both places, above the step and alone.
 - Both action events go to `dispatchAction`, not to `action`, which drops the data.
 - `submit` takes the record, `formData.value`, not the container.
-- Without `<AsWfFinish>` redirects are your part. With `finishedPayload` `null` (goes on by email) it shows nothing: add a text.
+- Without `<AsWfFinish>` redirects are your part. Pass it `response` too: when the run goes on elsewhere, the payload is `null`, and the text comes from there.
 
 ## Language
 

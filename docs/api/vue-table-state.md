@@ -92,25 +92,25 @@ Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLoc
 | `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                         |
 | `columnNames`                   | The paths of the visible columns, in their order                                        |
 | `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                              |
-| `selectedRows`                  | The selection, as `rowValueFn` gives it                                                 |
+| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                  |
 | `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`            |
 | `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                          |
 | `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"` or `"sorters"`           |
 
 **The rows.**
 
-| State                      | Holds                                                                                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `results`                  | The loaded rows, with [the fields that were asked for](/tables/extra-fields)                                                                                     |
-| `renderedResults`          | The same in the order shown, when a column is sorted in the browser                                                                                              |
-| `totalCount`               | How many rows match. While `totalCountKnown` is `false`, there are [at least so many](/tables/pagination#astable-—-paginated)                                    |
-| `totalCountKnown`          | `false`: the source does not say how many there are                                                                                                              |
-| `loadedCount`              | How many are loaded                                                                                                                                              |
-| `loading`                  | Nothing can be said about the rows yet: show a table that is loading, not an empty one                                                                           |
-| `querying`, `queryingNext` | Rows are on their way; more rows below the loaded ones are                                                                                                       |
-| `mustRefresh`              | The rows no longer fit the filters and the sorting, and new ones are coming                                                                                      |
-| `queryError`               | Why there are no rows. `null` when a request succeeds                                                                                                            |
-| `lastError`                | `{ error, kind }` of the last failure, also of a block of rows. It stays after a later success. See [When a request fails](/tables/refresh#when-a-request-fails) |
+| State                      | Holds                                                                                                                                                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `results`                  | The loaded rows, with [the fields that were asked for](/tables/extra-fields)                                                                                                                                               |
+| `renderedResults`          | The same in the order shown, when a column is sorted in the browser                                                                                                                                                        |
+| `totalCount`               | How many rows match. While `totalCountKnown` is `false`, there are [at least so many](/tables/pagination#astable-—-paginated)                                                                                              |
+| `totalCountKnown`          | `false`: the source does not say how many there are                                                                                                                                                                        |
+| `loadedCount`              | How many are loaded                                                                                                                                                                                                        |
+| `loading`                  | Nothing can be said about the rows yet: show a table that is loading, not an empty one                                                                                                                                     |
+| `querying`, `queryingNext` | Rows are on their way; more rows below the loaded ones are                                                                                                                                                                 |
+| `mustRefresh`              | The rows no longer fit the filters and the sorting, and new ones are coming                                                                                                                                                |
+| `queryError`               | Why there are no rows. `null` when a request succeeds                                                                                                                                                                      |
+| `lastError`                | `{ error, kind }` of the last failure, also of a block of rows. It stays after a later success. Of silent refreshes that fail in a row, it has the first. See [When a request fails](/tables/refresh#when-a-request-fails) |
 
 **The table and its columns.**
 
@@ -160,7 +160,7 @@ After a change the table loads the rows by itself: **do not call `query()` for t
 | `queryNext()`                                  | Loads more rows below the loaded ones                                                                                                                                           |
 | `invalidate()`                                 | Forgets all loaded rows. An `<AsWindowTable>` then loads those in view. For an `<AsTable>` call `query()` too                                                                   |
 | `buildQuery({ columnPaths, includeActions }?)` | The query that the table would send, without the page (type `BuildQueryOptions`)                                                                                                |
-| `fetchPage(query, page, size)`                 | Loads a page of any query as the table does, `page` from 1, and changes nothing. Returns `{ data, count }`                                                                      |
+| `fetchPage(query, page, size, { signal }?)`    | Loads a page of any query as the table does, `page` from 1, and changes nothing. Returns `{ data, count }`                                                                      |
 | `applyUrlQuery(text, { mode }?)`               | Applies the query of a link. `"merge"` adds to what is there, `"replace"` removes other filters and sorting first. Without `mode` it adds, but a link with `$snapshot` replaces |
 
 **Filters and columns.**
@@ -373,7 +373,7 @@ A table over a [value help](/forms/reference-lists), to pick rows from. It loads
 | Option                 | Default                  | Meaning                                                                                       |
 | ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
 | `scope`                | that of `info`           | A function that returns `filter`, only these rows, and `pinned`, the fields that it has fixed |
-| `limit`                | `25`                     | Rows per page. `search()` loads 20 without it                                                 |
+| `limit`                | `100`                    | Rows per page, and those that `search()` loads                                                |
 | `provideContext`       | `true`                   | `false`: the components inside get the table around, not this one                             |
 | `selectedRows`         | —                        | A ref with the picked values                                                                  |
 | `selectionPersistence` | `"trim"`                 | As at `<AsTableRoot>`                                                                         |
@@ -723,18 +723,18 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 
 #### `ExportRowsOptions`
 
-| Option       | Default        | Meaning                                                                                                                                      |
-| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                            |
-| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                                                   |
-| `filename`   | `"export.csv"` | The name of the file                                                                                                                         |
-| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                       |
-| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                                           |
-| `formatCell` | —              | The same for all others                                                                                                                      |
-| `pageSize`   | `500`          | Rows per request                                                                                                                             |
-| `maxRows`    | all            | Stops after so many rows                                                                                                                     |
-| `signal`     | —              | An `AbortSignal`. When it aborts, the promise rejects after the request in flight with an `ExportAbortError`, whose `name` is `"AbortError"` |
-| `onProgress` | —              | `(done, total?)`                                                                                                                             |
+| Option       | Default        | Meaning                                                                                                                                                          |
+| ------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                                                |
+| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                                                                       |
+| `filename`   | `"export.csv"` | The name of the file                                                                                                                                             |
+| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                                           |
+| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                                                               |
+| `formatCell` | —              | The same for all others                                                                                                                                          |
+| `pageSize`   | `500`          | Rows per request                                                                                                                                                 |
+| `maxRows`    | all            | Stops after so many rows                                                                                                                                         |
+| `signal`     | —              | An `AbortSignal`. When it aborts, the request in flight is cancelled, and the promise rejects at once with an `ExportAbortError`, whose `name` is `"AbortError"` |
+| `onProgress` | —              | `(done, total?)`                                                                                                                                                 |
 
 ```typescript
 type ExportResult =

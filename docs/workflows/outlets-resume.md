@@ -162,7 +162,8 @@ While developing, print the link instead of sending it.
 ## The page that asks
 
 After the email the run goes on elsewhere. For this page it is over: the server answers `{ sent: true }`, without a
-token. There is no message to show, so give the page one:
+token, and the page says that [a message has been sent](/workflows/finish-screens#goes-on-elsewhere). Here somebody else
+gets it, so say that in your own words:
 
 ::: vue
 
@@ -317,8 +318,9 @@ A stored run keeps its token from form to form. It changes when the run goes out
   person who is asked.
   :::
 
-  Return `{ response: { sent: true } }` from `deliver()`. Without a response the answer is `{ waiting: true }`. The page
-  takes both as a run that goes on elsewhere.
+  Return `{ response: { sent: true } }` from `deliver()`, with a `message` if the page should say something of its own.
+  Without a response the answer is `{ waiting: true }`. The page takes both as
+  [a run that goes on elsewhere](/workflows/finish-screens#goes-on-elsewhere).
 
 - **A link without a first form**: your server starts the run itself and gets the token, with
   [`wf.mint()`](https://moost.org/wf/email-links#send-a-link-from-the-server).

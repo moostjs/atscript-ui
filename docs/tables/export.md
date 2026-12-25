@@ -99,19 +99,19 @@ The filter, the search, the sorting and `forceFilters` of that moment count, [se
 
 All are optional:
 
-| Option                     | Default        | What it does                                                                                                                            |
-| -------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`                  | `"visible"`    | the visible columns in their order, or [a list of paths](#columns)                                                                      |
-| `filename`                 | `"export.csv"` | `.csv` is added if it is missing                                                                                                        |
-| `csv.bom`                  | `false`        | `true` writes a mark at the start of the file. Without it, Excel shows "Müller" as "MÃ¼ller"                                            |
-| `csv.delimiter`            | `","`          | Excel expects `";"` in countries that write `1,5`                                                                                       |
-| `csv.escapeFormulas`       | `true`         | [formulas](#formula-escaping) become texts                                                                                              |
-| `formatters`, `formatCell` |                | [other values](#cell-values) for one column, or for all                                                                                 |
-| `maxRows`                  |                | stops after so many rows. **The file does not say that it is cut:** compare `rowCount` of the result with `total`                       |
-| `pageSize`                 | `500`          | rows in one request                                                                                                                     |
-| `signal`                   |                | cancels, as soon as the request that is on its way has its answer. `exportRows` then fails with an error whose `name` is `"AbortError"` |
-| `onProgress`               |                | is called with `(done, total)` after each page. `progress` has the same. `total` is missing until the first answer                      |
-| `format`                   | `"csv"`        | `"rows"` gives [lists of values](#format-rows) in place of a text                                                                       |
+| Option                     | Default        | What it does                                                                                                               |
+| -------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                  | `"visible"`    | the visible columns in their order, or [a list of paths](#columns)                                                         |
+| `filename`                 | `"export.csv"` | `.csv` is added if it is missing                                                                                           |
+| `csv.bom`                  | `false`        | `true` writes a mark at the start of the file. Without it, Excel shows "Müller" as "MÃ¼ller"                               |
+| `csv.delimiter`            | `","`          | Excel expects `";"` in countries that write `1,5`                                                                          |
+| `csv.escapeFormulas`       | `true`         | [formulas](#formula-escaping) become texts                                                                                 |
+| `formatters`, `formatCell` |                | [other values](#cell-values) for one column, or for all                                                                    |
+| `maxRows`                  |                | stops after so many rows. **The file does not say that it is cut:** compare `rowCount` of the result with `total`          |
+| `pageSize`                 | `500`          | rows in one request                                                                                                        |
+| `signal`                   |                | cancels at once, with the request that is on its way. `exportRows` then fails with an error whose `name` is `"AbortError"` |
+| `onProgress`               |                | is called with `(done, total)` after each page. `progress` has the same. `total` is missing until the first answer         |
+| `format`                   | `"csv"`        | `"rows"` gives [lists of values](#format-rows) in place of a text                                                          |
 
 - One export runs at a time. A second call fails until the first one has ended, so hide or disable the button while `exporting` is `true`.
 - If one request fails, the whole export fails, and there is no half file.

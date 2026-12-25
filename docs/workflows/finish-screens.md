@@ -138,8 +138,8 @@ export function Checkout({ onOrdered }: { onOrdered: (orderId: number) => void }
 
 :::
 
-The callback also comes when the run [goes on by email](/workflows/outlets-resume). The answer is `{ sent: true }` then,
-and the built-in screen is empty, so show a text of your own there.
+The callback also comes when the run [goes on elsewhere](#goes-on-elsewhere). The answer is `{ sent: true }` then, for
+example, without `data`.
 
 ## Routing {#routing}
 
@@ -220,7 +220,8 @@ Each part has a slot, and gets a `trigger` that does what the built-in button do
 
 The slots are `wf.finish.message`, `wf.finish.countdown`, `wf.finish.skip`, `wf.finish.primary` and `wf.finish.option`;
 see [`AsWfForm`](/api/vue-wf#component-aswfform). `#wf.finished="{ payload, response }"` replaces the screen **and its
-actions**: redirects are yours then. `<AsWfFinish :payload="payload">` puts the built-in one back at another place.
+actions**: redirects are yours then. `<AsWfFinish :payload="payload" :response="response">` puts the built-in one back at
+another place.
 
 :::
 
@@ -243,9 +244,10 @@ export function Checkout() {
       path="/api/wf"
       name="orders/checkout"
       types={types}
-      renderWfFinished={({ payload }) => (
+      renderWfFinished={({ payload, response }) => (
         <AsWfFinish
           payload={payload}
+          response={response}
           navigate={(url) => navigate(url)}
           renderPrimary={({ button, trigger }) => (
             <BrandButton onClick={trigger}>{button.label}</BrandButton>
@@ -263,7 +265,28 @@ actions**: redirects are yours then. [`useWfFinish`](/api/react-wf#usewffinish-o
 
 :::
 
-`payload` is `null` when the run goes on elsewhere.
+## A run that goes on elsewhere {#goes-on-elsewhere}
+
+After a [link was sent](/workflows/outlets-resume), or while the run waits for a webhook, there is nothing more to do on
+this page. The screen says so:
+
+| Answer                                 | Text                                                              |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `{ sent: true }`                       | "A message has been sent. The link in it leads to the next step." |
+| `{ outlet: "…" }`, `{ waiting: true }` | "There is nothing more to do here for now. This continues later." |
+
+To say what comes next in your own words:
+
+- **On the server**, with a `message` in the answer, a text or `{ level, text }`:
+
+  ```ts fragment
+  return outletHttp({ outlet: "awaiting-payment", message: "We wait for your bank." });
+  ```
+
+- **On the page**, with the part for the message or a screen of your own, as [above](#customizing-the-screen). `payload` is
+  `null` then, and `response` has the answer.
+- **In every workflow of the app**, with your own words for `UI_WF_SENT` and `UI_WF_WAITING`: see
+  [Languages](/guide/i18n).
 
 ## Rendering on the client {#rendering-on-the-client}
 

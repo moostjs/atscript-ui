@@ -80,7 +80,9 @@ The table asks the server for the visible columns only. A hidden one is no secre
 | `"filters"` | chooses which columns have an input in the [filter bar](./filtering). **Hiding an input keeps its filter**; a small number tells of it |
 | `"sorters"` | [sorts by several columns](./sorting). Those of [`forceSorters`](./forced-scope#force-sorters) are shown, but locked                   |
 
-Nothing changes in the table before "Apply". "Cancel" and Escape throw the changes away. Everything in it works with the keyboard; dragging a head does not, so keep a button for the settings on the page.
+The user drags a row by its grip, with the mouse, a pen or a finger, or moves it with its buttons. Near the upper or lower edge the list scrolls by itself. Escape during a drag ends only the drag.
+
+Nothing changes in the table before "Apply". "Cancel" and Escape throw the changes away. Everything in it works with the keyboard and on a [touch screen](/styling/touch). Dragging a head is made for the mouse, so keep a button for the settings on the page.
 
 To write your own dialog, see [The settings](./own-dialogs#settings).
 

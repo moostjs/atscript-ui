@@ -48,7 +48,7 @@ React: the same hook, `exporting` and `progress` are plain values; keep the `Abo
 | `formatCell`                        |                                                        | the same for all columns without a formatter                                                                                         |
 | `maxRows`                           |                                                        | stops there. **The file does not say so**: compare `rowCount` of the result with `total`                                             |
 | `pageSize`                          | `500`                                                  | rows in a request                                                                                                                    |
-| `signal`, `onProgress(done, total)` |                                                        | cancelling waits for the request on its way                                                                                          |
+| `signal`, `onProgress(done, total)` |                                                        | a cancel ends the export at once, with the request on its way; `exportRows` rejects with the `name` `"AbortError"`                   |
 | `format`                            | `"csv"`                                                | `"rows"`: `{ columns, columnPaths, rows }`, lists of values for a library that writes Excel files                                    |
 
 - One export at a time: a second call rejects. One failed request fails the whole export, no half file.

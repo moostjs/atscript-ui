@@ -95,11 +95,11 @@ export function LiveRefresh() {
 
 :::
 
-- The page and the place in the table stay. So does the [selection](./selection), but only if you gave the table a `rowValueFn` that returns the key of a row. Without it, each new answer clears the selection.
-- **If it fails, nothing happens:** the old rows stay, and no error is reported. To tell the user that the numbers are old, wait for `queryImmediate({ silent: true })`: if `results` is the same list object as before, the request has failed.
+- The page, the place in the table and the [selection](./selection) stay. Only rows without a key need a [`rowValueFn`](./selection#key) for that.
+- **If it fails, the old rows stay**, and `queryError` stays empty. [The listener for errors](#when-a-request-fails) is called with the kind `"refresh"`: tell the user there that the numbers are old. While a timer fails again and again, only the first failure is told, until rows have loaded or a request that is not silent was made.
 - It disturbs nobody who is typing: an open filter dialog keeps its input, and a filter that waits to be sent is sent with this request.
 
-`queryImmediate()` does the same as `query()`, and returns a promise that is done when the rows are there. It does not fail: look at `queryError` afterwards.
+`queryImmediate()` does the same as `query()`, and returns a promise that is done when the rows are there. It does not fail: look at `queryError` afterwards. A silent request leaves it empty.
 
 ## What asks for the rows {#state-changes-that-invalidate}
 
@@ -175,12 +175,13 @@ export function OrdersPage() {
 
 It is called once for each failure. `kind` says what failed:
 
-| `kind`                       | What failed                                                      |
-| ---------------------------- | ---------------------------------------------------------------- |
-| `"initial"`                  | the first request for rows                                       |
-| `"query"`                    | a later one                                                      |
-| `"queryNext"`, `"loadRange"` | a block of a [window table](./window-table). The other rows stay |
-| `"dialog"`                   | the code of a dialog did not load, see below                     |
+| `kind`                       | What failed                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `"initial"`                  | the first request for rows                                                                           |
+| `"query"`                    | a later one                                                                                          |
+| `"queryNext"`, `"loadRange"` | a block of a [window table](./window-table). The other rows stay                                     |
+| `"refresh"`                  | a [silent refresh](#silent-live-refresh). The rows stay. Of several in a row, only the first is told |
+| `"dialog"`                   | the code of a dialog did not load, see below                                                         |
 
 - **The columns did not load:** `/meta` failed. There is no `kind` for it, and the listener is not called. `<AsTable>` shows the message, and the state has it as `metadataError`. Only a new table asks again: change the `key` of `<AsTableRoot>`.
 - **To show the errors yourself**, replace [what stands in place of the rows](./customization#around-the-rows). The state has the error as `queryError`.

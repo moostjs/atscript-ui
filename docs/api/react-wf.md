@@ -83,17 +83,18 @@ The type of the props is `AsWfRootProps`. Guide: [Your Own Workflow UI](/workflo
 
 The screen at the end of a run: a message, and a redirect, a countdown to one, or buttons. `<AsWfForm>` shows it by itself. Take it for markup of your own, or in `renderWfFinished`.
 
-| Prop              | Default     | Meaning                                                                                                                              |
-| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `payload`         | required    | `finishedPayload` of the state, or `payload` of `renderWfFinished`. With `null` nothing shows                                        |
-| `navigate`        | —           | As in `<AsWfForm>`                                                                                                                   |
-| `onAction`        | —           | `(action) => void`: just before a redirect, a reload or a dismissal runs                                                             |
-| `onDismiss`       | —           | A `dismiss` runs. The screen stays: closing it is your part                                                                          |
-| `renderMessage`   | the message | Gets `{ message }`                                                                                                                   |
-| `renderCountdown` | a text      | The text that counts down. Gets `{ secondsRemaining, totalSeconds, skip, cancel }`. `cancel()` ends the countdown without the action |
-| `renderSkip`      | a button    | The button of the countdown. Gets `{ button, trigger }`, `button` is `{ label, behavior }`                                           |
-| `renderPrimary`   | a button    | The filled button. Gets `{ button, trigger }`                                                                                        |
-| `renderOption`    | a button    | Each other button. Gets `{ button, index, trigger }`                                                                                 |
+| Prop              | Default     | Meaning                                                                                                                                                                                       |
+| ----------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `payload`         | required    | `finishedPayload` of the state, or `payload` of `renderWfFinished`. `null` after a pause                                                                                                      |
+| `response`        | —           | `response` of the same. After a pause the screen shows its `message`, or [a text that the run goes on elsewhere](/workflows/finish-screens#goes-on-elsewhere). Without it, nothing shows then |
+| `navigate`        | —           | As in `<AsWfForm>`                                                                                                                                                                            |
+| `onAction`        | —           | `(action) => void`: just before a redirect, a reload or a dismissal runs                                                                                                                      |
+| `onDismiss`       | —           | A `dismiss` runs. The screen stays: closing it is your part                                                                                                                                   |
+| `renderMessage`   | the message | Gets `{ message }`                                                                                                                                                                            |
+| `renderCountdown` | a text      | The text that counts down. Gets `{ secondsRemaining, totalSeconds, skip, cancel }`. `cancel()` ends the countdown without the action                                                          |
+| `renderSkip`      | a button    | The button of the countdown. Gets `{ button, trigger }`, `button` is `{ label, behavior }`                                                                                                    |
+| `renderPrimary`   | a button    | The filled button. Gets `{ button, trigger }`                                                                                                                                                 |
+| `renderOption`    | a button    | Each other button. Gets `{ button, index, trigger }`                                                                                                                                          |
 
 `trigger()` does what the built-in button does. The type of the props is `AsWfFinishProps`. Guide: [Finish Screens](/workflows/finish-screens#customizing-the-screen).
 
@@ -245,7 +246,7 @@ interface UseWfFinishReturn {
 }
 ```
 
-`<AsWfFinish>` without its markup. It takes `payload`, `navigate`, `onAction` and `onDismiss` of [`<AsWfFinish>`](#aswffinish) (`UseWfFinishOptions`). An immediate redirect and the countdown run by themselves, once for each payload.
+`<AsWfFinish>` without its markup. It takes `payload`, `response`, `navigate`, `onAction` and `onDismiss` of [`<AsWfFinish>`](#aswffinish) (`UseWfFinishOptions`). An immediate redirect and the countdown run by themselves, once for each payload.
 
 ## Types
 

@@ -110,22 +110,22 @@ function Settings() {
 
 ## Rules
 
-| #   | Rule                                                                                                                                                                                            |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **`<AsTable>` has no buttons for pages.** Without a pager of yours only the first 25 rows can be reached.                                                                                       |
-| 2   | **Write the state, never call `query()` to apply it.** The table sees each change and asks once. `query()` is for one case: the rows on the server have changed.                                |
-| 3   | **Give the state a new array or object.** `sorters.value.push(…)` or `pagination.value.page = 2` loads nothing.                                                                                 |
-| 4   | **Which filter inputs show (`filterFields`) and which conditions hold (`filters`) are two things.** Hiding an input keeps its condition. Never clean one up after the other.                    |
-| 5   | **A row has the fields of the visible columns and the key, nothing else.** What a cell, `rowClass`, a card or an action needs besides: `@ui.table.selectWith` or `alwaysSelected`.              |
-| 6   | **Return the key from `rowValueFn`** in every table with a selection. Without it each new answer empties the selection.                                                                         |
-| 7   | **The table shows no message after an action**, also when the server refuses. Listen to `@action` / `onAction` and say it.                                                                      |
-| 8   | **Run actions with `trigger`**, never `invoke` from a button: `invoke` asks nothing and checks nothing. Test `action.disabledReason`, not `action.disabled`.                                    |
-| 9   | **Nothing in the page protects data.** Columns left out, `forceFilters`, `rowActions`, `rowSelectable` only change what is shown. The server limits rows, fields and actions.                   |
-| 10  | **What goes into a slot `#cell-…` or into `cells` stands inside the `<td>`. A cell component makes the `<td>` itself.**                                                                         |
-| 11  | **A table belongs to one `url`.** `url`, `preset`, `limit`, `displayColumns` and most options are read once: give `<AsTableRoot>` another `key` ([list](references/components.md#astableroot)). |
-| 12  | **`preset` replaces the filters, sorting and columns your page starts with**, and needs the name of the app.                                                                                    |
-| 13  | **`controls` takes only the parts you replace.** `createDefaultControls()` as a whole puts all dialogs into the first file of the app.                                                          |
-| 14  | A failed `/meta` is not reported to the error listener: look at `metadataError`. `<AsTable>` shows both kinds of failure by itself.                                                             |
+| #   | Rule                                                                                                                                                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **`<AsTable>` has no buttons for pages.** Without a pager of yours only the first 25 rows can be reached.                                                                                                                |
+| 2   | **Write the state, never call `query()` to apply it.** The table sees each change and asks once. `query()` is for one case: the rows on the server have changed.                                                         |
+| 3   | **Give the state a new array or object.** `sorters.value.push(…)` or `pagination.value.page = 2` loads nothing.                                                                                                          |
+| 4   | **Which filter inputs show (`filterFields`) and which conditions hold (`filters`) are two things.** Hiding an input keeps its condition. Never clean one up after the other.                                             |
+| 5   | **A row has the fields of the visible columns and the key, nothing else.** What a cell, `rowClass`, a card or an action needs besides: `@ui.table.selectWith` or `alwaysSelected`.                                       |
+| 6   | **Return the key from `rowValueFn`** when the page needs keys, or when picked rows may no longer be loaded. Without it `selectedRows` holds the rows themselves, known by their `@meta.id`. Local `rows` always need it. |
+| 7   | **The table shows no message after an action**, also when the server refuses. Listen to `@action` / `onAction` and say it.                                                                                               |
+| 8   | **Run actions with `trigger`**, never `invoke` from a button: `invoke` asks nothing and checks nothing. Test `action.disabledReason`, not `action.disabled`.                                                             |
+| 9   | **Nothing in the page protects data.** Columns left out, `forceFilters`, `rowActions`, `rowSelectable` only change what is shown. The server limits rows, fields and actions.                                            |
+| 10  | **What goes into a slot `#cell-…` or into `cells` stands inside the `<td>`. A cell component makes the `<td>` itself.**                                                                                                  |
+| 11  | **A table belongs to one `url`.** `url`, `preset`, `limit`, `displayColumns` and most options are read once: give `<AsTableRoot>` another `key` ([list](references/components.md#astableroot)).                          |
+| 12  | **`preset` replaces the filters, sorting and columns your page starts with**, and needs the name of the app.                                                                                                             |
+| 13  | **`controls` takes only the parts you replace.** `createDefaultControls()` as a whole puts all dialogs into the first file of the app.                                                                                   |
+| 14  | A failed `/meta` is not reported to the error listener: look at `metadataError`. `<AsTable>` shows both kinds of failure by itself.                                                                                      |
 
 ## Task → file
 

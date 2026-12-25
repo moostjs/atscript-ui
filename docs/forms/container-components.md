@@ -146,8 +146,8 @@ AddressFields.readsValue = false;
 
 :::
 
-- **An optional object** starts without a value. `onToggleOptional(true)` fills it with its start values, `false` takes it away, and what was typed in it is gone.
-- **Hidden fields** are left out by `useAsVisibleFields()`, also those hidden by a [function](./dynamic-fields#show-or-hide).
+- **An optional object** starts without a value. `onToggleOptional(true)` fills it with its start values, `false` takes it away, and what was typed in it is gone. For a [related row](./nested-objects#related-rows) of a stored record there is no `onToggleOptional`: leave the checkbox out.
+- **Hidden fields** are left out by `useAsVisibleFields()`, also those hidden by a [function](./dynamic-fields#show-or-hide), and related rows that were not loaded.
 - **Each field has a `<div>` of its own.** Its class is made for the 12 columns of our [grid](./grid-layout), and would not fit into yours. For our grid, take `<AsIterator>` as below.
 - **The lock comes by itself:** in a read-only or disabled object all fields are locked.
 

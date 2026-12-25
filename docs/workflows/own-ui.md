@@ -43,7 +43,7 @@ import { AsWfFinish, useWfForm, type WfFormError } from "@atscript/vue-wf";
 const types = createDefaultTypes();
 const wf = useWfForm({ path: "/api/wf", name: "orders/checkout", persistToken: "session" });
 const { formDef, formData, formContext, formKey, errors, loading, finished, expired } = wf;
-const { error, finishedPayload } = wf;
+const { error, finishedPayload, response } = wf;
 
 const step = ref<HTMLElement>();
 useAsBusyFocus(
@@ -73,7 +73,7 @@ useAsBusyFocus(
     {{ (error as WfFormError).message }}
     <button type="button" @click="wf.retry()">{{ expired ? "Start over" : "Try again" }}</button>
   </div>
-  <AsWfFinish v-else-if="finished" :payload="finishedPayload" />
+  <AsWfFinish v-else-if="finished" :payload="finishedPayload" :response="response" />
 </template>
 ```
 
@@ -108,7 +108,9 @@ function Screen() {
   const wf = useWfFormContext();
   const state = useWfFormState();
   const screen = useWfFocus();
-  if (state.finished) return <AsWfFinish payload={state.finishedPayload} />;
+  if (state.finished) {
+    return <AsWfFinish payload={state.finishedPayload} response={state.response} />;
+  }
   if (!state.formDef && !state.error) return <p>One moment…</p>;
   return (
     <div ref={screen}>

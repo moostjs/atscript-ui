@@ -56,12 +56,12 @@ export function AllOrders() {
 
 The table fills the box around it. **This box needs a height**, as above. It can also come from the layout of the page, for example `flex: 1; min-height: 0` in a flex column. Without a height, the table shows few rows or none. Or say the height in rows:
 
-| Option      | The table is                                                                                                                        |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `rows`      | exactly so many rows high, also when it is empty. It needs no box with a height, and wins over the next two                         |
-| `minRows`   | at least so many, also without such a box. For a dialog that should not become smaller with fewer rows                              |
-| `maxRows`   | so many rows high, also with fewer rows. The box needs no height. If it has a lower one, the table is as low as the box             |
-| `rowHeight` | the least height of a row, in pixels. Default `32`. A row is higher when its text needs it, but all alike: a cell cannot grow alone |
+| Option      | The table is                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`      | exactly so many rows high, also when it is empty. It needs no box with a height, and wins over the next two                                                                     |
+| `minRows`   | at least so many, also without such a box. For a dialog that should not become smaller with fewer rows                                                                          |
+| `maxRows`   | as high as its rows, but at most so many. Until the first rows are there it has the full height. The box needs no height. If it has a lower one, the table is as low as the box |
+| `rowHeight` | the least height of a row, in pixels. Default `32`. A row is higher when its text needs it, but all alike: a cell cannot grow alone                                             |
 
 A box rarely fits a whole number of rows. The last one is then cut off, and the arrow keys bring it into view.
 

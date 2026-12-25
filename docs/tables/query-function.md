@@ -70,6 +70,7 @@ export async function loadOrders(
   query: Uniquery,
   page: number,
   size: number,
+  options?: { signal: AbortSignal },
 ): Promise<PageResult<Record<string, unknown>>> {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
 
@@ -80,7 +81,7 @@ export async function loadOrders(
   const search = query.controls?.$search;
   if (search) params.set("q", String(search));
 
-  const answer = await fetch(`/shop/orders?${params}`);
+  const answer = await fetch(`/shop/orders?${params}`, options);
   // The table shows this message in place of the rows.
   if (!answer.ok) throw new Error("The orders did not load.");
   const { orders, total } = await answer.json();
@@ -137,6 +138,7 @@ export function OrdersPage() {
 - **Give equal rows a fixed order**, for example by adding the key at the end of each sorting. Otherwise a row can be on two pages.
 - `query.controls.$select` has the fields that the table needs. You may return more.
 - The table calls the function again for each page, sorting and search. An answer that comes too late is dropped.
+- `options` is there only for an [export](./export#options) that can be cancelled. Give its `signal` to your request, as above, and a cancel ends that too. If you leave it out, the export still ends at once.
 - `<AsWindowTable>`, the [export](./export) and the selection work with it. ["Select all matching"](./select-all-matching) and [the values of a column](./filter-pickers#distinct-values) as a filter do not.
 
 ### Filters {#filters}

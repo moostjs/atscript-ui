@@ -63,7 +63,7 @@ Types: `TAsTableControls` (Vue), `AsTableControls` and `As…Props` (React). Par
 | `configDialog`     | `configDialogOpen` (copy `columnNames`, `filterFields`, `sorters` when it opens, write them back at the end) | `configDialogOpen` of the state, `useAsConfigDialog()`   |
 | `presetDialog`     | `preset.dialogOpen`                                                                                          | `preset.dialogOpen` of the state, `useAsPresetManager()` |
 
-React: `useAsFilterDialog` and `useAsConfigDialog` take a copy when their component comes onto the page: call them in a component that you render only while the dialog is open.
+React: `useAsFilterDialog` and `useAsConfigDialog` take a copy when their component comes onto the page: call them in a component that you render only while the dialog is open. A list to put in order: `useAsOrderableList({ items, getValue, getLabel, value, onChange })`; its `onGripDown(item.index, event)` goes to `onPointerDown` of a grip with `touch-action: none`, for mouse and finger. The list that scrolls has the role `listbox`, its rows `option`, in the order of `shown`.
 
 The question before an action, in Vue (React: [react-own-ui.md](react-own-ui.md#a-dialog)):
 

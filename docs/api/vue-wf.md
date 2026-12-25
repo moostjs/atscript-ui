@@ -102,10 +102,11 @@ restart(input?: Record<string, unknown>): Promise<void>;
 
 The screen at the end of a run: a message, and a redirect, a countdown to one, or buttons. `<AsWfForm>` shows it by itself. Take it for markup of your own, or to put it elsewhere from the slot `wf.finished`.
 
-| Prop       | Default  | Meaning                                                                                                          |
-| ---------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| `payload`  | required | `finishedPayload` of [`useWfForm()`](#composable-usewfform), or `payload` of the slot. With `null` nothing shows |
-| `navigate` | —        | As in `<AsWfForm>`                                                                                               |
+| Prop       | Default  | Meaning                                                                                                                                                                                       |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `payload`  | required | `finishedPayload` of [`useWfForm()`](#composable-usewfform), or `payload` of the slot. `null` after a pause                                                                                   |
+| `response` | —        | `response` of the same. After a pause the screen shows its `message`, or [a text that the run goes on elsewhere](/workflows/finish-screens#goes-on-elsewhere). Without it, nothing shows then |
+| `navigate` | —        | As in `<AsWfForm>`                                                                                                                                                                            |
 
 | Event     | Arguments  | When                                                        |
 | --------- | ---------- | ----------------------------------------------------------- |

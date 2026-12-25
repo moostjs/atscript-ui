@@ -87,7 +87,7 @@ export function TablePages() {
 <div style="height: 70vh"><AsWindowTable /></div>
 ```
 
-- In a flex column `flex: 1; min-height: 0` does it. Or say the height in rows: `rows={15}` exactly so many, also when empty; `minRows` at least; `maxRows` so many rows high, **also with fewer rows** (blank below), or lower when its box is lower.
+- In a flex column `flex: 1; min-height: 0` does it. Or say the height in rows: `rows={15}` exactly so many, also when empty; `minRows` at least; `maxRows` at most, as high as its rows when they are fewer (the full height until the first rows are there), or lower when its box is lower.
 - `rowHeight` (32) is the least height; all rows are alike, one cell cannot grow alone.
 - `blockSize` of the root is the size of a request; `limit` means nothing here.
 - The box in the head that picks all rows is there only when all are loaded, or with `selectAllMatching`.

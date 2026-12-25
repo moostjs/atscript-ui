@@ -74,25 +74,25 @@ The [functions](#functions) of a table. It is the same object at every render, w
 | `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                         |
 | `columnNames`                   | The paths of the visible columns, in their order                                        |
 | `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                              |
-| `selectedRows`                  | The selection, as `rowValueFn` gives it                                                 |
+| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                  |
 | `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`            |
 | `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                          |
 | `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"` or `"sorters"`           |
 
 **The rows.**
 
-| State                      | Holds                                                                                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `results`                  | The loaded rows, with [the fields that were asked for](/tables/extra-fields)                                                                                     |
-| `renderedResults`          | The same in the order shown, when a column is sorted in the browser                                                                                              |
-| `totalCount`               | How many rows match. While `totalCountKnown` is `false`, there are [at least so many](/tables/pagination#astable-—-paginated)                                    |
-| `totalCountKnown`          | `false`: the source does not say how many there are                                                                                                              |
-| `loadedCount`              | How many are loaded                                                                                                                                              |
-| `loading`                  | Nothing can be said about the rows yet: show a table that is loading, not an empty one                                                                           |
-| `querying`, `queryingNext` | Rows are on their way; more rows below the loaded ones are                                                                                                       |
-| `mustRefresh`              | The rows no longer fit the filters and the sorting, and new ones are coming                                                                                      |
-| `queryError`               | Why there are no rows. `null` when a request succeeds                                                                                                            |
-| `lastError`                | `{ error, kind }` of the last failure, also of a block of rows. It stays after a later success. See [When a request fails](/tables/refresh#when-a-request-fails) |
+| State                      | Holds                                                                                                                                                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `results`                  | The loaded rows, with [the fields that were asked for](/tables/extra-fields)                                                                                                                                               |
+| `renderedResults`          | The same in the order shown, when a column is sorted in the browser                                                                                                                                                        |
+| `totalCount`               | How many rows match. While `totalCountKnown` is `false`, there are [at least so many](/tables/pagination#astable-—-paginated)                                                                                              |
+| `totalCountKnown`          | `false`: the source does not say how many there are                                                                                                                                                                        |
+| `loadedCount`              | How many are loaded                                                                                                                                                                                                        |
+| `loading`                  | Nothing can be said about the rows yet: show a table that is loading, not an empty one                                                                                                                                     |
+| `querying`, `queryingNext` | Rows are on their way; more rows below the loaded ones are                                                                                                                                                                 |
+| `mustRefresh`              | The rows no longer fit the filters and the sorting, and new ones are coming                                                                                                                                                |
+| `queryError`               | Why there are no rows. `null` when a request succeeds                                                                                                                                                                      |
+| `lastError`                | `{ error, kind }` of the last failure, also of a block of rows. It stays after a later success. Of silent refreshes that fail in a row, it has the first. See [When a request fails](/tables/refresh#when-a-request-fails) |
 
 **The table and its columns.**
 
@@ -140,7 +140,7 @@ Of the handle. After a change the table loads the rows by itself: **do not call 
 | `queryNext()`                                  | Loads more rows below the loaded ones                                                                                                                                           |
 | `invalidate()`                                 | Forgets all loaded rows. An `<AsWindowTable>` then loads those in view. For an `<AsTable>` call `query()` too                                                                   |
 | `buildQuery({ columnPaths, includeActions }?)` | The query that the table would send, without the page                                                                                                                           |
-| `fetchPage(query, page, size)`                 | Loads a page of any query as the table does, `page` from 1, and changes nothing. Returns `{ data, count }` (type `AsRowsPage`)                                                  |
+| `fetchPage(query, page, size, { signal }?)`    | Loads a page of any query as the table does, `page` from 1, and changes nothing. Returns `{ data, count }` (type `AsRowsPage`)                                                  |
 | `applyUrlQuery(text, { mode }?)`               | Applies the query of a link. `"merge"` adds to what is there, `"replace"` removes other filters and sorting first. Without `mode` it adds, but a link with `$snapshot` replaces |
 
 **Filters and columns.**
@@ -649,14 +649,14 @@ The options of `useAsActionItem()` are `action`, `href`, `onSelect(action, event
 
 A dialog of your own is on the page all the time. These hooks say when it is open, and what is in it. Guide: [Dialogs of Your Own](/tables/own-dialogs).
 
-| Hook                                                                           | What it has                                                                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsConfirm()`                                                               | [The question before an action](/tables/own-dialogs#confirm): `request` with `message`, `confirmButton`, `cancelButton`, `scope`; `isOpen`, `accept()`, `dismiss()`, and `release()` once it has left the screen                                                                                                          |
-| `useAsActionForm()`                                                            | [The form of an action](#action-form): `form`, `isOpen`, `submit(input)`, `dismiss()`, `release()`                                                                                                                                                                                                                        |
-| `useAsConfigDialog()`                                                          | [The settings](/tables/own-dialogs#settings): copies of `columns`, `filters` and `sorters`, `set({ … })`, `filterableColumns`, `localPaths` of your extra columns, `summary`, `tab`, `setTab(tab)`, `apply()`, `cancel()`                                                                                                 |
-| `useAsOrderableList({ items, getValue, getLabel, value, onChange, disabled })` | A list to choose from and to put in order: `search`, `shown`, `selected`, `set({ search, selected })`, `selectAll()`, `deselectAll()`, `moveTo(index, target)`, `moveBy(index, step)`, `commit()`, `isDisabled(value)`, `disabled`; to drag: `dragIndex`, `dropIndex`, `onDragStart`, `onDragOver`, `onDrop`, `onDragEnd` |
-| `useAsSorterList({ value, onChange, forceSorters })`                           | `sorters` with `field`, `direction`, `priority` and `forced`; `setFields(fields)`, `setDirection(field, direction)`                                                                                                                                                                                                       |
-| `useAsChipRow(texts)`                                                          | As many texts as fit in a line: `visible`, `hiddenCount`, `measured`, `rowRef`, `measureRef`                                                                                                                                                                                                                              |
+| Hook                                                                           | What it has                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useAsConfirm()`                                                               | [The question before an action](/tables/own-dialogs#confirm): `request` with `message`, `confirmButton`, `cancelButton`, `scope`; `isOpen`, `accept()`, `dismiss()`, and `release()` once it has left the screen                                                                                                     |
+| `useAsActionForm()`                                                            | [The form of an action](#action-form): `form`, `isOpen`, `submit(input)`, `dismiss()`, `release()`                                                                                                                                                                                                                   |
+| `useAsConfigDialog()`                                                          | [The settings](/tables/own-dialogs#settings): copies of `columns`, `filters` and `sorters`, `set({ … })`, `filterableColumns`, `localPaths` of your extra columns, `summary`, `tab`, `setTab(tab)`, `apply()`, `cancel()`                                                                                            |
+| `useAsOrderableList({ items, getValue, getLabel, value, onChange, disabled })` | A list to choose from and to put in order: `search`, `shown`, `selected`, `set({ search, selected })`, `selectAll()`, `deselectAll()`, `moveTo(index, target)`, `moveBy(index, step)`, `commit()`, `isDisabled(value)`, `disabled`; [to drag](#drag-in-a-list): `onGripDown(index, event)`, `dragIndex`, `dropIndex` |
+| `useAsSorterList({ value, onChange, forceSorters })`                           | `sorters` with `field`, `direction`, `priority` and `forced`; `setFields(fields)`, `setDirection(field, direction)`                                                                                                                                                                                                  |
+| `useAsChipRow(texts)`                                                          | As many texts as fit in a line: `visible`, `hiddenCount`, `measured`, `rowRef`, `measureRef`                                                                                                                                                                                                                         |
 
 `CONFIG_TABS` are the tabs of the settings, in their order. `goToTab()` goes to the one whose number the user presses with Ctrl or Cmd:
 
@@ -668,6 +668,24 @@ function goToTab<T extends string>(
   isAvailable?: (tab: T) => boolean,
 ): boolean;
 ```
+
+### Drag in a list {#drag-in-a-list}
+
+Give `onGripDown` of `useAsOrderableList()` to the grip of each row. The user then drags the row with the mouse, a pen or a finger:
+
+```tsx fragment
+<span
+  aria-hidden="true"
+  style={{ touchAction: "none" }}
+  onPointerDown={(event) => list.onGripDown(item.index, event)}
+/>
+```
+
+- The element of the list has the role `listbox` and is the one that scrolls. Its rows have the role `option` and stand in the order of `shown`.
+- Without `touch-action: none` at the grip, the browser takes the gesture of a finger for scrolling.
+- `dragIndex` is the `index` of the row that is dragged, `dropIndex` the one that it would be dropped before. Both are `-1` when there is none.
+
+`onDragStart`, `onDragOver`, `onDrop` and `onDragEnd` serve the browser's own drag and drop, in place of `onGripDown`. It is not reliable with a finger.
 
 ### `AsActionFormState` {#action-form}
 
@@ -840,18 +858,18 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 
 #### `ExportRowsOptions`
 
-| Option       | Default        | Meaning                                                                                                                                      |
-| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                            |
-| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                                                   |
-| `filename`   | `"export.csv"` | The name of the file                                                                                                                         |
-| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                       |
-| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                                           |
-| `formatCell` | —              | The same for all others                                                                                                                      |
-| `pageSize`   | `500`          | Rows per request                                                                                                                             |
-| `maxRows`    | all            | Stops after so many rows                                                                                                                     |
-| `signal`     | —              | An `AbortSignal`. When it aborts, the promise rejects after the request in flight with an `ExportAbortError`, whose `name` is `"AbortError"` |
-| `onProgress` | —              | `(done, total?)`                                                                                                                             |
+| Option       | Default        | Meaning                                                                                                                                                          |
+| ------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                                                |
+| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                                                                       |
+| `filename`   | `"export.csv"` | The name of the file                                                                                                                                             |
+| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                                           |
+| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                                                               |
+| `formatCell` | —              | The same for all others                                                                                                                                          |
+| `pageSize`   | `500`          | Rows per request                                                                                                                                                 |
+| `maxRows`    | all            | Stops after so many rows                                                                                                                                         |
+| `signal`     | —              | An `AbortSignal`. When it aborts, the request in flight is cancelled, and the promise rejects at once with an `ExportAbortError`, whose `name` is `"AbortError"` |
+| `onProgress` | —              | `(done, total?)`                                                                                                                                                 |
 
 ```typescript
 type ExportResult = ExportResultBase &

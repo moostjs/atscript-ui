@@ -555,8 +555,10 @@ interface AsComponentProps<V = unknown> {
   isDirty: boolean;
 
   // Optional fields
+  /** Of a related row in a stored record: the record has none. */
   optional?: boolean | undefined;
   optionalMode?: TOptionalMode | undefined;
+  /** Missing for a related row in a stored record. */
   onToggleOptional?: ((enabled: boolean) => void) | undefined;
   /** Switched on, and still without a value: show the empty input, not "Not set". */
   switchedOn?: boolean | undefined;
@@ -837,7 +839,7 @@ function useAsValueAt<T = unknown>(path: string): UseAsValueAtReturn<T>;
 /** The same for a field next to the component. */
 function useAsSibling<T = unknown>(name: string): UseAsSiblingReturn<T>;
 
-/** The ones of these fields that are not hidden. */
+/** The ones of these fields that are not hidden, and no related row that was not loaded. */
 function useAsVisibleFields(fields: readonly FormFieldDef[] | undefined): FormFieldDef[];
 
 /** The number of errors at each path and below it. */
@@ -904,7 +906,7 @@ const label = useTracked(() => resolveProp<string>(field, UI_FORM_FN_LABEL, META
 function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldReturn;
 
 interface UseAsOptionalFieldReturn {
-  /** The type has it as optional. */
+  /** It can be switched on and off. `false` for a related row in a stored record. */
   optional: boolean;
   /** It holds a value, or was switched on and is still empty. */
   enabled: boolean;

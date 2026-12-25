@@ -231,7 +231,7 @@ For an optional field the section can start as a button, "Add Parcels", like our
 
 :::
 
-`locked` turns the button off in a read-only or disabled field. To take the value away again, put a button into the header that calls `onToggleOptional(false)`. All props are in the reference: [Vue](/api/vue-form#ascollapsible), [React](/api/react-form#ascollapsible).
+`locked` turns the button off in a read-only or disabled field. For a [related row](./nested-objects#related-rows) that a stored record does not have, `onToggleOptional` is missing: show a text such as "No customer" there, or the button stands there for nothing. To take the value away again, put a button into the header that calls `onToggleOptional(false)`. All props are in the reference: [Vue](/api/vue-form#ascollapsible), [React](/api/react-form#ascollapsible).
 
 ## Lines to the edge of a card {#full-bleed-dividers-in-a-padded-card}
 

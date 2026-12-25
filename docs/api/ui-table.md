@@ -582,7 +582,13 @@ function collectExportRows<T = Record<string, unknown>>(opts: {
 }): Promise<{ rows: T[]; total?: number }>;
 
 /** `page` counts from 1. */
-type ExportPageFetcher = (query: Uniquery, page: number, size: number) => Promise<ExportPage>;
+type ExportPageFetcher = (
+  query: Uniquery,
+  page: number,
+  size: number,
+  /** There when the export has a `signal`. */
+  options?: { signal: AbortSignal },
+) => Promise<ExportPage>;
 interface ExportPage {
   data: Record<string, unknown>[];
   /** How many rows there are in all. */
@@ -590,7 +596,7 @@ interface ExportPage {
 }
 ```
 
-Loads all rows of a query, page by page. When `signal` is aborted, it throws an `ExportAbortError`, whose `name` is `"AbortError"`.
+Loads all rows of a query, page by page. When `signal` is aborted, it throws an `ExportAbortError` at once, whose `name` is `"AbortError"`. Pass the `options` of `fetchPage` on to your request, and it is cancelled too.
 
 ::: warning Give the query a clear order
 Rows with equal values may change places between two pages: then one is twice in the file, and another is missing. `withStableOrder()` adds the primary key to the sorting:

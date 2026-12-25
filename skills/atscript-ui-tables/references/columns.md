@@ -9,7 +9,7 @@ A table shows all columns of the type, by `@ui.table.order`, then in the order o
 - `@ui.table.exclude` in the type: no column for anybody, and no filter or sorting.
 - **A column that is not shown is no secret**: everybody who may read the table can ask for the field.
 
-Users drag heads, hide columns in their menu and bring them back in the settings: put a button with `showConfigDialog("columns")` on the page, it is the only way for the keyboard too. What they change is gone after a reload, unless you offer [saved views](presets.md) or hold `columnNames` and `columnWidths` in your page.
+Users drag heads, hide columns in their menu and bring them back in the settings: put a button with `showConfigDialog("columns")` on the page, it is the only way for the keyboard, and the good one for a finger: rows are dragged there by their grip or moved with buttons. What they change is gone after a reload, unless you offer [saved views](presets.md) or hold `columnNames` and `columnWidths` in your page.
 
 Head: `@meta.label`; its tooltip: `@meta.description`.
 

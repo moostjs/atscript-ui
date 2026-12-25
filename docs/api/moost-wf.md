@@ -112,13 +112,13 @@ Starts and resumes the runs of a route. `config` and `deps` are those of `handle
 
 What it adds is `finished: true` in the answer of a finished run, by which `<AsWfForm>` knows it. The answers:
 
-| Answer                                    | For the page                                                                                        |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `{ inputRequired: { payload, context } }` | A form: `payload` is the type, `context` the keys of `@wf.context.pass` and `errors`                |
-| `{ finished: true, … }`                   | The end                                                                                             |
-| `{ sent: true }`, `{ outlet: "…" }`       | The run waits elsewhere, for a link in an email for example                                         |
-| `{ waiting: true }`                       | The same, from an [outlet of your own](/workflows/outlets-resume#other-ways-out) without a response |
-| `{ error }`                               | A failure                                                                                           |
+| Answer                                    | For the page                                                                                                                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{ inputRequired: { payload, context } }` | A form: `payload` is the type, `context` the keys of `@wf.context.pass` and `errors`                                                                                                             |
+| `{ finished: true, … }`                   | The end                                                                                                                                                                                          |
+| `{ sent: true }`, `{ outlet: "…" }`       | The run waits elsewhere, for a link in an email for example. A `message` next to it, a text or a [`WfMessage`](#wffinished), is [shown on the page](/workflows/finish-screens#goes-on-elsewhere) |
+| `{ waiting: true }`                       | The same, from an [outlet of your own](/workflows/outlets-resume#other-ways-out) without a response                                                                                              |
+| `{ error }`                               | A failure                                                                                                                                                                                        |
 
 Next to it stands the new token (`wfs`), if there is one. A list, a text or `null` as the result of a run goes out as it is, and `<AsWfForm>` does not take it for an end. For a client that is not ours, use `handleWfOutletRequest()` and [`createHttpOutlet()`](https://moost.org/wf/outlets-api#createhttpoutlet-options) of Moost.
 

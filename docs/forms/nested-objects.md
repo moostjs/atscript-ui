@@ -163,7 +163,8 @@ Without them the form shows no lines, and those that the user adds join the stor
 - **Give the other table a `@meta.id`.** Without one, a change or a removal replaces all lines.
 - **A new line cannot bring lines of its own.** Save it first.
 - **Many-to-many (`@db.rel.via`):** an added entry with a key is [linked](https://db.atscript.dev/relations/many-to-many#load-link-and-unlink), a removed one is unlinked. Changing the text of an entry changes it for everybody who uses it.
-- **One related row (`@db.rel.to`):** its fields can be changed when it was loaded. To choose or remove a customer, show the foreign key, `customerId`.
+- **One related row (`@db.rel.to`):** in the form of a [stored record](./optional-fields#emptied-inputs) its fields can be changed, but there is no button to add or remove it. To choose or remove a customer, show the foreign key, `customerId`.
+- **Read the order with its customer** (`$with`) **and with `customerId`.** If the customer was not loaded, the form shows nothing for it. It says "Not set" when the order has no customer, and also when `customerId` is missing in the data.
 - **A save of the whole order** with `client.replace()` still means "these are all lines". Send the [patch](./patch-rules).
 
 ::: warning The form then writes the other table

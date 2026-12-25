@@ -65,4 +65,5 @@ One rule makes the controls 44 px high on touch screens and leaves the others:
 - **`html:root`, not `:root`**: the stylesheet sets the same variables on `:root`, and may load later.
 - Set all five: `-xs` is for small icon buttons and table rows.
 - **Fixed row heights win over the rule**: give `<AsWindowTable>` (`row-height` / `rowHeight`, default 32) and a virtual `<AsTable>` (`virtual-row-height` / `virtualRowHeight`) 44 or more on touch screens. Ask `matchMedia("(pointer: coarse)")` in the browser only.
+- The settings of a table follow `-s`: the grip and the buttons "Move up" and "Move down" of a row, which always show on a touch screen.
 - Checkboxes of a table, column heads and the × of a field look the same and get an invisible area around them (`::after`): put no `::after` of your own on these.

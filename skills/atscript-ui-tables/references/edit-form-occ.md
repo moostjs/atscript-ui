@@ -96,7 +96,7 @@ export function OrdersPage() {
 
 - **Load the record in the form, never edit the row of the table**: the row has only the fields of the visible columns, and a save of it would lose the rest.
 - `key` = the id: another order is another form.
-- `query({ silent: true })` after the save: the user keeps page and place, and the selection thanks to `rowValueFn`.
+- `query({ silent: true })` after the save: the user keeps page, place and selection.
 - A page of its own, `/orders/7`, in place of the panel: a link `extra: [{ name: "edit", label: "Edit", href: (row) => `/orders/${row.id}` }]` and the router in the client: [actions.md](actions.md#links).
 - A new order: the same form with `mode: "create"` and `client.insert(order)`, `loading` during the save. Or an action of the table with `@InputForm()`.
 

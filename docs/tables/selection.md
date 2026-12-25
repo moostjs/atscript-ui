@@ -64,9 +64,13 @@ export function OrdersPage() {
 
 A change to `"none"` empties the selection.
 
-## Return the key {#key}
+## Rows or keys {#key}
 
-`rowValueFn` says what is kept for a picked row. **Give it, and return the key.** Without it, the row itself is kept, and after the next request the table has new rows: the selection is gone, also after a [silent refresh](./refresh#silent-live-refresh) that the user did not ask for.
+`rowValueFn` says what is kept for a picked row. Return the key, as above, if your page works with keys, or if picked rows may no longer be loaded, as with `"persist"` below.
+
+Without it, your page gets the rows themselves. The table knows a row again by its key, the `@meta.id` of the type, so the selection stays after a request. The new rows then take the place of the old ones in it: your page hears of a change at each refresh, also at a [silent one](./refresh#silent-live-refresh), while something is picked.
+
+**Rows without a key need `rowValueFn`:** [local rows](./local-rows), and those of a type without `@meta.id`. Without it, the selection is gone as soon as the table gets other row objects.
 
 For a key of several fields, return one text, such as `` `${row.year}/${row.number}` ``. Actions can still find the loaded rows by it.
 
@@ -162,7 +166,7 @@ It stands for the rows of the page, not for all that match:
 
 | State                                                 | What it is                                                                               |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `selectedRows`                                        | what `rowValueFn` gave for each picked row. Write a new list to change it                |
+| `selectedRows`                                        | what `rowValueFn` gave for each picked row, else the rows. Write a new list to change it |
 | `selectedCount`                                       | the number to show. It is also right for all matching rows, when `selectedRows` is empty |
 | `isPkSelected(key)`                                   | is this one picked?                                                                      |
 | `selectedRowObjects`                                  | the picked rows that are loaded, whole                                                   |

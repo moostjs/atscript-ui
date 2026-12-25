@@ -496,8 +496,10 @@ interface TAsComponentProps<V = unknown> {
   isDirty?: boolean;
 
   // Optional fields
+  /** Of a related row in a stored record: the record has none. */
   optional?: boolean;
   optionalMode?: TOptionalMode;
+  /** Missing for a related row in a stored record. */
   onToggleOptional?: (enabled: boolean) => void;
   /** Switched on, and still without a value: show the empty input, not "Not set". */
   switchedOn?: boolean;
@@ -701,7 +703,7 @@ interface UseAsPathReturn {
 /** How deep: 0 for the form itself, 1 in a section; -1 outside. */
 function useAsLevel(): ComputedRef<number>;
 
-/** The ones of these fields that are not hidden. */
+/** The ones of these fields that are not hidden, and no related row that was not loaded. */
 function useAsVisibleFields(
   fields: MaybeRefOrGetter<FormFieldDef[] | undefined>,
 ): ComputedRef<FormFieldDef[]>;
@@ -791,7 +793,7 @@ const label = computed(() => resolveProp<string>(props.field, UI_FORM_FN_LABEL, 
 function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldReturn;
 
 interface UseAsOptionalFieldReturn {
-  /** The type has it as optional. */
+  /** It can be switched on and off. `false` for a related row in a stored record. */
   optional: boolean;
   /** It holds a value, or was switched on and is still empty. */
   enabled: ComputedRef<boolean>;

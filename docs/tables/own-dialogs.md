@@ -312,7 +312,7 @@ function Columns() {
 }
 ```
 
-`filters` and `sorters` of the hook are the other two parts of the settings.
+`filters` and `sorters` of the hook are the other two parts of the settings. For a list that the user can also put in order, by dragging or with buttons, there is [`useAsOrderableList()`](/api/react-table-state#dialog-hooks).
 
 :::
 

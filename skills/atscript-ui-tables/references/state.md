@@ -151,7 +151,7 @@ Changes made together are one request. Order and width of columns and the select
 ## Load again
 
 - `query()`: the data on the server have changed, for example a form next to the table has saved. A window table goes to the top.
-- `query({ silent: true })`: the user sees only the new values, no sign of loading; page and place stay. For a timer, `if (!document.hidden)`, cleared when the component goes. The selection stays only with `rowValueFn`. **A silent refresh that fails says nothing**: to show that the numbers are old, wait for `queryImmediate({ silent: true })` and compare `results`: the same list object means that it failed.
+- `query({ silent: true })`: the user sees only the new values, no sign of loading; page and place stay. For a timer, `if (!document.hidden)`, cleared when the component goes. So does the selection ([rows without a key](selection.md) need `rowValueFn`). If it fails, the old rows stay, `queryError` stays empty, and the listener below gets the kind `"refresh"`: say there that the numbers are old.
 - `queryImmediate()`: also ends the wait of 500 ms (search on Enter), and its promise ends when the rows are there. It never rejects: look at `queryError`.
 
 ## Failures
@@ -162,6 +162,7 @@ Changes made together are one request. Order and width of columns and the select
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `"initial"`, `"query"`       | the first request for rows, a later one                                                                                                               |
 | `"queryNext"`, `"loadRange"` | a block of a window table. The other rows stay                                                                                                        |
+| `"refresh"`                  | a silent refresh. The rows stay. Of several that fail in a row only the first is told, until rows load or a request that is not silent goes out       |
 | `"dialog"`                   | the code of a dialog did not load (no network, or a new version of the app without the old files). With Vite only loading the page anew helps: say so |
 
 - `/meta` failed: **no call**. `metadataError` has it, and only a new table (`key`) asks again.
