@@ -40,7 +40,6 @@ export interface Order {
 <!-- src/NewOrder.vue -->
 <script setup lang="ts">
 import { Client, ClientError } from "@atscript/db-client";
-import type { TError } from "@atscript/typescript/utils";
 import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { ref } from "vue";
@@ -65,7 +64,7 @@ async function save(order: Order) {
 }
 
 function errorsOf(error: unknown, data: Order) {
-  const refused = error instanceof ClientError ? (error.errors as TError[]) : [];
+  const refused = error instanceof ClientError ? error.errors : [];
   const found = validatorErrorsToMap(amountErrors(refused, { type: Order, data }));
   if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
   return found;
@@ -91,7 +90,6 @@ function errorsOf(error: unknown, data: Order) {
 ```tsx
 // src/new-order.tsx
 import { Client, ClientError } from "@atscript/db-client";
-import type { TError } from "@atscript/typescript/utils";
 import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
 import { useState } from "react";
@@ -130,7 +128,7 @@ export function NewOrder() {
 }
 
 function errorsOf(error: unknown, data: Order) {
-  const refused = error instanceof ClientError ? (error.errors as TError[]) : [];
+  const refused = error instanceof ClientError ? error.errors : [];
   const found = validatorErrorsToMap(amountErrors(refused, { type: Order, data }));
   if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
   return found;
