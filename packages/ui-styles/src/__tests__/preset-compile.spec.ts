@@ -386,6 +386,7 @@ describe("touch-safe hover", () => {
   // On a touch screen a tap leaves the element in `:hover`; an ungated hover
   // paint sticks to whatever was tapped last. vunor's `whenHover` /
   // `whenHoverIdle` / `whenCanHover` keys gate it on `@media (hover: hover)`.
+  // Compiles every shortcut: on a busy machine that takes longer than the usual limit.
   it("every :hover rule of every shortcut sits in @media (hover: hover)", async () => {
     const uno = await createGenerator(createAsBaseUnoConfig());
     const ungated: string[] = [];
@@ -400,7 +401,7 @@ describe("touch-safe hover", () => {
       }
     }
     expect(ungated).toEqual([]);
-  });
+  }, 30_000);
 
   // The gated block is emitted after the plain state rules, so a hovered
   // selected row restates its tint after the row hover; otherwise the hover

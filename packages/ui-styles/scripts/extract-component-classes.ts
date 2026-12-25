@@ -119,6 +119,17 @@ async function main() {
     },
   };
 
+  // To the sources of our packages, not to their dist: the companions are known by source file.
+  // The `paths` of the tsconfig say the same, but rolldown does not ask them for a `.vue` file.
+  const sourcesPlugin: Plugin = {
+    name: "sources",
+    resolveId(source) {
+      const [, dir, entry = "index"] = /^@atscript\/(vue-\w+)(?:\/([\w-]+))?$/.exec(source) ?? [];
+      const file = dir && path.join(REPO_PACKAGES, dir, "src", `${entry}.ts`);
+      return file && fs.existsSync(file) ? file : undefined;
+    },
+  };
+
   const collectModuleGraphPlugin: Plugin = {
     name: "collect-module-graph",
     moduleParsed(info) {
@@ -159,7 +170,7 @@ async function main() {
       "defu",
       /^node:/,
     ],
-    plugins: [stubAssetsPlugin, vue(), collectModuleGraphPlugin],
+    plugins: [stubAssetsPlugin, sourcesPlugin, vue(), collectModuleGraphPlugin],
   });
 
   console.log(
