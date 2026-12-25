@@ -13,7 +13,7 @@ export function AsNumber(props: AsComponentProps) {
           <AsNumberText props={props} className="as-number-input" />
         </AsAdornmentShell>
       ) : (
-        // The type of a `number | null` is `union`.
+        // `type`: also for a type of the app's own mapped here.
         <AsInputControl {...props} type="number" />
       )}
     </AsFieldShell>

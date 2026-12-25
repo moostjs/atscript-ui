@@ -28,6 +28,7 @@ import {
   logValueError,
   withoutNaN,
   parentPrefix,
+  soleValueMember,
   META_DEFAULT,
   META_DESCRIPTION,
   META_LABEL,
@@ -225,6 +226,13 @@ function orFlag(own: Flag, inherited: Flag | undefined): Flag {
   if (own === false || inherited === true) return inherited;
   return computed(() => own.value || inherited.value);
 }
+
+/**
+ * The type the control of `field` goes by: the declared one also for a `string | null`, whose field
+ * is a union.
+ */
+const controlType = ({ type, customType, prop }: FormFieldDef): string =>
+  customType && type === "union" && soleValueMember(prop)?.type.kind === "" ? customType : type;
 
 /** A computed when dynamic, the static value otherwise. */
 function maybeComputed<T>(
@@ -895,7 +903,7 @@ export function createFieldModel(
         else model.value = v;
       },
     },
-    type: props.field.type,
+    type: controlType(props.field),
     name: props.field.name,
     field: props.field,
     maxLength,
