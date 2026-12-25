@@ -62,7 +62,7 @@ async function save() {
 
 1. **The copy** is what this request sends. The user can type on.
 2. **`rebase(sent)`** says that the copy is stored. What was typed since stays in the form, counts as changed, and goes out with the next save. This is also true for a value that the user has typed back to the one from before the save. `isDirty` is still `true` then: do not tell the user that all is saved.
-3. **`rebaseOnto(fresh)`** brings in what the server has set: the new version, times, a trimmed text. The answer to a save does not have them. Without a version and without such fields you can leave this step out.
+3. **`rebaseOnto(fresh)`** brings in what the server has set: the new version, times, a trimmed text. The answer to a save does not have them. Without a version and without such fields you can leave this step out. With [rows of a related table](./nested-objects#related-rows) you need it, and load them here too: new rows get their keys this way.
 
 **When the save fails**, neither call runs. All changes stay in the form, and the next patch has them again.
 

@@ -155,11 +155,16 @@ A stored order has to be loaded with its lines:
 const order = await client.one(id, { controls: { $with: ["lines"] } });
 ```
 
-::: danger Without them, a save deletes the stored lines
-When the loaded order has no `lines`, the form shows "Add Lines". If the user adds one and saves, it **replaces all lines in the database**.
+Without them the form shows no lines, and those that the user adds join the stored ones.
 
-Adding a line always sends the whole list. So a line that somebody else has written into `order_lines` in the meantime is deleted too. The version notices only what others have changed through the order.
-:::
+**A save sends what the user did, line by line:** new lines, changed fields, removed lines. Lines that somebody else has written in the meantime stay. The order of the lines is not stored.
+
+- **After a save that added lines**, read the order again, with its lines, and give it to [`rebaseOnto()`](./saving-edits#after-a-successful-save-rebase). The form needs the keys of the new lines: until it has them, the database refuses to change or remove one.
+- **Give the other table a `@meta.id`.** Without one, a change or a removal replaces all lines.
+- **A new line cannot bring lines of its own.** Save it first.
+- **Many-to-many (`@db.rel.via`):** an added entry with a key is linked, a removed one is unlinked. Changing the text of an entry changes it for everybody who uses it.
+- **One related row (`@db.rel.to`):** its fields can be changed when it was loaded. To choose or remove a customer, show the foreign key, `customerId`.
+- **A save of the whole order** with `client.replace()` still means "these are all lines". Send the [patch](./patch-rules).
 
 ::: warning The form then writes the other table
 With `@db.depth.limit`, everybody who may write an order may also add, change and delete its lines, and no rule of the controller for the lines runs. Refuse what you do not want in the controller of the order: see [what the limit opens](https://db.atscript.dev/relations/deep-operations#depth-limit).

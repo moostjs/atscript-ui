@@ -556,6 +556,8 @@ function buildFormRebase(
 interface FormRebaseResult {
   /** The newer record with the changes of the user on top, as a new container. */
   next: Record<string, unknown>;
+  /** Your new `baseline`. */
+  baseline: Record<string, unknown>;
   /** The paths that both sides have changed to different values. */
   conflicts: string[];
   /** The changes that are left, compared with the newer record. */
@@ -563,7 +565,7 @@ interface FormRebaseResult {
 }
 ```
 
-Puts the changes of the user onto a newer record (`upstream`). It changes none of its arguments. After it, `upstream` is your new `baseline`.
+Puts the changes of the user onto a newer record (`upstream`). It changes none of its arguments. Go on with the `baseline` of the result: it is `upstream`, and also has the related rows that the user has edited, in case `upstream` was read without them. Related rows are put together one by one.
 
 #### `FormRebaseOptions`
 

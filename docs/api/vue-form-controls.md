@@ -237,8 +237,12 @@ interface UseAsValueHelpReturn {
   searchText: Ref<string>;
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
+  /** `results` do not belong to the typed text yet: a search is due or runs. */
+  pending: ComputedRef<boolean>;
   /** The last search was not answered, so there are no `results`. `true` until one is. */
   failed: Ref<boolean>;
+  /** Searches at once, when `pending` and no search runs, or when it has `failed`. */
+  searchNow: () => void;
   /** Asks for the first rows. Only needed outside of a component. */
   kickoff: () => Promise<void>;
   scope: ComputedRef<ValueHelpScope>;
@@ -251,7 +255,7 @@ interface UseAsValueHelpReturn {
 }
 ```
 
-The dictionary of a reference, for a picker of your own. Always pick with `selectItem()`: writing the model fills no other fields. Tell the user when a search has `failed`, or an empty list looks like "nothing found". It is sent again when the list opens (with `open`), or when `searchText` changes. Guide: [Dropdowns and Picker Dialogs](/forms/reference-lists).
+The dictionary of a reference, for a picker of your own. Always pick with `selectItem()`: writing the model fills no other fields. Tell the user when a search has `failed`, or an empty list looks like "nothing found". Offer `searchNow()` to try again. Guide: [Dropdowns and Picker Dialogs](/forms/reference-lists).
 
 #### `UseAsValueHelpOptions`
 
