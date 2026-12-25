@@ -91,6 +91,13 @@ export interface FormFieldDef<V = unknown> {
    * server drops, overwrites or refuses a written value).
    */
   derived?: true;
+  /**
+   * `/meta` marks it `readOnly`, but the form writes it itself, so it is not {@link derived}: it is
+   * sent when it changed, never beside another change.
+   *
+   * @internal
+   */
+  servedReadOnly?: true;
   /** An object it is in, one shown without a section of its own, is `@meta.readonly`. */
   inReadonly?: true;
   /**

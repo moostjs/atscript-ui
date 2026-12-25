@@ -100,7 +100,11 @@ describe("the input of an amount", () => {
     total.fixed.model.value = "20";
     total.fixed.onBlur();
     expect(change).toHaveBeenCalledWith("total", 2000);
-    expect(form.patch!.getPatch()).toEqual({ total: 2000, $cas: { version: 2 } });
+    expect(form.patch!.getPatch()).toEqual({
+      total: 2000,
+      currency: "EUR",
+      $cas: { version: 2 },
+    });
   });
 
   it("as text it is the main unit, for a component of the app's own too", () => {

@@ -32,6 +32,18 @@ export interface AmountRow {
     version: number.int
 }
 
+// No version column: the last one who saves wins.
+@db.table 'amounts_unversioned'
+export interface AmountUnversioned {
+    @meta.id
+    id: number
+
+    currency: db.currencyCode
+
+    @db.amount.minor.ref 'currency'
+    total: number.int
+}
+
 @db.table 'amounts_same'
 export interface AmountSameRow {
     @meta.id

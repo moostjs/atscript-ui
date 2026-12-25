@@ -2,7 +2,7 @@ import { serializeMetaType } from "@atscript/db/meta";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockIntlDigits } from "../__tests__/other-intl";
-import { AmtCopies, AmtInvoice, AmtPayment } from "../__tests__/fixtures/amounts.as";
+import { AmtCopies, AmtInvoice, AmtPayment, AmtSale } from "../__tests__/fixtures/amounts.as";
 import { deserializeServedType } from "../i18n/model-texts";
 import { createTableDef } from "../table/create-table-def";
 import type { MetaResponse } from "../table/types";
@@ -319,6 +319,7 @@ describe("changes and conflicts", () => {
     expect(buildFormDiff(edit, wrap({}), wrap({ total: 1999 })).isDirty).toBe(false);
     expect(buildFormDiff(edit, wrap({}), wrap({ total: 2500 })).patch).toEqual({
       total: 2500,
+      currency: "EUR",
       $cas: { version: 3 },
     });
   });
@@ -343,5 +344,114 @@ describe("changes and conflicts", () => {
     expect(
       rebase({ currency: "KWD", total: 5000 }, { currency: "JPY", total: 19 }).next.value,
     ).toMatchObject({ currency: "KWD", total: 5000 });
+  });
+});
+
+// WHY: 25.00 € went out as `{ total: 2500 }`, which are 2500 yen when somebody else has stored
+// another currency meanwhile.
+describe("the patch of a changed amount has its currency", () => {
+  AmtSale.type.props
+    .get("pickedCurrency")!
+    .metadata.set("ui.form.fn.readonly" as never, "() => true" as never);
+  type Row = Record<string, unknown>;
+  type Options = Parameters<typeof createFormDef>[1];
+  const loaded: Row = {
+    id: 1,
+    currency: "EUR",
+    total: 1999,
+    paid: "500",
+    shares: [100],
+    fee: 5,
+    account: "USD",
+    booked: 1,
+    hiddenCurrency: "GBP",
+    hidden: 1,
+    shownCurrency: "CHF",
+    shown: 1,
+    firstCurrency: "SEK",
+    first: 1,
+    pickedCurrency: "NOK",
+    picked: 1,
+    price: "1.50",
+    whole: { currency: "EUR", cost: 1, note: "a" },
+    merged: { currency: "JPY", cost: 1, note: "a" },
+    lines: [
+      { id: 1, currency: "EUR", amount: 1, note: "a" },
+      { id: 2, currency: "JPY", amount: 2, note: "b" },
+    ],
+    refunds: [
+      { id: 1, currency: "EUR", amount: 1 },
+      { id: 2, currency: "JPY", amount: 2 },
+    ],
+  };
+  const diff = (edited: Row, options: Options = {}, row = loaded) => {
+    const def = createFormDef(AmtSale as TAtscriptAnnotatedType, { mode: "edit", ...options });
+    return buildFormDiff(def, { value: row }, { value: { ...structuredClone(row), ...edited } });
+  };
+  const patchOf = (...args: Parameters<typeof diff>) => diff(...args).patch;
+
+  it("alone: the form counts one change, and an unchanged form has no patch", () => {
+    const { changes, patch } = diff({ total: 2500 });
+    expect(changes.map((change) => change.path)).toEqual(["total"]);
+    expect(patch).toEqual({ total: 2500, currency: "EUR" });
+    expect(diff({})).toMatchObject({ changes: [], isDirty: false, patch: {} });
+  });
+
+  it.each<[string, Row, Row]>([
+    ["a `long`", { paid: "501" }, { paid: "501", currency: "EUR" }],
+    ["a reference to a table of currencies", { booked: 2 }, { booked: 2, account: "USD" }],
+    ["one the form hides", { hidden: 2 }, { hidden: 2, hiddenCurrency: "GBP" }],
+    ["one the form only shows", { shown: 2 }, { shown: 2, shownCurrency: "CHF" }],
+    ["one that changed too", { total: 25, currency: "JPY" }, { total: 25, currency: "JPY" }],
+    [
+      "that of its object, sent in part",
+      { merged: { currency: "JPY", cost: 2, note: "a" } },
+      { merged: { cost: 2, currency: "JPY" } },
+    ],
+    [
+      "that of its object, sent whole",
+      { whole: { currency: "EUR", cost: 2, note: "a" } },
+      { whole: { currency: "EUR", cost: 2, note: "a" } },
+    ],
+  ])("%s", (_, edited, patch) => {
+    expect(patchOf(edited)).toEqual(patch);
+  });
+
+  it("a list of amounts", () => {
+    expect(patchOf({ shares: [100, 200] })).toMatchObject({ currency: "EUR" });
+  });
+
+  it("rows sent one by one: that of the row", () => {
+    const [first, second] = loaded.lines as Row[];
+    expect(patchOf({ lines: [first, { ...second, amount: 3 }] })).toEqual({
+      lines: { $update: [{ id: 2, amount: 3, currency: "JPY" }] },
+    });
+    expect(patchOf({ lines: [first, { ...second, note: "c" }] })).toEqual({
+      lines: { $update: [{ id: 2, note: "c" }] },
+    });
+    const [one, two] = loaded.refunds as Row[];
+    expect(patchOf({ refunds: [one, { ...two, amount: 3 }] })).toEqual({
+      refunds: { $update: [{ id: 2, amount: 3, currency: "JPY" }] },
+    });
+  });
+
+  it.each<[string, Row, Options?, Row?]>([
+    ["an amount that was emptied", { total: null }],
+    ["a fixed currency", { fee: 6 }],
+    ["a `decimal` amount", { price: "2.50" }],
+    ["a currency only an insert sets", { first: 2 }],
+    [
+      "one the server does not take",
+      { total: 2500 },
+      { metaFields: { currency: { readOnly: true } } },
+    ],
+    [
+      "one the server does not take but the form fills",
+      { picked: 2 },
+      { metaFields: { pickedCurrency: { readOnly: true } } },
+    ],
+    ["one that was not loaded", { total: 2500 }, {}, { id: 1, total: 1999 }],
+  ])("not beside %s", (_, edited, options, row) => {
+    expect(patchOf(edited, options, row)).toEqual(edited);
   });
 });

@@ -1,9 +1,16 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { describe, expect, it, vi } from "vitest";
-import { useAsDecimalInput, type AsComponentProps } from "../index";
+import {
+  AsForm,
+  createAsFormDef,
+  useAsDecimalInput,
+  useAsForm,
+  type AsComponentProps,
+  type AsFormHandle,
+} from "../index";
 import { AmountForm } from "./fixtures/amounts.as";
 import { renderForm, submit, types } from "./form-helpers";
-import { field, input, settle } from "./helpers";
+import { field, input, render, settle } from "./helpers";
 
 // Amounts stored in the smallest unit: the inputs show and take the main unit, the data
 // (submit, patch) has the stored number.
@@ -147,5 +154,22 @@ describe("an amount in the smallest unit", () => {
     input(own, "20.5");
     await settle();
     expect(f.data.total).toBe(2050);
+  });
+
+  it("a changed amount is saved with its currency, and is the only change", async () => {
+    const { def, formData } = createAsFormDef(AmountForm, undefined, { mode: "edit" });
+    Object.assign(formData.value as object, { tip: null, lines: [], currency: "EUR", total: 1999 });
+    let handle!: AsFormHandle<any>;
+    function Page({ onForm }: { onForm: (own: AsFormHandle<any>) => void }) {
+      const own = useAsForm<any>({ def, formData: formData as any, trackChanges: true });
+      onForm(own);
+      return <AsForm form={own} types={types} />;
+    }
+    const { container } = await render(<Page onForm={(own) => void (handle = own)} />);
+    expect(handle.getPatch()).toEqual({});
+    input(field(container, "Total").querySelector("input")!, "25.00", { data: "25.00" });
+    await settle();
+    expect(handle.getPatch()).toEqual({ total: 2500, currency: "EUR" });
+    expect(handle.getChanges().map((change) => change.path)).toEqual(["total"]);
   });
 });

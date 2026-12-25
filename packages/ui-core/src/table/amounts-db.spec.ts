@@ -7,7 +7,7 @@ import { createTableDef, getUiTexts } from "@atscript/ui";
 import type { Uniquery } from "@uniqu/core";
 import { expect, it } from "vitest";
 import { nextTick, reactive } from "vue";
-import { AmountRow } from "../__tests__/fixtures/amounts.as";
+import { AmountRow, AmountUnversioned } from "../__tests__/fixtures/amounts.as";
 import { root, texts } from "../__tests__/form-helpers";
 import { createMockMeta, flushPromises, startTableState } from "../__tests__/table-helpers";
 import { createAsFormDef } from "../form/create-as-form-def";
@@ -20,16 +20,16 @@ type Row = Record<string, unknown>;
 
 const type = AmountRow as unknown as TAtscriptAnnotatedType;
 
-async function store() {
+async function store(model = AmountRow) {
   const space = createAdapter(":memory:");
-  await syncSchema(space, [AmountRow], { force: true });
-  return space.getTable(AmountRow);
+  await syncSchema(space, [model], { force: true });
+  return space.getTable(model);
 }
 type Store = Awaited<ReturnType<typeof store>>;
 
 /** The form of a new row, or of the stored one. */
-function formOf(row: Row, edit: boolean) {
-  const { def } = createAsFormDef(type, undefined, { mode: edit ? "edit" : "create" });
+function formOf(row: Row, edit: boolean, model = type) {
+  const { def } = createAsFormDef(model, undefined, { mode: edit ? "edit" : "create" });
   const data = reactive({ value: row }) as { value: Row };
   const form = createForm<{ value: Row }>(
     { def: () => def, formData: () => data, trackChanges: () => edit },
@@ -136,4 +136,26 @@ it("an amount goes from the input to the database, the filter, the export and ba
     total: 25,
     paid: "90071992547409",
   });
+});
+
+// WHY: without a version column 25.00 € went in as `{ total: 2500 }`, beside the yen another user
+// had stored: ¥2,500.
+it("an amount stays in its currency when another user changed that, without a version column", async () => {
+  const model = AmountUnversioned as unknown as TAtscriptAnnotatedType;
+  const rows = await store(AmountUnversioned as unknown as typeof AmountRow);
+  await rows.insertOne({ id: 1, currency: "EUR", total: 1999 } as never);
+  const load = async () => (await rows.findOne({ filter: { id: 1 } } as never)) as unknown as Row;
+  const mine = formOf(await load(), true, model);
+  const theirs = formOf(await load(), true, model);
+  const save = ({ form }: typeof mine) =>
+    rows.updateOne({ id: 1, ...(form.patch!.getPatch() as Row) } as never);
+
+  await theirs.put("currency", "JPY");
+  await save(theirs);
+  expect(await load()).toEqual({ id: 1, currency: "JPY", total: 19 });
+
+  await mine.put("total", "25");
+  expect(mine.form.patch!.changes.value.map((change) => change.path)).toEqual(["total"]);
+  await save(mine);
+  expect(await load()).toEqual({ id: 1, currency: "EUR", total: 2500 });
 });
