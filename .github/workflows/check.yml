@@ -1,0 +1,95 @@
+# All checks of the repository. Push a branch `ci/<name>` to test work before its release.
+name: check
+
+on:
+  push:
+    branches: [main, "ci/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+      - run: pnpm build
+      - run: pnpm check:declarations
+      # The other jobs need what the build made: `dist` and the types of the `.as` files.
+      - run: git ls-files --others --ignored --exclude-standard | grep -v node_modules/ | tar -czf /tmp/built.tgz -T -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built
+          path: /tmp/built.tgz
+          retention-days: 2
+
+  check:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: format
+            run: pnpm exec vp fmt --check
+          - name: unit tests
+            run: pnpm test
+          # The types of the test models come from the tests of `ui-fns` and from `typecheck`; lint
+          # reads them, too.
+          - name: types and lint
+            run: pnpm --filter @atscript/ui-fns test && pnpm typecheck && pnpm exec vp lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          built: true
+      - run: ${{ matrix.run }}
+
+  browser:
+    name: browser, ${{ matrix.app }} ${{ matrix.part }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [vue, react]
+        part: [1, 2, 3, 4]
+    env:
+      E2E_APP: ${{ matrix.app }}
+      E2E_WORKERS: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          built: true
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e --shard=${{ matrix.part }}/4
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: report-${{ matrix.app }}-${{ matrix.part }}
+          path: tests/e2e/.tmp/report
+          include-hidden-files: true
+          retention-days: 5
+
+  docs:
+    needs: build
+    if: github.ref == 'refs/heads/main' || contains(github.ref, 'docs')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          built: true
+      - run: pnpm docs:check
