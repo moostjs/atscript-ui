@@ -305,7 +305,7 @@
     "build": "node ../../scripts/gen-exports.mjs && vp pack",
     "dev": "vp pack --watch",
     "test": "vp test",
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "asc -f dts && vue-tsc --noEmit",
     "check": "vp check"
   },
   "dependencies": {
@@ -315,6 +315,7 @@
   },
   "devDependencies": {
     "@atscript/core": "catalog:",
+    "@atscript/db": "catalog:",
     "@atscript/db-client": "catalog:",
     "@atscript/typescript": "catalog:",
     "@atscript/ui-fns": "workspace:^",
@@ -327,6 +328,7 @@
     "@vueuse/core": "catalog:",
     "happy-dom": "catalog:",
     "reka-ui": "catalog:",
+    "unplugin-atscript": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:",
