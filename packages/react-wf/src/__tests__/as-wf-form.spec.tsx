@@ -1,5 +1,6 @@
 import { StrictMode, useState } from "react";
 import { createDefaultTypes } from "@atscript/react-form";
+import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import { describe, expect, it, vi } from "vitest";
 import {
   AsWfFinish,
@@ -110,7 +111,7 @@ describe("the focus in <AsWfForm>", () => {
 });
 
 describe("<AsWfForm>", () => {
-  it("a run that waits elsewhere shows the same with and without a response of the outlet", async () => {
+  it("a run that waits elsewhere ends the form; the screen says that a message was sent, or the outlet's own text", async () => {
     const shown = async (body: Record<string, unknown>) => {
       const onFinished = vi.fn();
       const onError = vi.fn();
@@ -121,11 +122,14 @@ describe("<AsWfForm>", () => {
       await submit();
       expect(onFinished.mock.calls).toEqual([[body]]);
       expect(onError).not.toHaveBeenCalled();
-      return container.innerHTML;
+      expect(container.querySelector("form")).toBeNull();
+      return container.querySelector(".as-wf-finish")!.textContent;
     };
-    const sent = await shown({ sent: true });
-    expect(sent).not.toContain("<form");
-    expect(await shown({ waiting: true })).toBe(sent);
+    expect(await shown({ sent: true })).toBe(AS_UI_MESSAGES.UI_WF_SENT);
+    expect(await shown({ sent: true, message: "Look into your inbox" })).toBe(
+      "Look into your inbox",
+    );
+    expect(await shown({ waiting: true })).toBe("");
   });
 
   it("tells of what happens, and takes a form made around it", async () => {

@@ -1,6 +1,7 @@
 import type { WfActionRequest, WfFinished } from "@atscript/moost-wf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowRef } from "vue";
+import { getUiTexts } from "@atscript/ui";
 import { createWfFinish } from "./finish";
 
 // Through `<AsWfFinish>`: `as-wf-finish.spec.ts` in `@atscript/vue-wf`.
@@ -18,6 +19,7 @@ function finishOf(initial: WfFinished) {
   const onAction = vi.fn();
   const finish = createWfFinish({
     payload: () => payload.value,
+    t: getUiTexts().t,
     navigate: () => undefined,
     onAction,
     onDismiss,
@@ -97,6 +99,7 @@ describe("createWfFinish", () => {
     const due: (() => void)[] = [];
     const finish = createWfFinish({
       payload: () => immediate,
+      t: getUiTexts().t,
       navigate: () => undefined,
       onAction: vi.fn(),
       onDismiss,
@@ -137,6 +140,7 @@ describe("where a redirect goes", () => {
         finished: true,
         next: { trigger: "immediate", action: { type: "redirect", target } },
       }),
+      t: getUiTexts().t,
       navigate: () => navigate,
       onAction: vi.fn(),
       onDismiss: vi.fn(),

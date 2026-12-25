@@ -2,8 +2,8 @@
 // Demonstrates the outlet-pause UX. After submit the server emits
 // `outletEmail(...)` and the response is `{ sent: true }` — `useWfForm` treats
 // this as "finished from this session's POV" so the `@finished` event fires
-// and `wf.finishedPayload` stays `null`. The default `wf.finished` slot is
-// empty in that case, so we render a custom "check your email" screen.
+// and `wf.finishedPayload` stays `null`. The default screen then says that a
+// message was sent; this page renders its own "check your email" instead.
 import { ref } from "vue";
 import { AsWfForm } from "@atscript/vue-wf";
 import { createDemoTypes } from "../../types/demo-types";

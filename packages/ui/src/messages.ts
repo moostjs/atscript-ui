@@ -331,6 +331,7 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_WF_UNEXPECTED_FORMAT: "Unexpected response format",
   UI_WF_NETWORK_ERROR: "Network error",
   UI_WF_START_OVER: "Start over",
+  UI_WF_SENT: "A message has been sent. The link in it leads to the next step.",
   UI_WF_REDIRECTING: "Redirecting…",
   UI_WF_CONTINUING_IN: "Continuing in {seconds}…",
 });

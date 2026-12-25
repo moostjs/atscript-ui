@@ -1,9 +1,13 @@
+import type { UiT } from "@atscript/ui";
 import { linkKindOf } from "../link-kind";
 import type { WfActionRequest, WfButton, WfFinished, WfMessage, WfNext } from "./finish-types";
 import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../reactivity";
 
 export interface WfFinishOptions {
   payload: () => WfFinished | null;
+  /** The answer itself, which a run that waits for a sent link has without a payload. */
+  response?: () => unknown;
+  t: UiT;
   /**
    * The app's router: gets a target that is a path (`/home`), as the server sent it. The browser
    * loads a full address, also one of the app's own host, and any target without a router or when
@@ -24,6 +28,7 @@ export interface WfFinishOptions {
  */
 export interface WfFinish extends Unit {
   next: ComputedRef<WfNext | null>;
+  /** The payload's; of a run that waits, its answer's `message`, or that something was sent. */
   message: ComputedRef<WfMessage | null>;
   totalSeconds: Ref<number>;
   secondsRemaining: Ref<number>;
@@ -93,7 +98,10 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
 
   // ── Derived state ──────────────────────────────────────────
   const next = computed(() => opts.payload()?.next ?? null);
-  const message = computed(() => opts.payload()?.message ?? null);
+  const message = computed(() => {
+    const payload = opts.payload();
+    return (payload ? payload.message : pauseMessage(opts.response?.(), opts.t)) ?? null;
+  });
 
   // ── Auto mode: timer + countdown ───────────────────────────
   let autoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -239,4 +247,11 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
     onKeydown,
     start,
   };
+}
+
+/** What the screen of a run that waits elsewhere says. */
+function pauseMessage(response: unknown, t: UiT): WfMessage | undefined {
+  const { message, sent } = (response ?? {}) as { message?: string | WfMessage; sent?: unknown };
+  if (message) return typeof message === "string" ? { level: "info", text: message } : message;
+  return sent === true ? { level: "info", text: t("UI_WF_SENT") } : undefined;
 }

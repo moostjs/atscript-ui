@@ -58,8 +58,8 @@ interface AsWfFormViewProps extends Pick<
    * and callbacks then:
    *
    * ```tsx
-   * renderWfFinished={({ payload }) => (
-   *   <AsWfFinish payload={payload} navigate={navigate} renderPrimary={…} />
+   * renderWfFinished={({ payload, response }) => (
+   *   <AsWfFinish payload={payload} response={response} navigate={navigate} renderPrimary={…} />
    * )}
    * ```
    */
@@ -135,9 +135,10 @@ export function AsWfForm(props: AsWfFormProps) {
         renderWfError={renderWfError}
         renderWfFinished={
           renderWfFinished ??
-          (({ payload }) => (
+          (({ payload, response }) => (
             <AsWfFinish
               payload={payload}
+              response={response}
               navigate={navigate}
               onAction={onFinishAction}
               onDismiss={onDismiss}
