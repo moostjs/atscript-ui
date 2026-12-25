@@ -10,10 +10,10 @@ plug an atscript-db table in as a durable backend with `AsWfStore`.
 
 ## The two strategies
 
-### `EncapsulatedStateStrategy` (default for short flows)
+### `EncapsulatedStateStrategy`
 
 The state token is the state. Each round-trip the framework encrypts
-the current `{ schemaId, indexes, context }` into a signed blob and
+the current `{ schemaId, indexes, context }` into a blob and
 sends it back as `wfs`. The client returns the blob, the server
 decrypts, runs the next step.
 
@@ -23,8 +23,14 @@ decrypts, runs the next step.
   token in cookie/URL).
 - Token size scales with context size — keep `ctx` lean.
 
-Good for: login, MFA, password change, multi-step forms where the
-whole thing finishes in one sitting.
+Good for: multi-step forms that only collect data and finish in one sitting.
+
+::: danger Not for passwords, codes, or a step that must not run twice
+The server keeps nothing, so a client can send an older token again, also after
+the end of the run. A counter of tries in the context protects nothing: with one
+token, each wrong code is the first try. Use `HandleStateStrategy` for sign-in,
+codes, password changes and payments.
+:::
 
 ### `HandleStateStrategy` (DB-backed; `AsWfStore`)
 
@@ -40,7 +46,7 @@ step reads/writes the row.
   inviteEmail = 'a@b.com'`.
 - Needs cleanup of expired rows.
 
-Good for: email magic links (invite + finish-account), multi-day
+Good for: sign-in, codes, password changes, email magic links (invite + finish-account), multi-day
 approvals, "save and continue later", anything where the user
 might come back after the browser tab is gone.
 

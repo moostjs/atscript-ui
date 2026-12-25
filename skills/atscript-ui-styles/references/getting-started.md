@@ -69,7 +69,7 @@ export default defineConfig({
 });
 ```
 
-`asPresetVunor()` already injects the class extractor and the icon collection (under prefix `as`). Avoid registering a second `presetIcons({ collections: { as: ... } })` with the same `as` prefix — it would overwrite the bundled mapping. Use a different prefix for your own icons (see [icons.md](icons.md)).
+`asPresetVunor()` already injects the class extractor and the icon collection (under prefix `as`). Never add a second `presetIcons()` next to it, under any prefix: its icons are never generated. Single icons of your own: `iconOverrides`; a collection: `icons: false` and one `presetIcons()` of your own (see [icons.md](icons.md)).
 
 | Knob                | Type                       | Default         | Purpose                                                                                |
 | ------------------- | -------------------------- | --------------- | -------------------------------------------------------------------------------------- |

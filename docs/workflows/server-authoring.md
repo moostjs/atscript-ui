@@ -162,8 +162,8 @@ async enterCredentials(/* ... */) {
 ### 3. Finish the workflow
 
 Call `finishWf(opts?)` (or `abortWf(reason, opts?)` for a soft failure)
-from `@atscript/moost-wf` to build the `WfFinished` envelope and end
-the flow:
+from `@atscript/moost-wf` in the last step. It sets the answer of the run,
+a `WfFinished` envelope:
 
 ```ts
 import { finishWf } from "@atscript/moost-wf";
@@ -184,6 +184,15 @@ issueSession(@WorkflowParam("context") ctx: LoginCtx) {
 the full envelope shape. The `finished: true` marker `<AsWfForm>`
 routes on is supplied by the helper; `handleAsOutletRequest` only
 wraps step results that don't already carry it (see app wiring below).
+
+::: warning The next steps still run
+`finishWf()` and `abortWf()` set the answer of the run. They don't stop it: the
+steps that follow still run, and a later `finishWf()` replaces the answer. So a
+refused sign-in would go on to the step that issues the session. Call them in the
+last step, or set a flag in the context and end the run in the schema right after
+the step: `{ break: (ctx) => ctx.stopped }`. See
+[schemas](https://moost.org/wf/schemas).
+:::
 
 Use `abortWf("reason", { message })` when the flow ends in a
 recoverable terminal state (rate-limited, user-cancelled). The envelope
@@ -282,7 +291,7 @@ A few things to know:
 - **`state`** — the state strategy. Pass a single `WfStateStrategy`
   instance (auto-registered as name `'default'`), or a named registry
   `{ strategies, default }` to mix strategies per flow. Two built-ins:
-  `EncapsulatedStateStrategy` (token is a signed self-contained blob,
+  `EncapsulatedStateStrategy` (token is an encrypted self-contained blob,
   no DB) and `HandleStateStrategy` (token is a handle; row lives in
   the store). See [State Persistence](/workflows/state-persistence)
   for swapping in `AsWfStore` and the named-registry form.

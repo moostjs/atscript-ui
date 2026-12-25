@@ -79,6 +79,7 @@ Two ways, mirroring how you read input.
 ### Decorator: `@WfAction(Form)`
 
 ```ts
+import { randomInt } from "node:crypto";
 import { WfInput, WfAction, useAtscriptWf } from "@atscript/moost-wf";
 import { MfaPincodeForm } from "../forms/MfaPincodeForm.as";
 
@@ -91,7 +92,7 @@ async verifyOtp(
   const wf = useAtscriptWf(MfaPincodeForm);
 
   if (action === "resend") {
-    ctx.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    ctx.otpCode = String(randomInt(100000, 1000000));
     await sendOtpEmail(ctx.email!, ctx.otpCode);
     // Re-pause the same form (no errors) so the user can re-enter the code.
     throw wf.requireInput();
@@ -131,6 +132,7 @@ For full explicit control (no decorator policy matrix), call the
 composable directly:
 
 ```ts
+import { randomInt } from "node:crypto";
 import { useAtscriptWf } from "@atscript/moost-wf";
 
 @Step("login-verify-otp")
@@ -139,7 +141,7 @@ async verifyOtp(@WorkflowParam("context") ctx: LoginCtx) {
   const action = wf.resolveAction();
 
   if (action === "resend") {
-    ctx.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    ctx.otpCode = String(randomInt(100000, 1000000));
     await sendOtpEmail(ctx.email!, ctx.otpCode);
     throw wf.requireInput();
   }
@@ -354,7 +356,7 @@ Slot-based hosts get the same two wrappers in the `<AsForm>` slot bag's
 
 ```ts
 if (action === "resend") {
-  ctx.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+  ctx.otpCode = String(randomInt(100000, 1000000));
   await sendOtp(ctx.email!, ctx.otpCode);
   throw useAtscriptWf(MfaPincodeForm).requireInput(); // re-render same form, no errors
 }
@@ -364,12 +366,18 @@ if (action === "resend") {
 
 ```ts
 if (action === "forgotPassword") {
-  // Finish the current flow with a "redirect" payload — let the client
-  // mount a different workflow.
-  finishWf({ data: { redirect: "/recover" } });
+  // Send the browser to the page of the other workflow.
+  ctx.recover = true;
+  finishWf({
+    next: { trigger: "immediate", action: { type: "redirect", target: "/recover" } },
+  });
   return;
 }
 ```
+
+`finishWf()` sets the answer and doesn't stop the run, so end it in the schema,
+right after this step: `{ break: (ctx) => ctx.recover }`. Without it the next step
+runs, as if the user had signed in.
 
 ### Switch verification method
 
@@ -380,7 +388,7 @@ if (action === "useBackup") {
 }
 ```
 
-The action handler can do anything a normal step can — call
+The action handler can do anything a normal step can — set the answer with
 `finishWf()` / `abortWf()`, mutate context to flip a branch condition,
 or re-pause the same form. The flow stays a flow.
 

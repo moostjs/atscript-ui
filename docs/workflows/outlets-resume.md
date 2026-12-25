@@ -623,18 +623,14 @@ Hours later, from Alice's browser via magic link:
 
 ## Custom outlets
 
-`createXxxOutlet(...)` is just a function that converts your step's
-return value into an `WfOutletRequest`. Roll your own when you need
-SMS, push, Slack, a webhook — anything that's _not_ the current HTTP
-response.
+For SMS, push, a chat or a webhook, write an outlet of your own:
+[another channel](https://moost.org/wf/email-links#another-channel).
 
-The pattern: define an `outletX(args)` helper that returns
-`{ outlet: "name", payload: ... }`; register `createXOutlet(sender)`
-on the controller; the engine routes requests to your sender and
-emits `{ outlet: "name" }` (or `{ sent: true }`) to the client.
-
-See [@moostjs/event-wf docs](https://moost.org) for the full outlet
-contract.
+- Set `tokenDelivery: "out-of-band"`. By default the token goes to the browser
+  that made the request, so the sender of an invitation could answer in the place
+  of the person who is invited.
+- Return `{ response: { sent: true } }` from `deliver()`: that is the answer
+  `<AsWfForm>` understands.
 
 ## Where to go next
 

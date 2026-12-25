@@ -260,6 +260,8 @@ state: {
 },
 ```
 
+**Encapsulated tokens can be replayed.** The server keeps nothing: a client can send an older token again, also after the end of the run, so a counter of tries in the context protects nothing. Use `HandleStateStrategy` for passwords, codes, payments and every step that must not run twice; encapsulated only for forms that collect data. Give both a `defaultTtl`, without it a token never expires.
+
 The active strategy name is embedded in the issued token as `<name>.<raw>`, so resume always re-selects the strategy that persisted the state — each can keep its own storage. Names must match `/^[A-Za-z0-9_-]+$/`. A step can also escalate at runtime via `swapStrategy('name')`. Full registry reference: the `moostjs` skill (`event-wf.md` · State strategies). `AsWfStore` implements `WfStateStore` from `@moostjs/event-wf`; `HandleStateStrategy` accepts any `WfStateStore` implementation. Adapter bootstrap stays vanilla: `app.adapter(new MoostWf())` with no options.
 
 ### Handles hashed at rest (`hashHandles`)

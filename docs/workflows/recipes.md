@@ -74,6 +74,7 @@ with OTP verification.
 **Sketch:**
 
 ```ts
+import { randomInt } from "node:crypto";
 import { WfInput, useAtscriptWf } from "@atscript/moost-wf";
 
 @Step("register-details")
@@ -95,7 +96,7 @@ async enterDetails(
   ctx.email = input.email;
   ctx.passwordHash = pw.hash;
   ctx.passwordSalt = pw.salt;
-  ctx.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+  ctx.otpCode = String(randomInt(100000, 1000000));
   // ... send OTP inline ...
   return;
 }

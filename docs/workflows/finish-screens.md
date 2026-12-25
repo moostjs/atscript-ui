@@ -103,6 +103,15 @@ Use them in place of raw `useWfFinished().set({ value: {...} })` whenever
 possible — they build the envelope correctly and keep the wire shape
 stable across upgrades.
 
+::: warning The next steps still run
+`finishWf()` and `abortWf()` set the answer of the run. They don't stop it: the
+steps that follow still run, and a later `finishWf()` replaces the answer. So a
+refused sign-in would go on to the step that issues the session. Call them in the
+last step, or set a flag in the context and end the run in the schema right after
+the step: `{ break: (ctx) => ctx.stopped }`. See
+[schemas](https://moost.org/wf/schemas).
+:::
+
 ### Terminal data
 
 Domain payload, no transition UI. The page gets `data` with the finish

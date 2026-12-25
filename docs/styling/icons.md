@@ -44,41 +44,15 @@ Two recommendations for override SVGs if you want them to behave like the built-
 1. **Use `currentColor` for fill / stroke.** Icons inherit color from the surrounding text via vunor's scope / layer system. A hardcoded `fill="#000"` keeps that color in dark mode and inside `scope-error` rather than tinting with context — fine if that's the look you want.
 2. **Set `viewBox` and let `width` / `height` default to `1em`.** The `i-as-*` class system sizes via `em`, so SVGs without pinned pixel dimensions scale with surrounding text.
 
-Unknown keys are ignored, so `iconOverrides: { brandSomething: ... }` won't break anything — it just won't paint anywhere.
+A key of your own adds an icon: `iconOverrides: { brand: "<svg…>" }` is the class `i-as-brand`. For one or two icons of your own this is the shortest way.
 
 ## Adding brand-new icons
 
-`iconOverrides` only replaces existing aliases. For new icons — your brand glyphs, an entire Iconify collection, etc. — compose your own `presetIcons` alongside ours under a different collection prefix:
-
-```typescript
-import { defineConfig } from "unocss";
-import { allShortcuts, asPresetVunor } from "@atscript/ui-styles";
-import { vunorShortcuts } from "vunor/theme";
-import presetIcons from "@unocss/preset-icons";
-
-export default defineConfig({
-  presets: [
-    ...asPresetVunor(),
-    presetIcons({
-      collections: {
-        // Bring in an official Iconify package (pnpm add -D @iconify-json/lucide)
-        lucide: () => import("@iconify-json/lucide/icons.json").then((i) => i.default),
-        // Or a custom inline set
-        brand: {
-          logo: '<svg xmlns="..." viewBox="0 0 100 100">...</svg>',
-        },
-      },
-    }),
-  ],
-  shortcuts: [vunorShortcuts(allShortcuts)],
-});
-```
-
-`i-lucide-search` and `i-brand-logo` now resolve alongside `i-as-search` — different prefixes, zero coordination needed. See the [UnoCSS `presetIcons` docs](https://unocss.dev/presets/icons) for the full API.
+For a whole Iconify collection, or icons with a prefix of their own, you need your own `presetIcons()`. Two instances in one config fight over the `i-` prefix, and yours would never resolve. So switch ours off and register both collections on yours, as the next section shows.
 
 ## Running a single `presetIcons` instance
 
-The example above is fine because the two presets never share a collection. If your own `presetIcons()` is already configured the way you want it — a custom `cdn`, `customizations`, `extraProperties`, a `unit` other than `em` — you can switch ours off with `icons: false` and register the `as` collection on yours instead:
+Use this when you add a collection, or want your own `cdn`, `customizations`, `extraProperties` or another `unit` than `em`. Switch ours off with `icons: false` and register the `as` collection on yours:
 
 ```typescript
 import { defineConfig } from "unocss";
@@ -94,6 +68,10 @@ export default defineConfig({
       collections: {
         lucide: () => import("@iconify-json/lucide/icons.json").then((i) => i.default),
         as: (name) => bakedIcons[name],
+        // Icons of your own: `i-brand-logo`
+        brand: {
+          logo: '<svg xmlns="..." viewBox="0 0 100 100">...</svg>',
+        },
       },
     }),
   ],

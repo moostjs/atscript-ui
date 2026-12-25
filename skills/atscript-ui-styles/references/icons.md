@@ -5,7 +5,7 @@ Customize the bundled icon set. Two public extension points: `iconOverrides` for
 - [Default icon set](#default-icon-set)
 - [Reading the icon map programmatically](#reading-the-icon-map-programmatically)
 - [Overriding an icon — iconOverrides](#overriding-an-icon--iconoverrides)
-- [Unknown keys ignored](#unknown-keys-ignored)
+- [A new key adds an icon](#a-new-key-adds-an-icon)
 - [Adding brand-new icons](#adding-brand-new-icons)
 - [One presetIcons instance — icons: false](#one-preseticons-instance--icons-false)
 - [Em-based sizing rule](#em-based-sizing-rule)
@@ -79,46 +79,21 @@ A minimal override SVG looks like:
 
 No `width`, no `height`, no hex colors.
 
-## Unknown keys ignored
+## A new key adds an icon
 
 ```typescript
 asPresetVunor({
   iconOverrides: {
-    brandNonexistent: "<svg>...</svg>", // alias not in bakedIcons
+    brand: "<svg>...</svg>", // not a built-in alias: a new icon
   },
 });
 ```
 
-The unknown key is merged into the resolver's lookup map but won't paint anywhere — no shortcut references `i-as-brand-nonexistent`. No error, no warning. To add a brand-new icon, use the separate-collection path below.
+A new key adds an icon: `iconOverrides: { brand: "<svg…>" }` is the class `i-as-brand`. So a misspelled alias gives no error, it only leaves the built-in icon as it was.
 
 ## Adding brand-new icons
 
-Compose `@unocss/preset-icons` alongside `asPresetVunor()` under a different collection prefix. Different prefix = no coordination. `i-as-search` (ours) and `i-lucide-search` (yours) resolve independently.
-
-```typescript
-import { defineConfig } from "unocss";
-import presetIcons from "@unocss/preset-icons";
-import { asPresetVunor, allShortcuts } from "@atscript/ui-styles";
-import { vunorShortcuts } from "vunor/theme";
-
-export default defineConfig({
-  presets: [
-    ...asPresetVunor({/* options */}),
-    presetIcons({
-      collections: {
-        // Iconify JSON sets — lazy-loaded at build time:
-        lucide: () => import("@iconify-json/lucide/icons.json").then((i) => i.default),
-        // Inline custom SVGs under your own prefix:
-        brand: {
-          logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">...</svg>',
-          // ...
-        },
-      },
-    }),
-  ],
-  shortcuts: [vunorShortcuts(allShortcuts)],
-});
-```
+One or two icons: `iconOverrides` with a new key (above). A whole Iconify collection or a prefix of your own: ONE `presetIcons()` of your own, with ours switched off: [icons: false](#one-preseticons-instance--icons-false). A second `presetIcons()` next to ours generates nothing.
 
 Use the new icons in your `as-*` shortcut extensions or directly in templates:
 
@@ -128,8 +103,6 @@ Use the new icons in your `as-*` shortcut extensions or directly in templates:
 ```
 
 UnoCSS preset-icons docs: https://unocss.dev/presets/icons. Available collections: https://icones.js.org.
-
-Note: you can't add brand-new icons by widening `iconOverrides` — unknown keys are ignored (previous section). Use a separate collection prefix instead.
 
 ## One presetIcons instance — icons: false
 

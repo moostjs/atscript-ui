@@ -37,6 +37,8 @@ flow() {}
 Inject it with `@WorkflowParam("context")`:
 
 ```ts
+import { randomInt } from "node:crypto";
+
 @Step("login-credentials")
 async enterCredentials(
   @WfInput() input: LoginForm,
@@ -48,7 +50,7 @@ async enterCredentials(
   ctx.email = user!.email;
   ctx.mfaEnabled = !!user!.mfaEnabled;
   if (ctx.mfaEnabled) {
-    ctx.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    ctx.otpCode = String(randomInt(100000, 1000000));
     await sendOtpEmail(ctx.email, ctx.otpCode);
   }
   return;

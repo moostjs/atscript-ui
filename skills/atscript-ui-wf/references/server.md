@@ -10,7 +10,6 @@ Authoring server-side workflow controllers with `@atscript/moost-wf` on top of `
 - [Pause patterns](#pause-patterns)
 - [@WfInput() auto-validation flow](#wfinput-auto-validation-flow)
 - [useAtscriptWf composable](#useatscriptwf-composable)
-- [useWfActionSlot](#usewfactionslot)
 - [Action handlers](#action-handlers)
 - [StepRetriableError](#stepretriableerror)
 - [serializeFormSchema(type)](#serializeformschematype)
@@ -77,13 +76,15 @@ The condition function lives on the schema decorator, **not** on the step. Step 
 
 Each step is an async (or sync) method on the controller. Possible terminations:
 
-| Termination                                     | Signal                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------ |
-| **Advance** to next step                        | return `undefined` (or any non-outlet value)                             |
-| **Pause** and ask client for input              | use `@WfInput()` — auto-pauses when input is missing or invalid          |
-| **Pause** and outlet (email / webhook)          | return `outletEmail(...)` / custom outlet — see [outlets.md](outlets.md) |
-| **Complete** the flow                           | `finishWf({ data })` (or `abortWf(reason, opts?)`) then `return`         |
-| **Re-pause** mid-handler with validation errors | `throw useAtscriptWf(Type).requireInput({ errors: { field: 'msg' } })`   |
+| Termination                                     | Signal                                                                             |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Advance** to next step                        | return `undefined` (or any non-outlet value)                                       |
+| **Pause** and ask client for input              | use `@WfInput()` — auto-pauses when input is missing or invalid                    |
+| **Pause** and outlet (email / webhook)          | return `outletEmail(...)` / custom outlet — see [outlets.md](outlets.md)           |
+| **Set the answer** of the run                   | `finishWf({ data })` (or `abortWf(reason, opts?)`) then `return`, in the LAST step |
+| **Re-pause** mid-handler with validation errors | `throw useAtscriptWf(Type).requireInput({ errors: { field: 'msg' } })`             |
+
+**`finishWf()` / `abortWf()` do NOT stop the run.** The steps after them still run, and a later `finishWf()` replaces the answer: `[check → abortWf("refused"), issue-session]` issues the session. To end early, set a flag and break in the schema right after the step: `{ id: "check" }, { break: (ctx) => !!ctx.refused }, { id: "issue-session" }`.
 
 ```typescript
 @Step("login-credentials")
@@ -114,7 +115,7 @@ import { useWfFinished } from "@moostjs/event-wf";
 useWfFinished().set({
   type: "data",
   value: { finished: true, data: { ok: true, userId } },
-  cookies: { session: { value: token, httpOnly: true, sameSite: "lax" } },
+  cookies: { session: { value: token, options: { httpOnly: true, sameSite: "Lax" } } },
 });
 ```
 
@@ -173,7 +174,7 @@ action-vs-input policy matrix before the handler body runs.
 
 ### What happens on each request
 
-`@WfInput()` reads the param's atscript type and the incoming action, then validates: plain submits run the full validator; actions declared via `@wf.action.withData` get deep-partial validation; actions declared via `@ui.form.action` skip the input entirely (the parameter resolves to `undefined` when `pass: true`); unknown actions throw a re-pause with a `__form` error. On any validation fail, the engine catches the thrown `StepRetriableError` and re-renders the form with `errors`. Validator errors map exactly like the client's `getFormValidator`: keyed by dotted path, first error per path wins, a root-level (empty-path) error → `__form`. Build the same map from your own `Validator` with `validatorErrorsToMap` (`@atscript/ui`).
+`@WfInput()` reads the param's atscript type and the incoming action, then validates (`@meta.required`, `@expect.*`, formats; NOT `@ui.form.validate`, which runs in the browser only: repeat such a rule in the step with `requireInput({ errors })`): plain submits run the full validator; actions declared via `@wf.action.withData` get deep-partial validation; actions declared via `@ui.form.action` skip the input entirely (the parameter resolves to `undefined` when `pass: true`); unknown actions throw a re-pause with a `__form` error. On any validation fail, the engine catches the thrown `StepRetriableError` and re-renders the form with `errors`. Validator errors map exactly like the client's `getFormValidator`: keyed by dotted path, first error per path wins, a root-level (empty-path) error → `__form`. Build the same map from your own `Validator` with `validatorErrorsToMap` (`@atscript/ui`).
 
 ### Decorator usage
 
@@ -278,23 +279,6 @@ async login() {
 | `requireInput(opts?)` | Builds a `StepRetriableError` carrying the schema + whitelisted context + optional field/form errors.                               |
 
 Validator instances are cached per `(type, opts)` pair.
-
-## useWfActionSlot
-
-Low-level accessor for the workflow action slot in the wf event context. Intended for **transport adapters** that need to write the action from the incoming request, and for composables that need raw read/clear semantics. In step handlers, prefer `@WfAction()` / `useAtscriptWf(Type).resolveAction()` — those validate the action against the schema and throw `StepRetriableError` on unknown values.
-
-```typescript
-import { useWfActionSlot } from "@atscript/moost-wf";
-
-const { getAction, setAction } = useWfActionSlot();
-```
-
-| Method              | Purpose                                                      | Where to call                                                                                         |
-| ------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `getAction()`       | raw read of the action name (or `undefined`) — no validation | composables that need to inspect or clear the slot; step handlers should prefer the schema-aware path |
-| `setAction(action)` | write the action name into event context                     | **transport adapter** (HTTP / CLI / WS controller) — call before invoking the workflow engine         |
-
-The HTTP trigger pulls `action` from the request body and calls `setAction(body.action)`. After that, `@WfAction()` / `useAtscriptWf().resolveAction()` reads it from the same slot with schema validation.
 
 ## Action handlers
 

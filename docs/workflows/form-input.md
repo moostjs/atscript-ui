@@ -66,8 +66,9 @@ The decorator does three things:
 1. **Auto-pause** on first call (no input yet) — returns the
    serialized schema to the client; the handler body never runs.
 2. **Auto-validate** subsequent calls against the form type. Any
-   `@expect.*`, `@meta.required`, `string.email`, custom
-   `@ui.form.validate` rule baked into the type fires automatically.
+   `@expect.*`, `@meta.required` or `string.email` rule of the type fires
+   automatically. `@ui.form.validate` runs in the browser only: repeat such
+   a rule in the step with `requireInput({ errors })`.
 3. **Reject the input** with a `StepRetriableError` carrying the
    schema + field errors — the workflow engine catches it natively
    and re-pauses the same step with the new error map.

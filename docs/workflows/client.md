@@ -673,8 +673,14 @@ would take it as the answer to the step that waits, and `input` often holds valu
 from the address bar. Such a value must never answer a step: a link from another
 site could approve a consent step that the user has not seen.
 
-With cookie transport, the form can't see whether the cookie holds a run. A start
-without a link always sends `input` there, so don't fill it from the address bar.
+With cookie transport, the form can't see whether the cookie holds a run, so a start
+without a link always sends `input`. The server ignores it when it resumes the run.
+
+The first step of a new run gets `input` as if the user had submitted it. So the
+step has to check it like any other input, and a value from the address bar must
+not decide anything there. To prefill a form with such a value, start with a step
+that only puts it into the context, and
+[pass it to the form](/workflows/context#prefill-an-editable-field-from-context).
 
 Retry after a failed first step sends the start data again, because no step waits
 for an answer yet. Retry sends data, of a start or of a submit, only to the step

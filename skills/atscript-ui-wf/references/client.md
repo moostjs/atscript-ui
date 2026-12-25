@@ -204,7 +204,8 @@ interface UseWfFormReturn {
 - A step that fails without a form (`StepRetriableError(error, errorList?)`) answers `{ error, errorList, resendInput, wfs }`. `resendInput: false` = a later step failed, an earlier one used the data → `retry()` of a start, submit or action sends the token alone, and the form of the step that is done goes (`formDef` `null` + `error` → message + Retry; a custom shell must show `error` without a form too); `true` / absent → it sends the data again.
 - `persistToken`: a saved run goes on even if `input` has changed → a run per value (e.g. per plan) needs the value in `persistTokenKey`.
 - Why: the server takes `input.formData` of a request with a token as the answer to the step that waits. A value from the address bar (`/login?plan=x` → `:input="{ plan }"`) must never answer a step, e.g. approve a consent form.
-- Cookie transport: the form can't see whether the cookie holds a run → a start without a link always sends `input`; don't fill it from the address bar there.
+- Cookie transport: the form can't see whether the cookie holds a run → a start without a link always sends `input`; the server drops it when it resumes the run.
+- The FIRST step of a new run gets `input` as if the user had submitted it (every transport) → that step validates it, and a value from the address bar must not decide anything there. To prefill a form with it: a first step that only copies it into the context, passed on with `@wf.context.pass`.
 - Answer the waiting step of a resumed run from code, with values the app knows to be right:
 
 ```ts
