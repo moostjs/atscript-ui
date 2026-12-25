@@ -1,10 +1,9 @@
 import type { FilterExpr } from "@atscript/db-client";
 import type { ValueLabelArrangement } from "../shared/value-label";
 
-/** An option for select/radio fields — either a plain string or a `{ key, label }` pair. */
 /**
- * A form option: a plain string, or `{ key, label }` — plus, for options derived from a
- * literal union or a boolean, the typed `value` (`true`, `3`) the field stores.
+ * An option of a select or radio field: a plain string, or `{ key, label }` — plus the typed
+ * `value` (`true`, `3`) the field stores, where that is no text.
  */
 export type TFormEntryOptions =
   | { key: string; label: string; value?: string | number | boolean }
