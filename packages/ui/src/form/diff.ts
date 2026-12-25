@@ -11,6 +11,7 @@ import {
   DB_JSON,
   EXPECT_ARRAY_KEY,
   EXPECT_ARRAY_UNIQUE_ITEMS,
+  META_ID,
 } from "../shared/annotation-keys";
 import { isExactNumberText } from "../shared/exact-number";
 import { getFieldMeta } from "../shared/field-resolver";
@@ -117,19 +118,14 @@ export function buildFormDiff(
     current = { ...current, value: omitSkippedNavFields(def, current.value) };
   }
 
-  // The `@db.column.version` column is server-managed: never emit it as a SET
-  // (the DB rejects a direct write). Exclude it from the field walk regardless
-  // of whether the caller passed `createFormDef(type, { versionColumn })`.
-  const versionColumn = findVersionColumn(def.flatMap);
-
   if (def.type.type.kind === "object") {
-    const paths = { merge: mergeStrategyPaths(def.type), writeOnly: writeOnlyPaths(def.type) };
-    diffFields(def.fields, "", baseline, current, changes, patch, paths, versionColumn);
+    diffFields(def.fields, "", baseline, current, changes, patch, tablePaths(def));
   } else {
     diffLeafRoot(def, baseline, current, changes, patch);
   }
 
   // ── Optimistic concurrency ($cas) ──
+  const versionColumn = findVersionColumn(def.flatMap);
   if ((opts?.cas ?? true) && versionColumn && Object.keys(patch).length > 0) {
     const baselineVersion = getByPath(baseline, versionColumn);
     if (def.flatMap.get(versionColumn)?.metadata.has(DB_COLUMN_VERSION_TOKEN)) {
@@ -164,7 +160,10 @@ function isNavKey(def: FormDef, key: string): boolean {
 
 // ── Field walk ───────────────────────────────────────────────
 
-/** Form-root paths (a field's `fullPath`, no array indices) the server treats specially. */
+/**
+ * Paths (a field's `fullPath`, no array indices) the server treats specially, of the table
+ * whose row is compared: the form's own, or a related one.
+ */
 interface PatchPaths {
   /**
    * `mergeStrategyPaths` of `@atscript/db`: where the server applies the merge
@@ -179,6 +178,29 @@ interface PatchPaths {
    * explicitly, so it still goes out as `null`.
    */
   writeOnly: ReadonlySet<string>;
+  /**
+   * The table's `@db.column.version` column. It is server-managed: never a SET (the DB rejects a
+   * direct write), whether or not the caller passed `createFormDef(type, { versionColumn })`.
+   */
+  version?: string;
+}
+
+/**
+ * The {@link PatchPaths} of the table whose rows `def` describes. `at`: where the row is — `""`,
+ * or the path of a `@db.rel.to` object, which is another table's row and takes its changed
+ * fields only.
+ */
+function tablePaths(def: FormDef, at = ""): PatchPaths {
+  const merge = mergeStrategyPaths(def.type);
+  const writeOnly = writeOnlyPaths(def.type);
+  const version = findVersionColumn(def.flatMap);
+  if (!at) return { merge, writeOnly, version };
+  const below = (paths: ReadonlySet<string>) => [...paths].map((path) => `${at}.${path}`);
+  return {
+    merge: new Set([at, ...below(merge)]),
+    writeOnly: new Set(below(writeOnly)),
+    version: version && `${at}.${version}`,
+  };
 }
 
 /**
@@ -186,10 +208,6 @@ interface PatchPaths {
  * context relative to the form root (used only for the change list `path`);
  * patch entries are written into the local `patch` object so callers can place
  * the whole sub-object as a nested partial.
- *
- * `versionColumn` is the top-level `@db.column.version` field name (or
- * undefined). When set, the matching top-level field is skipped entirely — it
- * is server-managed and may only be round-tripped via `$cas`.
  */
 function diffFields(
   fields: FormFieldDef[],
@@ -199,21 +217,14 @@ function diffFields(
   changes: FormFieldChange[],
   patch: Record<string, unknown>,
   paths: PatchPaths,
-  versionColumn?: string,
 ): void {
   for (const field of fields) {
+    const fullPath = prefix ? `${prefix}.${field.path}` : field.path;
+
     // Never a change, never a SET: phantoms (ui.action / paragraph) carry no
     // data, a derived field is server-owned (a written value is dropped), the
     // version column travels only via $cas.
-    if (
-      field.phantom ||
-      field.derived ||
-      (versionColumn !== undefined && !prefix && field.path === versionColumn)
-    ) {
-      continue;
-    }
-
-    const fullPath = prefix ? `${prefix}.${field.path}` : field.path;
+    if (field.phantom || field.derived || fullPath === paths.version) continue;
 
     if (isArrayField(field)) {
       diffArrayField(field, fullPath, baseline, current, changes, patch, paths);
@@ -386,6 +397,9 @@ function wholeValue(path: string, before: unknown, after: unknown, paths: PatchP
  *
  * Wholesale-clear: a sub-object defined in `baseline` and now undefined/null is
  * a single change at the object's path, sent as `field: null`.
+ *
+ * A `@db.rel.to` object is the row of another table: its changed fields go out,
+ * by that table's own paths, with the row's key ({@link relatedRowPatch}).
  */
 function diffObjectField(
   field: FormObjectFieldDef,
@@ -413,10 +427,17 @@ function diffObjectField(
   }
 
   // Single recursion populates `changes` AND the changed-leaves nested partial.
-  // Version exclusion never applies below the root, so omit it.
   const nested: Record<string, unknown> = {};
-  diffFields(field.objectDef.fields, fullPath, baseline, current, changes, nested, paths);
+  const related = isNavRelation(field.prop);
+  const own = related ? tablePaths(field.objectDef, fullPath) : paths;
+  diffFields(field.objectDef.fields, fullPath, baseline, current, changes, nested, own);
   if (Object.keys(nested).length === 0) return; // no change
+
+  if (related) {
+    const value = relatedRowPatch(field.objectDef, beforeObj, afterObj, nested);
+    setFieldPatch(field, fullPath, value, baseline, current, patch, paths);
+    return;
+  }
 
   const value = sentInPart(fullPath, baseline, current, paths)
     ? nested
@@ -430,6 +451,7 @@ function diffObjectField(
  * ciphertext), which takes no array operations: it is sent whole (`null`
  * when cleared). An array inside a dissolved object the merge strategy does
  * not apply to is sent with that whole sub-object, like any leaf there.
+ * Rows of a related table: {@link diffRelatedRows}.
  */
 function diffArrayField(
   field: FormArrayFieldDef,
@@ -444,9 +466,10 @@ function diffArrayField(
   const after = getByPath(current, fullPath);
   if (sameStored(before, after, field.prop)) return;
 
-  const value =
-    getFieldMeta(field.prop, DB_JSON) !== undefined ||
-    getFieldMeta(field.prop, DB_ENCRYPTED) !== undefined
+  const value = isNavRelation(field.prop)
+    ? diffRelatedRows(field, before, after)
+    : getFieldMeta(field.prop, DB_JSON) !== undefined ||
+        getFieldMeta(field.prop, DB_ENCRYPTED) !== undefined
       ? (after ?? null)
       : diffArray(field, before, after, paths.merge.has(fullPath));
   // Guard against a no-op array patch (e.g. a keyed array missing from the
@@ -464,8 +487,7 @@ function diffArrayField(
  * Produces a `TArrayPatch` value for one array field, or `undefined` when no
  * real op results (the caller then skips the field entirely). An optional array
  * that is unset (`null` / `undefined`) is `null` — removed, not emptied: `[]`
- * would break its `@expect.minLength`. A navigation array is no column: its rows
- * are removed by the operators.
+ * would break its `@expect.minLength`.
  *
  * - Keyed arrays (item object has `@expect.array.key`): `$update` / `$insert`
  *   / `$remove` when those operators reproduce the form's array, else
@@ -487,13 +509,7 @@ function diffArray(
   after: unknown,
   merge: boolean,
 ): Record<string, unknown> | null | undefined {
-  if (
-    (after === null || after === undefined) &&
-    field.prop.optional &&
-    !isNavRelation(field.prop)
-  ) {
-    return null;
-  }
+  if ((after === null || after === undefined) && field.prop.optional) return null;
   const beforeArr = Array.isArray(before) ? before : [];
   const afterArr = Array.isArray(after) ? after : [];
 
@@ -589,6 +605,160 @@ function diffKeyedArray(
   // No real op (e.g. both arrays empty, the baseline one missing) → undefined
   // so the caller skips the field.
   return arrayOps({ $update, $insert, $remove });
+}
+
+// ── Related rows ─────────────────────────────────────────────
+
+/** How the rows of two versions of a related list belong together ({@link matchRows}). */
+interface RowMatch {
+  /** A row of `before` and what became of it. */
+  kept: [before: Record<string, unknown>, after: Record<string, unknown>][];
+  removed: Record<string, unknown>[];
+  added: Record<string, unknown>[];
+}
+
+/** The primary key (`@meta.id`) of the table whose rows have type `type`; `[]` without one. */
+export function rowKeyProps(type: TAtscriptAnnotatedType): string[] {
+  return propsWith(type, META_ID);
+}
+
+/** The {@link keyOf} bucket of a related row, `undefined` while its key is not complete. */
+export function rowKey(row: Record<string, unknown>, keyProps: string[]): string | undefined {
+  const complete = keyProps.length > 0 && keyProps.every((k) => (row[k] ?? null) !== null);
+  return complete ? keyOf(row, keyProps) : undefined;
+}
+
+/**
+ * Matches the rows of a list of related rows (`@db.rel.from` / `.via` / `.store`) by the primary
+ * key of their table, the one identity `@atscript/db` knows. `before` is an older version of
+ * `after`; anything but an array holds no rows.
+ *
+ * A row of `before` without a complete key — a table without one, or a row the form added and
+ * saved but did not read again — is the row of `after` that holds the same values, whatever the
+ * server filled in since. What is then left without a key on both sides belongs together in the
+ * order it stands: a row edited since, or one put in the place of another, which is the same.
+ */
+export function matchRows(field: FormArrayFieldDef, before: unknown, after: unknown): RowMatch {
+  const keyProps = rowKeyProps(field.itemType);
+  const byRowKey = new Map<string, Record<string, unknown>>();
+  let unkeyed: Record<string, unknown>[] = [];
+  for (const row of rowsOf(before)) {
+    const key = rowKey(row, keyProps);
+    if (key === undefined) unkeyed.push(row);
+    else byRowKey.set(key, row);
+  }
+
+  const match: RowMatch = { kept: [], removed: [], added: [] };
+  for (const row of rowsOf(after)) {
+    const key = rowKey(row, keyProps);
+    const prev =
+      (key === undefined ? undefined : byRowKey.get(key)) ??
+      unkeyed.find((r) => holdsValues(row, r, field.itemType));
+    if (!prev) {
+      match.added.push(row);
+      continue;
+    }
+    match.kept.push([prev, row]);
+    if (key === undefined || !byRowKey.delete(key)) unkeyed = unkeyed.filter((r) => r !== prev);
+  }
+  match.added = match.added.filter((row) => {
+    const prev = rowKey(row, keyProps) === undefined ? unkeyed.shift() : undefined;
+    if (prev) match.kept.push([prev, row]);
+    return !prev;
+  });
+  match.removed = [...byRowKey.values(), ...unkeyed];
+  return match;
+}
+
+/** The rows of a related list; none for a list that was not loaded. */
+function rowsOf(list: unknown): Record<string, unknown>[] {
+  return Array.isArray(list) ? list.filter(isPlainObject) : [];
+}
+
+/** Whether `row` holds every value `known` has; what `known` leaves unset may be anything. */
+function holdsValues(
+  row: Record<string, unknown>,
+  known: Record<string, unknown>,
+  type: TAtscriptAnnotatedType,
+): boolean {
+  const props = (type.type as TAtscriptTypeObject).props;
+  return Object.keys(known).every(
+    (k) =>
+      known[k] === null || known[k] === undefined || sameStored(row[k], known[k], props.get(k)),
+  );
+}
+
+/**
+ * The patch of a list of related rows, or `undefined` when nothing changed; their order is not
+ * stored, so another order alone is no change. The rows are those of another table, so only the
+ * ones the user touched are named, by the primary key ({@link matchRows}): `$insert` for the
+ * added ones (a `@db.rel.via` entry with a key is linked), `$update` with the changed fields and
+ * `$remove`. Rows that others added or that were never loaded stay as they are: a `before` that
+ * is no array was not loaded (the server answers `[]` for "none"), and then rows are only added.
+ *
+ * `$replace` is left for a table without a primary key, whose rows the db can neither update nor
+ * remove one by one. In a table with one, a changed or removed row whose key is not known is
+ * named without it, which the db refuses: a `$replace` would delete the rows of others.
+ */
+function diffRelatedRows(
+  field: FormArrayFieldDef,
+  before: unknown,
+  after: unknown,
+): Record<string, unknown> | undefined {
+  const { objectDef } = field.itemField as FormObjectFieldDef;
+  const { kept, removed, added } = matchRows(field, before, after);
+  const keyProps = rowKeyProps(field.itemType);
+  // The validator of the db also asks for the `@expect.array.key` props of an entry.
+  const named = [...new Set([...keyProps, ...getArrayKeyProps(field.itemType)])];
+
+  const paths = tablePaths(objectDef);
+  const $update: Record<string, unknown>[] = [];
+  for (const [prev, row] of kept) {
+    const changed: Record<string, unknown> = {};
+    diffFields(objectDef.fields, "", { value: prev }, { value: row }, [], changed, paths);
+    if (Object.keys(changed).length > 0) $update.push({ ...pickKeys(prev, named), ...changed });
+  }
+  if (keyProps.length === 0 && $update.length + removed.length > 0) {
+    return { $replace: rowsOf(after).map((row) => newRow(objectDef, row)) };
+  }
+  return arrayOps({
+    $update,
+    $insert: added.map((row) => newRow(objectDef, row)),
+    $remove: removed.map((row) => pickKeys(row, named)),
+  });
+}
+
+/**
+ * The patch of a `@db.rel.to` object. The db writes it to the row the record points to at that
+ * moment, so it names the row the form had loaded: the db refuses it when the record points to
+ * another one by now. Without a loaded row the key is `null`, which the db refuses too — the form
+ * showed no row, so what was typed is not meant for the one it does not know of.
+ */
+function relatedRowPatch(
+  def: FormDef,
+  before: unknown,
+  after: unknown,
+  changed: Record<string, unknown>,
+): Record<string, unknown> {
+  const keyProps = rowKeyProps(def.type);
+  if (isPlainObject(before)) return { ...pickKeys(before, keyProps), ...changed };
+  const row = newRow(def, after as Record<string, unknown>);
+  for (const k of keyProps) row[k] ??= null;
+  return row;
+}
+
+/**
+ * A row to insert, without its empty related lists and rows: the db takes neither `[]` nor
+ * `null` for them in the new row of a patch.
+ */
+function newRow(def: FormDef, row: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...row };
+  for (const { path, prop } of def.fields) {
+    if (!isNavRelation(prop)) continue;
+    const value = out[path];
+    if (value === null || (Array.isArray(value) && value.length === 0)) delete out[path];
+  }
+  return out;
 }
 
 /**
@@ -688,15 +858,17 @@ function arrayOps(ops: Record<string, unknown[]>): Record<string, unknown> | und
 
 /** Reads `@expect.array.key` props from an array item's object type. */
 function getArrayKeyProps(itemType: TAtscriptAnnotatedType): string[] {
-  if (itemType.type.kind !== "object") return [];
-  const props = (itemType.type as TAtscriptTypeObject).props;
-  const keys: string[] = [];
-  for (const [name, prop] of props.entries()) {
-    if (getFieldMeta(prop, EXPECT_ARRAY_KEY) !== undefined) {
-      keys.push(name);
-    }
+  return propsWith(itemType, EXPECT_ARRAY_KEY);
+}
+
+/** The props of an object type that carry the annotation `key`. */
+function propsWith(type: TAtscriptAnnotatedType, key: string): string[] {
+  if (type.type.kind !== "object") return [];
+  const names: string[] = [];
+  for (const [name, prop] of (type.type as TAtscriptTypeObject).props) {
+    if (getFieldMeta(prop, key) !== undefined) names.push(name);
   }
-  return keys;
+  return names;
 }
 
 /** True when the array's item type is a primitive (designType, kind === ''). */

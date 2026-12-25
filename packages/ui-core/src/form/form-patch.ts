@@ -109,7 +109,9 @@ export interface AsFormPatchHandle {
    * - the user's edits stay,
    * - a field changed on both sides, to different values, is a conflict:
    *   `opts.conflict` `'ours'` (default) keeps the user's value, `'theirs'`
-   *   takes the one of `upstream`.
+   *   takes the one of `upstream`,
+   * - the rows of a related table (`@db.rel.from`, `.via`) are merged one by one: those that
+   *   others have added stay.
    *
    * `upstream` is a container `{ value }` as the form's data is; a bare row, or
    * `{ value }` without a row, changes nothing and is reported in development.
@@ -401,7 +403,8 @@ export function createAsFormPatch(
     // its own change list (default `buildFormDiff` opts — version-column / $cas
     // exclusion already baked into the engine).
     const current = deepClone(getData(), toRaw) as Record<string, unknown>;
-    const { next, conflicts, reapplied } = buildFormRebase(def(), baseline, current, u, opts);
+    const rebased = buildFormRebase(def(), baseline, current, u, opts);
+    const { next, conflicts, reapplied } = rebased;
 
     // Did any union path land a different variant? Compare `next` against the
     // live `current` — the picker's setup-time index reflects the last-committed
@@ -414,14 +417,15 @@ export function createAsFormPatch(
     // once. `next.value` is already a fresh, proxy-free deep clone.
     write(next.value);
 
-    // Re-baseline EXPLICITLY to the upstream snapshot — NOT `capture()`, which
+    // Re-baseline EXPLICITLY to the upstream snapshot (with the related rows it was read
+    // without, see `FormRebaseResult.baseline`) — NOT `capture()`, which
     // would snapshot the live container (now holding `next`) and make the
-    // reapplied edits read clean. Assigning `u` directly (no extra clone) is safe:
-    // live edits mutate `next.value` — a SEPARATE deep clone — never `u`; and the
-    // only references shared into `u` are `reapplied[].before`, which alias the
+    // reapplied edits read clean. Assigning it directly (no extra clone) is safe:
+    // live edits mutate `next.value` — a SEPARATE deep clone — never it; and the
+    // only references shared into it are `reapplied[].before`, which alias the
     // baseline exactly like `changes[].before` do (the same read-only contract),
     // so an extra clone buys nothing.
-    baseline = u;
+    baseline = rebased.baseline;
     baselineRev.value++;
 
     // A landed union variant won't re-detect on a data swap — force-remount the

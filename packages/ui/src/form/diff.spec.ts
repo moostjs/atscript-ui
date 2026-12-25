@@ -2035,7 +2035,7 @@ describe("buildFormDiff — an optional navigation array, cleared", () => {
   it.each([
     ["@db.rel.from", "lines", [{ id: 1, text: "x" }]],
     ["@db.rel.via", "tags", [{ id: 1, name: "x" }]],
-  ])("%s → the array operator, never null", (_name, key, rows) => {
+  ])("%s → its rows are removed, never null", (_name, key, rows) => {
     const def = createFormDef(NavArraysForm, { mode: "edit" });
     for (const unset of [undefined, null]) {
       const { patch } = buildFormDiff(
@@ -2043,7 +2043,7 @@ describe("buildFormDiff — an optional navigation array, cleared", () => {
         wrap({ id: 1, [key]: rows }),
         wrap({ id: 1, [key]: unset }),
       );
-      expect(patch).toStrictEqual({ [key]: { $replace: [] } });
+      expect(patch).toStrictEqual({ [key]: { $remove: [{ id: 1 }] } });
       expect(rejectedPaths(NavArraysForm, { id: 1, ...patch })).toEqual([]);
     }
   });

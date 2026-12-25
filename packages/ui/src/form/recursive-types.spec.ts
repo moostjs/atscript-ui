@@ -383,7 +383,7 @@ describe("recursive types", () => {
         value: { ...shelf, items: [{ id: 1, title: "b", shelfId: 1, shelf }] },
       };
       expect(buildFormDiff(def, baseline, current).patch).toEqual({
-        items: { $replace: [{ id: 1, title: "b", shelfId: 1 }] },
+        items: { $update: [{ id: 1, title: "b" }] },
       });
       expect(omitSkippedNavFields(def, current.value)).toEqual({
         ...shelf,

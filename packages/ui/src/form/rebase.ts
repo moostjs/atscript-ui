@@ -1,11 +1,20 @@
 import type { TAtscriptAnnotatedType, TAtscriptTypeObject } from "@atscript/typescript/utils";
-import type { FormDef } from "./types";
-import { type FormDiffOptions, type FormFieldChange, buildFormDiff, deepEqual } from "./diff";
-import { applyFormChanges } from "./apply";
+import { isNavRelation } from "@atscript/db/validator";
+import type { FormArrayFieldDef, FormDef, FormFieldDef, FormObjectFieldDef } from "./types";
+import { isArrayField, isObjectField } from "./types";
+import {
+  type FormDiffOptions,
+  type FormFieldChange,
+  buildFormDiff,
+  deepEqual,
+  matchRows,
+  rowKey,
+  rowKeyProps,
+} from "./diff";
 import { deepClone } from "./clone";
 import { isPathDirty } from "./dirty";
 import { resolveOriginalProp } from "./create-form-def";
-import { getByPath, setByPath } from "./path-utils";
+import { deleteByPath, getByPath, isPlainObject, setByPath } from "./path-utils";
 
 // ── Public contract ──────────────────────────────────────────
 
@@ -18,6 +27,10 @@ export interface FormRebaseOptions {
    * - `'theirs'` — take upstream's value, discard the local edit.
    *
    * A field changed on both sides to the SAME value is never a conflict.
+   *
+   * The rows of a related table (`@db.rel.from` / `.via`) are merged one by one: only a row
+   * that both sides changed differently, or one changed and the other removed, is a conflict,
+   * and the rows upstream has added stay.
    */
   conflict?: "ours" | "theirs";
 }
@@ -31,13 +44,20 @@ export interface FormRebaseResult {
    */
   next: Record<string, unknown>;
   /**
+   * The new baseline: `upstream` — with the related rows of the old baseline where the local
+   * side changed them and `upstream` was read without them (`$with`), as nothing is known of
+   * them then.
+   */
+  baseline: Record<string, unknown>;
+  /**
    * Paths that were changed on both sides to different values (same-path
    * conflicts), plus paths of an object one side cleared while the other changed
-   * something under it (ancestor-clear conflicts). De-duplicated.
+   * something under it (ancestor-clear conflicts). A list counts as a whole: `lines`, not
+   * `lines.0.qty`. De-duplicated.
    */
   conflicts: string[];
   /**
-   * The diff of `next` against the NEW baseline (`upstream`) — i.e. exactly the
+   * The diff of `next` against the NEW baseline ({@link baseline}) — i.e. exactly the
    * changes that survive on top of upstream. Empty `[]` when the rebased form
    * equals upstream (a fully clean / fully reverted rebase).
    *
@@ -58,6 +78,9 @@ export interface FormRebaseResult {
  * - Local edits survive (reapplied onto the upstream clone).
  * - Fields changed on BOTH sides to different values are conflicts, resolved by
  *   `opts.conflict` (`'ours'` keeps local, `'theirs'` takes upstream).
+ * - Related rows are merged row by row, by the primary key of their table. When the record
+ *   points to another `@db.rel.to` row upstream, local edits of the old one are dropped and are
+ *   a conflict in either mode: they were not meant for the new one.
  *
  * All inputs are WRAPPED form-data containers (`{ value: domainData }`). The
  * result `next` is a fresh container; no input is mutated.
@@ -80,6 +103,8 @@ export function buildFormRebase(
   // a. Local edits (revert-aware): B0 → C.
   const local = buildFormDiff(def, baseline, current, diffOptions).changes;
 
+  upstream = withKnownRows(def, baseline, upstream, local);
+
   // b. Upstream edits (revert-aware): B0 → U, indexed by path.
   const upstreamChanges = buildFormDiff(def, baseline, upstream, diffOptions).changes;
   const upstreamByPath = new Map<string, FormFieldChange>();
@@ -94,6 +119,26 @@ export function buildFormRebase(
 
   // d. Reapply each local change onto `next`, classifying conflicts.
   for (const change of local) {
+    const list = relatedListAt(def, change.path);
+    if (list) {
+      const merged = mergeRows(
+        list,
+        change.before,
+        change.after,
+        getByPath(upstream, change.path),
+        conflictMode,
+      );
+      if (merged.conflict) conflicts.push(change.path);
+      setByPath(next, change.path, merged.rows);
+      continue;
+    }
+
+    const repointed = repointedRow(def, change.path, baseline, upstream);
+    if (repointed !== undefined) {
+      conflicts.push(repointed);
+      continue;
+    }
+
     // UPSTREAM ANCESTOR-CLEAR (checked FIRST): upstream nulled a parent
     // object/array that local edited something under. A leaf set into a cleared
     // parent would forge a partial object, so the conflict is the cleared
@@ -150,7 +195,7 @@ export function buildFormRebase(
     }
 
     // Local-only change, or 'ours' — reapply onto `next`.
-    reapply(def, next, lc);
+    writeChange(next, { ...lc, after: deepClone(lc.after) });
   }
 
   // (e) The surviving diff on top of the new baseline (== upstream). Diff against
@@ -162,20 +207,137 @@ export function buildFormRebase(
   // references the baseline; that shared, read-only aliasing is the accepted contract.)
   const reapplied = buildFormDiff(def, upstream, deepClone(next), diffOptions).changes;
 
-  return { next, conflicts: [...new Set(conflicts)], reapplied };
+  return { next, baseline: upstream, conflicts: [...new Set(conflicts)], reapplied };
+}
+
+/** Writes one change onto form data; a value unset to `undefined` leaves no own key behind. */
+export function writeChange(data: Record<string, unknown>, change: FormFieldChange): void {
+  if (change.kind === "set" && change.after === undefined) deleteByPath(data, change.path);
+  else setByPath(data, change.path, change.after);
+}
+
+// ── Related rows ─────────────────────────────────────────────
+
+/** The field at `path`, reached through objects only. */
+function fieldAt(def: FormDef, path: string): FormFieldDef | undefined {
+  for (const field of def.fields) {
+    if (field.path === path) return field;
+    if (isObjectField(field) && path.startsWith(`${field.path}.`)) {
+      return fieldAt(field.objectDef, path.slice(field.path.length + 1));
+    }
+  }
+  return undefined;
+}
+
+/** The field at `path` when it is a list of rows of a related table. */
+export function relatedListAt(def: FormDef, path: string): FormArrayFieldDef | undefined {
+  const field = fieldAt(def, path);
+  return field && isArrayField(field) && isNavRelation(field.prop) ? field : undefined;
 }
 
 /**
- * Reapplies a single local change onto `next`, DEEP-CLONING its `after` value
- * first. `lc.after` is a LIVE reference into `current` (buildFormDiff holds live
- * refs), so for a `kind:'array'` or whole-object/union `set` change a raw apply
- * would make `next.value`'s node `===` `current.value`'s node — violating the
- * `FormRebaseResult.next` contract ("never aliases any input container"). The
- * ancestor-clear branch already deep-clones before writing; this keeps the two
- * leaf-reapply sites consistent.
+ * `upstream` with the related rows of `baseline` at the fields `local` changed and `upstream`
+ * was read without: a list that is no array, a `@db.rel.to` row that is absent (`null`: none).
  */
-function reapply(def: FormDef, next: Record<string, unknown>, lc: FormFieldChange): void {
-  applyFormChanges(def, next, [{ ...lc, after: deepClone(lc.after) }]);
+function withKnownRows(
+  def: FormDef,
+  baseline: Record<string, unknown>,
+  upstream: Record<string, unknown>,
+  local: FormFieldChange[],
+): Record<string, unknown> {
+  if (!isPlainObject(upstream.value)) return upstream;
+  let value = upstream.value;
+  for (const { path, prop, type } of def.fields) {
+    if (!isNavRelation(prop) || !isPathDirty(local, path)) continue;
+    const known = getByPath(baseline, path);
+    const loaded = type === "array" ? Array.isArray(value[path]) : value[path] !== undefined;
+    if (loaded || known === undefined || known === null) continue;
+    value = { ...value, [path]: deepClone(known) };
+  }
+  return value === upstream.value ? upstream : { ...upstream, value };
+}
+
+/**
+ * The path of the `@db.rel.to` object around `path` that is another row in `upstream` than the one
+ * in `baseline`, or one that `baseline` did not have.
+ */
+function repointedRow(
+  def: FormDef,
+  path: string,
+  baseline: Record<string, unknown>,
+  upstream: Record<string, unknown>,
+): string | undefined {
+  for (let dot = path.indexOf("."); dot !== -1; dot = path.indexOf(".", dot + 1)) {
+    const at = path.slice(0, dot);
+    const field = fieldAt(def, at);
+    if (!field || !isObjectField(field) || !isNavRelation(field.prop)) continue;
+    const [before, now] = [baseline, upstream].map((side) => getByPath(side, at));
+    if (!isPlainObject(now)) continue;
+    const keyProps = rowKeyProps(field.objectDef.type);
+    if (rowKey(isPlainObject(before) ? before : {}, keyProps) !== rowKey(now, keyProps)) return at;
+  }
+  return undefined;
+}
+
+/**
+ * The 3-way merge of a list of related rows, row by row ({@link matchRows}): `theirs` with what
+ * `ours` changed against `base`. Rows that only `theirs` has stay. A row that one side changed
+ * and the other removed is a conflict, and so is one both changed to different values, at the
+ * field (`mode` decides). `theirs` without the rows (no array) → `ours`. No input is aliased.
+ */
+export function mergeRows(
+  list: FormArrayFieldDef,
+  base: unknown,
+  ours: unknown,
+  theirs: unknown,
+  mode: "ours" | "theirs",
+): { rows: unknown; conflict: boolean } {
+  if (!Array.isArray(theirs)) return { rows: deepClone(ours), conflict: false };
+  const { objectDef } = list.itemField as FormObjectFieldDef;
+  const mine = matchRows(list, base, ours);
+  const upstream = matchRows(list, base, theirs);
+  const keyProps = rowKeyProps(list.itemType);
+  const ourRow = new Map(mine.kept);
+  const baseRow = new Map(upstream.kept.map(([before, row]) => [row, before]));
+  // A row added on both sides, compared from nothing: with the same key, or the row of the user
+  // that is stored since, by a save whose answer never came.
+  const twice = keyProps.length > 0 ? matchRows(list, mine.added, upstream.added).kept : [];
+  for (const [row, theirRow] of twice) {
+    const nothing = {};
+    baseRow.set(theirRow, nothing);
+    ourRow.set(nothing, row);
+  }
+
+  let conflict = false;
+  const rows: unknown[] = [];
+  for (const row of theirs) {
+    const before = baseRow.get(row);
+    if (!before) {
+      rows.push(deepClone(row));
+      continue;
+    }
+    const [value, current, now] = [before, ourRow.get(before), row].map((r) => ({ value: r }));
+    if (current!.value === undefined) {
+      // A row the form has added and saved: what the server filled in is no change of it.
+      const isStored = rowKey(before, keyProps) !== rowKey(row, keyProps);
+      const changed = !isStored && buildFormDiff(objectDef, value!, now!).isDirty;
+      if (changed) conflict = true;
+      if (changed && mode === "theirs") rows.push(deepClone(row));
+      continue;
+    }
+    const rebased = buildFormRebase(objectDef, value!, current!, now!, { conflict: mode });
+    if (rebased.conflicts.length > 0) conflict = true;
+    rows.push(rebased.next.value);
+  }
+  for (const before of upstream.removed) {
+    const row = ourRow.get(before);
+    if (!row || !buildFormDiff(objectDef, { value: before }, { value: row }).isDirty) continue;
+    conflict = true;
+    if (mode === "ours") rows.push(deepClone(row));
+  }
+  const both = new Set(twice.map(([row]) => row));
+  for (const row of mine.added) if (!both.has(row)) rows.push(deepClone(row));
+  return { rows, conflict };
 }
 
 /** The annotated type of the field a change `path` names (`""`: a single-leaf root form's own). */
