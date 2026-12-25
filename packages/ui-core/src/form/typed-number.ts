@@ -81,7 +81,7 @@ export function readTypedText(
   return known ? text : rest;
 }
 
-function isMinus(char: string): boolean {
+export function isMinus(char: string): boolean {
   return char === "-" || char === "\u2212";
 }
 

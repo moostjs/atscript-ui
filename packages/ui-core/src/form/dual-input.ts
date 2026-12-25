@@ -2,6 +2,7 @@ import { splitDecimalString } from "@atscript/ui";
 import { computed, nextTick, ref, type ComputedRef, type Ref } from "../reactivity";
 import {
   hasSeparator,
+  isMinus,
   readNumberText,
   readTypedNumber,
   readTypedText,
@@ -279,25 +280,35 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     const before = el.value.length;
     const start = el.selectionStart ?? before;
     const end = el.selectionEnd ?? before;
-    const overSign = start === 0 && end > 0;
-    const raw = opts.rawValue();
-    const p = splitDecimalString(raw);
-    if (/^[-0.]*$/.test(raw)) {
-      // no negative zero to hold: the sign waits for the first digit
-      const typed = { sign: "-", integer: "", decimal: undefined } as const;
-      const isNegative = draft.value?.typed.sign === "-";
-      integerDraft.value = isNegative && !overSign ? null : { text: "-", typed };
-      writeText(el, integerDisplay.value, integerDisplay.value.length);
+    const sign = changeSign(start === 0 && end > 0);
+    const text = integerDisplay.value;
+    if (sign === undefined) {
+      writeText(el, text, text.length);
       return;
     }
-    integerDraft.value = null;
-    const sign = p.sign === "-" && !overSign ? "" : "-";
-    opts.setFromParts(sign, p.integer, p.decimal);
-    const text = integerDisplay.value;
     writeText(el, text);
     if (start === end) return;
     const moved = (at: number) => Math.max(sign.length, at + text.length - before);
     el.setSelectionRange(moved(start), moved(end));
+  }
+
+  /**
+   * Flips the sign of the value, or with `negative` makes it one. Returns the new one; `undefined`
+   * for an empty or zero value, which holds no sign: it waits for the first digit.
+   */
+  function changeSign(negative = false): "" | "-" | undefined {
+    const raw = opts.rawValue();
+    const p = splitDecimalString(raw);
+    if (/^[-0.]*$/.test(raw)) {
+      const typed = { sign: "-", integer: "", decimal: undefined } as const;
+      const isNegative = draft.value?.typed.sign === "-";
+      integerDraft.value = isNegative && !negative ? null : { text: "-", typed };
+      return undefined;
+    }
+    integerDraft.value = null;
+    const sign = p.sign === "-" && !negative ? "" : "-";
+    opts.setFromParts(sign, p.integer, p.decimal);
+    return sign;
   }
 
   function onDecimalKeydown(e: KeyboardEvent): void {
@@ -347,6 +358,8 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     }
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
+      // The sign is that of the whole number, whichever half it is typed into.
+      if (isMinus(e.key) && !opts.readonly?.()) changeSign();
       return;
     }
   }
@@ -425,6 +438,11 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
       if (!/\d/.test(data) || caret > opts.scale()) {
         // not a digit, or one past the last decimal: as if not typed
         writeText(el, decimalDisplay.value);
+        if (isMinus(data)) {
+          changeSign();
+          // Typed over all of them, the next digit replaces them.
+          if (text === data) el.select();
+        }
         return;
       }
       // typed between digits (not over a selection), it overwrites the next one

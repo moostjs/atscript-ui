@@ -8,15 +8,23 @@ import { AmountForm } from "./fixtures/amount-form.as";
 
 enableAutoUnmount(afterEach);
 
-/** The integer half of an amount, all of it or `selected` selected, and what types into it. */
-async function edit(amount: string, selected?: [start: number, end: number]) {
-  const data = reactive({ value: { amount } });
+/**
+ * One half of an amount, all of it or `selected` selected, and what types into it; a soft keyboard
+ * (`takesKeys: false`) tells of no key.
+ */
+async function edit(
+  amount: string | undefined,
+  selected?: [start: number, end: number],
+  half: "integer" | "decimal" = "integer",
+  takesKeys = true,
+) {
+  const data = reactive<{ value: { amount?: string } }>({ value: { amount } });
   const def = createFormDef(AmountForm);
   const types = createDefaultTypes();
   const wrapper = mount(() => h(AsForm, { def, formData: data, types }), {
     attachTo: document.body,
   });
-  wrapper.find<HTMLInputElement>(".as-decimal-integer").element.focus();
+  wrapper.find<HTMLInputElement>(`.as-decimal-${half}`).element.focus();
   await nextTick();
   const focused = () => document.activeElement as HTMLInputElement;
   focused().setSelectionRange(...(selected ?? [0, focused().value.length]));
@@ -25,7 +33,7 @@ async function edit(amount: string, selected?: [start: number, end: number]) {
     for (const key of text) {
       const el = focused();
       const press = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
-      if (el.dispatchEvent(press)) {
+      if (!takesKeys || el.dispatchEvent(press)) {
         const start = el.selectionStart!;
         el.value = el.value.slice(0, start) + key + el.value.slice(el.selectionEnd!);
         el.setSelectionRange(start + 1, start + 1);
@@ -71,4 +79,21 @@ it("without a selection it flips the sign, and the caret stays where it is", asy
   expect(amount()).toBe("-12934.56");
   await type("-");
   expect(amount()).toBe("12934.56");
+});
+
+// WHY: the decimal half dropped it: `-5` typed there on an empty price gave 0.50.
+describe.each([true, false])("a minus typed into the decimals (keydown: %s)", (takesKeys) => {
+  const decimals = (amount?: string) => edit(amount, undefined, "decimal", takesKeys);
+  it.each([
+    ["1234.56", "-5", "-1234.50"],
+    ["1234.56", "-", "-1234.56"],
+    ["-1234.56", "-", "1234.56"],
+    [undefined, "-5", "-0.50"],
+    [undefined, "--5", "0.50"],
+  ])("%s, then %s", async (before, text, after) => {
+    const { type, amount, focused } = await decimals(before);
+    await type(text);
+    expect(amount()).toBe(after);
+    expect(focused().className).toBe("as-decimal-decimal");
+  });
 });
