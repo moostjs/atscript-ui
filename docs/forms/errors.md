@@ -1,0 +1,238 @@
+---
+description: Show at the right field what the server has refused, such as a taken email - how to pass the errors in, where they appear when the field is hidden or gone, and a banner of your own.
+---
+
+# Errors from the Server
+
+Only the server knows that an email is taken or that a customer is blocked. You pass its answer to the form as `errors`, and each message stands at its field.
+
+## Pass them to the form {#external-errors}
+
+An object with the path of the field and the message. `__form` is for a message that belongs to no field:
+
+```js
+{
+  email: "This email is taken",
+  "shipTo.street": "We cannot find this street",
+  "lines.0.pieces": "Only 3 left",
+  __form: "The order was not saved",
+}
+```
+
+With the [client of Atscript DB](https://db.atscript.dev/http/client), the answer already has the paths:
+
+```atscript
+// src/order.as
+export interface Order {
+    @meta.label 'Email'
+    email: string.email
+
+    @meta.label 'Note'
+    note?: string
+}
+```
+
+::: vue
+
+```vue
+<!-- src/NewOrder.vue -->
+<script setup lang="ts">
+import { Client, ClientError } from "@atscript/db-client";
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
+import { ref } from "vue";
+import { Order } from "./order.as";
+
+const client = new Client<typeof Order>("/api/orders");
+const types = createDefaultTypes();
+const { def, formData } = createAsFormDef(Order);
+const errors = ref<Record<string, string>>({});
+
+async function save(order: Order) {
+  errors.value = {};
+  try {
+    await client.insert(order);
+  } catch (error) {
+    errors.value = errorsOf(error); // [!code highlight]
+  }
+}
+
+function errorsOf(error: unknown) {
+  const found: Record<string, string> = {};
+  if (error instanceof ClientError) {
+    for (const { path, message } of error.errors) found[path || "__form"] = message;
+  }
+  if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
+  return found;
+}
+</script>
+
+<template>
+  <AsForm :def="def" :form-data="formData" :types="types" :errors="errors" @submit="save" />
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/new-order.tsx
+import { Client, ClientError } from "@atscript/db-client";
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { useState } from "react";
+import { Order } from "./order.as";
+
+const client = new Client<typeof Order>("/api/orders");
+const types = createDefaultTypes();
+
+export function NewOrder() {
+  const { def, formData } = useAsFormDef(Order);
+  const [errors, setErrors] = useState<Record<string, string>>();
+
+  async function save(order: Order) {
+    setErrors(undefined);
+    try {
+      await client.insert(order);
+    } catch (error) {
+      setErrors(errorsOf(error)); // [!code highlight]
+    }
+  }
+
+  return <AsForm def={def} formData={formData} types={types} errors={errors} onSubmit={save} />;
+}
+
+function errorsOf(error: unknown) {
+  const found: Record<string, string> = {};
+  if (error instanceof ClientError) {
+    for (const { path, message } of error.errors) found[path || "__form"] = message;
+  }
+  if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
+  return found;
+}
+```
+
+:::
+
+- An entry without a path is about the whole record, so it goes to `__form`. If two entries have no path, join them.
+- When there was **no answer** at all, the client throws a `TransportError`. Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
+- Also a field that the user may not write comes back with its path.
+
+In a [workflow](/workflows/form-input#refuse-a-valid-answer) you do not need this: the errors arrive at the fields by themselves.
+
+## How long they stay
+
+- **A message goes away when the user changes its field**, or something inside it. The others stay.
+- When a row is removed from a list, the server's messages in this list go away, because the rows have moved.
+- **A new object shows all its messages again**, also those that were gone. So make a new one only when the server has answered again.
+- The message of `__form` has a button to close it.
+
+If you keep the errors in a store and take out entries yourself, use [`omitPaths(errors, paths)`](/api/ui-forms) of `@atscript/ui`. It returns the same object when there was nothing to take out, so nothing shows again.
+
+From your code, `setErrors({ … })` of the form does the same without the prop: see [Submit, Reset and Load from Code](./form-control).
+
+## Where a message shows {#where-an-error-shows}
+
+No message gets lost, wherever its path leads:
+
+| The path is that of                                                       | The message shows                             |
+| ------------------------------------------------------------------------- | --------------------------------------------- |
+| a field on the page                                                       | at the field                                  |
+| a field in a closed section                                               | at the field, and the section opens           |
+| a [hidden field](#errors-of-hidden-fields)                                | above the button, with the label of the field |
+| a field that is not there: another variant of a union, a row that is gone | above the button, with the closest label      |
+| a field that [your own layout](./own-ui) leaves out                       | above the button, with the label of the field |
+| no field of the form, for example after a typing mistake                  | above the button, with the path               |
+| `__form`, or an empty path                                                | above the button                              |
+
+This is so for all errors: those of your rules, of the server and of `setErrors()`.
+
+### Hidden fields {#errors-of-hidden-fields}
+
+**A hidden field is validated too**, as on the server:
+
+```atscript
+export interface GiftOrder {
+    @meta.label 'It is a gift'
+    gift: boolean
+
+    @meta.label 'Greeting'
+    @meta.required 'Write a greeting'
+    @ui.form.fn.hidden '(v, data) => !data.gift' // [!code highlight]
+    greeting: string
+}
+```
+
+::: warning This form cannot be submitted without a gift
+The greeting is hidden and empty, so the submit is refused, and above the button stands "Greeting: Write a greeting". The user can do nothing about it.
+:::
+
+Make such a field optional, and ask for it with a rule at a field that is visible:
+
+```atscript
+export interface GiftOrder {
+    @meta.label 'It is a gift'
+    @ui.form.validate '(v, data) => !v || !!data.greeting || "Write a greeting"' // [!code highlight]
+    gift: boolean
+
+    @meta.label 'Greeting'
+    @ui.form.fn.hidden '(v, data) => !data.gift'
+    greeting?: string // [!code highlight]
+}
+```
+
+What was typed before the field was hidden stays in the data and is sent. Drop it on the server if it must not be stored.
+
+## Your own banner {#your-own-banner}
+
+The place above the button can be yours. You get the message of the form and the list of messages without a visible field:
+
+::: vue
+
+```vue
+<AsForm :def="def" :form-data="formData" :types="types" :errors="errors" @submit="save">
+  <template #form.error="{ message, hiddenErrors, dismiss }">
+    <div role="alert">
+      <p v-if="message">{{ message }}</p>
+      <p v-for="e of hiddenErrors" :key="e.path">{{ e.label }}: {{ e.message }}</p>
+      <button type="button" @click="dismiss">Close</button>
+    </div>
+  </template>
+</AsForm>
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsForm
+  def={def}
+  formData={formData}
+  types={types}
+  errors={errors}
+  onSubmit={save}
+  renderError={({ message, hiddenErrors, dismiss }) => (
+    <div role="alert">
+      {message && <p>{message}</p>}
+      {hiddenErrors.map((e) => (
+        <p key={e.path}>
+          {e.label}: {e.message}
+        </p>
+      ))}
+      <button type="button" onClick={dismiss}>
+        Close
+      </button>
+    </div>
+  )}
+/>
+```
+
+:::
+
+Show `hiddenErrors` too. Otherwise a submit can be refused, and the user sees no reason.
+
+## Next steps
+
+- [An Edit Page from Start to End](./canonical-example): the errors of a save together with everything else.
+- [Save and Conflicts](./saving-edits): when somebody else was faster.
+- [Errors](https://db.atscript.dev/http/errors) of Atscript DB: what the server sends, and how your own rule names a field.
