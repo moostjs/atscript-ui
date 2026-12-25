@@ -115,6 +115,8 @@ declare global {
     "db.sort.nulls": string
     "db.amount.currency": string
     "db.amount.currency.ref": string
+    "db.amount.minor": { currency: string, digits?: number }
+    "db.amount.minor.ref": { fieldName: string, digits?: number }
     "db.unit": string
     "db.unit.ref": string
   }

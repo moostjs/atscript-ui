@@ -1,6 +1,6 @@
 {
   "name": "@atscript/ui-styles",
-  "version": "0.1.247",
+  "version": "0.1.248",
   "description": "Shared UnoCSS shortcuts, presets, and icon loader for the Vue and React packages of atscript-ui",
   "keywords": [
     "atscript",
