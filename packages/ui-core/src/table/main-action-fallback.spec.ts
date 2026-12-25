@@ -267,6 +267,7 @@ describe("main-action fallback", () => {
       state.acceptActionForm({ to: "x" });
       await vi.runAllTimersAsync();
       vi.useRealTimers();
+      expect(state.actionFormRequest.value).not.toBeNull();
       done();
       expect(await result).toMatchObject({ ok: true });
     });

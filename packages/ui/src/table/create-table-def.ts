@@ -32,7 +32,7 @@ import { dateTypeOfTags } from "../form/field-type";
 import { extractMeasurement } from "../form/measurement";
 import { parentPrefix } from "../form/path-utils";
 import { valueLabelOf, type ValueLabel, type ValueLabelArrangement } from "../shared/value-label";
-import { humanizePath } from "../shared/str";
+import { humanizePath, quoted } from "../shared/str";
 import {
   extractFieldLiteralOptions,
   isEmptyMember,
@@ -271,7 +271,7 @@ function warnUnlisted(type: TAtscriptAnnotatedType, paths: string[]): void {
   if (warnedUnlisted.has(name)) return;
   warnedUnlisted.add(name);
   console.warn(
-    `[atscript-ui] @ui.valueHelp.distinct of ${paths.map((path) => `"${path}"`).join(", ")} does nothing: ${type.id ? `the type "${type.id}"` : "the table's type"} has no @db.http.path to ask for the values.`,
+    `[atscript-ui] @ui.valueHelp.distinct of ${quoted(paths)} does nothing: ${type.id ? `the type "${type.id}"` : "the table's type"} has no @db.http.path to ask for the values.`,
   );
 }
 

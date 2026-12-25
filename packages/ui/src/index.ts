@@ -396,7 +396,7 @@ export type { MetaCacheEntry, MetaEntryOptions } from "./shared/meta-cache";
 export { createMetaClient } from "./shared/meta-cache";
 
 // ── Shared utilities ────────────────────────────────────────
-export { str, escapeRegex } from "./shared/str";
+export { str, escapeRegex, quoted } from "./shared/str";
 // The dev-build gate for warnings (`@atscript/ui-table` re-exports it)
 export { DEV } from "./shared/dev";
 // AND-merges filters: the one AND of every filter the UI sends

@@ -1,7 +1,7 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { mergeFilters } from "../shared/merge-filters";
-import { escapeRegex } from "../shared/str";
+import { escapeRegex, quoted } from "../shared/str";
 import { inferValueKind } from "../table/create-table-def";
 import type { ColumnValueKind } from "../table/types";
 import { coerceNumericText } from "../table/value-kind";
@@ -232,7 +232,7 @@ export function valueHelpSelect(
 
 const warnedUnread = new Set<string>();
 function warnUnread(url: string, paths: string[]): void {
-  const names = [...new Set(paths)].map((path) => `"${path}"`).join(", ");
+  const names = quoted(paths);
   const key = `${url} ${names}`;
   if (warnedUnread.has(key)) return;
   warnedUnread.add(key);

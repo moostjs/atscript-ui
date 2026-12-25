@@ -1,5 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref } from "../reactivity";
-import type { ColumnDef } from "@atscript/ui";
+import { quoted, type ColumnDef } from "@atscript/ui";
 import {
   collectExportRows,
   DEV,
@@ -187,9 +187,8 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
       });
 
       if (missing.size > 0 && matrix.length > 0) {
-        const names = [...missing].map((path) => `"${path}"`).join(", ");
         console.warn(
-          `[atscript-ui] The export has nothing for ${names}: no column of the table has this path, ` +
+          `[atscript-ui] The export has nothing for ${quoted(missing)}: no column of the table has this path, ` +
             "and the rows come without it. `alwaysSelected` fetches a field that is no column.",
         );
       }

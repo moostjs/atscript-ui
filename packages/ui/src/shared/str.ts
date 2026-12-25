@@ -20,3 +20,11 @@ export function str(value: unknown): string {
   }
   return JSON.stringify(value) ?? "";
 }
+
+/**
+ * `"a", "b"`: names in a message for developers, each once.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export const quoted = (names: Iterable<string>): string =>
+  [...new Set(names)].map((name) => `"${name}"`).join(", ");

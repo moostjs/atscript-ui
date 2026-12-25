@@ -284,6 +284,8 @@ export function createFormState(opts: FormStateOptions): FormState {
     }
   }
 
+  const ruleOf = (reg: TValidatedRegistration) => `validation of the field "${reg.path()}"`;
+
   /** The fields that still show what the last submit `said`: one edited since does not. */
   function showing(said: Readonly<Record<string, string>>): TValidatedRegistration[] {
     return [...fieldsById.values()].filter((reg) => {
@@ -325,8 +327,6 @@ export function createFormState(opts: FormStateOptions): FormState {
     refused = now;
     return now;
   }
-
-  const ruleOf = (reg: TValidatedRegistration) => `validation of the field "${reg.path()}"`;
 
   /** What a rule throws is about its field alone. */
   function shownError(reg: TValidatedRegistration): string | undefined {
