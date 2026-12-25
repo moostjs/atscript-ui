@@ -96,8 +96,12 @@ interface AsDataAttributes {
 /** Attributes for a row's `<tr>`. */
 export type AsRowAttributes = ComponentPropsWithoutRef<"tr"> & AsDataAttributes;
 
-/** What `<AsTable>` and `<AsWindowTable>` have in common. */
-export interface AsGridOptions {
+/**
+ * What `<AsTable>` and `<AsWindowTable>` have in common. `TRow` is the type of the table's rows, for
+ * the functions that get one: `<AsTable<Order> …>`, or by the type a function says:
+ * `onRowClick={(row: Order) => …}`. It is taken as it is said, as that of `useTable`.
+ */
+export interface AsGridOptions<TRow extends Record<string, any> = AsRow> {
   /** The columns to render in place of the table's own, such as with other labels. */
   columns?: ColumnDef[] | undefined;
   /**
@@ -108,7 +112,9 @@ export interface AsGridOptions {
   /** `"control"`: only the checkbox selects, not a click on the row. Default `"row"`. */
   selectOn?: SelectOn | undefined;
   /** Whether a row can be selected: `false`, or a text that says why not. */
-  rowSelectable?: RowSelectableHook | undefined;
+  rowSelectable?:
+    | ((row: TRow, context: RowHookContext) => ReturnType<RowSelectableHook>)
+    | undefined;
   /** Offers to delete a row, when the server lets the user: `true`, or how it is called. */
   rowDelete?: boolean | RowDeleteOpt | undefined;
   /**
@@ -117,13 +123,13 @@ export interface AsGridOptions {
    */
   rowActionsColumn?: RowActionsColumnPlacement | false | undefined;
   /** A class for the row's element. */
-  rowClass?: ((row: AsRow, context: RowHookContext) => string | undefined) | undefined;
+  rowClass?: ((row: TRow, context: RowHookContext) => string | undefined) | undefined;
   /** Attributes for the row's element. `id`, `role`, `aria-…` and `data-…` of the table win. */
-  rowAttrs?: ((row: AsRow, context: RowHookContext) => AsRowAttributes | undefined) | undefined;
+  rowAttrs?: ((row: TRow, context: RowHookContext) => AsRowAttributes | undefined) | undefined;
   /** A row was clicked. */
-  onRowClick?: ((row: AsRow, event: MouseEvent) => void) | undefined;
+  onRowClick?: ((row: TRow, event: MouseEvent) => void) | undefined;
   /** A row was double-clicked. What opens a row is `onMainAction` of the table: Enter does it too. */
-  onRowDoubleClick?: ((row: AsRow, event: MouseEvent) => void) | undefined;
+  onRowDoubleClick?: ((row: TRow, event: MouseEvent) => void) | undefined;
   /** What the menu of a column offers. Left out: all of it. */
   columnMenu?: ColumnMenuConfig | undefined;
   /** Columns can be moved by dragging their headers. Default `true`. */
@@ -136,9 +142,11 @@ export interface AsGridOptions {
   enterAction?: EnterAction | undefined;
 }
 
-export interface UseAsTableGridOptions extends AsGridOptions {
+export interface UseAsTableGridOptions<
+  TRow extends Record<string, any> = AsRow,
+> extends AsGridOptions<TRow> {
   /** Rows to show in place of the page the table loaded. */
-  rows?: AsRow[] | undefined;
+  rows?: AsRow[] | NoInfer<TRow>[] | undefined;
   /** Height of a row, in px: only the rows in view are rendered then. */
   virtualRowHeight?: number | undefined;
   /** With `virtualRowHeight`: rows rendered past each end of the box. Default 5. */
@@ -698,8 +706,11 @@ function createPageRows(
  * return <table {...useAsTableProps(grid)}>…</table>;
  * ```
  */
-export function useAsTableGrid(given: UseAsTableGridOptions = {}, table?: AsTableHandle): AsGrid {
-  const options = useGridOptions(given);
+export function useAsTableGrid<TRow extends Record<string, any> = AsRow>(
+  given: UseAsTableGridOptions<TRow> = {},
+  table?: AsTableHandle,
+): AsGrid {
+  const options = useGridOptions(given as UseAsTableGridOptions);
   const core = useCore("useAsTableGrid", table);
   const functions = useRowFunctions(gridFunctionsOf(options));
   const grid = useUnit(

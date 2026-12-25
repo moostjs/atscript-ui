@@ -1,9 +1,13 @@
 import type { ComponentProps } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import {
+  AsTable,
   AsTableRoot,
+  AsWindowTable,
+  useAsTableGrid,
   useTable,
   type AsRow,
+  type AsTableProps,
   type LocalRowAction,
   type RowActionsConfig,
   type UseTableOptions,
@@ -39,6 +43,28 @@ function check() {
       <AsTableRoot url="/orders" onMainAction={(row: Order) => open(row.id)} />
     </>
   );
+  // The functions of a row in the tables too, said by the table or by one of them.
+  useAsTableGrid<Order>({ rows: orders, onRowClick: (row) => open(row.id) });
+  void (
+    <>
+      <AsTable<Order>
+        rows={orders}
+        onRowClick={(row) => open(row.id)}
+        onRowDoubleClick={(row) => open(row.id)}
+        rowClass={(row) => row.customer}
+        rowAttrs={(row) => ({ title: row.customer })}
+        rowSelectable={(row) => row.customer !== "" || "Nobody ordered it"}
+      />
+      <AsTable onRowClick={(row: Order) => open(row.id)} />
+      <AsWindowTable<Order> onRowClick={(row) => open(row.id)} />
+      <AsWindowTable onRowClick={(row: Order, event) => open(row.id + event.detail)} />
+      <AsTable onRowClick={(row) => void expectTypeOf(row).toEqualTypeOf<AsRow>()} />
+      {/* @ts-expect-error -- another row */}
+      <AsTable<Order> rowClass={(row: { code: string }) => row.code} />
+    </>
+  );
+  const gridProps: AsTableProps = { rowClass: (row) => String(row.id) };
+  void (<AsTable {...gridProps} />);
   // @ts-expect-error -- another row than that of the actions
   useTable<{ code: string }>({ url: "/orders", rowActions: { extra } });
 

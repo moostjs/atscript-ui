@@ -17,7 +17,7 @@ import { createKeepRows } from "./keep-same";
 import { asCoreEvent } from "../events";
 import { gridFunctionsOf, useRowFunctions } from "./row-functions";
 import { createRowKeys } from "./row-key";
-import type { AsTableHandle } from "./table-types";
+import type { AsRow, AsTableHandle } from "./table-types";
 import {
   createGrid,
   measured,
@@ -33,7 +33,8 @@ import {
 import { useElement } from "./use-element";
 import { together } from "./use-table";
 
-export interface UseAsWindowTableGridOptions extends AsGridOptions, OrUndefined<WindowRowLimits> {
+export interface UseAsWindowTableGridOptions<TRow extends Record<string, any> = AsRow>
+  extends AsGridOptions<TRow>, OrUndefined<WindowRowLimits> {
   /** Height of a row, in px. */
   rowHeight?: number | undefined;
   /** Rows one step of the wheel moves. Default 1. */
@@ -53,11 +54,11 @@ export interface AsWindowGrid extends AsGrid {
  * without its markup. Rows are loaded as they scroll into view. Render them with `key={view.slot}`,
  * which reuses the elements, or with `key={view.key}` when a cell has state of its own.
  */
-export function useAsWindowTableGrid(
-  given: UseAsWindowTableGridOptions = {},
+export function useAsWindowTableGrid<TRow extends Record<string, any> = AsRow>(
+  given: UseAsWindowTableGridOptions<TRow> = {},
   table?: AsTableHandle,
 ): AsWindowGrid {
-  const options = useGridOptions(given);
+  const options = useGridOptions(given as UseAsWindowTableGridOptions);
   const core = useCore("useAsWindowTableGrid", table);
   const functions = useRowFunctions(gridFunctionsOf(options));
   const grid = useUnit(

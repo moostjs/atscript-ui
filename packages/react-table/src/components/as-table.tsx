@@ -45,7 +45,8 @@ export interface AsTableRenderProps {
   className?: string | undefined;
 }
 
-export interface AsTableProps extends UseAsTableGridOptions, AsTableRenderProps {
+export interface AsTableProps<TRow extends Record<string, any> = AsRow>
+  extends UseAsTableGridOptions<TRow>, AsTableRenderProps {
   /** The header stays while the rows scroll. Default `true`. */
   stickyHeader?: boolean | undefined;
   /** Below the rows, in the box that scrolls. */
@@ -59,7 +60,7 @@ export interface AsTableProps extends UseAsTableGridOptions, AsTableRenderProps 
  * <AsTable select="multi" cells={{ status: ({ value }) => <Badge>{String(value)}</Badge> }} />
  * ```
  */
-export function AsTable(props: AsTableProps) {
+export function AsTable<TRow extends Record<string, any> = AsRow>(props: AsTableProps<TRow>) {
   const {
     cells,
     headers,
