@@ -13,6 +13,9 @@ import type { ReactiveTableState } from "./types";
 import { createTable, type Table, type TableOptions } from "./create-table";
 import type { TableEnv } from "./table-state";
 
+/** The rows a picker table asks for at a time, unless its `limit` says otherwise. */
+export const VALUE_HELP_PAGE_SIZE = 100;
+
 /** Options of {@link createValueHelpTable}: the picker's scope and client, and the inner table's. */
 export interface ValueHelpTableOptions extends Pick<
   TableOptions,
@@ -47,13 +50,19 @@ export function createValueHelpTable(
   env: ValueHelpTableEnv,
 ): ValueHelpTable {
   const { host, texts } = env;
-  const { scope = () => info, clientFactory = host?.clientFactory, ...tableOpts } = opts;
+  const {
+    scope = () => info,
+    clientFactory = host?.clientFactory,
+    limit = VALUE_HELP_PAGE_SIZE,
+    ...tableOpts
+  } = opts;
   let source: ValueHelpSource | undefined;
   const resolved = shallowRef<ResolvedValueHelp | null>(null);
   const table = createTable(
     info.url,
     {
       ...tableOpts,
+      limit,
       // the first query goes out with the columns clamped (`open`), not with every column
       queryOnMount: false,
       rowValueFn: (row) => row[info.targetField],
@@ -102,7 +111,7 @@ export function createValueHelpTable(
   let searches = 0;
   let searching = false;
   /**
-   * The first `opts.limit` rows matching `text` into `state.results` (`querying` / `queryError`
+   * The first `limit` rows matching `text` into `state.results` (`querying` / `queryError`
    * follow); only the latest search writes them — a superseded one is dropped. A table query
    * already in flight (a dropdown's first page) lands first, so the search wins over it too.
    */
@@ -119,7 +128,7 @@ export function createValueHelpTable(
       ({ items } = await source.search({
         text: text || undefined,
         mode: "filter",
-        limit: tableOpts.limit,
+        limit,
         filter: scope().filter,
       }));
     } catch (err) {

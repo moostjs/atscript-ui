@@ -12,7 +12,7 @@ import { createWatcher, startUnits } from "../units";
 import { optionRows, valueColumn } from "./distinct-picker";
 import { createStaticTableCore, type TableCore, type TableEnv } from "./table-state";
 import type { ReactiveTableState } from "./types";
-import type { ValueHelpTable } from "./value-help-table";
+import { VALUE_HELP_PAGE_SIZE, type ValueHelpTable } from "./value-help-table";
 
 /**
  * The values tab of the filter dialog: a table to pick a column's values from. `selection` holds
@@ -48,7 +48,7 @@ export function createFilterValueHelp(
         selection: { rowValueFn: (row) => row.__value, selectedRows: selection },
         ...(distinct && {
           // A page is a block of the window, so the next block is the next page.
-          limit: 100,
+          limit: VALUE_HELP_PAGE_SIZE,
           remote: ({ searchTerm }, page, size) => distinct(searchTerm, page, size),
         }),
       },
