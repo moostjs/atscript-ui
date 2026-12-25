@@ -1,3 +1,7 @@
+---
+description: A workflow that sends a link by email and waits until somebody opens it - the steps, the endpoint, both pages, and why it is safe.
+---
+
 # Pause for an Email
 
 A step can send an email with a link and wait until somebody opens it, for hours or days. On this page a customer asks
@@ -35,6 +39,9 @@ export interface DecideForm {
     reject: ui.action
 }
 ```
+
+The title and the reason come from functions, so the app needs
+[`installDynamicResolver()`](/forms/dynamic-fields#install-the-resolver).
 
 ## The workflow
 
@@ -102,8 +109,8 @@ export class ApproveWorkflow {
 }
 ```
 
-`orderOf()` and `decideOrder()` are functions of your data. With the `orders.ts` of the
-[complete checkout](/workflows/recipes#your-data), add:
+`orderOf()` and `decideOrder()` are functions of your data. Take `orders.ts` and
+`session.ts` of the [complete checkout](/workflows/recipes#your-data), and add to the first:
 
 ```ts fragment
 export const orderOf = (customerId: number, id: number) =>
@@ -144,6 +151,7 @@ handleAsOutletRequest(
     allow: ["orders/checkout", "orders/approve"],
     state: wfState, // stored: the link has to work in three days, and once
     outlets: [createAsHttpOutlet(), email],
+    // beforeResume as before: it ties a checkout to its customer
   },
   this.wf,
 );
@@ -316,7 +324,7 @@ A stored run keeps its token from form to form. It changes when the run goes out
 - **A route that only starts and one that only resumes**:
   [Start in one place, resume in another](https://moost.org/wf/access#start-in-one-place-resume-in-another).
 
-## Next
+## Next steps
 
 - [Store Runs in Your Database](/workflows/store): a link that works for days needs it.
 - [Finish Screens](/workflows/finish-screens): what the manager sees at the end.

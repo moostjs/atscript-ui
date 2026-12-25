@@ -342,7 +342,7 @@ interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
   formError: ComputedRef<string | undefined>;
   /** Errors that no field on the page shows. */
   hiddenErrors: ComputedRef<TAsHiddenError[]>;
-  /** What the last submit has found. */
+  /** The errors of the rules that have refused the last submit, as long as they hold. */
   internalErrors: Ref<Record<string, string>>;
   /** Sets errors by path; those set before go. */
   setErrors: (errors: Record<string, string>) => void;

@@ -1,3 +1,7 @@
+---
+description: A complete checkout to paste and try - three forms, a draft, a way back, one order for each cart, and what a client can try against it.
+---
+
 # A Checkout from Start to End
 
 This is a complete checkout: an address that can be saved for later, a payment if there is something to pay, and a
@@ -299,7 +303,7 @@ Each of these was tried over HTTP:
 | uses the token of another customer                    | `410`, no step runs                                |
 | sends an action that the form does not have           | The form comes back with an error                  |
 
-## Next
+## Next steps
 
 - [Pause for an Email](/workflows/outlets-resume): let a manager approve the order.
 - [Testing a workflow](https://moost.org/wf/testing#test-a-flow-over-http).

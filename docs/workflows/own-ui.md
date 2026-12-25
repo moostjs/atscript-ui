@@ -1,3 +1,7 @@
+---
+description: Your own markup around the steps of a workflow - the state and functions of useWfForm, a complete example, and the keyboard focus.
+---
+
 # Your Own Workflow UI
 
 `<AsWfForm>` has slots for its parts. Build your own when the steps go into a layout it does not know, such as a page with
@@ -170,7 +174,7 @@ changes.
 The focus does not move at the first start, so a workflow in the middle of a page does not take it. It also stays where it
 is when the user has gone to something outside of the workflow. `<AsWfForm>` does all of this.
 
-## Next
+## Next steps
 
 - [Actions](/workflows/actions#from-a-host-around-aswfform): buttons outside of the form.
 - [Starts, Retries and Expired Runs](/workflows/start-and-expire): the functions in detail.

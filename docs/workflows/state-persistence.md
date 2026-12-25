@@ -1,3 +1,7 @@
+---
+description: Keep a waiting run on your server or encrypted in its token - what each way protects, which one is safe for payments and codes, and how to end a run.
+---
+
 # Choose Where the State Lives
 
 While a run waits for an answer, its state has to be somewhere. There are two ways, called strategies: on your server,
@@ -66,6 +70,7 @@ handleAsOutletRequest(
         normalizeWfId(flowId) === "orders/feedback" ? "sealed" : "stored",
     },
     outlets: [createAsHttpOutlet()],
+    // beforeResume as before
   },
   this.wf,
 );
@@ -104,7 +109,7 @@ await wfState.consume(token.slice(token.indexOf(".") + 1));
 The next request with this token answers `410`, and the page shows that the run
 [has expired](/workflows/start-and-expire#expired-runs). An encrypted token cannot be ended.
 
-## Next
+## Next steps
 
 - [Store Runs in Your Database](/workflows/store): the table, and how to clean it up.
 - [Links and Reloads](/workflows/reloads): how the page keeps the token.

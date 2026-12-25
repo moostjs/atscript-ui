@@ -118,7 +118,7 @@ At `trackingCode` this rule would not run in a new form: the field is optional, 
 When a rule belongs to no single field, write it above the interface. Its message stands above the submit button:
 
 ```atscript
-@ui.form.validate '(v) => v.due >= v.ordered || "Due before it was ordered"' // [!code highlight]
+@ui.form.validate '(v) => !v.due || !v.ordered || v.due >= v.ordered || "Due before it was ordered"' // [!code highlight]
 export interface Delivery {
     @meta.label 'Ordered'
     ordered: string.date
@@ -128,6 +128,7 @@ export interface Delivery {
 }
 ```
 
+- **Let empty fields pass,** as above. Their own messages say that they are missing.
 - It is first checked at the submit, and then with every change, so the message goes away by itself.
 - The rules of the fields are checked too.
 - In the list of errors its path is `__form`.
@@ -174,7 +175,7 @@ By default a new form is quiet. A field shows its error as soon as the user has 
 
 :::
 
-After the first submit every field follows each change. A row that is added to a list later is quiet again, until the user changes it or submits.
+After the first submit every field follows each change. A row that is added to a list later is quiet again: each of its fields until the user changes or leaves it, or submits.
 
 When a submit is refused, closed sections with an error open, and your error callback gets a list of `{ path, message }`:
 

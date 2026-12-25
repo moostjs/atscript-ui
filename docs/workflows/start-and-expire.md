@@ -1,3 +1,7 @@
+---
+description: What a workflow sends when it starts, what Retry and Start over do, what a 410 means, and why only one request runs at a time.
+---
+
 # Starts, Retries and Expired Runs
 
 `<AsWfForm>` starts the workflow, sends a request again after a failure, and starts over when the run is gone. Read this
@@ -175,10 +179,11 @@ later" during a slow submit, the submit counts, and the action may get a `410`. 
 
 - A second `restart()` while one is on its way sends nothing. It ends with the first one.
 - With cookie transport, a start waits for the open request, as it could start a second run otherwise.
-- When the form leaves the page, its request ends too. If another form with the same start takes its place at once, for
-  example after a change of `key`, both share one request, so a link is not used twice.
+- When the form leaves the page, its request ends too. If another form that goes on with the same run takes its place at
+  once, for example after a change of `key`, both share one request, so a link is not used twice. A start without a token
+  is sent again.
 
-## Next
+## Next steps
 
 - [The Workflow on the Page](/workflows/client): the error screen and the callbacks.
 - [Token rules](https://wooks.moost.org/wf/tokens#use-a-token-again): what a second use of a token does.

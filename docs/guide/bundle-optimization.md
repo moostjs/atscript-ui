@@ -22,9 +22,17 @@ The dialogs of a table are not in the first download:
 - **Do not pass all of `createDefaultControls()`.** It imports the built-in dialogs, so all of them load at once. Pass only what you replace.
 - **Loading a part can fail**, when the network is gone, or when a release has removed the old files. Keep the files of the last release for a while. [Refresh and Failures](/tables/refresh) says what the user sees.
 
+`null` leaves a dialog out, for a table that never opens it:
+
+::: vue
+
+`<AsTableRoot url="/api/orders" :controls="{ configDialog: null }">`
+
+:::
+
 ::: react
 
-`null` leaves a dialog out, for a table that never opens it: `controls={{ configDialog: null }}`.
+`<AsTableRoot url="/api/orders" controls={{ configDialog: null }}>`
 
 :::
 

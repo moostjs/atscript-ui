@@ -302,9 +302,17 @@ export function RibbonPicker(props: AsComponentProps<string | null>) {
 - **`path` is the name of the radio buttons.** `name` is the same in each line of a list, and all lines would be one group.
 - **A radio button ignores `readonly`**, so all but the chosen one are disabled.
 
+For a group of checkboxes, call `onBlur` once, when the user has left all of them:
+
+::: vue
+
+[`useAsGroupUse()`](/api/vue-form-controls#useasgroupuse) does it: `const { groupProps } = useAsGroupUse(() => props.onBlur())`, and `v-bind="groupProps"` on the element around them.
+
+:::
+
 ::: react
 
-For a group of checkboxes, call `onBlur` once, when the user has left all of them: [`useAsGroupUse(onBlur).groupProps`](/api/react-form-controls#helpers-for-controls) on the element around them does it.
+[`useAsGroupUse()`](/api/react-form-controls#helpers-for-controls) does it: `const { groupProps } = useAsGroupUse(props.onBlur)`, and `{...groupProps}` on the element around them.
 
 :::
 

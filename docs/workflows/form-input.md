@@ -1,3 +1,7 @@
+---
+description: Ask for a form in a step, refuse an answer with errors at the fields, and what the server checks and what it does not.
+---
+
 # Form Input & Errors
 
 `@WfInput()` gives a step the answer of the user, checked with the type of the form. `requireInput()` sends the form
@@ -110,7 +114,7 @@ The raw answer is `@WorkflowParam("input")`: `{ action?, formData? }`, as the cl
 With a translator on the server, the form, the errors of the type and your texts in `requireInput()` go out in the
 language of the request. See [Translations on the Server](/guide/i18n-server).
 
-## Next
+## Next steps
 
 - [Actions](/workflows/actions): buttons that send something other than the whole form.
 - [Pass Context to the Form](/workflows/context): show data of the run, fill fields before the user does.

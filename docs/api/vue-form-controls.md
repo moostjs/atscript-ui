@@ -237,6 +237,8 @@ interface UseAsValueHelpReturn {
   searchText: Ref<string>;
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
+  /** The last search was not answered, so there are no `results`. `true` until one is. */
+  failed: Ref<boolean>;
   /** Asks for the first rows. Only needed outside of a component. */
   kickoff: () => Promise<void>;
   scope: ComputedRef<ValueHelpScope>;
@@ -249,7 +251,7 @@ interface UseAsValueHelpReturn {
 }
 ```
 
-The dictionary of a reference, for a picker of your own. Always pick with `selectItem()`: writing the model fills no other fields. When a search has failed, `failed` is `true` until the next search answers: say so in your list. Guide: [Dropdowns and Picker Dialogs](/forms/reference-lists).
+The dictionary of a reference, for a picker of your own. Always pick with `selectItem()`: writing the model fills no other fields. Tell the user when a search has `failed`, or an empty list looks like "nothing found". It is sent again when the list opens (with `open`), or when `searchText` changes. Guide: [Dropdowns and Picker Dialogs](/forms/reference-lists).
 
 #### `UseAsValueHelpOptions`
 
@@ -267,7 +269,25 @@ A column or a fill that the user may not read is left out, and development names
 
 ## Controls of several parts {#helpers-for-controls}
 
-`useAsGroupUse(onLeave)` is for several inputs that make one value, such as a group of checkboxes. It calls `onLeave`, the `onBlur` of your props, once the user has left all of them.
+### `useAsGroupUse()` {#useasgroupuse}
+
+```typescript
+function useAsGroupUse(onLeave: (() => void) | undefined): UseAsGroupUseReturn;
+
+interface UseAsGroupUseReturn {
+  /** For the element around the inputs: `<div v-bind="groupProps">`. */
+  groupProps: AsGroupUseProps;
+}
+
+interface AsGroupUseProps {
+  onFocusCapture: (event: FocusEvent) => void;
+  onBlurCapture: (event: FocusEvent) => void;
+  onMousedown: (event: MouseEvent) => void;
+  onChange: (event: Event) => void;
+}
+```
+
+For several inputs that make one value, such as a group of checkboxes: calls `onLeave` once the user has left all of them. Pass the `onBlur` of your props: `useAsGroupUse(() => props.onBlur())`.
 
 ### `useAsDropdown()` {#useasdropdown}
 
@@ -357,7 +377,24 @@ interface UseAsOptionalAddFlowReturn {
 
 For a button that brings in fields, such as "Add address". `ticks` is after how many updates of the page the fields are there. Default `1`, and `2` for `runAndFocusNew()` of `useAsOptionalAddFlow()`, where a section has to open first.
 
-When a row is removed, its button is gone with the focus. `removeRowKeepingFocus(remove, index, targets)` runs `remove`, then focuses the remove button of the next row, else the "Add" button. `targets` has `rows()`, `removeButton(row)` and `addButton()`, which return the elements.
+### `removeRowKeepingFocus()` {#removerowkeepingfocus}
+
+```typescript
+function removeRowKeepingFocus(
+  remove: () => void,
+  index: number,
+  targets: RowFocusTargets,
+): Promise<void>;
+
+/** Functions that return the elements of your list. */
+interface RowFocusTargets {
+  rows: () => readonly (Element | undefined)[];
+  removeButton: (row: Element) => HTMLElement | null | undefined;
+  addButton: () => HTMLElement | null | undefined;
+}
+```
+
+When a row is removed, its button is gone with the focus. This runs `remove`, then focuses the remove button of the next row, else that of the row before, else the "Add" button. Guide: [A whole list](/forms/own-structures#an-array).
 
 ### `selectOnFocus()` {#selectonfocus}
 

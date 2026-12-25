@@ -1,3 +1,7 @@
+---
+description: A checkout with two steps, server and page, in ten minutes - install, describe the form, write the steps, open the endpoint, show it.
+---
+
 # Workflows Quick Start
 
 You build a checkout with two steps: the server asks for an address, then places the order. It takes about ten
@@ -11,8 +15,8 @@ runs inside the dev server of that app, so there is one command and one port.
 ::: vue
 
 ```bash
-pnpm add @atscript/vue-wf @atscript/moost-wf moost @moostjs/event-http @moostjs/event-wf
-pnpm add -D @moostjs/vite
+npm install @atscript/vue-wf @atscript/moost-wf @atscript/ui-fns @atscript/db moost @moostjs/event-http @moostjs/event-wf
+npm install -D @moostjs/vite
 ```
 
 :::
@@ -20,13 +24,14 @@ pnpm add -D @moostjs/vite
 ::: react
 
 ```bash
-pnpm add @atscript/react-wf @atscript/moost-wf moost @moostjs/event-http @moostjs/event-wf
-pnpm add -D @moostjs/vite
+npm install @atscript/react-wf @atscript/moost-wf @atscript/ui-fns @atscript/db moost @moostjs/event-http @moostjs/event-wf
+npm install -D @moostjs/vite
 ```
 
 :::
 
-The compiler gets the plugins for `@wf.*` and for the functions in later examples (`@ui.form.fn.*`):
+The compiler gets the plugin for `@wf.*`, and two more for later pages: functions in a type (`@ui.form.fn.*`) and tables
+in the database (`@db.*`).
 
 ```js
 // atscript.config.js
@@ -37,6 +42,7 @@ import uiFnsPlugin from "@atscript/ui-fns/plugin";
 import uiPlugin from "@atscript/ui/plugin";
 
 export default {
+  rootDir: "src",
   plugins: [ts(), dbPlugin(), uiPlugin(), uiFnsPlugin(), wfPlugin()],
 };
 ```
@@ -52,13 +58,16 @@ plugins: [
 ];
 ```
 
-The server uses decorators. Turn them on in the `tsconfig` that covers `src`:
+The server uses decorators, parameters such as `private wf: MoostWf` in a constructor, and the types of Node.js. Allow
+them in the `tsconfig` that covers `src`, here `tsconfig.app.json`:
 
 ```json
 {
   "compilerOptions": {
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "erasableSyntaxOnly": false,
+    "types": ["vite/client", "node"]
   }
 }
 ```
@@ -205,7 +214,7 @@ export function Checkout() {
 
 :::
 
-Render it in your app, start `npx vite` and open the page. A zip code of four digits is refused, by the page at
+Show it in your `App` component, run `npx asc` for the types, start `npm run dev` and open the page. A zip code of four digits is refused, by the page at
 once and by the server for a client that skips the page. A valid address ends with the message.
 
 ## What goes over the wire
@@ -220,7 +229,7 @@ POST /api/wf   {"wfs":"default.4f1c…","input":{"formData":{"street":"1 Main St
 
 `wfs` is the token of the waiting run. After the end it is worth nothing: the same request again answers `410`.
 
-## Next
+## Next steps
 
 - [Write the Workflow](/workflows/server-authoring): branches, an early end, the options of the endpoint.
 - [Form Input & Errors](/workflows/form-input): refuse an answer that the type cannot judge.

@@ -1,3 +1,7 @@
+---
+description: Show a workflow on a page with AsWfForm - its options, events, screens of your own, headers and your own fetch, language and server rendering.
+---
+
 # The Workflow on the Page
 
 `<AsWfForm>` starts a workflow, shows each step as a [form](/forms/), sends the answers, and shows the end.
@@ -252,7 +256,7 @@ In Next.js, use `<AsWfForm>` in a file with `"use client"`.
 
 :::
 
-## Next
+## Next steps
 
 - [Starts, Retries and Expired Runs](/workflows/start-and-expire): what the page does when something fails.
 - [Finish Screens](/workflows/finish-screens): messages, redirects and choices at the end.

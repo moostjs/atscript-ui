@@ -121,7 +121,7 @@ For values that come from your page, write them into the data:
 
 ```ts fragment
 const { def, formData } = createAsFormDef(Order);
-formData.value.due = tomorrow;
+formData.value.due = "2027-01-16"; // a date is a text
 ```
 
 :::
@@ -131,7 +131,9 @@ formData.value.due = tomorrow;
 For values that come from your page, pass the whole record as `data`. It replaces the start values from above:
 
 ```tsx fragment
-const { def, formData } = useAsFormDef(Order, { data: { due: tomorrow, pieces: 1, gift: false } });
+const { def, formData } = useAsFormDef(Order, {
+  data: { due: "2027-01-16", pieces: 1, gift: false }, // a date is a text
+});
 ```
 
 :::

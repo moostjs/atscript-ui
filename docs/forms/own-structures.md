@@ -134,24 +134,27 @@ export interface Invoice {
 <script setup lang="ts">
 import {
   AsField,
+  removeRowKeepingFocus,
   useAsArray,
   useAsFocusFirstAfter,
   type TAsComponentProps,
 } from "@atscript/vue-form";
 import type { FormArrayFieldDef } from "@atscript/ui";
-import { nextTick, useTemplateRef } from "vue";
+import { useTemplateRef } from "vue";
 
 const props = defineProps<TAsComponentProps>();
 const list = useAsArray(props.field as FormArrayFieldDef);
 const { arrayValue, itemKeys, canAdd, canRemove } = list;
 const { rootRef, runAndFocusNew } = useAsFocusFirstAfter();
+const lines = useTemplateRef<HTMLElement>("lines");
 const addButton = useTemplateRef<HTMLElement>("addButton");
 
-async function remove(index: number) {
-  list.removeItem(index);
-  await nextTick();
-  addButton.value?.focus();
-}
+const remove = (index: number) =>
+  removeRowKeepingFocus(() => list.removeItem(index), index, {
+    rows: () => [...(lines.value?.children ?? [])],
+    removeButton: (line) => line.querySelector<HTMLElement>(":scope > button"),
+    addButton: () => addButton.value,
+  });
 </script>
 
 <template>
@@ -163,7 +166,7 @@ async function remove(index: number) {
     :aria-describedby="error ? errorId : undefined"
   >
     <legend>{{ title }}</legend>
-    <ol>
+    <ol ref="lines">
       <li v-for="(_, index) in arrayValue" :key="itemKeys[index]">
         <AsField :field="list.getItemField(index, singularLabel)" :array-index="index" />
         <button type="button" :disabled="!canRemove" @click="remove(index)">Remove</button>
@@ -264,7 +267,7 @@ PlainList.readsValue = false;
 - **`canAdd` and `canRemove`** follow `@expect.maxLength` and `@expect.minLength`, and are `false` in a locked list. Adding and removing then do nothing.
 - **`addItem()`** gives the new item its [start values](./arrays#values-of-a-new-item). In a list of [several shapes](./arrays#lists-of-several-shapes), `addItem(1)` adds the second one.
 - **`addLabel` and `removeLabel`** are the texts of the [annotations](./arrays#button-texts), in the language of the app.
-- **The focus** is your part, because the elements are yours. Without the lines above, somebody on a keyboard starts again at the top of the page after "Remove".
+- **The focus** is your part, because the elements are yours. `removeRowKeepingFocus()` puts it on the remove button of the next item, else of the one before, else on "Add". Without it, somebody on a keyboard starts again at the top of the page.
 - **`string[][]`** has no input of ours. A component for it reads and writes the whole value.
 
 ## A union {#a-union}

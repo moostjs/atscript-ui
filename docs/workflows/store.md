@@ -1,3 +1,7 @@
+---
+description: Keep waiting workflow runs in a table of your database - the table, the store, cleaning up, finding a run by a value of its context.
+---
+
 # Store Runs in Your Database
 
 `AsWfStore` keeps the waiting runs in a table of your [Atscript DB](https://db.atscript.dev). They survive a restart,
@@ -5,7 +9,11 @@ all processes of the server see them, and you can look for a run by a value of i
 
 ## The table
 
-Extend the record of the package with your own key:
+```bash
+npm install @atscript/db @atscript/db-sqlite better-sqlite3
+```
+
+This is for SQLite. For another database, take [its adapter](https://db.atscript.dev/adapters/). Extend the record of the package with your own key:
 
 ```atscript
 // src/server/wf-state.as
@@ -91,7 +99,7 @@ const waiting = await wfStates.findMany({
 ```
 
 - The argument is a path with dots (`address.city`). Arrays on the way are not possible.
-- The column is a `string`, a `number` or a `boolean`. Lists, decimals, timestamps and objects do not compile.
+- The column is a `string`, a `number` or a `boolean`. Lists, objects and decimals do not compile.
 - It is optional or has a default, because a run may not have the value yet. An optional column is then `null`. One with
   a default keeps what it had.
 - A value of another type counts as missing. The console says so, once for each column.
@@ -124,7 +132,7 @@ To keep the runs of your own customers (tenants) apart, extend the class. The me
 - `findRow()` and `buildSetPayload()` cover reading and writing. `delete()`, `cleanup()` and `heal()` still work on the
   rows of all tenants, and so does the replace in `set()`.
 
-## Next
+## Next steps
 
 - [Pause for an Email](/workflows/outlets-resume): runs that wait for days.
 - [`AsWfStore`](/api/moost-wf#aswfstore) in the reference.

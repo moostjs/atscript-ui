@@ -86,6 +86,8 @@ All lines also go out when two rows have the same key, or when a changed row has
 | an optional list that the user **removes** | `null`                                         |
 | a list that the user **empties**           | `{ $replace: [] }`, or `$remove` with all keys |
 
+The [rows of a related table](./nested-objects#related-rows) go out like a list, and `$replace` deletes the stored rows that are not in it.
+
 What the server does with these operators: [Change Items of a List](https://db.atscript.dev/api/array-patches).
 
 ## Empty fields {#empty}

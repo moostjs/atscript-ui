@@ -1,3 +1,7 @@
+---
+description: Show data of a run in its forms - which keys reach the browser, titles and texts made from them, and how to fill a field before the user does.
+---
+
 # Pass Context to the Form
 
 The context of a run stays on the server. A form names the keys it needs, and only these go to the page. There they
@@ -151,7 +155,7 @@ With `useWfForm()` it is `useWfFormState((state) => state.formContext, wf)`.
 
 :::
 
-## Next
+## Next steps
 
 - [Dynamic Fields](/forms/dynamic-fields): everything a function can set, and what it gets.
 - [Store Runs in Your Database](/workflows/store#find-a-run): a value of the context as a column.

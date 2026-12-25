@@ -52,7 +52,7 @@ export interface Order {
 
 - `@db.rel.FK` with the type `Customer.id` says that the field holds the id of a customer.
 - `@ui.dict.label` is the text of an entry in the list, `@ui.dict.descr` a second, paler text. Without a label, the list shows the first text field that is no key.
-- The list reads from the controller of `Customer`. It is made like the one for orders in [A Server for Tables and Forms](/guide/server).
+- The list reads from the controller of `Customer`. Make it like the one for orders in [A Server for Tables and Forms](/guide/server): a table in `db.ts`, a controller, and both in `main.ts`.
 
 ::: warning The other type needs its address
 Without `@db.http.path` on `Customer`, a form made from an imported type does not know where the customers are. It shows a plain number input, and says nothing about it. Write the path as the browser asks for it, here with `/api`. Only a type that comes from a server, as in a workflow, has the path already.
@@ -115,12 +115,12 @@ A field that refers to a reference is one too: with `customerId: Order.customerI
 
 The list opens with the first 20 customers. What the user types is looked for on the server:
 
-| The table of customers has                                                                                                         | Found is                                                                                                                      |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| nothing special                                                                                                                    | the **beginning** of the label and of the description, in upper or lower case, and a key that is typed completely and exactly |
-| [a text index](https://db.atscript.dev/search/), or fields with [`@db.column.searchable`](https://db.atscript.dev/search/fallback) | what the search of the table finds                                                                                            |
+| The table of customers has                                                                                                         | Found is                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| nothing special                                                                                                                    | the **beginning** of the label, of the description and of a key that is a text, in upper or lower case. A key that is a number has to be typed completely |
+| [a text index](https://db.atscript.dev/search/), or fields with [`@db.column.searchable`](https://db.atscript.dev/search/fallback) | what the search of the table finds                                                                                                                        |
 
-So with nothing special, "berl" finds the customers in Berlin, "pot" does not find "Teapot", and "004" does not find the product `0042`. When people type a part of the key, or a word from the middle of a name, mark the fields:
+So with nothing special, "berl" finds the customers in Berlin, "004" finds the product `0042`, and "pot" does not find "Teapot". When people type a word from the middle of a name, mark the fields:
 
 ```atscript
 @db.table 'products'
@@ -241,7 +241,7 @@ invalidateValueHelpCache();
 
 The actions of a table do this themselves.
 
-If the address of the customers cannot be reached, or the user has no access, the field becomes a plain input with the id. If only a search fails, the list says "No results".
+If the address of the customers cannot be reached, or the user has no access, the field becomes a plain input with the id. If only a search fails, the list says so, and Enter sends it again.
 
 ## Next steps
 

@@ -344,4 +344,6 @@ Protected methods of `AsWfStore`, for a class of your own:
 | `onShadowTypeMismatch(field, expected, actual)` | Report a value of the wrong type. By default a warning in the console, once for each column                                                                               |
 | `resolveFieldPrimitive(fieldType)`              | Say the type of such a column                                                                                                                                             |
 
+The types `StoredRow` (a row with its state) and `ShadowFieldSpec` (one such column) are exported for these methods.
+
 `findRow()` and `buildSetPayload()` do not cover `delete()`, `cleanup()`, `heal()` and the replacing of a row in `set()`: see [Several customers in one table](/workflows/store#several-customers-in-one-table).

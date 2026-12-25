@@ -159,7 +159,7 @@ function Buttons() {
 
 :::
 
-The example leaves the page after the save. To stay on the page, and to handle a save that fails, see [Save and Conflicts](./saving-edits). [An Edit Page from Start to End](./canonical-example) has it all in one component.
+The example leaves the page after a save, and tells the user nothing when one fails. To stay on the page, and to handle a save that fails, see [Save and Conflicts](./saving-edits). [An Edit Page from Start to End](./canonical-example) has it all in one component.
 
 - **A value that is typed back is no change.** The Save button goes off again.
 - A `decimal` is compared as a number: `36` and `36.00` are the same.

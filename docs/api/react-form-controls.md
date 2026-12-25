@@ -60,9 +60,9 @@ Also for a `<textarea>`. While the user composes a character, such as a Japanese
 ### `useAsNumberInput()` {#useasnumberinput}
 
 ```typescript
-/** For a value that is a text, `field` is required. */
+/** `FieldOfText`: for a value that is a text, `field` is required. */
 function useAsNumberInput<V = number | string | null>(
-  options: UseAsNumberInputOptions<V> & { … },
+  options: UseAsNumberInputOptions<V> & FieldOfText<V>,
 ): UseAsNumberInputReturn;
 
 interface UseAsNumberInputReturn {
@@ -205,9 +205,11 @@ interface UseAsRefPickerReturn {
   setOpen: (open: boolean) => void;
   rows: readonly AsRefPickerRow[];
   searching: boolean;
-  /** `rows` do not belong to the typed text: a search is due, runs or has failed. */
+  /** `rows` do not belong to the typed text yet: a search is due or runs. */
   pending: boolean;
-  /** Searches at once, when `pending` and no search runs. */
+  /** The last search was not answered, so there are no `rows`. `true` until one is. */
+  failed: boolean;
+  /** Searches at once, when `pending` and no search runs, or when it has `failed`. */
   searchNow: () => void;
   selectedKey: string | undefined;
   /** What the input shows: the text of the value, or what is typed. */
@@ -238,7 +240,7 @@ interface AsRefPickerRow {
 }
 ```
 
-`<AsRef>` without its markup: the list, the search and the text of the input. `UseAsRefPickerOptions` are `value`, `onChange`, `onBlur`, `displayText`, `valueHelp`, `disabled`, `readonly` and `emptiedValue` of the props, so pass the props. Always pick with `selectItem()`: `onChange()` fills no other fields. When a search has failed, `failed` is `true` until the next search answers: say so in your list, and offer `searchNow()`. Guide: [Dropdowns and Picker Dialogs](/forms/reference-lists).
+`<AsRef>` without its markup: the list, the search and the text of the input. `UseAsRefPickerOptions` are `value`, `onChange`, `onBlur`, `displayText`, `valueHelp`, `disabled`, `readonly` and `emptiedValue` of the props, so pass the props. Always pick with `selectItem()`: `onChange()` fills no other fields. Tell the user when a search has `failed`, or an empty list looks like "nothing found", and offer `searchNow()`. Guide: [Dropdowns and Picker Dialogs](/forms/reference-lists).
 
 ### `useAsPicker()` {#useaspicker}
 
@@ -362,8 +364,11 @@ interface UseAsValueHelpReturn {
   search: (text: string) => void;
   results: readonly Record<string, unknown>[];
   searching: boolean;
-  /** `results` do not belong to `searchText`: a search is due, runs or has failed. */
+  /** `results` do not belong to `searchText` yet: a search is due or runs. */
   pending: boolean;
+  /** The last search was not answered, so there are no `results`. `true` until one is. */
+  failed: boolean;
+  /** Searches at once, when `pending` and no search runs, or when it has `failed`. */
   searchNow: () => void;
   scope: ValueHelpScope;
   /** Writes the value of a row, and the fields that it fills. */
@@ -375,7 +380,7 @@ interface UseAsValueHelpReturn {
 }
 ```
 
-The dictionary alone, for a picker that is no list below an input. When a search has failed, `failed` is `true` until the next search answers.
+The dictionary alone, for a picker that is no list below an input.
 
 #### `UseAsValueHelpOptions`
 
@@ -497,7 +502,7 @@ function focusNewFocusableAfter(
   ticks?: number,
 ): Promise<void>;
 
-/** Removes a row. The focus goes to the remove button of the next row, else to "Add". */
+/** Removes a row. The focus goes to the remove button of the next row, else of the one before, else to "Add". */
 function removeRowKeepingFocus(
   remove: () => void,
   index: number,

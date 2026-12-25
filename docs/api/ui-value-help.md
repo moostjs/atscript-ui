@@ -135,6 +135,8 @@ interface ResolvedValueHelp {
   /** The operators of a field, where the server limits them. */
   filterOps?: Record<string, string[]>;
   sortableFields: string[];
+  /** The fields that this user may read. Not there when `/meta` does not list them. */
+  readableFields?: string[];
   /** The server has a search for the table. */
   searchable: boolean;
   targetType: TAtscriptAnnotatedType;
@@ -196,7 +198,12 @@ The condition of a list that [depends on other fields](/forms/reference-bindings
 ### `valueHelpFills()` {#valuehelpfills}
 
 ```typescript
-function valueHelpFills(info: ValueHelpInfo, row: Record<string, unknown>): ValueHelpFillWrite[];
+function valueHelpFills(
+  info: ValueHelpInfo,
+  row: Record<string, unknown>,
+  /** Also leaves out what this user may not read. */
+  resolved?: ResolvedValueHelp | null,
+): ValueHelpFillWrite[];
 
 interface ValueHelpFillWrite {
   local: string;

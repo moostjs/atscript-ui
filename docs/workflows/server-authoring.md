@@ -1,3 +1,7 @@
+---
+description: Write a workflow as a class - steps, branches, the context, ending a run early, the endpoint with its access rules, and how a workflow gets its name.
+---
+
 # Write the Workflow
 
 A workflow is a class with a list of steps and one method for each step. This page shows how to write it, how to
@@ -168,7 +172,7 @@ use `normalizeWfId()` of `@moostjs/event-wf`, which removes the slash.
 Step ids get the same prefix, so two controllers can both have a step `address`. See
 [Step ids](https://moost.org/wf/steps#step-ids-and-the-controller-prefix).
 
-## Next
+## Next steps
 
 - [Form Input & Errors](/workflows/form-input): check an answer and send the form back.
 - [Actions](/workflows/actions): "Back", "Save for later".

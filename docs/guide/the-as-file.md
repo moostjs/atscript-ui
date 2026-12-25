@@ -71,7 +71,7 @@ export interface Order {
 }
 ```
 
-- **The form** of an order has a search field for the customer, a date and an amount in euros side by side, a select, and a text area. It asks for a customer and a date, and refuses a note of 501 characters.
+- **The form** of an order has a search field for the customer, a date and an amount in euros side by side, a select, and a text area. It asks for a customer, a date and a total, and refuses a note of 501 characters.
 - **The table** has a column for each field but the note. The status is filtered with a list of its values, the total as a number, the dates by a period.
 - **The search field** asks the address in `@db.http.path`. Without that line the form has a plain input for the number of the customer.
 - **The server** checks the same rules when the order is saved.

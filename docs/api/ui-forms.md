@@ -14,7 +14,7 @@ import { Order } from "./order.as";
 
 const def = createFormDef(Order);
 const formData = createFormData(Order); // { value: { … } }
-const errors = getFormValidator(def)({ data: { ...formData.value } }); // { due: "Must not be empty" }
+const errors = getFormValidator(def)({ data: formData.value }); // { due: "Must not be empty" }
 ```
 
 **Two shapes of data.** A form keeps its data in a container, `{ value: order }`. The functions for [changes](#form-diff-engine) and paths take the container. The validator and the functions for sending take the order itself, `formData.value`.
@@ -108,6 +108,10 @@ interface FormFieldDef<V = unknown> {
   picker?: true;
   /** The field belongs to the server. */
   derived?: true;
+  /** It stands in an object without a section that is `@meta.readonly`. */
+  inReadonly?: true;
+  /** The path of the optional object without a section around it. Not validated while the data does not have this object. */
+  inOptional?: string;
   /** The list or the union around the field, when its `@ui.literalLabel` counts for the field too. */
   labelsFrom?: TAtscriptAnnotatedType;
 }
@@ -379,7 +383,7 @@ The validator checks the data as it is. Validate and send the result of `normali
 
 ```ts fragment
 const order = validate.normalize(formData.value);
-const errors = validate({ data: { ...order } });
+const errors = validate({ data: order });
 if (Object.keys(errors).length === 0) await orders.insert(formPayload(def, order));
 ```
 

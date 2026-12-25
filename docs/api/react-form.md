@@ -1078,7 +1078,7 @@ These are the exports of [`@atscript/ui`](/api/ui), so that a form needs no seco
 
 Exported for the other packages for React, and for an adapter of your own. An app does not need them.
 
-| Export                                                                                                                                                                         | What it does                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `useUnit`, `useLive`, `useAsUnitTexts`, `plainOf`, `Unit`, `WatchSource` of `/reactivity`                                                                                      | Tie a component to the state that the packages are built on. `useTracked` of this path also takes a ref. The types of Vue show there |
-| `/internal`: `saysSame`, `remember`, `copyOf`, `keptParts`, `sameParts`, `keep`, `useLatest`, `useSame`, `useHandedDown`, `useHydrating`, `writeShown`, `Start`, `OrUndefined` | Only for our own packages: any release may change them                                                                               |
+| Export                                                                                    | What it does                                                                                                                         |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `useUnit`, `useLive`, `useAsUnitTexts`, `plainOf`, `Unit`, `WatchSource` of `/reactivity` | Tie a component to the state that the packages are built on. `useTracked` of this path also takes a ref. The types of Vue show there |
+| `@atscript/react-form/internal`                                                           | Only for our own packages: any release may change it                                                                                 |

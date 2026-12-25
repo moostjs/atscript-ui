@@ -138,19 +138,24 @@ async function save() {
   try {
     await props.client.update({ id: props.id, ...patch });
     form.value!.rebase(sent);
-    notice.value = "Saved.";
     // The new version. When this fails, the next save is refused and takes over the row.
     const fresh = await props.client.one(props.id).catch(() => null);
     if (fresh) form.value!.rebaseOnto({ value: fresh });
+    notice.value = form.value!.isDirty ? "Saved, but not what you typed since." : "Saved.";
   } catch (error) {
-    if (error instanceof VersionMismatchError) await takeOver().catch(show);
+    if (isStale(error)) await takeOver().catch(show);
     else show(error);
   } finally {
     saving = false;
   }
 }
 
-// Somebody else has saved this order since it was loaded.
+// Somebody else has saved or deleted this order since it was loaded.
+function isStale(error: unknown) {
+  return (
+    error instanceof VersionMismatchError || (error instanceof ClientError && error.status === 404)
+  );
+}
 async function takeOver() {
   const fresh = await props.client.one(props.id);
   if (!fresh) {
@@ -276,19 +281,25 @@ export function OrderEditor({ id, client }: { id: number; client: Client<typeof 
     try {
       await client.update({ id, ...patch });
       form.rebase(sent);
-      setNotice("Saved.");
       // The new version. When this fails, the next save is refused and takes over the row.
       const fresh = await client.one(id).catch(() => null);
       if (fresh) form.rebaseOnto(fresh);
+      setNotice(form.getState().isDirty ? "Saved, but not what you typed since." : "Saved.");
     } catch (error) {
-      if (error instanceof VersionMismatchError) await takeOver().catch(show);
+      if (isStale(error)) await takeOver().catch(show);
       else show(error);
     } finally {
       saving.current = false;
     }
   }
 
-  // Somebody else has saved this order since it was loaded.
+  // Somebody else has saved or deleted this order since it was loaded.
+  function isStale(error: unknown) {
+    return (
+      error instanceof VersionMismatchError ||
+      (error instanceof ClientError && error.status === 404)
+    );
+  }
   async function takeOver() {
     const fresh = await client.one(id);
     if (!fresh) {
@@ -362,9 +373,13 @@ When nothing changed, it is `{}`, and no request goes out. Do not send an unchan
 
 The form stays open while the request runs. `sent` is a copy of the data from the moment of the save. After it, `rebase(sent)` says "this is stored now", so what was typed since counts as a new change. Then the row is read once more, as the answer to a save does not have the new version. Without this the next save would be refused.
 
+Until all of this is done, a second click on Save does nothing. So the page says when something is still unsaved: a plain "Saved." would let the user leave and lose it.
+
 ### A second person
 
 When the row has changed since it was loaded, the server answers `409`, and the client throws a `VersionMismatchError`. The page then reads the row and calls `rebaseOnto()`: fields that the user has not touched take the new values, and the user's own changes stay. `conflicts` names the fields that both have changed. The next save goes through and replaces those, so tell the user before.
+
+When somebody has deleted the order, the answer to the save is a `404`. The page then finds no row, and says so.
 
 ### Errors of the server {#server-field-errors-land-on-the-fields}
 

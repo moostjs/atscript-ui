@@ -1,3 +1,7 @@
+---
+description: Save the token of a workflow run in a place of your own - an example, and when the callback for a changed token comes.
+---
+
 # Keep the Token Yourself
 
 `persistToken` keeps the token of a run [in the tab](/workflows/reloads). To keep it somewhere else, for example in the
@@ -107,7 +111,7 @@ Whoever reads it can go on with the run. Do not send it to a log or an analytics
 address.
 :::
 
-## Next
+## Next steps
 
 - [Links and Reloads](/workflows/reloads): the ready option, and links.
 - [Token rules](https://wooks.moost.org/wf/tokens): what the server does with a token.

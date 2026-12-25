@@ -1,3 +1,7 @@
+---
+description: Processes of several forms that your server leads, such as a checkout or an approval - what a workflow is, how page and server talk, and which page answers what.
+---
+
 # Workflows
 
 A workflow is a process of several forms, such as a checkout or an approval. The server decides which form comes
@@ -63,7 +67,8 @@ page                              server
 ```
 
 - Each form is an `.as` type. The server sends it with the answer, so the page needs no code for a new step.
-- The **token** stands for the waiting run. Whoever has it can go on with the run.
+- One user going through the workflow is a **run**. The **token** stands for the waiting run. Whoever has it can go on
+  with the run.
 - The **context** is the data of the run. It stays on the server, or travels encrypted, and the page sees only
   [what a form asks for](/workflows/context).
 

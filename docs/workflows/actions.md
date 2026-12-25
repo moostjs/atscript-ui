@@ -1,3 +1,7 @@
+---
+description: Buttons besides the submit button of a step, such as Back or Save for later - declare them, read them on the server, and run them from outside of the form.
+---
+
 # Actions
 
 The submit button of a step goes on. An **action** is another button of the same form: "Save for later", "Back",
@@ -197,7 +201,7 @@ With `useWfForm()`, `action(name)` sends a name, `actionWithData(name, data)` yo
 An action during a submit does not stop the submit on the server: see
 [One request at a time](/workflows/start-and-expire#aborting).
 
-## Next
+## Next steps
 
 - [Pass Context to the Form](/workflows/context): a text such as "Send again to ann@example.com".
 - [`@WfAction`](/api/moost-wf#wfaction-form) in the reference.

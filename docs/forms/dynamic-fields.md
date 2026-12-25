@@ -221,7 +221,7 @@ In a [workflow](/workflows/context), the server fills the context.
 
 Each stands behind `@ui.form.fn.` and wins over the annotation with a fixed value. A field with an `attr` of its own does not get those of its type, so repeat them. Classes and styles add up. What each one takes is in [Form Annotations](./annotations).
 
-For the header of a [section](./nested-objects), write `@ui.form.fn.title` above the interface of that object. There it gets the five arguments of a field, and `v` is the object.
+For the header of a [section](./nested-objects), write `@ui.form.fn.label` at the field, or `@ui.form.fn.title` above the interface of the object, which wins. Both get the five arguments of a field, and `v` is the object.
 
 ## Texts in the user's language {#texts-in-the-users-language}
 
@@ -249,7 +249,7 @@ The rest of the form goes on working.
 
 ::: vue
 
-The field is then left out of the form. If your app has an `app.config.errorHandler`, it gets all these errors.
+The field is then left out of the form. Your `app.config.errorHandler` gets all these errors. Without such a handler, Vue throws them again while you develop, and then the whole form is missing.
 
 :::
 

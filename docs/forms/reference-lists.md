@@ -87,7 +87,7 @@ export interface Pickup {
 }
 ```
 
-They also count for the filter dialog of a table with this field. Name only fields that every user of the form may read: the server refuses the list to the others.
+They also count for the filter dialog of a table with this field. A column that a user may not read is left out for this user, if the server [takes it out of `/meta`](https://db.atscript.dev/http/meta-hooks#applymetaoverlay). Otherwise it refuses the whole list.
 
 ## When one value stands in several rows {#columns-tell-rows-apart}
 
@@ -199,7 +199,7 @@ The place below the list is `renderListEnd`. To open the dialog with the table f
 
 :::
 
-`selectItem(row)` does what a click in the list does: it stores the value, fills the other fields and validates. So the row needs the stored field and all fields that a fill reads. A fill whose field is missing in the row empties its target.
+`selectItem(row)` does what a click in the list does: it stores the value, fills the other fields and validates. So the row needs the stored field and all fields that a fill reads. A fill whose field is missing in the row leaves its target as it is.
 
 Both places also get the typed text, the conditions of the list and functions to close it.
 

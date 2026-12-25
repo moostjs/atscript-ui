@@ -1,3 +1,7 @@
+---
+description: Keep a workflow run across a reload, open one from a link, and take the token out of the address - with sessionStorage or a cookie.
+---
+
 # Links and Reloads
 
 The page needs the token of the run for every request. This page shows how it gets the token from a link, how it keeps
@@ -125,9 +129,14 @@ export function Approve() {
 
 :::
 
-Without a link the page now goes on with its saved run, and with neither it starts a new one. If only a link may open it,
-[let the server refuse a start](https://moost.org/wf/access#start-in-one-place-resume-in-another), and keep
-[the error screen without "Start over"](/workflows/outlets-resume#the-page-of-the-link).
+Without a link the page now goes on with its saved run.
+
+::: warning With neither, it starts a new run
+The manager who reloads the page after the decision, or opens `/approve` by hand, sees the first form, the one of the
+customer. If only a link may open the page,
+[let the server refuse a start](https://moost.org/wf/access#start-in-one-place-resume-in-another) at this address, and give
+the page [an error screen without "Start over"](/workflows/outlets-resume#the-page-of-the-link).
+:::
 
 ::: danger Do not write a token back into the address
 The server can change the token as the run goes on, for example after a person has set a password. The current one can do
@@ -140,7 +149,8 @@ What `persistToken` does in detail:
 
 - **One entry for each page and workflow**, with the key `wf:<page>:<name>`. The page is the path, so
   `/orders/42/approve` and `/orders/43/approve` have two runs. Give a `persistTokenKey` when one page shows the same
-  workflow twice, and with hash routing, where every page has the same path.
+  workflow twice. In React also with hash routing, where every page has the same path. With Vue Router the entry follows
+  the route.
 - **The saved run wins over the same link.** Opening the email again in this tab goes on where the run is now. Another link
   starts from itself.
 - **A dead saved run gives way to the link**, once and without an error in between.
@@ -168,7 +178,7 @@ sending the first form approves 9. Use it for a workflow that is open once at a 
   does that here and stores nothing. `onLinkUsed` comes when an answer has set the cookie.
 - A second tab, or a reload, while a request is on its way can start a second run.
 
-## Next
+## Next steps
 
 - [Keep the Token Yourself](/workflows/own-token-storage): another storage than the tab.
 - [Starts, Retries and Expired Runs](/workflows/start-and-expire): what a `410` means.

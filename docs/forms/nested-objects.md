@@ -77,7 +77,7 @@ export interface Order {
 
 - **What makes a section:** `@meta.label`, `@meta.description`, `@ui.type`, and every `@ui.form.*` annotation, on the field or above the type of the object. Without a label the title is the name of the field.
 - **What does not:** `@ui.form.order` and `@ui.form.grid.*`. They place a field, and an object without a section has no place of its own. Put them on the fields inside.
-- **To hide all fields of an object at once**, put `@ui.form.hidden` on the object. To lock them, `@meta.readonly` works for a section only: give the object a label too.
+- **To hide all fields of an object at once**, put `@ui.form.hidden` on the object, and to lock them `@meta.readonly`.
 
 ## Optional objects
 
@@ -86,7 +86,7 @@ An optional object is a button first, "Add Billing address". A click adds it wit
 While it is not there, its required fields are not asked for.
 
 ::: warning Give an optional object a label
-Without a label there is no button, and its fields stand in the form from the start. Then the user cannot leave the object out once something is typed.
+Without a label there is no button, and its fields stand in the form from the start. As long as nothing is typed in them, the object is left out and its required fields are not asked for. But once something is typed, the user cannot leave it out again.
 :::
 
 ## Objects that contain themselves
@@ -112,7 +112,7 @@ Make the inner one optional or a list, as here. A required one would never end.
 
 With [Atscript DB](https://db.atscript.dev/relations/), an order can have the rows of another table: fields with `@db.rel.from`, `@db.rel.to`, `@db.rel.via` or `@db.rel.store`. **A form leaves them out.** They are not shown, not checked, and not sent, also when the loaded order has them. To choose the customer of an order, show the foreign key: [Pick a Record](./references).
 
-To edit related rows in the same form, put any `@ui.form.*` annotation on the field:
+To edit related rows in the same form, put any `@ui.form.*` annotation on the field, and let the database accept them with `@db.depth.limit`:
 
 ```atscript
 // src/shop.as
@@ -132,6 +132,7 @@ export interface OrderLine {
 }
 
 @db.table 'orders'
+@db.depth.limit 1
 export interface Order {
     @meta.id
     @db.default.increment
@@ -142,11 +143,26 @@ export interface Order {
     @db.rel.from
     @ui.form.label.singular 'line'
     lines?: OrderLine[]
+
+    @db.column.version
+    version: number
 }
 ```
 
+A stored order has to be loaded with its lines:
+
+```ts fragment
+const order = await client.one(id, { controls: { $with: ["lines"] } });
+```
+
+::: danger Without them, a save deletes the stored lines
+When the loaded order has no `lines`, the form shows "Add Lines". If the user adds one and saves, it **replaces all lines in the database**.
+
+Adding a line always sends the whole list. So a line that somebody else has written into `order_lines` in the meantime is deleted too. The version notices only what others have changed through the order.
+:::
+
 ::: warning The form then writes the other table
-What the user changes in the lines is sent with the order, and the database changes the rows of `order_lines`. Allow it on the server only for users who may do that. See [Nested writes](https://db.atscript.dev/relations/deep-operations).
+With `@db.depth.limit`, everybody who may write an order may also add, change and delete its lines, and no rule of the controller for the lines runs. Refuse what you do not want in the controller of the order: see [what the limit opens](https://db.atscript.dev/relations/deep-operations#depth-limit).
 :::
 
 ## Next steps

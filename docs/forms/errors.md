@@ -46,13 +46,17 @@ const client = new Client<typeof Order>("/api/orders");
 const types = createDefaultTypes();
 const { def, formData } = createAsFormDef(Order);
 const errors = ref<Record<string, string>>({});
+const saving = ref(false);
 
 async function save(order: Order) {
   errors.value = {};
+  saving.value = true;
   try {
     await client.insert(order);
   } catch (error) {
     errors.value = errorsOf(error); // [!code highlight]
+  } finally {
+    saving.value = false;
   }
 }
 
@@ -67,7 +71,14 @@ function errorsOf(error: unknown) {
 </script>
 
 <template>
-  <AsForm :def="def" :form-data="formData" :types="types" :errors="errors" @submit="save" />
+  <AsForm
+    :def="def"
+    :form-data="formData"
+    :types="types"
+    :errors="errors"
+    :loading="saving"
+    @submit="save"
+  />
 </template>
 ```
 
@@ -88,17 +99,30 @@ const types = createDefaultTypes();
 export function NewOrder() {
   const { def, formData } = useAsFormDef(Order);
   const [errors, setErrors] = useState<Record<string, string>>();
+  const [saving, setSaving] = useState(false);
 
   async function save(order: Order) {
     setErrors(undefined);
+    setSaving(true);
     try {
       await client.insert(order);
     } catch (error) {
       setErrors(errorsOf(error)); // [!code highlight]
+    } finally {
+      setSaving(false);
     }
   }
 
-  return <AsForm def={def} formData={formData} types={types} errors={errors} onSubmit={save} />;
+  return (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      errors={errors}
+      loading={saving}
+      onSubmit={save}
+    />
+  );
 }
 
 function errorsOf(error: unknown) {
@@ -113,6 +137,7 @@ function errorsOf(error: unknown) {
 
 :::
 
+- **`loading` locks the form** while the request runs. Without it, a second Enter makes a second order.
 - An entry without a path is about the whole record, so it goes to `__form`. If two entries have no path, join them.
 - When there was **no answer** at all, the client throws a `TransportError`. Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
 - Also a field that the user may not write comes back with its path.
@@ -166,19 +191,21 @@ export interface GiftOrder {
 The greeting is hidden and empty, so the submit is refused, and above the button stands "Greeting: Write a greeting". The user can do nothing about it.
 :::
 
-Make such a field optional, and ask for it with a rule at a field that is visible:
+Put the condition into [a rule](./validation#your-own-rule), in place of `@meta.required`:
 
 ```atscript
 export interface GiftOrder {
     @meta.label 'It is a gift'
-    @ui.form.validate '(v, data) => !v || !!data.greeting || "Write a greeting"' // [!code highlight]
     gift: boolean
 
     @meta.label 'Greeting'
     @ui.form.fn.hidden '(v, data) => !data.gift'
-    greeting?: string // [!code highlight]
+    @ui.form.validate '(v, data) => !data.gift || !!v || "Write a greeting"' // [!code highlight]
+    greeting: string
 }
 ```
+
+A number, a date and a reference are refused while they are empty, whatever the rule says. Make such a field optional, and put the rule at a field that always has a value, here at `gift`: `(v, data) => !v || !!data.wrapUntil || "Until when?"`.
 
 What was typed before the field was hidden stays in the data and is sent. Drop it on the server if it must not be stored.
 

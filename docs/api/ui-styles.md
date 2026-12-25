@@ -193,9 +193,7 @@ const presets = [
 | `processLocalSvg` | see the meaning                | Changes the SVG of a file. By default a fixed size is removed, and every color becomes that of the text, unless the file begins with `<!-- colored -->` |
 | `logger`          | failures only, on the console  | `console` tells of each icon, `false` of nothing. The type is `IconsLoaderLogger`                                                                       |
 
-::: warning Take our own icons from `bakedIcons`
-`defaultAsIconAliases` has the names of our icons at Iconify. Four of them, `loading`, `value-help`, `field-empty` and `field-fill`, are files that are not in the package. With this map as `aliases`, they stay empty.
-:::
+Take our own icons from [`bakedIcons`](#bakedicons), as above. `defaultAsIconAliases` has their names at Iconify: with this map as `aliases`, the build loads them from the network.
 
 ## Tags in Vue templates {#vite-subpath-asresolver}
 

@@ -1,3 +1,7 @@
+---
+description: End a workflow with a message, a redirect, a countdown or buttons - what the server sends, how the page shows it, and how to replace parts of it.
+---
+
 # Finish Screens
 
 The last step says how the workflow ends: with a message, a redirect, a countdown or buttons. `<AsWfForm>` shows that by
@@ -268,7 +272,7 @@ actions**: redirects are yours then. [`useWfFinish`](/api/react-wf#usewffinish-o
 - To use the button that fills up elsewhere, see
   [the progress button](/styling/own-markup#c8-progress).
 
-## Next
+## Next steps
 
 - [Links and Reloads](/workflows/reloads): what is left in the address and in the tab.
 - [The types of the answer](/api/moost-wf#finish-screen-envelope) in the reference.

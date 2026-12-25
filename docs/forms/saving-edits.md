@@ -61,7 +61,7 @@ async function save() {
 :::
 
 1. **The copy** is what this request sends. The user can type on.
-2. **`rebase(sent)`** says that the copy is stored. What was typed since stays in the form, counts as changed, and goes out with the next save. This is also true for a value that the user has typed back to the one from before the save.
+2. **`rebase(sent)`** says that the copy is stored. What was typed since stays in the form, counts as changed, and goes out with the next save. This is also true for a value that the user has typed back to the one from before the save. `isDirty` is still `true` then: do not tell the user that all is saved.
 3. **`rebaseOnto(fresh)`** brings in what the server has set: the new version, times, a trimmed text. The answer to a save does not have them. Without a version and without such fields you can leave this step out.
 
 **When the save fails**, neither call runs. All changes stay in the form, and the next patch has them again.
@@ -176,6 +176,8 @@ The patch has no version, and the last save wins, when
 - you call `getPatch({ cas: false })`.
 
 The server saves such a patch. To insist on a version, [refuse a change without it](https://db.atscript.dev/http/concurrency#occ-over-http).
+
+Without a version, a save of an order that somebody has deleted is no error either: `update()` returns `matchedCount: 0`. Look at it before you call `rebase()`, or the form says "saved" and the text is lost. With a version the client throws a `ClientError` with the status `404`.
 :::
 
 If your store gives out [versions as a text](https://db.atscript.dev/api/version-tokens), the patch has that text. Only a patch that changes nothing but related rows has none.

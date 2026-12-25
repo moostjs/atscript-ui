@@ -180,6 +180,8 @@ interface UseAsSsoProvidersReturn {
   /** The providers without `secondary`, and those with it. */
   primary: AsSsoProvider[];
   secondary: AsSsoProvider[];
+  /** The field is disabled or read-only: `select()` does nothing. Disable the buttons. */
+  locked: boolean;
   /** Writes the id into the field and runs its action. */
   select: (provider: AsSsoProvider) => void;
 }

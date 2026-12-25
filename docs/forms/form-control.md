@@ -153,7 +153,7 @@ With [`firstValidation="none"`](./validation#when-does-validation-fire) nothing 
 - References, dates and fields that the [database fills](./optional-fields#fields-the-database-fills) are empty, unless they have a `@meta.default`.
 - **What the form does not show stays as it is**: the version, related rows, and other properties of your data.
 - Messages go away. Only an error of the server stays, at a field whose value has not changed, and in `__form`. Take these out of your `errors` yourself.
-- With change tracking the empty form counts as unchanged.
+- With change tracking the empty form counts as unchanged. So a save does not empty the stored fields.
 
 The focus stays in the form. If the button that was clicked goes off, or the field with the focus is gone, the first field gets it.
 
