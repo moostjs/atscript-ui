@@ -82,6 +82,19 @@ jobs:
           include-hidden-files: true
           retention-days: 5
 
+  # The packages as a new app gets them.
+  packed:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          built: true
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm check:packed
+
   docs:
     needs: build
     if: github.ref == 'refs/heads/main' || contains(github.ref, 'docs')
