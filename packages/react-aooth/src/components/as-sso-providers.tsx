@@ -5,7 +5,7 @@ import { useAsSsoProviders, type AsSsoProvidersProps } from "../hooks";
 /** Buttons to sign in with a provider: pressing one selects it and runs the field's action. */
 export function AsSsoProviders(props: AsSsoProvidersProps) {
   const { t } = useAsLocale();
-  const { primary, secondary, select } = useAsSsoProviders(props);
+  const { primary, secondary, locked, select } = useAsSsoProviders(props);
   if (!primary.length && !secondary.length) return null;
   const buttons = (providers: AsSsoProvider[], className: string) =>
     providers.map((provider) => (
@@ -13,7 +13,7 @@ export function AsSsoProviders(props: AsSsoProvidersProps) {
         key={provider.id}
         type="button"
         className={className}
-        disabled={props.disabled}
+        disabled={locked}
         onClick={() => select(provider)}
       >
         {provider.icon && (

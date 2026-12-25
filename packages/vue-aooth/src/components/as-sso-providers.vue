@@ -42,8 +42,9 @@ const hasBoth = computed(
 // selects it (writes its id to the bound model) AND immediately fires the
 // form action so the data-carrying `@wf.action.withData` submits with the
 // chosen provider. There is no separate "Continue" button.
+const locked = computed(() => !!props.disabled || !!props.readonly);
 function select(provider: AsSsoProvider) {
-  if (props.disabled) return;
+  if (locked.value) return;
   props.model.value = provider.id;
   // Selecting without a wired action still commits the id (above) but has
   // nothing to fire — guard so we never emit an undefined action name.
@@ -103,7 +104,7 @@ const { t } = useAsTexts();
           :key="p.id"
           type="button"
           class="as-sso-provider-btn"
-          :disabled="disabled"
+          :disabled="locked"
           @click="select(p)"
         >
           <span v-if="p.icon" :class="p.icon" class="as-sso-provider-icon" aria-hidden="true" />
@@ -123,7 +124,7 @@ const { t } = useAsTexts();
           :key="p.id"
           type="button"
           class="as-sso-provider-chip"
-          :disabled="disabled"
+          :disabled="locked"
           @click="select(p)"
         >
           <span v-if="p.icon" :class="p.icon" class="as-sso-provider-icon" aria-hidden="true" />
