@@ -5,6 +5,7 @@ import type { ColumnDef } from "@atscript/ui";
 import { computeDefaultColumnWidth, reconcileColumnWidthDefaults } from "@atscript/ui-table";
 import AsTableRoot from "../components/as-table-root.vue";
 import AsTable from "../components/as-table.vue";
+import AsTableHeaderCell from "../components/defaults/as-table-header-cell.vue";
 import { useTableContext } from "../composables/use-table-state";
 import { clearTableCache } from "../composables/use-table";
 import type { ReactiveTableState } from "../types";
@@ -186,6 +187,25 @@ describe("<AsTable> resize via state", () => {
     await wrapper.vm.$nextTick();
 
     expect(state.columnWidths.value.b).toEqual({ w: "175px", d: initialB.d });
+  });
+
+  it("the header cell is given the same as a function, only where columns can be resized", async () => {
+    const { Host, stateRef } = buildHost({ url: "/resize-fit-1" });
+    const wrapper = mount(Host);
+    await flushPromises();
+    Object.defineProperty(thByPath(wrapper.element, "b"), "scrollWidth", { value: 130 });
+    const cellProps = (host: typeof wrapper, at: number) =>
+      host.findAllComponents(AsTableHeaderCell)[at]!.props() as {
+        column: ColumnDef;
+        onFitWidth?: (column: ColumnDef) => void;
+      };
+    const { column, onFitWidth } = cellProps(wrapper, 1);
+    onFitWidth!(column);
+    expect(stateRef.value!.columnWidths.value.b!.w).toBe("130px");
+
+    const fixed = mount(buildHost({ url: "/resize-fit-2", resizable: false }).Host);
+    await flushPromises();
+    expect(cellProps(fixed, 1).onFitWidth).toBeUndefined();
   });
 
   it("th width binding reads from the entry's `w` field", async () => {

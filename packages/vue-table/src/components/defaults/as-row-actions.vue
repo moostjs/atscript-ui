@@ -14,7 +14,7 @@
 //   as-row-actions-intent-primary
 //   as-row-actions-intent-secondary
 //   as-row-actions-btn-labelled
-import { onScopeDispose } from "vue";
+import { onScopeDispose, useTemplateRef } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import { DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 import { useTableContext } from "../../composables/use-table-state";
@@ -23,6 +23,7 @@ import { createRowActions } from "@atscript/ui-core/table";
 import { intentClass } from "../../composables/state/intent-class";
 import { useLazyOverlay } from "../../composables/use-lazy-overlay";
 import AsActionMenuContent from "../internal/as-action-menu-content.vue";
+import AsActionReason from "../internal/as-action-reason.vue";
 import type { TVueTableActionInfo } from "../../types";
 
 const props = defineProps<{
@@ -46,12 +47,16 @@ const { t } = useAsTexts();
 const { open, mounted, closedTrigger, onTriggerMounted, onOpenAutoFocus, onRootUnmounted } =
   useLazyOverlay("menu");
 
+// There while the only action is not available.
+const reason = useTemplateRef("reason");
+
 const rowActions = createRowActions(state, {
   row: () => props.row,
   pk: () => props.pk,
   actions: () => props.actions,
   onRowChange: () => {
     open.value = false;
+    if (reason.value) reason.value.open = false;
   },
 });
 onScopeDispose(rowActions.start());
@@ -71,7 +76,11 @@ const { view, trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } 
         intentClass('as-row-actions', view.single),
       ]"
       :data-default="view.single === view.default || undefined"
-      @click.stop="onTriggerClick(view.single, view.singleHref, $event)"
+      :aria-haspopup="reason ? 'menu' : undefined"
+      :aria-expanded="reason?.open"
+      @click.stop="
+        reason ? reason.toggle($event) : onTriggerClick(view.single, view.singleHref, $event)
+      "
       @auxclick.stop="onTriggerAuxClick(view.single, view.singleHref, $event)"
     >
       <span
@@ -83,6 +92,12 @@ const { view, trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } 
         view.single.label || view.single.name
       }}</span>
     </component>
+    <AsActionReason
+      v-if="view.single.disabledReason"
+      ref="reason"
+      :action="view.single"
+      prefix="as-row-actions"
+    />
   </td>
   <td v-else class="as-row-actions">
     <button

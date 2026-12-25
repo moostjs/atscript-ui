@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import type { ColumnReorderPosition, ColumnWidthsMap, FieldFilters } from "@atscript/ui-table";
 import { fitColumnWidth } from "@atscript/ui-core/table";
@@ -88,6 +88,7 @@ const {
   onResizeHandlePointerMove,
   onResizeHandleEnd,
   onResizeHandleDoubleClick,
+  fitWidth,
   thClasses,
   widthStyle,
 } = useColumnHeaderDragResize({
@@ -105,6 +106,13 @@ const {
       }
     : undefined,
 });
+
+const theadEl = ref<HTMLElement | null>(null);
+const onFitWidth = computed(() =>
+  props.resizable && props.enableAutoFit
+    ? (column: ColumnDef) => fitWidth(theadEl.value, column.path)
+    : undefined,
+);
 
 /**
  * The select-all control is a `role="checkbox"` span, not a `<button>`, so
@@ -127,7 +135,7 @@ const { t } = useAsTexts();
 </script>
 
 <template>
-  <thead>
+  <thead ref="theadEl">
     <tr :aria-rowindex="rowIndex">
       <th v-if="hasSelectColumn" class="as-th-select">
         <slot
@@ -191,6 +199,7 @@ const { t } = useAsTexts();
             :filters="filters?.[col.path]"
             :column-menu="columnMenu"
             :width-entry="columnWidths[col.path]"
+            :on-fit-width="onFitWidth"
             @sort="(c: ColumnDef, d: 'asc' | 'desc' | null) => emit('sort', c, d)"
             @hide="(c: ColumnDef) => emit('hide', c)"
             @filter="(c: ColumnDef) => emit('filter', c)"

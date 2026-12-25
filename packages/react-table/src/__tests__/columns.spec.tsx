@@ -79,7 +79,17 @@ it("a handle in the header makes its column wider, and a double click as wide as
   );
   send(grip, "dblclick");
   await settle();
-  expect(width().w).not.toBe("150px");
+  const fitted = width().w;
+  expect(fitted).not.toBe("150px");
+  handle.resetColumnWidth("price");
+  await settle();
+  await click(header("price").querySelector(".as-th-btn"));
+  await click(
+    [...document.querySelectorAll("[role=menuitem]")].find((item) =>
+      item.textContent.startsWith("Fit width"),
+    ),
+  );
+  expect(width().w).toBe(fitted);
 });
 
 const column = (path: string, more: Partial<ColumnDef> = {}): ColumnDef => ({

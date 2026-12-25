@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useSlots } from "vue";
-import { DropdownMenuContent, DropdownMenuSeparator } from "reka-ui";
+import { computed, useId, useSlots } from "vue";
+import { DropdownMenuContent, DropdownMenuSeparator, injectDropdownMenuRootContext } from "reka-ui";
 import { actionMenuItems } from "@atscript/ui-core/table";
 import { useTableContext } from "../../composables/use-table-state";
 import AsActionMenuItem from "./as-action-menu-item.vue";
@@ -18,7 +18,15 @@ const props = defineProps<{
    * item + `select` path; a string turns navigate items into real anchors / new-tab-able prompts.
    */
   hrefFor: (action: TVueTableActionInfo) => string | undefined;
+  /** The button the menu belongs to, when that is no `DropdownMenuTrigger`. */
+  button?: HTMLElement;
 }>();
+
+if (props.button) {
+  const root = injectDropdownMenuRootContext();
+  root.triggerElement.value = props.button;
+  root.triggerId = props.button.id ||= useId();
+}
 
 const emit = defineEmits<{
   (e: "select", action: TVueTableActionInfo, event: KeyboardEvent | MouseEvent): void;
@@ -44,7 +52,7 @@ const visibleGroups = computed(() => actionMenuItems(state, props.groups, props.
 </script>
 
 <template>
-  <DropdownMenuContent :class="`${prefix}-menu`" :side-offset="4" align="end">
+  <DropdownMenuContent :class="`${prefix}-menu`" :side-offset="4" align="end" :reference="button">
     <template v-for="(group, gIdx) in visibleGroups" :key="gIdx">
       <DropdownMenuSeparator v-if="gIdx > 0" :class="`${prefix}-menu-separator`" />
       <AsActionMenuItem

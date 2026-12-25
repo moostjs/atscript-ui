@@ -13,13 +13,14 @@
 //   as-table-actions-intent-warning
 //   as-table-actions-intent-primary
 //   as-table-actions-intent-secondary
-import { onScopeDispose } from "vue";
+import { onScopeDispose, useTemplateRef } from "vue";
 import { DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 import { useTableContext } from "../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { createActionsToolbar } from "@atscript/ui-core/table";
 import { intentClass } from "../composables/state/intent-class";
 import AsActionMenuContent from "./internal/as-action-menu-content.vue";
+import AsActionReason from "./internal/as-action-reason.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -48,6 +49,8 @@ const toolbar = createActionsToolbar(state, { level: () => props.level, t });
 onScopeDispose(toolbar.start());
 const { resolved, hasAny, isRunning, triggerLabel, menuBusy, liveMessage } = toolbar;
 const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = toolbar;
+// There while the default action is not available.
+const reason = useTemplateRef("reason");
 </script>
 
 <template>
@@ -71,7 +74,13 @@ const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = tool
         data-default
         :aria-label="triggerLabel(resolved.defaultAction)"
         :aria-busy="isRunning(resolved.defaultAction) ? 'true' : undefined"
-        @click="onTriggerClick(resolved.defaultAction, resolved.defaultHref, $event)"
+        :aria-haspopup="reason ? 'menu' : undefined"
+        :aria-expanded="reason?.open"
+        @click="
+          reason
+            ? reason.toggle($event)
+            : onTriggerClick(resolved.defaultAction, resolved.defaultHref, $event)
+        "
         @auxclick="onTriggerAuxClick(resolved.defaultAction, resolved.defaultHref, $event)"
       >
         <slot name="button" :action="resolved.defaultAction">
@@ -85,6 +94,12 @@ const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = tool
           }}</span>
         </slot>
       </component>
+      <AsActionReason
+        v-if="resolved.defaultAction?.disabledReason"
+        ref="reason"
+        :action="resolved.defaultAction"
+        prefix="as-table-actions"
+      />
 
       <DropdownMenuRoot
         v-if="resolved.otherActions.length > 0 || resolved.trailingRowActions.length > 0"

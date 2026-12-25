@@ -63,7 +63,7 @@ describe("the menu of a column", () => {
     const items = [...document.querySelectorAll("[role=menuitem]")];
     expect(
       items.map((item) => item.querySelector(".as-column-menu-item-hint")!.textContent),
-    ).toEqual(["A", "D", "F", "H"]);
+    ).toEqual(["A", "D", "F", "T", "H"]);
     expect(document.activeElement).toBe(items[0]);
     press(document.activeElement!, "Escape");
     await settle();
@@ -122,6 +122,10 @@ it("a pointer drags the rows of the settings by their grips", async () => {
   await send("pointerdown", 10, grip(0));
   await send("pointermove", 45);
   expect(marks()).toEqual([1, 1]);
+  await send("pointermove", 75);
+  expect(marks()).toEqual([1, 0]);
+  expect(list.querySelectorAll(".as-orderable-list-drop-indicator-end")).toHaveLength(1);
+  await send("pointermove", 45);
   await send("pointerup", 45);
   expect(marks()).toEqual([0, 0]);
   expect(order()).toEqual([before[1], before[0], before[2], before[3]]);
@@ -385,6 +389,71 @@ it("the toolbar holds to `rowActions` for several selected rows too", async () =
   await click(container.querySelector("tbody tr:nth-child(2)"));
   expect(container.querySelector(".as-table-actions-btn")!.textContent).toBe("Put away");
   expect(container.querySelector(".as-table-actions-more")).toBeNull();
+});
+
+describe("an action that is not available", () => {
+  const retire = { name: "retire", label: "Retire", processor: "backend", value: "retire" };
+  const NO = "On sale";
+  const rows = (allowed: boolean) =>
+    products(5).map((row) => ({
+      ...row,
+      $actions: allowed ? ["retire"] : [],
+      $disabledReasons: allowed ? {} : { retire: NO },
+    }));
+  const menu = () => document.querySelector("[role=menu]");
+
+  it("says why in a menu at the button of its row, with the mouse and by key", async () => {
+    const given = rows(false);
+    const { container, table } = await page(
+      server(given, [{ ...retire, level: "row" }] as never),
+      <AsTable select="multi" rowActionsColumn="last" />,
+    );
+    const button = container.querySelector<HTMLElement>("tbody tr .as-row-actions-btn")!;
+    expect(button.getAttribute("aria-label")).toBe(`Retire, ${NO}`);
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    await settle();
+    expect(menu()!.textContent).toBe(`Retire${NO}`);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    await settle();
+    expect(menu()).toBeNull();
+    expect(table.getState().selectedCount).toBe(0);
+
+    button.focus();
+    await click(button);
+    expect(document.activeElement).toBe(menu()!.querySelector("[role=menuitem]"));
+    press(document.activeElement!, "Escape");
+    await settle();
+    expect(document.activeElement).toBe(button);
+
+    // Available by now: the same button, with the focus, and the menu does not come back later.
+    await click(button);
+    given.splice(0, 5, ...rows(true));
+    table.query();
+    await settle();
+    expect(menu()).toBeNull();
+    expect(container.querySelector("tbody tr .as-row-actions-btn")).toBe(button);
+    expect(button.hasAttribute("aria-haspopup")).toBe(false);
+    given.splice(0, 5, ...rows(false));
+    table.query();
+    await settle();
+    expect(menu()).toBeNull();
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+  });
+
+  it("says why at the button of the toolbar", async () => {
+    const { container } = await page(
+      server(rows(false), [{ ...retire, level: "rows" }] as never),
+      <>
+        <AsTableActions />
+        <AsTable select="multi" />
+      </>,
+    );
+    await click(container.querySelector("tbody tr"));
+    await click(container.querySelector(".as-table-actions-btn"));
+    expect(menu()!.querySelector(".as-table-actions-menu-item-reason")!.textContent).toBe(NO);
+  });
 });
 
 describe("the address", () => {

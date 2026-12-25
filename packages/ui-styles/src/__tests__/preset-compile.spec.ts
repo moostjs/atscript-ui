@@ -325,19 +325,33 @@ async function rules(token: string): Promise<[string, Record<string, string>][]>
 }
 
 describe("disabled-with-reason action chrome (aria-disabled)", () => {
-  // Dimming comes from vunor's `disabled-soft` (its shared disabled
+  // A button is dimmed by vunor's `disabled-soft` (its shared disabled
   // definition covers `aria-disabled="true"`), and the c8 hover / press gate
-  // skips it — so nothing here pins hover / active by hand.
+  // skips it — so nothing here pins hover / active by hand. A menu item is
+  // dimmed by color, as `opacity` would take the reason in it along.
   // `:is(<list>)` paints the disabled state; `:not(<list>)` gates the washes.
   const WHEN_DISABLED = ":is(:disabled,[disabled],[aria-disabled=true],[data-disabled])";
   const paintOf = async (token: string) =>
     (await rules(token)).filter(([sel]) => sel.endsWith(WHEN_DISABLED));
   for (const prefix of ["as-table-actions", "as-row-actions"]) {
-    it(`${prefix}-menu-item dims an aria-disabled item via disabled-soft`, async () => {
-      expect((await paintOf(`${prefix}-menu-item`))[0]?.[1]).toMatchObject({
+    it(`${prefix}-menu-item dims the text and icon of an aria-disabled item, not its reason`, async () => {
+      const item = await rules(`${prefix}-menu-item`);
+      const disabled = `.${prefix}-menu-item:is([aria-disabled=true])`;
+      const text = item.find(([sel]) => sel.endsWith(disabled));
+      expect(text?.[1]).toMatchObject({
         cursor: "not-allowed",
-        opacity: "0.4",
+        color: "rgb(var(--current-text) / 0.4)",
       });
+      // Twice its class: the highlight paints the text as well, and comes later.
+      expect(text?.[0].split(`.${prefix}-menu-item`)).toHaveLength(3);
+      // The reason is inside of the item: only the icon may have an `opacity`.
+      const dimmed = item.filter(([, decls]) => decls.opacity !== undefined);
+      expect(dimmed.map(([sel, decls]) => [sel.split(" ").at(-1), decls.opacity])).toEqual([
+        [`.${prefix}-menu-item-icon`, "0.4"],
+      ]);
+      expect(allDeclarations(await parse(`${prefix}-menu-item-reason`)).color).toBe(
+        "rgb(var(--current-text) / 0.65)",
+      );
     });
 
     it(`${prefix}-btn paints the disabled treatment on aria-disabled`, async () => {

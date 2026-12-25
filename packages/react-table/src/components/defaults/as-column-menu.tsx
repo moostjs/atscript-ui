@@ -9,7 +9,8 @@ import type { AsColumnMenuProps } from "../types";
 export function AsColumnMenu({ children, ...props }: AsColumnMenuProps) {
   const { t } = useAsLocale();
   const menu = useAsColumnMenu(props);
-  const { showSort, showFilters, showResetWidth, showHide, filledCount, isOpen } = menu;
+  const { showSort, showFilters, showFitWidth, showResetWidth, showHide, filledCount, isOpen } =
+    menu;
   if (!menu.hasAnyItem) return children({ isOpen: false, hasMenu: false });
   const { sort } = props;
   return (
@@ -58,7 +59,15 @@ export function AsColumnMenu({ children, ...props }: AsColumnMenuProps) {
           onSelect={props.onFiltersOff}
         />
       )}
-      {showFilters && (showResetWidth || showHide) && <Separator />}
+      {showFilters && (showFitWidth || showResetWidth || showHide) && <Separator />}
+      {showFitWidth && (
+        <Item
+          icon="i-as-columns"
+          label={t("UI_TABLE_FIT_WIDTH")}
+          hint="T"
+          onSelect={() => props.onFitWidth?.()}
+        />
+      )}
       {showResetWidth && (
         <Item
           icon="i-as-refresh"
@@ -67,7 +76,7 @@ export function AsColumnMenu({ children, ...props }: AsColumnMenuProps) {
           onSelect={props.onResetWidth}
         />
       )}
-      {showResetWidth && showHide && <Separator />}
+      {(showFitWidth || showResetWidth) && showHide && <Separator />}
       {showHide && (
         <Item
           icon="i-as-eye-slash"

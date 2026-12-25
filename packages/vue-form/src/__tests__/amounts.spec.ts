@@ -186,11 +186,14 @@ describe("an amount in the smallest unit", () => {
   });
 
   it("a changed amount is saved with its currency, and is the only change", async () => {
-    const f = await form({ currency: "EUR", total: 1999 }, "en-US", {}, true);
+    const f = await form({ currency: "EUR", total: 1999, price: "1.50" }, "en-US", {}, true);
     const { getChanges, getPatch } = f.handle.value!;
     expect(getPatch()).toEqual({});
     await f.put("Total", "25.00");
     expect(getPatch()).toEqual({ total: 2500, currency: "EUR" });
     expect(getChanges().map((change) => change.path)).toEqual(["total"]);
+    await f.put("Total", "19.99");
+    await f.put("Price", "25.00");
+    expect(getPatch()).toEqual({ price: "25.00", currency: "EUR" });
   });
 });

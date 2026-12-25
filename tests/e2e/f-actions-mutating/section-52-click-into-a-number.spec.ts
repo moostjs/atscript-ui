@@ -42,7 +42,8 @@ async function pointInText(input: Locator, part: number) {
   return input.evaluate((el: HTMLInputElement, part) => {
     const style = getComputedStyle(el);
     const context = document.createElement("canvas").getContext("2d")!;
-    context.font = style.font;
+    // `style.font` is empty where a part of the font, such as `tnum`, has no place in it.
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     context.letterSpacing = style.letterSpacing;
     const width = context.measureText(el.value).width;
     const box = el.getBoundingClientRect();
@@ -52,7 +53,10 @@ async function pointInText(input: Locator, part: number) {
       style.textAlign === "right" || style.textAlign === "end"
         ? box.right - parseFloat(style.paddingRight) - width - (el.type === "number" ? SPIN : 0)
         : box.left + parseFloat(style.paddingLeft);
-    return { x: left + 1 + (width - 2) * part, y: box.top + box.height / 2 };
+    // Whole pixels, as a mouse has: at a fraction of one, half way over a character, Chromium may
+    // select nothing in a drag, in any input.
+    const x = Math.round(left + 1 + (width - 2) * part);
+    return { x, y: Math.round(box.top + box.height / 2) };
   }, part);
 }
 
@@ -182,12 +186,29 @@ for (const FIELD of FIELDS) {
     });
 
     await test.step("a drag keeps the part it selected", async () => {
+      // The second time the input still knows the selection it had when the focus left.
+      for (const visited of [false, true]) {
+        await reset();
+        if (visited) {
+          await input.focus();
+          await input.blur();
+        }
+        await dragToMiddle(page, input);
+        await page.keyboard.press("Backspace");
+        const rest = await text();
+        expect(rest.length).toBeGreaterThan(0);
+        expect(rest.length).toBeLessThan(value.length);
+      }
+    });
+
+    await test.step("a click after a drag and a blur selects all again", async () => {
       await reset();
       await dragToMiddle(page, input);
-      await page.keyboard.press("Backspace");
-      const rest = await text();
-      expect(rest.length).toBeGreaterThan(0);
-      expect(rest.length).toBeLessThan(value.length);
+      await input.blur();
+      // Not a double click.
+      await page.waitForTimeout(600);
+      await clickAt(page, input, "start");
+      expect(await typed()).toBe("9");
     });
 
     await test.step("a new focus starts again", async () => {
@@ -231,6 +252,23 @@ test("52.3 from one half of a decimal into the other", async ({ page }) => {
       await page.keyboard.type("9");
       await expect(to.input).toHaveValue("9");
     }
+  }
+});
+
+test("52.9 the other ways a mouse brings the focus", async ({ page }) => {
+  const { field, input, text, reset } = await openField(page, FIELDS[0]!);
+  for (const enter of [
+    () => field.locator("label").click(),
+    async () => {
+      const { x, y } = await pointInText(input, 0.5);
+      await page.mouse.click(x, y, { button: "right" });
+    },
+  ]) {
+    await reset();
+    await enter();
+    await expect(input).toBeFocused();
+    await page.keyboard.type("9");
+    expect(await text()).toBe("9");
   }
 });
 

@@ -208,6 +208,8 @@ export interface AsColumnHandlers {
   onHide: () => void;
   onFilter: () => void;
   onFiltersOff: () => void;
+  /** Makes it as wide as its content; none where columns cannot be resized. */
+  onFitWidth?: (() => void) | undefined;
   onResetWidth: () => void;
 }
 
@@ -584,6 +586,7 @@ export function createGrid(
       onHide: () => handlers.onHide(column),
       onFilter: () => handlers.onFilter(column),
       onFiltersOff: () => handlers.onFiltersOff(column),
+      onFitWidth: resizable() ? () => drag.fitWidth(container.value, column.path) : undefined,
       onResetWidth: () => handlers.onResetWidth(column),
     }),
   };

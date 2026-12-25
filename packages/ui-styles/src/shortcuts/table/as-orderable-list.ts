@@ -2,6 +2,9 @@ import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
 import { searchIcon, searchWrap, smallInputBase } from "./_shared";
 
+const dropLine =
+  "absolute left-0 right-0 h-[2px] bg-current-hl pointer-events-none z-[1] before:content-[''] before:absolute before:left-0 before:-top-[0.15em] before:w-[6px] before:h-[6px] before:bg-current-hl before:rounded-full";
+
 export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-box":
     "flex flex-col flex-1 min-h-0 mx-$l my-$m border-1 rounded-r2 overflow-hidden",
@@ -58,6 +61,7 @@ export const asOrderableListShortcuts = defineShortcuts({
     [`${whenCoarse}[&>button:is(:first-child,:last-child)]:`]: "hidden",
   },
 
-  "as-orderable-list-drop-indicator":
-    "absolute left-0 right-0 -top-px h-[2px] bg-current-hl pointer-events-none z-[1] before:content-[''] before:absolute before:left-0 before:-top-[0.15em] before:w-[6px] before:h-[6px] before:bg-current-hl before:rounded-full",
+  "as-orderable-list-drop-indicator": `${dropLine} -top-px`,
+  // Below the last row, inside of it: the list would scroll by it.
+  "as-orderable-list-drop-indicator-end": `${dropLine} bottom-0`,
 });

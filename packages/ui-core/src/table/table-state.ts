@@ -105,7 +105,7 @@ import { createWatcher, startUnits } from "../units";
 import { createWindowFetcher, type LoadedPage } from "./window-fetcher";
 import { resolveRowActions } from "./resolve-row-actions";
 import { actionRefusal, createActionForm, type ActionFormRun } from "./action-form";
-import type { PromptCtx } from "./trigger-action";
+import { collectIdentifiers, type PromptCtx } from "./trigger-action";
 import type { CellLocaleRefs } from "../locale/cell-locale";
 import { createAskApp, type AskApp } from "../ask-app";
 import { createCellBindings } from "./cell-bindings";
@@ -1345,10 +1345,20 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   const resolveHref = opts.actions?.resolveHref;
 
+  /** Deleted rows are not selected any more, also where the selection keeps rows it does not see. */
+  function deselectDeleted(ids: Record<string, unknown>[]): void {
+    const deleted = new Set(ids.map(stableValueKey));
+    const fields = tableDef.value?.preferredId ?? [];
+    const kept = selectedRows.value.filter((value) =>
+      collectIdentifiers(state, [value], fields).every((id) => !deleted.has(stableValueKey(id))),
+    );
+    if (kept.length < selectedRows.value.length) selectedRows.value = kept;
+  }
+
   // 4. Actions namespace. Built before `mainAction` so the registry's fallback
   // path can resolve `actions.default.row` and call `actions.trigger`. Refetch
   // policy is honored inline inside `invoke` — `createActions` calls
-  // `scheduleQuery` directly when the per-call + root-prop gates allow it.
+  // `refresh` directly when the per-call + root-prop gates allow it.
   const actionsNs = createActions({
     // `trigger` / `href` run against the finished state (called only after it is built).
     state: () => state,
@@ -1357,7 +1367,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     client,
     removeIcon: env.removeIcon,
     rowDelete: () => rowDelete.value,
-    scheduleQuery,
+    refresh: refreshAfterAction,
+    onRemoved: deselectDeleted,
     refreshOnAction: () => opts.actions?.refreshOnAction?.(),
     onResolved: opts.actions?.onResolved,
     // The rows a query-targeted run touched have changed: its selection is spent.
@@ -1464,9 +1475,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
     try {
       const query = buildCurrentQuery();
-      const windowed = viewportRowCount.value > 0;
+      // More than one block may be there: in a window table, and in one that scrolls endlessly.
+      const isPage =
+        viewportRowCount.value <= 0 && results.value.length <= pagination.value.itemsPerPage;
       // `null`: a newer query took over.
-      const loaded = windowed && silent ? await refreshViewport(query) : await loadPage(query);
+      const loaded = silent && !isPage ? await refreshBlocks(query) : await loadPage(query);
       if (loaded === null || thisGen !== generation) return;
       land(loaded);
     } catch (err) {
@@ -1476,6 +1489,13 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         // A timer fails again and again while the server is away.
         if (!refreshFailed) reportError(error, "refresh");
         refreshFailed = true;
+        // The blocks on their way were dropped for this query: they are free to be asked for
+        // again, and the new cache makes the viewport do so.
+        if (windowLoading.value.size > 0) {
+          windowLoading.value = new Set();
+          forgetRequested();
+          windowCache.value = new Map(windowCache.value);
+        }
         return;
       }
       queryError.value = error;
@@ -1574,18 +1594,23 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   /**
    * A silent refresh of a window table: the blocks the viewport shows, so its rows are
    * replaced in place — again while the user scrolls to other blocks meanwhile, or the
-   * dataset got too short for the scroll position.
+   * dataset got too short for the scroll position. Without a viewport (endless scrolling with
+   * `queryNext`): the blocks of all rows that are there.
    */
-  async function refreshViewport(query: Uniquery): Promise<LoadedRows | null> {
+  async function refreshBlocks(query: Uniquery): Promise<LoadedRows | null> {
     const gen = generation;
+    const all = viewportRowCount.value <= 0 && {
+      from: resultsStart.value,
+      rows: results.value.length,
+    };
     const shown = windowCache.value;
     const blocks = new Map<number, Row[]>();
     let count = Number.POSITIVE_INFINITY;
     let more: boolean | undefined;
     let top: number;
     for (;;) {
-      const viewport = viewportRowCount.value;
-      top = Math.max(0, Math.min(topIndex.value, count - viewport));
+      const viewport = all ? all.rows : viewportRowCount.value;
+      top = Math.max(0, Math.min(all ? all.from : topIndex.value, count - viewport));
       const missing = pageAlignedBlocksFor(top, Math.max(1, viewport), blockSize).filter(
         (b) => !blocks.has(b.firstIndex) && (b.firstIndex === 0 || b.firstIndex < count),
       );
@@ -1603,7 +1628,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     const start = blockStartFor(top, blockSize);
     const data: Row[] = [];
     for (let i = start; cache.has(i); i++) data.push(cache.get(i)!);
-    return { data, start, cache, count, more, top };
+    return { data, start, cache, count, more, top: all ? topIndex.value : top };
   }
 
   // Microtask-coalesced query scheduler. Multiple `scheduleQuery` calls in
@@ -1638,6 +1663,16 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   function query(opts?: QueryOptions): void {
     scheduleQuery("query", opts);
+  }
+
+  /**
+   * After an action: as `query({ silent: true })`. Loud only where no rows stand that could stay:
+   * the table shows an error, or has loaded nothing yet.
+   */
+  function refreshAfterAction(): void {
+    // The user has just changed something: a failure is told, also after one of a timer.
+    refreshFailed = false;
+    scheduleQuery("query", { silent: landed && queryError.value === null });
   }
 
   function requestRefresh(): void {

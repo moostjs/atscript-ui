@@ -25,6 +25,8 @@ const props = withDefaults(
     columnMenu?: ColumnMenuConfig;
     /** Current column width entry (`{ w, d }`) — used to gate Reset Width. */
     widthEntry?: ColumnWidthEntry;
+    /** Makes the column as wide as its content; none where columns cannot be resized. */
+    onFitWidth?: (column: ColumnDef) => void;
   }>(),
   {
     columnMenu: () => ({ sort: true, filters: true, hide: true, resetWidth: true }),
@@ -39,6 +41,10 @@ const emit = defineEmits<{
   (e: "reset-width", column: ColumnDef): void;
 }>();
 
+const fitWidth = computed(() => {
+  const { onFitWidth, column } = props;
+  return onFitWidth && (() => onFitWidth(column));
+});
 const filledCount = computed(() => props.filters?.filter(isFilled).length ?? 0);
 
 function onMenuSort(direction: "asc" | "desc" | null) {
@@ -70,6 +76,7 @@ function onMenuResetWidth() {
     :filters="filters"
     :config="columnMenu"
     :width-entry="widthEntry"
+    :on-fit-width="fitWidth"
     @sort="onMenuSort"
     @hide="onMenuHide"
     @filter="onMenuFilter"

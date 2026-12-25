@@ -9,7 +9,7 @@ import { reactive } from "@atscript/ui-core/reactivity";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsForm, AsRef, createAsFormDef, type AsRefProps } from "../index";
 import { focusFirstField } from "@atscript/ui-core/form";
-import { HiddenFirstForm, PickersForm } from "./fixtures/forms.as";
+import { HiddenFirstForm, PickersFirstForm, PickersForm } from "./fixtures/forms.as";
 import { types } from "./form-helpers";
 import { button, click, control, field, press, render, settle, type, unmountAll } from "./helpers";
 
@@ -386,4 +386,36 @@ it("a hidden one before the first field does not keep the focus from it", async 
   focusFirstField(dialog);
   expect(meta).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(control(container, "Weight"));
+});
+
+// WHY: the focus went into the first picker of a stored record, which then shows its code alone.
+describe("the focus in a dialog that loads its record", () => {
+  it.each<[string, Record<string, unknown>, string]>([
+    ["past pickers that hold a value", { shop: "BER", country: "BON" }, "Title"],
+    ["in an empty picker behind one", { shop: "BER" }, "Country"],
+    ["in an empty picker that comes first", { country: "BON" }, "Shop"],
+  ])("%s", async (_, value, focused) => {
+    const { clientFactory } = dictionary();
+    const { def, formData } = createAsFormDef(PickersFirstForm);
+    for (const path of ["shop", "country"]) {
+      def.fields.find((f) => f.path === path)!.valueHelpInfo = { url: path, targetField: "code" };
+    }
+    Object.assign(formData.value as object, value);
+    const page = (isLoaded: boolean) => (
+      <div role="dialog" tabIndex={-1}>
+        {isLoaded && (
+          <AsForm def={def} formData={formData} types={types} clientFactory={clientFactory} />
+        )}
+      </div>
+    );
+    const { container, rerender } = await render(page(false));
+    const dialog = container.querySelector<HTMLElement>("[role=dialog]")!;
+    dialog.focus();
+    focusFirstField(dialog);
+    await rerender(page(true));
+    focusFirstField(dialog);
+    await settle();
+    expect(document.activeElement).toBe(control(container, focused));
+    expect(container.querySelector(".as-ref-content")).toBeNull();
+  });
 });

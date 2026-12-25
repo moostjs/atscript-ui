@@ -36,11 +36,11 @@ interface CreateActionsOpts {
   /** Row-delete opt-in: `false` (off, default), `true` (on with defaults), or an options object. */
   rowDelete: () => boolean | RowDeleteOpt;
   /**
-   * Schedule a post-action refetch. Called inline after a settled `'backend'`
+   * Reads the rows again. Called inline after a settled `'backend'`
    * or `'__remove'` invoke when (a) the call did not pass `suppressRefresh`
    * and (b) `refreshOnAction()` did not return `false`.
    */
-  scheduleQuery: (kind: "query") => void;
+  refresh: () => void;
   /** Refetch policy reader; returning `false` suppresses the post-action refetch. */
   refreshOnAction: () => boolean | undefined;
   /**
@@ -55,6 +55,8 @@ interface CreateActionsOpts {
     result: ActionResult,
     event?: KeyboardEvent | MouseEvent,
   ) => void;
+  /** Called with the identifiers of the rows the built-in remove action has deleted. */
+  onRemoved: (ids: Record<string, unknown>[]) => void;
   /** Called after a query-targeted run succeeded — the table clears its selection. */
   onTargetSettled?: () => void;
 }
@@ -219,6 +221,8 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
       invalidateValueHelpCache();
     }
 
+    if (result.ok && result.kind === "remove") opts.onRemoved(idsForAction(action.level, pk));
+
     // Refetch only for ops that mutated the dataset, gated by per-call
     // `suppressRefresh` and the root-prop `refreshOnAction`.
     if (
@@ -227,7 +231,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
       result.ok &&
       (result.kind === "backend" || result.kind === "remove")
     ) {
-      opts.scheduleQuery("query");
+      opts.refresh();
     }
 
     if (result.ok && result.kind === "backend" && result.target) opts.onTargetSettled?.();

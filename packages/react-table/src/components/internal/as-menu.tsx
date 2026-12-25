@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -20,6 +21,8 @@ export interface AsMenuProps {
   trigger: ReactElement;
   className: string;
   align?: "start" | "end";
+  /** For now the button does something else. It stays the same element, and keeps the focus. */
+  off?: boolean;
   /** The items, of Radix's `DropdownMenu`. */
   children: ReactNode;
 }
@@ -28,7 +31,9 @@ export interface AsMenuProps {
  * A menu below its button. Nothing but the button is rendered before the first opening: a table
  * has a menu for each column and each row. A press outside closes this menu and nothing around it.
  */
-export function AsMenu({ open, onOpenChange, trigger, className, align, children }: AsMenuProps) {
+export function AsMenu(props: AsMenuProps) {
+  const { onOpenChange, trigger, className, align, off, children } = props;
+  const open = props.open && !off;
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
   const id = useId();
@@ -43,6 +48,10 @@ export function AsMenu({ open, onOpenChange, trigger, className, align, children
     pressedOutside.current = true;
     onOpenChange(false);
   });
+  const isStale = props.open && off;
+  useEffect(() => {
+    if (isStale) onOpenChange(false);
+  });
   function show(byKey: boolean) {
     openedByKey.current = byKey;
     pressedOutside.current = false;
@@ -53,23 +62,26 @@ export function AsMenu({ open, onOpenChange, trigger, className, align, children
     <>
       <Slot.Root
         ref={button}
-        id={id}
-        {...({ type: "button" } satisfies ComponentPropsWithoutRef<"button">)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? contentId : undefined}
-        data-state={open ? "open" : "closed"}
-        onClick={(event) => {
-          if (event.ctrlKey) return;
-          if (open) onOpenChange(false);
-          // Enter and Space click a button too, without a pointer.
-          else show(event.detail === 0);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" || open) return;
-          event.preventDefault();
-          show(true);
-        }}
+        {...(!off &&
+          ({
+            id,
+            type: "button",
+            "aria-haspopup": "menu",
+            "aria-expanded": open,
+            "aria-controls": open ? contentId : undefined,
+            onClick(event) {
+              if (event.ctrlKey) return;
+              if (open) onOpenChange(false);
+              // Enter and Space click a button too, without a pointer.
+              else show(event.detail === 0);
+            },
+            onKeyDown(event) {
+              if (event.key !== "ArrowDown" || open) return;
+              event.preventDefault();
+              show(true);
+            },
+          } satisfies ComponentPropsWithoutRef<"button">))}
+        data-state={off ? undefined : open ? "open" : "closed"}
       >
         {trigger}
       </Slot.Root>

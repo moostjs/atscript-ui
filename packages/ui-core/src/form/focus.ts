@@ -360,9 +360,14 @@ export function keepTabInDialog(event: KeyboardEvent): void {
 /** Whether it is shown: neither it nor anything around it is hidden, or a closed section. */
 const isShown = (el: Element) => el.checkVisibility?.({ visibilityProperty: true }) ?? true;
 
+/** Whether it is a picker that holds a value: nothing to start with in a stored record. */
+const isFilledPicker = (el: HTMLElement) =>
+  el.matches("input[role=combobox]") && (el as HTMLInputElement).value !== "";
+
 /**
  * For a dialog whose form has arrived: focuses the first field the user can edit, without opening
- * its list, else the submit button, else, in a form that is only read, the first button. Focus that
+ * its list, else the submit button, else, in a form that is only read, the first button. A picker
+ * that holds a value gets the focus only when there is no other field. Focus that
  * is on something in the dialog already stays there; the dialog itself has it while there is nothing
  * to edit yet. A field that is still loading (`aria-busy`, a picker) is waited for, unless it is
  * hidden: it loads when it shows.
@@ -385,20 +390,25 @@ export function focusFirstField(dialog: HTMLElement | null | undefined): void {
   const places = [FIELD_CONTROL_SELECTOR, "[type=submit]"];
   // Not while the form is still to come: its first field would not get the focus any more.
   if (dialog.matches("form") || dialog.querySelector("form")) places.push("button");
-  const controls = places.flatMap((selector) => [
+  const [fields = [], ...buttons] = places.map((selector) => [
     ...dialog.querySelectorAll<HTMLElement>(selector),
   ]);
+  const controls = [
+    ...fields.filter((el) => !isFilledPicker(el)),
+    ...fields.filter(isFilledPicker),
+    ...buttons.flat(),
+  ];
   if (controls.length > 0) {
     quietly(() => focusFirstTaking(controls.filter(isShown), () => !focusFree(dialog)));
   }
 }
 
-/** Whether the first field the user can edit is one that is still loading. */
+/** Whether the first field the user can edit, past filled pickers, is one that is still loading. */
 function isFirstLoading(dialog: HTMLElement): boolean {
   const fields = dialog.querySelectorAll<HTMLElement>(`${FIELD_CONTROL_SELECTOR},[aria-busy=true]`);
   for (const el of fields) {
     const isLoading = el.matches("[aria-busy=true]");
-    if (!isLoading && (el.tabIndex < 0 || el.matches(":disabled"))) continue;
+    if (!isLoading && (el.tabIndex < 0 || el.matches(":disabled") || isFilledPicker(el))) continue;
     if (isShown(el)) return isLoading;
   }
   return false;

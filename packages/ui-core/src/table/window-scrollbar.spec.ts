@@ -91,12 +91,17 @@ describe("createWindowScrollbar", () => {
     expect(frames.waiting.size).toBe(0);
   });
 
-  it("a press on the track moves one viewport towards it", () => {
-    const { bar, topIndex } = setup();
+  it("a click on the track moves one viewport towards it", () => {
+    const { bar, topIndex, track } = setup();
     bar.start();
-    bar.onTrackClick(pointer(190));
+    const click = (clientY: number, target: Element) =>
+      bar.onTrackClick({ clientY, target } as unknown as MouseEvent);
+    click(190, track);
     expect(topIndex.value).toBe(20);
-    bar.onTrackClick(pointer(0));
+    // One on the thumb comes after each drag.
+    click(190, track.appendChild(document.createElement("i")));
+    expect(topIndex.value).toBe(20);
+    click(0, track);
     expect(topIndex.value).toBe(0);
   });
 

@@ -22,6 +22,8 @@ const props = defineProps<{
   filters?: FilterCondition[];
   config: ColumnMenuConfig;
   widthEntry?: ColumnWidthEntry;
+  /** Makes the column as wide as its content. Without it there is no such entry. */
+  onFitWidth?: () => void;
 }>();
 
 const { t } = useAsTexts();
@@ -47,11 +49,13 @@ const menu = createColumnMenu({
   onSort: (direction) => emit("sort", direction),
   onFilter: () => emit("filter"),
   onFiltersOff: () => emit("filters-off"),
+  onFitWidth: () => props.onFitWidth,
   onResetWidth: () => emit("reset-width"),
   onHide: () => emit("hide"),
 });
 onBeforeUnmount(menu.start());
-const { showSort, showFilters, showResetWidth, showHide, hasAnyItem, filledCount } = menu;
+const { showSort, showFilters, showFitWidth, showResetWidth, showHide, hasAnyItem, filledCount } =
+  menu;
 </script>
 
 <template>
@@ -116,9 +120,14 @@ const { showSort, showFilters, showResetWidth, showHide, hasAnyItem, filledCount
           <span class="as-column-menu-item-hint">C</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator
-          v-if="showFilters && (showResetWidth || showHide)"
+          v-if="showFilters && (showFitWidth || showResetWidth || showHide)"
           class="as-column-menu-separator"
         />
+        <DropdownMenuItem v-if="showFitWidth" class="as-column-menu-item" @select="onFitWidth?.()">
+          <span class="as-column-menu-item-icon i-as-columns" aria-hidden="true" />
+          <span class="as-column-menu-item-label">{{ t("UI_TABLE_FIT_WIDTH") }}</span>
+          <span class="as-column-menu-item-hint">T</span>
+        </DropdownMenuItem>
         <DropdownMenuItem
           v-if="showResetWidth"
           class="as-column-menu-item"
@@ -128,7 +137,10 @@ const { showSort, showFilters, showResetWidth, showHide, hasAnyItem, filledCount
           <span class="as-column-menu-item-label">{{ t("UI_TABLE_RESET_WIDTH") }}</span>
           <span class="as-column-menu-item-hint">W</span>
         </DropdownMenuItem>
-        <DropdownMenuSeparator v-if="showResetWidth && showHide" class="as-column-menu-separator" />
+        <DropdownMenuSeparator
+          v-if="(showFitWidth || showResetWidth) && showHide"
+          class="as-column-menu-separator"
+        />
         <DropdownMenuItem
           v-if="showHide"
           class="as-column-menu-item as-column-menu-item-danger"

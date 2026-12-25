@@ -22,6 +22,7 @@ export interface UseAsColumnMenuReturn {
   /** Which entries there are. */
   showSort: boolean;
   showFilters: boolean;
+  showFitWidth: boolean;
   showResetWidth: boolean;
   showHide: boolean;
   /** There is one at least. */
@@ -34,7 +35,7 @@ export interface UseAsColumnMenuReturn {
 
 /**
  * The menu of a column's header: which entries it has, and whether it is open. While it is, the
- * first letter of an entry does it (A, D, F, C, W, H).
+ * letter of an entry does it (A, D, F, C, T, W, H).
  */
 export function useAsColumnMenu(options: UseAsColumnMenuOptions): UseAsColumnMenuReturn {
   const menu = useUnit((live) => {
@@ -49,6 +50,7 @@ export function useAsColumnMenu(options: UseAsColumnMenuOptions): UseAsColumnMen
       onSort: (direction) => live.onSort(direction),
       onFilter: () => live.onFilter(),
       onFiltersOff: () => live.onFiltersOff(),
+      onFitWidth: () => live.onFitWidth,
       onResetWidth: () => live.onResetWidth(),
       onHide: () => live.onHide(),
     });

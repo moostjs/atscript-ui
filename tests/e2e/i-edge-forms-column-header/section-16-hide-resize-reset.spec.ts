@@ -31,7 +31,7 @@
 // directly. Playwright's `mouse.down()` fires both `pointerdown` and
 // `mousedown` so the framework's `@pointerdown` handler fires correctly.
 
-import { expect, test } from "../fixtures";
+import { expect, test, type Page } from "../fixtures";
 
 import {
   applyConfig,
@@ -46,7 +46,7 @@ import {
   toggleConfigListRow,
 } from "../helpers";
 
-async function thWidth(page: import("@playwright/test").Page, columnPath: string): Promise<number> {
+async function thWidth(page: Page, columnPath: string): Promise<number> {
   return page
     .locator(`table[data-as-main-table] thead th[data-column-path="${columnPath}"]`)
     .evaluate((el) => Math.round((el as HTMLElement).getBoundingClientRect().width));
@@ -59,11 +59,7 @@ async function thWidth(page: import("@playwright/test").Page, columnPath: string
  * calls during the drag mimic real cursor motion so the framework's RAF
  * batch flushes a final pixel value.
  */
-async function dragResize(
-  page: import("@playwright/test").Page,
-  columnPath: string,
-  dx: number,
-): Promise<void> {
+async function dragResize(page: Page, columnPath: string, dx: number): Promise<void> {
   const handle = page.locator(
     `table[data-as-main-table] thead th[data-column-path="${columnPath}"] .as-th-resize-handle`,
   );
@@ -185,6 +181,43 @@ test.describe("Section 16.6 — Resize with a finger", () => {
     await finger.up();
     await expect.poll(async () => (await thWidth(page, "username")) - before).toBeGreaterThan(45);
     await expect(page.locator(".as-column-menu-content")).toHaveCount(0);
+  });
+});
+
+test.describe("Section 16.8 — Fit width", () => {
+  const entry = (page: Page, text: string) =>
+    page.locator(".as-column-menu-content .as-column-menu-item", { hasText: text });
+
+  test("/users Email: the entry and `t` do what a double click on the edge does", async ({
+    page,
+  }) => {
+    await gotoTable(page, "users");
+    const original = await thWidth(page, "email");
+    await page.locator('th[data-column-path="email"] .as-th-resize-handle').dblclick();
+    const fitted = await thWidth(page, "email");
+    expect(Math.abs(fitted - original)).toBeGreaterThan(4);
+    for (const fit of [() => entry(page, "Fit width").click(), () => page.keyboard.press("t")]) {
+      await clickColumnHeader(page, "email");
+      await entry(page, "Reset width").click();
+      await expect.poll(() => thWidth(page, "email")).toBe(original);
+      await clickColumnHeader(page, "email");
+      await expect(entry(page, "Fit width")).toBeVisible();
+      await expectNoPages(page, fit, { table: "users" });
+      await expect.poll(() => thWidth(page, "email")).toBe(fitted);
+    }
+  });
+
+  test.describe("a finger", () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: MOBILE_VIEWPORT });
+
+    test("/users Username: two taps fit it", async ({ page }) => {
+      await gotoTable(page, "users");
+      const original = await thWidth(page, "username");
+      await page.locator('th[data-column-path="username"] .as-th-btn').tap();
+      await entry(page, "Fit width").tap();
+      await expect.poll(() => thWidth(page, "username")).not.toBe(original);
+      await expect(page.locator(".as-column-menu-content")).toHaveCount(0);
+    });
   });
 });
 

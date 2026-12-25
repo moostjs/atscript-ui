@@ -179,13 +179,31 @@ export function writeText(el: HTMLInputElement, text: string, at?: number): void
  * into `1` would give `15` or `51`, by where the caret landed. At once: a render of the same
  * text keeps the selection. The first click into the input leaves the text selected too, unless a key,
  * a change or a drag over a part of the text came before it; the clicks after it place the caret.
+ *
+ * Focus that a mouse press brings selects at the release: in a text that is selected already,
+ * Chromium on Windows and Linux takes the press for the start of a drag and drop, so no part of
+ * it could be selected.
  */
 export function selectAll(target: EventTarget | null | undefined): void {
   const el = target as HTMLInputElement | null;
   if (typeof el?.select !== "function") return;
-  el.select();
+  // Not even what was selected when the focus left; a native number input has no other way.
+  if (isMousePress(el)) el.ownerDocument.getSelection()?.removeAllRanges();
+  else el.select();
   // One function for all inputs: adding it again, at the next focus, adds nothing.
   for (const type of FIRST_CLICK_EVENTS) el.addEventListener(type, onFirstClick);
+}
+
+/**
+ * Whether a mouse press on `el` brings the focus now. Only Chromium tells; the focus of a finger's
+ * tap has to select at once, or the second tap would keep the text selected.
+ */
+function isMousePress(el: HTMLInputElement): boolean {
+  // Not from the handler's argument, which React replaces with an event of its own.
+  const focus = window.event as
+    | { sourceCapabilities?: { firesTouchEvents: boolean } | null }
+    | undefined;
+  return focus?.sourceCapabilities?.firesTouchEvents === false && el.matches(":active");
 }
 
 /**
@@ -197,18 +215,27 @@ export function selectOnFocus(event: { readonly target: EventTarget | null }): v
   selectAll(event.target);
 }
 
-const FIRST_CLICK_EVENTS = ["mousedown", "mouseup", "keydown", "input", "blur"] as const;
+const FIRST_CLICK_EVENTS = [
+  "mousedown",
+  "mouseup",
+  "contextmenu",
+  "keydown",
+  "input",
+  "blur",
+] as const;
 
 function onFirstClick(e: Event): void {
   const el = e.currentTarget as HTMLInputElement;
   const selected = selectedLength(el);
   const isPart = selected > 0 && selected < el.value.length;
-  if (e.type.startsWith("mouse") && !isPart) {
-    if (e.type === "mousedown" || (e as MouseEvent).button !== 0) return;
-    // The browser drops the selection a click was made into, after `mouseup` and `click`.
-    e.preventDefault();
+  if (/^(mouse|contextmenu)/.test(e.type) && !isPart) {
+    if (e.type === "mousedown") return;
     // Not set again while it is whole: Chromium would keep it at the second tap of a finger too.
     if (selected === 0) el.select();
+    // The other buttons paste over the text or open its menu; the first click is still to come.
+    if (e.type === "contextmenu" || (e as MouseEvent).button !== 0) return;
+    // The browser drops the selection a click was made into, after `mouseup` and `click`.
+    e.preventDefault();
   }
   for (const type of FIRST_CLICK_EVENTS) el.removeEventListener(type, onFirstClick);
 }

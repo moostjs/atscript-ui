@@ -1,5 +1,15 @@
 import { ref, type VNode } from "vue";
 
+/** Focuses the first enabled item of a menu, from its content's `@open-auto-focus`. */
+export function focusFirstItem(event: Event) {
+  const item = (event.target as Element).querySelector<HTMLElement>(
+    '[role="menuitem"]:not([data-disabled])',
+  );
+  if (!item) return;
+  event.preventDefault();
+  item.focus({ preventScroll: true });
+}
+
 /**
  * Keeps a reka overlay — a dropdown menu (`"menu"`) or a popover
  * (`"dialog"`) — unmounted until it is first opened, so a closed overlay
@@ -56,13 +66,7 @@ export function useLazyOverlay(popup: "menu" | "dialog") {
   function onOpenAutoFocus(event: Event) {
     if (!keyboardOpen) return;
     keyboardOpen = false;
-    const item = (event.target as Element).querySelector<HTMLElement>(
-      '[role="menuitem"]:not([data-disabled])',
-    );
-    if (item) {
-      event.preventDefault();
-      item.focus({ preventScroll: true });
-    }
+    focusFirstItem(event);
   }
   function onRootUnmounted() {
     mounted.value = false;

@@ -15,9 +15,9 @@ import {
 } from "../shared/annotation-keys";
 import { isExactNumberText } from "../shared/exact-number";
 import { getFieldMeta } from "../shared/field-resolver";
-import { fieldAmount } from "./amount";
 import { findVersionColumn } from "./create-form-def";
 import { soleValueMember, unwritable } from "./db-column";
+import { extractMeasurement } from "./measurement";
 import { getByPath, isPlainObject, parentPrefix } from "./path-utils";
 import { hasNestedSkippedNavFields, omitSkippedNavFields } from "./skipped-nav";
 import type { FormArrayFieldDef, FormDef, FormFieldDef, FormObjectFieldDef } from "./types";
@@ -240,24 +240,24 @@ function diffFields(
       diffScalarField(field, fullPath, baseline, current, changes, patch, paths);
     }
     if (changes.length > known) {
-      sendCurrency(field, fields, prefix, baseline, current, patch, paths);
+      sendMeasure(field, fields, prefix, baseline, current, patch, paths);
     }
   }
 }
 
-/** The field beside an amount in the smallest unit that says its currency (`@db.amount.minor.ref`). */
-function currencyFieldOf(field: Pick<FormFieldDef, "prop" | "amountFrom">): string | undefined {
-  const { minor, currencyRefField } = fieldAmount(field);
-  return minor ? currencyRefField : undefined;
+/** The field beside a number that says what it counts: its currency or its unit (never both). */
+function measureFieldOf(field: Pick<FormFieldDef, "prop" | "amountFrom">): string | undefined {
+  const { currencyRefField, unitRefField } = extractMeasurement(field.amountFrom ?? field.prop);
+  return currencyRefField ?? unitRefField;
 }
 
 /**
- * Sends the currency of a changed amount in the smallest unit along, as the form holds it: the
- * number counts units of it. With the currency another user has stored meanwhile, 25.00 € would
- * become ¥2,500. It is no change of the form, so it is in the patch alone. Not where an update may
- * not set it, or it was not loaded; an amount that was emptied counts nothing.
+ * Sends the currency or the unit of a changed number along, as the form holds it. With the one
+ * another user has stored meanwhile, 25.00 € would become ¥25.00, and 5 kg 5 g. It is no change of
+ * the form, so it is in the patch alone. Not where an update may not set it, or it was not loaded;
+ * a number that was emptied counts nothing.
  */
-function sendCurrency(
+function sendMeasure(
   field: FormFieldDef,
   fields: FormFieldDef[],
   prefix: string,
@@ -266,17 +266,17 @@ function sendCurrency(
   patch: Record<string, unknown>,
   paths: PatchPaths,
 ): void {
-  const name = currencyFieldOf(field);
+  const name = measureFieldOf(field);
   if (name === undefined) return;
   const at = (path: string) => (prefix ? `${prefix}.${path}` : path);
   if ((getByPath(current, at(field.path)) ?? null) === null) return;
   const path = parentPrefix(field.path) + name;
-  const currency = fields.find((sibling) => sibling.path === path);
-  if (!currency || currency.derived || currency.servedReadOnly) return;
-  if (unwritable(currency.prop, "edit")) return;
+  const measure = fields.find((sibling) => sibling.path === path);
+  if (!measure || measure.derived || measure.servedReadOnly) return;
+  if (unwritable(measure.prop, "edit")) return;
   const code = getByPath(current, at(path));
   if (!isCode(code)) return;
-  setFieldPatch(currency, at(path), code, baseline, current, patch, paths);
+  setFieldPatch(measure, at(path), code, baseline, current, patch, paths);
 }
 
 const isCode = (value: unknown): value is string => typeof value === "string" && value !== "";
@@ -807,7 +807,7 @@ function newRow(def: FormDef, row: Record<string, unknown>): Record<string, unkn
  * of the element, compared by value with its type in `itemType` (the item's
  * object type): an explicit `undefined`-valued prop equals an absent one, and
  * a changed nested object is sent whole (the db merges an item one level
- * deep). The currency beside a changed amount goes along ({@link sendCurrency}).
+ * deep). The currency or unit beside a changed number goes along ({@link sendMeasure}).
  */
 function buildKeyedUpdate(
   prev: Record<string, unknown>,
@@ -829,8 +829,8 @@ function buildKeyedUpdate(
     if (!sameStored(a, b, prop)) {
       partial[k] = b === undefined ? null : b;
       changed = true;
-      const currency = prop && (b ?? null) !== null ? currencyFieldOf({ prop }) : undefined;
-      if (currency !== undefined && isCode(next[currency])) partial[currency] = next[currency];
+      const measure = prop && (b ?? null) !== null ? measureFieldOf({ prop }) : undefined;
+      if (measure !== undefined && isCode(next[measure])) partial[measure] = next[measure];
     }
   }
   return changed ? partial : undefined;

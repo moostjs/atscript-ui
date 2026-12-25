@@ -89,6 +89,17 @@ describe("the searchable list of a multi-select", () => {
     expect(data.fruit).toEqual([]);
   });
 
+  // WHY: Playwright's WebKit makes no click from a tap whose `pointerdown` was cancelled.
+  it("cancels the `mousedown` on an option, which takes the focus, and not the `pointerdown`", async () => {
+    const { shell, text } = await fruit();
+    text.focus();
+    await settle();
+    const option = options(shell)[0]!;
+    const init = { bubbles: true, cancelable: true };
+    expect(option.dispatchEvent(new PointerEvent("pointerdown", init))).toBe(true);
+    expect(option.dispatchEvent(new MouseEvent("mousedown", init))).toBe(false);
+  });
+
   it("is reported once it is left, and hides the server's error at an edit", async () => {
     const onChange = vi.fn();
     const { container } = await renderForm(

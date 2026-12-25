@@ -5,7 +5,7 @@ import {
   useState,
   type AriaRole,
   type KeyboardEvent,
-  type PointerEvent,
+  type MouseEvent,
   type RefObject,
 } from "react";
 import { moveInList } from "@atscript/ui";
@@ -62,7 +62,7 @@ export interface AsPickerOptionProps {
   "data-state": "checked" | "unchecked";
   /** Set on the marked option, the one Enter picks. */
   "data-highlighted": "" | undefined;
-  onPointerDown: (event: PointerEvent) => void;
+  onMouseDown: (event: MouseEvent) => void;
   onPointerMove: () => void;
   onClick: () => void;
 }
@@ -171,8 +171,8 @@ export function useAsPicker<T>(options: UseAsPickerOptions<T>): UseAsPickerRetur
         "aria-selected": selected,
         "data-state": selected ? "checked" : "unchecked",
         "data-highlighted": index === marked ? "" : undefined,
-        // The input keeps the focus. `mousedown` would take it, and this cancels it.
-        onPointerDown: (event) => event.preventDefault(),
+        // The input keeps the focus. Not at `pointerdown`: a tap may make no click then.
+        onMouseDown: (event) => event.preventDefault(),
         onPointerMove: () => {
           if (index !== marked) setMark({ key: getKey(item) });
         },

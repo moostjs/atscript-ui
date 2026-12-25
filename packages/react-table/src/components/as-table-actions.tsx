@@ -95,10 +95,11 @@ function DefaultAction(props: {
   render: AsTableActionsProps["renderButton"];
 }) {
   const { actions, render } = props;
+  const [open, setOpen] = useState(false);
   const { defaultAction: action, defaultHref, defaultTrigger } = actions.resolved;
   if (!action || !defaultTrigger) return null;
   const Element = defaultTrigger.tag;
-  return (
+  const button = (
     <Element
       {...(defaultTrigger.attrs as object)}
       {...actionTriggerProps(actions, action, defaultHref)}
@@ -118,5 +119,24 @@ function DefaultAction(props: {
         </>
       )}
     </Element>
+  );
+  return (
+    <AsMenu
+      open={open}
+      onOpenChange={setOpen}
+      className="as-table-actions-menu"
+      align="end"
+      trigger={button}
+      // One that is not available says why in a menu.
+      off={!action.disabledReason}
+    >
+      <ActionItems
+        groups={[[action]]}
+        classes={CLASSES}
+        menuItems={actions.menuItems}
+        onSelect={(one, event) => void actions.trigger(one, event)}
+        onNewTab={actions.openNewTab}
+      />
+    </AsMenu>
   );
 }
