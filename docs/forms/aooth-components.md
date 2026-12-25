@@ -1,22 +1,31 @@
 ---
-outline: deep
+description: Five field components for sign-in and accounts in Vue and React - consents, the rules of a password, a QR code, a text to copy, and buttons for Google and other providers.
 ---
 
-# Aooth-flavoured field components
+# Sign-In Components
 
-`@atscript/vue-aooth` and `@atscript/react-aooth` ship a small set of pre-built custom field components
-used across [Aooth](https://aooth.moost.org) flows — multi-consent collection,
-password-policy display, QR-code enrolment, one-shot link/token sharing, and
-SSO / social-login provider picking.
-All five are field components, which a field names with the
-`@ui.form.component` annotation. Register each one in the `components` map of
-the form. The component name in the `.as` annotation is just a key into that map;
-match whichever convention you prefer (`'AsConsentArray'`, `'consent-array'`,
-`'consents'` — pick one, stay consistent).
+`@atscript/vue-aooth` and `@atscript/react-aooth` have five components that forms for accounts need:
+
+| Component         | Shows                                                    |
+| ----------------- | -------------------------------------------------------- |
+| `AsConsentArray`  | a checkbox for each text that the user has to accept     |
+| `AsPasswordRules` | the rules of a password, ticked off while the user types |
+| `AsQrCode`        | a QR code, for example for an authenticator app          |
+| `AsCopy`          | a text with a button that copies it                      |
+| `AsSsoProviders`  | buttons such as "Continue with Google"                   |
+
+They are made for the forms of [Aooth](https://aooth.moost.org), the sister project for sign-in. There you have the forms already: put the components under their own names into `components`, as in [Render the Forms](https://aooth.moost.org/moost/spa-components). This page shows how to use them in a form of yours.
+
+## Set up
 
 ::: vue
 
+```bash
+npm install @atscript/vue-aooth
+```
+
 ```ts
+// src/account-components.ts
 import {
   AsConsentArray,
   AsCopy,
@@ -25,12 +34,12 @@ import {
   AsSsoProviders,
 } from "@atscript/vue-aooth";
 
-const components = {
-  "consent-array": AsConsentArray,
-  copy: AsCopy,
-  "password-rules": AsPasswordRules,
-  "qr-code": AsQrCode,
-  "sso-providers": AsSsoProviders,
+export const components = {
+  AsConsentArray,
+  AsCopy,
+  AsPasswordRules,
+  AsQrCode,
+  AsSsoProviders,
 };
 ```
 
@@ -38,7 +47,12 @@ const components = {
 
 ::: react
 
-```tsx
+```bash
+npm install @atscript/react-aooth
+```
+
+```ts
+// src/account-components.ts
 import {
   AsConsentArray,
   AsCopy,
@@ -49,268 +63,120 @@ import {
 import type { AsFieldComponents } from "@atscript/react-form";
 
 export const components: AsFieldComponents = {
-  "consent-array": AsConsentArray,
-  copy: AsCopy,
-  "password-rules": AsPasswordRules,
-  "qr-code": AsQrCode,
-  "sso-providers": AsSsoProviders,
+  AsConsentArray,
+  AsCopy,
+  AsPasswordRules,
+  AsQrCode,
+  AsSsoProviders,
 };
 ```
 
 :::
 
-Styles ship two ways. Pre-built CSS lives at
-`@atscript/ui-styles/css/aooth` — import it once at app start to get
-the entire aooth bundle. Apps already running
-[vunor](/styling/) pick the classes up through the runtime UnoCSS preset
-without an extra import.
+- The components get their data from functions in the type. So [install the resolver](./dynamic-fields#install-the-resolver).
+- With UnoCSS the styles come by themselves. Of the [pre-built files](/styling/prebuilt-css), `css/all` has them, and `css/aooth` when your app has no tables and no workflows.
 
-## AsConsentArray
-
-Multi-consent checkbox group with per-item required validation and inline
-markdown links. The bound value is `string[]`; checked ids are committed
-in insertion order.
-
-```typescript
-interface AsConsentArrayItem {
-  id: string;
-  text: string; // supports [label](url) for http(s)/mailto
-  required?: string; // non-empty string ⇒ mandatory; doubles as the error message
-}
-
-interface AsConsentArrayProps {
-  pendingConsents?: AsConsentArrayItem[];
-}
-```
-
-- Empty / missing `pendingConsents` hides the entire shell — useful for "show
-  the legal block only when the backend has pending consents".
-- Required misses surface their `required` string under the row; the shell
-  footer is suppressed to avoid duplicate messaging. A submit is refused while
-  a required consent is unchecked.
-- The group is one field: the form hears of a change, and the validation on
-  blur runs, once, when the focus leaves the last of its checkboxes.
-- Only `http://`, `https://`, and `mailto:` link schemes render as anchors —
-  anything else falls back to verbatim text.
+## Choose a password, accept the terms
 
 ```atscript
-@ui.form.component 'consent-array'
-@ui.form.fn.attr 'pendingConsents', '(v, data, ctx) => ctx.pendingConsents'
-consents: string[]
+// src/sign-up.as
+@meta.label 'Create an account'
+export interface SignUp {
+    @meta.label 'Password'
+    @ui.form.type 'password'
+    @ui.form.autocomplete 'new-password'
+    @meta.required 'Choose a password'
+    password: string
+
+    @ui.form.component 'AsPasswordRules'
+    @ui.form.fn.attr 'policies', '(v, data, context) => context.policies'
+    @ui.form.fn.attr 'password', '(v, data) => data.password'
+    passwordRules: ui.paragraph
+
+    @ui.form.component 'AsConsentArray'
+    @ui.form.fn.attr 'pendingConsents', '(v, data, context) => context.consents'
+    consents: string[]
+}
 ```
+
+The rules and the texts come from your page, as the [context](./dynamic-fields#values-from-your-page) of the form:
 
 ::: vue
 
-The full server-driven flow lives in the API reference at
-[@atscript/vue-aooth](/api/vue-aooth#component-asconsentarray). A consent
-control of your own validates with the same rule, `consentRule` — see [Rules for a component of your own](/api/vue-aooth#rules-for-a-component-of-your-own).
+```vue
+<!-- src/SignUpForm.vue -->
+<script setup lang="ts">
+import type { AsConsentArrayItem, AsPasswordRulesPolicy } from "@atscript/vue-aooth";
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
+import { components } from "./account-components";
+import { SignUp } from "./sign-up.as";
 
-:::
+const emit = defineEmits<{ submit: [account: SignUp] }>();
+const types = createDefaultTypes();
+const { def, formData } = createAsFormDef(SignUp);
 
-::: react
+const policies: AsPasswordRulesPolicy[] = [
+  { rule: "(v) => v.length >= 12", description: "At least 12 characters" },
+  { rule: "(v) => /[0-9]/.test(v)", description: "A digit" },
+];
+const consents: AsConsentArrayItem[] = [
+  {
+    id: "terms",
+    text: "I accept the [terms](https://shop.example/terms)",
+    required: "Please accept the terms",
+  },
+  { id: "news", text: "Send me offers by email" },
+];
+</script>
 
-A consent control of your own takes the hook
-[`useAsConsentArray`](/api/react-aooth#hooks), which has the rows, the texts with
-their links and the rule.
-
-:::
-
-## AsPasswordRules
-
-Display-only readout of password-policy fulfilment. Pair it with a sibling
-password field; the component re-evaluates on every keystroke and toggles each
-row's met / unmet state via `data-passed="true" | "false"`.
-
-```typescript
-interface AsPasswordRulesPolicy {
-  rule: string; // function-string, evaluated through compileFieldFn
-  description?: string;
-  errorMessage?: string;
-}
-
-interface AsPasswordRulesProps {
-  policies?: AsPasswordRulesPolicy[];
-  password?: string;
-}
+<template>
+  <AsForm
+    :def="def"
+    :form-data="formData"
+    :form-context="{ policies, consents }"
+    :types="types"
+    :components="components"
+    @submit="(account) => emit('submit', account)"
+  />
+</template>
 ```
-
-- Rule strings reuse `@atscript/ui-fns`' `compileFieldFn` — the same FNPool
-  cache the framework uses for `@ui.form.fn.*`. Two policies with the same
-  rule body share one compiled instance. A rule is called as
-  `(password, data, context, entry, t)`; its `t` is the app's
-  ([Language & Translations](/guide/i18n)).
-- Empty password ⇒ every row reads as unpassed, even if a no-op rule would
-  technically return true.
-- Throwing rules are treated as unpassed and logged once per distinct source.
-
-```atscript
-@ui.form.type 'paragraph'
-@ui.form.component 'password-rules'
-@ui.form.fn.attr 'policies', '(v, data, ctx) => ctx.passwordPolicies'
-@ui.form.fn.attr 'password', '(v, data) => data.newPassword'
-passwordHints: string
-```
-
-::: vue
-
-See [@atscript/vue-aooth](/api/vue-aooth#component-aspasswordrules) for the
-full reference and a worked example. A readout of your own evaluates the
-policies with `evaluatePasswordPolicies` — see
-[Rules for a component of your own](/api/vue-aooth#rules-for-a-component-of-your-own).
-
-:::
-
-::: react
-
-A readout of your own evaluates the policies with
-[`evaluatePasswordPolicies`](/api/react-aooth#rules).
-
-:::
-
-## AsQrCode
-
-Phantom field that renders an SVG QR code from any string. Primarily used for
-TOTP enrolment — for `otpauth://` URIs it also surfaces the `?secret=` query
-param as a manual-entry fallback so users on devices that can't scan can type
-the secret in by hand.
-
-```typescript
-interface AsQrCodeProps {
-  size?: number; // SVG width in px, default 192
-  errorCorrection?: "L" | "M" | "Q" | "H"; // default "M"
-  manualSecret?: boolean; // default true — hide the secret fallback for non-otpauth use cases
-}
-```
-
-- It works for a display field (`ui.paragraph` + `@ui.form.fn.value`) and for a
-  field with data.
-- `qrcode` is an **optional peer dependency** — install it in the consumer app
-  when you ship a flow that uses `AsQrCode`. The module is dynamic-imported,
-  so apps without the dep don't pay the bundle cost.
-
-```bash
-npm install qrcode
-```
-
-```atscript
-@meta.label 'Scan with your authenticator app'
-@ui.form.fn.value '(v, data, ctx) => ctx.totpUri'
-@ui.form.component 'qr-code'
-totpUri: ui.paragraph
-```
-
-When the value is an `otpauth://` URI, the parsed secret is rendered beneath
-the SVG as plain text — set `manualSecret` to `false` when surfacing the secret
-defeats the threat model (e.g. screen-sharing demos).
-
-## AsCopy
-
-Phantom field that surfaces a one-shot string with a read-only input and a
-Copy button. Click writes through `navigator.clipboard.writeText` and swaps the
-button label to "Copied" for ~1.5 s; focusing the input selects the full value
-for fallback Ctrl+C / Cmd+C copy.
-
-```typescript
-interface AsCopyProps {
-  copyLabel?: string; // default: the UI text UI_AOOTH_COPY ("Copy")
-  copiedLabel?: string; // default: the UI text UI_AOOTH_COPIED ("Copied")
-}
-```
-
-- It works for a display field and for a field with data, as `AsQrCode`.
-- Failed clipboard writes (no permission, no API) flip the button back and
-  surface "Copy failed — select and copy manually" through the field's error
-  slot.
-
-```atscript
-@meta.label 'Magic link'
-@ui.form.fn.value '(v, data, ctx) => ctx.magicLink'
-@ui.form.component 'copy'
-magicLink: ui.paragraph
-```
-
-Use it for magic links, share tokens, generated identifiers — any one-off
-value the user needs to paste somewhere else.
-
-## AsSsoProviders
-
-SSO / social-login provider picker. Renders providers as a main stack of
-full-width buttons, with any flagged `secondary: true` dropping below an "or"
-divider as compact chips. Each button is a **one-click action**: clicking
-selects the provider id _and_ fires the form action in a single click — there
-is no separate submit button. The bound value is the selected provider id
-(`string | undefined`).
-
-```typescript
-interface AsSsoProvider {
-  id: string; // committed to the model on click AND carried by the fired action
-  text: string; // rendered verbatim — the backend owns the full display string
-  icon?: string; // CSS class for the brand glyph, applied as-is (same contract as prefixIcon)
-  secondary?: boolean; // true ⇒ compact chip below the "or" divider; omitted ⇒ full-width button (default)
-}
-
-interface AsSsoProvidersProps {
-  providers?: AsSsoProvider[];
-}
-```
-
-- One-click: a click writes the provider's id into the field, then runs the
-  action declared by `@ui.form.action` on the field. The page gets it as any
-  [action](/forms/actions), with the selected provider in the data. Without an
-  `@ui.form.action` the click only selects.
-- Default providers land in the prominent main stack; `secondary: true` drops
-  to compact chips below the "or" divider. The divider renders only when
-  _both_ groups are non-empty.
-- `text` is rendered verbatim — the component never composes a
-  "Continue with {name}" prefix; the backend supplies the full string.
-- `icon` is applied as-is — you manage the icon collection and UnoCSS
-  safelist (icon classes referenced from `.as` files aren't seen by the static
-  extractor; safelist them).
-- Empty / missing `providers` hides the whole field — same "render only when
-  the backend supplied providers" pattern as `AsConsentArray`.
-- No separate submit / "Continue" button — the provider buttons _are_ the
-  action (the component renders chromeless and suppresses the shell's footer
-  action link).
-
-```atscript
-@ui.form.component 'sso-providers'
-@ui.form.action 'sso', 'Continue'
-@ui.form.fn.attr 'providers', '(_v, _d, ctx) => ctx.ssoProviders'
-ssoProvider?: string
-```
-
-In a workflow form add `@wf.action.withData 'sso'` on the same field so the
-chosen provider rides the submission (the same mechanism `forgotPassword`
-uses to carry a typed value).
-
-::: vue
-
-The full reference, with a page that handles the action, is
-[here](/api/vue-aooth#component-asssoproviders).
 
 :::
 
 ::: react
 
 ```tsx
+// src/sign-up-form.tsx
+import type { AsConsentArrayItem, AsPasswordRulesPolicy } from "@atscript/react-aooth";
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
-import { AsSsoProviders, type AsSsoProvider } from "@atscript/react-aooth";
-import { LoginStep } from "./login-step.as";
+import { components } from "./account-components";
+import { SignUp } from "./sign-up.as";
 
 const types = createDefaultTypes();
-const components = { "sso-providers": AsSsoProviders };
 
-export function Login({ ssoProviders }: { ssoProviders: AsSsoProvider[] }) {
-  const { def, formData } = useAsFormDef(LoginStep);
+const policies: AsPasswordRulesPolicy[] = [
+  { rule: "(v) => v.length >= 12", description: "At least 12 characters" },
+  { rule: "(v) => /[0-9]/.test(v)", description: "A digit" },
+];
+const consents: AsConsentArrayItem[] = [
+  {
+    id: "terms",
+    text: "I accept the [terms](https://shop.example/terms)",
+    required: "Please accept the terms",
+  },
+  { id: "news", text: "Send me offers by email" },
+];
+
+export function SignUpForm({ save }: { save: (account: SignUp) => void }) {
+  const { def, formData } = useAsFormDef(SignUp);
   return (
     <AsForm
       def={def}
       formData={formData}
-      formContext={{ ssoProviders }}
+      formContext={{ policies, consents }}
       types={types}
       components={components}
-      hideSubmit
-      onAction={(_name, data) => location.assign(`/auth/${data.ssoProvider}`)}
+      onSubmit={save}
     />
   );
 }
@@ -318,71 +184,125 @@ export function Login({ ssoProviders }: { ssoProviders: AsSsoProvider[] }) {
 
 :::
 
-## Phantom vs data-bound
+::: danger The server has to check both again
+`AsPasswordRules` only shows the rules: the form is sent with a weak password too. The consents are checked in the browser only, and anybody can send a request without them.
 
-`AsQrCode` and `AsCopy` are most useful as **phantom** fields backed by
-context. The pattern combines three pieces:
+The steps that come with `@aooth/auth-moost` check both on the server. A step or a route of your own that takes a password or consents has to do it itself: the password with [`UserService`](https://aooth.moost.org/user/policy), the consents against your own list.
+:::
 
-1. The field type is `ui.paragraph` so the form treats it as non-data chrome —
-   nothing is read or written on submit.
-2. `@ui.form.fn.value '(v, data, ctx) => ctx.someKey'` supplies the displayed
-   value from the form context.
-3. `@wf.context.pass 'someKey'` (on workflow forms) opts the key into the
-   client form context — without it, `ctx.someKey` is `undefined`.
+### AsPasswordRules
 
-Worked example for a workflow form rendering both at once:
+`policies` is the list of rules, and `password` the text to check. Each rule has:
+
+| Field          | Meaning                                                                        |
+| -------------- | ------------------------------------------------------------------------------ |
+| `rule`         | a function as a text. It gets the password, and returns `true` when it is good |
+| `description`  | the line that shows                                                            |
+| `errorMessage` | the line when there is no `description`                                        |
+
+With Aooth on the server, [`getTransferablePolicies()`](https://aooth.moost.org/user/policy#transferable-policies) makes this list from the rules that the server uses.
+
+- While the password is empty, no rule is ticked off. A rule that throws is never ticked off.
+- A rule sees only the password, no other field.
+- The browser runs the texts as code. Take them only from your own server, and see [Security](./dynamic-fields#security) for a Content-Security-Policy.
+
+### AsConsentArray
+
+The field holds the `id` of each box that is ticked, `["terms", "news"]`. `pendingConsents` is the list:
+
+| Field      | Meaning                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `id`       | what the field holds                                                                    |
+| `text`     | the text next to the box. `[terms](https://…)` in it becomes a link                     |
+| `required` | makes the consent a must, and is the message when it is missing. Leave it out otherwise |
+
+- Only addresses with `http`, `https` and `mailto` become links. Any other stays as it is written.
+- Without a list, nothing shows. So the field can stand in a form that asks only from time to time.
+- The names of the boxes are enough: the field shows a label only if it has a `@meta.label`.
+
+## A QR code and a text to copy
 
 ```atscript
-@wf.context.pass 'totpUri'
-@wf.context.pass 'magicLink'
-@meta.label 'Activate TOTP & share invite link'
-@ui.form.submit.text 'Continue'
-export interface QrCopyDemoForm {
-    @meta.label 'Scan with your authenticator app'
-    @ui.form.fn.value '(v, data, ctx) => ctx.totpUri'
-    @ui.form.component 'qr-code'
-    totpUri: ui.paragraph
+// src/authenticator.as
+@meta.label 'Set up the authenticator app'
+export interface Authenticator {
+    @meta.label 'Scan this code'
+    @ui.form.component 'AsQrCode'
+    @ui.form.fn.value '(v, data, context) => context.uri'
+    qrCode: ui.paragraph
 
-    @meta.label 'Magic link'
-    @ui.form.fn.value '(v, data, ctx) => ctx.magicLink'
-    @ui.form.component 'copy'
-    magicLink: ui.paragraph
+    @meta.label 'Your recovery code'
+    @ui.form.component 'AsCopy'
+    @ui.form.fn.value '(v, data, context) => context.recoveryCode'
+    recoveryCode: ui.paragraph
 }
 ```
 
-::: warning Field-level fn signature
+`AsQrCode` needs one more package. The app loads it when the first code shows:
 
-Field-level `@ui.form.fn.*` callbacks are `(v, data, ctx, entry)` — that's
-the full signature, though most usages only consume the first two or three
-arguments (`entry`, the resolved metadata entry, is rarely needed). The
-two-argument shape `(_, ctx) => ...` is **wrong** — the second argument is
-`data`, not the context, and `ctx` would silently resolve to the current
-form-data object. Only **form-level** keys
-(`@ui.form.fn.title`, `@ui.form.fn.description`, `@ui.form.fn.submit.text`,
-`@ui.form.fn.submit.disabled`)
-use `(data, ctx)`. See [Dynamic Fields](/forms/dynamic-fields#scope-passed-to-every-function).
+```bash
+npm install qrcode
+```
+
+For an address that starts with `otpauth://`, its secret stands below the code as a text, for users who cannot scan.
+
+::: warning Others may see the screen
+In a call with a shared screen the secret can be read. `@ui.form.fn.attr 'manualSecret', '() => false'` leaves the text out. The code itself still has it.
 :::
 
-When the value should land in the bound data slot (typed columns, downstream
-serialization), use a **data field** with `@meta.readonly` + `@ui.form.fn.value`
-instead: the form writes the result of the function into the data. Phantom is the
-cleaner shape whenever the value is display-only.
+| Attribute                  | Of         | Meaning                                                                    |
+| -------------------------- | ---------- | -------------------------------------------------------------------------- |
+| `size`                     | `AsQrCode` | the width in pixels. Default `192`                                         |
+| `errorCorrection`          | `AsQrCode` | `'L'`, `'M'`, `'Q'` or `'H'`: how much of it may be covered. Default `'M'` |
+| `manualSecret`             | `AsQrCode` | `false` leaves the secret out. Default `true`                              |
+| `copyLabel`, `copiedLabel` | `AsCopy`   | the text of the button, before and after. Default "Copy" and "Copied"      |
 
-## Cross-links
+Set them with `@ui.form.attr 'copyLabel', 'Copy the code'`, and a number or `false` with `@ui.form.fn.attr`, as above.
 
-::: vue
+When the browser does not allow to copy, a message asks the user to select the text. A page without HTTPS never allows it.
 
-- [@atscript/vue-aooth](/api/vue-aooth) — package API reference
-- [Custom Field Components](/forms/custom-components) — the underlying contract
+### Show a value without storing it {#phantom-vs-data-bound}
 
-:::
+`ui.paragraph` is a field without data: it shows the value and sends nothing. To send the value too, take a field with data:
 
-::: react
+```atscript
+@ui.form.component 'AsCopy'
+@meta.readonly
+@ui.form.fn.value '(v, data, context) => context.link'
+link: string
+```
 
-- [@atscript/react-aooth](/api/react-aooth) — package API reference
-- [Custom Field Components](/forms/custom-components-react) — the props they get
+Your server must not trust it: a request can hold another value.
 
-:::
+## Buttons for other providers {#sso}
 
-- [Dynamic Fields](/forms/dynamic-fields) — `@ui.form.fn.*` reference
-- [Workflows · Context Passing](/workflows/context) — `@wf.context.pass`
+```atscript
+// src/login.as
+export interface Login {
+    @ui.form.component 'AsSsoProviders'
+    @ui.form.action 'sso', 'Continue'
+    @ui.form.fn.attr 'providers', '(v, data, context) => context.providers'
+    provider?: string
+}
+```
+
+A click writes the `id` of the provider into the field and runs the [action](./actions), so there is no second button to press. The action gets the data with the `id` in it.
+
+| Field       | Meaning                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | what the field holds after the click                                                                                        |
+| `text`      | the whole text of the button: "Continue with Google"                                                                        |
+| `icon`      | a CSS class that draws an icon. UnoCSS does not see it in a list from your server: [add it to the safelist](/styling/icons) |
+| `secondary` | `true` makes a small button below a line with "or"                                                                          |
+
+Without a list, nothing shows. Without `@ui.form.action`, a click only selects. How the sign-in goes on is a part of the server: [Google, GitHub and others](https://aooth.moost.org/moost/oauth).
+
+## In a workflow
+
+In a [workflow](/workflows/) form the values come from the run on the server. Name each one with `@wf.context.pass 'policies'` above the form, or it is missing in the browser: [Pass Context to the Form](/workflows/context). For the buttons of the providers add `@wf.action.withData 'sso'`, so that the `id` goes to the server.
+
+## Next steps
+
+- [Render the Forms](https://aooth.moost.org/moost/spa-components) of Aooth: sign-in, sign-up, codes and a forgotten password
+- [Your Own Field Component](./custom-components). The rules of the two lists are functions too: [Vue](/api/vue-aooth#rules-for-a-component-of-your-own), [React](/api/react-aooth#rules)
+- [Dynamic Fields](./dynamic-fields): the functions in the types

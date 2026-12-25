@@ -1,212 +1,435 @@
 ---
-framework: vue
-counterpart: /forms/own-ui-react
+description: A Vue or React form in a layout of your own - each field where you put it, your own grid, error message and buttons, a form in your own dialog, and the focus while a request runs.
 ---
 
-# Your Own UI with Vue
+# A Form in Your Own Layout
 
-To take over rendering entirely, build your own root component that calls
-`useAsForm()` directly and renders the field tree however you want. For less
-than that (another component for a field, a header, a footer) see
-[Customization](/forms/customization).
+`<AsForm>` puts one field below the other, or into its [grid](./grid-layout). When a form needs a layout of its own, write the `<form>` yourself and put each field where you want it. The fields, their rules and their errors stay ours.
+
+| You want                                    | Take                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| another title, error message, submit button | [the parts around the fields](./customization#around-the-fields)                                             |
+| another input for some fields               | [Your Own Field Component](./custom-components)                                                              |
+| your own place for each field               | this page                                                                                                    |
+| not one component of ours                   | with React [Hooks Only](./own-ui-react). With Vue, write the [components of the fields](./custom-components) |
+
+## Fields by name
+
+```atscript
+// src/order.as
+@ui.form.submit.text 'Place the order'
+export interface Order {
+    @meta.label 'Product'
+    @meta.required 'Which product?'
+    product: string
+
+    @meta.label 'Pieces'
+    @expect.min 1, 'At least one'
+    pieces: number.int
+
+    @meta.label 'Ship to'
+    shipTo: {
+        @meta.label 'Street'
+        street: string
+
+        @meta.label 'City'
+        city: string
+    }
+
+    @meta.label 'Note'
+    note?: string
+}
+```
+
+::: vue
+
+`useAsForm()` runs the form, and `<AsField>` shows one field:
 
 ```vue
+<!-- src/OrderPage.vue -->
 <script setup lang="ts">
-import { useAsForm, AsField, type TAsTypeComponents } from "@atscript/vue-form";
-import { getFieldMeta, META_LABEL, type FormDef } from "@atscript/ui";
-import { computed } from "vue";
+import { AsField, createAsFormDef, createDefaultTypes, useAsForm } from "@atscript/vue-form";
+import { fieldOf } from "@atscript/ui";
+import { Order } from "./order.as";
 
-const props = defineProps<{ def: FormDef; formData: object; types: TAsTypeComponents }>();
+const emit = defineEmits<{ save: [order: Order] }>();
+const types = createDefaultTypes();
+const { def, formData } = createAsFormDef(Order);
+const form = useAsForm({
+  def: () => def,
+  formData: () => formData,
+  types: () => types,
+  emits: { submit: (order) => emit("save", order) },
+});
+const { remountKey, formError, hiddenErrors, submitText, submitDisabled } = form;
+</script>
 
+<template>
+  <form method="post" @submit.prevent="form.onSubmit()">
+    <div :key="remountKey" class="two-columns">
+      <div>
+        <AsField :field="fieldOf(def, 'product')" />
+        <AsField :field="fieldOf(def, 'pieces')" />
+      </div>
+      <div>
+        <AsField :field="fieldOf(def, 'shipTo')" />
+        <AsField :field="fieldOf(def, 'note')" />
+      </div>
+    </div>
+    <div v-if="formError || hiddenErrors.length" role="alert">
+      <p v-if="formError">{{ formError }}</p>
+      <p v-for="error in hiddenErrors" :key="error.path">{{ error.label }}: {{ error.message }}</p>
+    </div>
+    <button type="submit" :disabled="submitDisabled">{{ submitText }}</button>
+  </form>
+</template>
+
+<style>
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2em;
+}
+</style>
+```
+
+::: warning Without `emits`, a click on the button does nothing you can see
+The form checks the data, but nobody gets it. `emits` takes `submit`, `error`, `action` and `change`. Or read what `form.onSubmit()` [returns](./form-control#the-outcome-of-submit).
+:::
+
+:::
+
+::: react
+
+`<AsFormRoot>` runs the form and adds no markup. `<AsField>` shows one field:
+
+```tsx
+// src/order-page.tsx
+import {
+  AsField,
+  AsFormRoot,
+  createDefaultTypes,
+  fieldOf,
+  useAsForm,
+  useAsFormDef,
+  useAsFormState,
+} from "@atscript/react-form";
+import { Order } from "./order.as";
+
+const types = createDefaultTypes();
+
+export function OrderPage({ save }: { save: (order: Order) => void }) {
+  const { def, formData } = useAsFormDef(Order);
+  const form = useAsForm({ def, formData, onSubmit: save });
+  return (
+    <AsFormRoot form={form} types={types}>
+      <form {...form.formProps}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2em" }}>
+          <div>
+            <AsField field={fieldOf(def, "product")} />
+            <AsField field={fieldOf(def, "pieces")} />
+          </div>
+          <div>
+            <AsField field={fieldOf(def, "shipTo")} />
+            <AsField field={fieldOf(def, "note")} />
+          </div>
+        </div>
+        <OrderEnd />
+      </form>
+    </AsFormRoot>
+  );
+}
+
+function OrderEnd() {
+  const { formError, hiddenErrors, submitText, submitDisabled } = useAsFormState();
+  return (
+    <>
+      {(formError || hiddenErrors.length > 0) && (
+        <div role="alert">
+          {formError && <p>{formError}</p>}
+          {hiddenErrors.map((error) => (
+            <p key={error.path}>
+              {error.label}: {error.message}
+            </p>
+          ))}
+        </div>
+      )}
+      <button type="submit" disabled={submitDisabled}>
+        {submitText}
+      </button>
+    </>
+  );
+}
+```
+
+`useAsFormState()` reads what the form shows, and works only inside of `<AsFormRoot>`. That is why the end of the form is a component of its own.
+
+One `useAsForm()` belongs to one form on the page. For two forms call it twice.
+
+:::
+
+- **`fieldOf(def, "product")`** finds a field by its name. TypeScript refuses a name that the type does not have, and at run time an error lists the right ones. For an [action](./actions), which the data does not have, write `fieldOf(def as FormDef, "help")`.
+- **An object with a label is one field**, here `shipTo`. To place its fields one by one, give it [a component](./container-components#an-object-of-your-own). The fields of an object [without a label](./nested-objects#section-or-namespace) belong to the form: `fieldOf(def, "shipTo.city")`.
+
+::: warning A field that you leave out is still checked
+Its error stops the submit. Show `hiddenErrors`, as above, or the user does not learn why nothing happens.
+:::
+
+To show all fields in a loop, take `<AsIterator>` with the `def`, or `def.fields`.
+
+## Your own grid
+
+A field has the class of its width in our 12 columns with it. Directly in a grid of yours it takes a whole row. So put a `<div>` around each field, or around a group, as above.
+
+For our grid, give the element around the fields the class `as-form-grid`. Then the fields use [`@ui.form.grid.colSpan`](./grid-layout).
+
+## Sections
+
+`shipTo` above shows its title and its fields, without a section to open and close. Your form stands in the place of ours, and that is what the form counts as the outermost level. To get sections:
+
+::: vue
+
+Call `provideAsNestedLevel()` next to `useAsForm()`:
+
+```ts fragment
+import { provideAsNestedLevel, useAsForm } from "@atscript/vue-form";
+
+const form = useAsForm({/* as above */});
+provideAsNestedLevel();
+```
+
+:::
+
+::: react
+
+Put `<AsFieldScope levels={1}>` around the fields:
+
+```tsx fragment
+<AsFieldScope levels={1}>
+  <AsField field={fieldOf(def, "shipTo")} />
+</AsFieldScope>
+```
+
+:::
+
+## Reset the form
+
+`form.reset()` and `form.revert()` give the fields other values. Some of them also remember something of their own, such as the text typed into a search, or the other shape of a union.
+
+::: vue
+
+`remountKey` as the `key` around the fields, as above, starts them anew. When the user has pressed a button in the form that is gone or locked afterwards, set the focus yourself: `<AsForm>` does that, your form does not.
+
+:::
+
+::: react
+
+Give the element around the fields `useAsFormState().mountKey` as its `key`, in a component inside of `<AsFormRoot>`, and they start anew. When the user has pressed a button in the form that is gone or locked afterwards, set the focus yourself: `<AsForm>` does that, your form does not.
+
+:::
+
+## While a request runs
+
+With `loading` nothing submits the form. If you also lock it with `inert`, the browser takes the focus away from the field. `useAsBusyFocus()` brings it back when the form is free again:
+
+::: vue
+
+```vue
+<!-- src/LockedForm.vue -->
+<script setup lang="ts">
+import { AsIterator, useAsBusyFocus, useAsForm, type TAsTypeComponents } from "@atscript/vue-form";
+import type { FormDef } from "@atscript/ui";
+import { useTemplateRef } from "vue";
+
+const props = defineProps<{
+  def: FormDef;
+  formData: { value: unknown };
+  types: TAsTypeComponents;
+  saving: boolean;
+}>();
+const emit = defineEmits<{ submit: [data: unknown] }>();
+
+const root = useTemplateRef<HTMLFormElement>("root");
 const form = useAsForm({
   def: () => props.def,
   formData: () => props.formData,
   types: () => props.types,
+  loading: () => props.saving,
+  emits: { submit: (data) => emit("submit", data) },
 });
-
-// Resolve the root form title from the type's `@meta.label`.
-const title = computed(() => getFieldMeta(props.def.type, META_LABEL) as string | undefined);
-</script>
-
-<template>
-  <form @submit.prevent="form.onSubmit">
-    <MyCustomHeader :title="title" />
-    <AsField
-      v-for="field in def.fields"
-      :key="`${form.remountKey.value}:${field.path}`"
-      :field="field"
-    />
-    <MySubmitFooter :disabled="form.submitDisabled.value">
-      {{ form.submitText.value }}
-    </MySubmitFooter>
-  </form>
-</template>
-```
-
-`def.fields` is the flat list of root-level child fields; for the
-header label you can also render `<AsField :field="def.rootField" />`
-and let `AsForm`'s default chrome resolve the title for you.
-
-## Fields by name
-
-To put the fields where you want them, take each one by its name with
-[`fieldOf`](/api/ui#fieldof-def-path) instead of looping over `def.fields`:
-
-```vue
-<script setup lang="ts">
-import { AsField, createAsFormDef, createDefaultTypes, useAsForm } from "@atscript/vue-form";
-import { fieldOf } from "@atscript/ui";
-import { ContactCard } from "./contact-card.as";
-
-const { def, formData } = createAsFormDef(ContactCard);
-const types = createDefaultTypes();
-const form = useAsForm({ def: () => def, formData: () => formData, types: () => types });
-</script>
-
-<template>
-  <form :key="form.remountKey.value" @submit.prevent="form.onSubmit">
-    <div class="names">
-      <AsField :field="fieldOf(def, 'firstName')" />
-      <AsField :field="fieldOf(def, 'lastName')" />
-    </div>
-    <AsField :field="fieldOf(def, 'email')" />
-    <button>Save</button>
-  </form>
-</template>
-```
-
-A misspelled name is a type error, and an error in the console that lists the
-form's fields. A field you leave out is still validated: its error blocks the
-submit, so show it (`@error`, or the form's own error) or leave out only fields
-that are optional.
-
-### In a grid of your own
-
-A field brings the class of its width along: the full row, or what
-`@ui.form.grid.colSpan` says. As a direct child of your own CSS grid it would take
-the whole row there, so give each field an element of yours:
-
-```vue
-<div class="names">
-  <div><AsField :field="fieldOf(def, 'firstName')" /></div>
-  <div><AsField :field="fieldOf(def, 'lastName')" /></div>
-</div>
-```
-
-To place the fields by their annotations instead, take our grid:
-`<div class="as-form-grid">` with the fields as its children.
-
-A nested object placed with `<AsField>` shows its title and its fields, without
-the section that `<AsForm>` puts around them. For the sections, call
-[`provideAsNestedLevel()`](/api/vue-form#provideasnestedlevel-levels)
-in the component that calls `useAsForm`: it says that your markup stands for the
-form's own level.
-
-## Remounting the fields
-
-Bind `form.remountKey` into the fields' `key`, as above.
-`reset()` and `revert()` bump it so the fields mount afresh, as does a `def` of another
-form (with change tracking on, also a `rebaseOnto()` that lands another union variant). Without it, a union
-offers what its variants held before the reset, and a picker keeps its typed search.
-
-The remount also removes whatever element had focus inside the fields.
-`<AsForm>` then moves focus to the first field control (see
-[What `reset()` does](/forms/validation#what-reset-does)); `form.reset()`
-and `form.revert()` leave focus alone, because your root owns the DOM. To do the same,
-note `document.activeElement` before `await form.reset()` and, if it was
-inside your root and after `await nextTick()` is no longer in the document or
-is disabled (a Reset button bound to `isDirty`), focus your first field's
-control (a checkbox or radio counts).
-
-A root that freezes itself while busy — `inert` on its `<form>`, or a
-submit button disabled by `form.submitDisabled` — loses keyboard focus the
-same way. Pass the busy flag to `useAsForm` as `loading` (nothing
-submits the form then), bind `inert` and a template ref on the `<form>`, and call
-`useAsBusyFocus` with both to get [`<AsForm>`'s `loading` rule](/forms/customization#hide-props).
-The additions to the root above:
-
-```vue fragment
-<script setup lang="ts">
-import { useAsBusyFocus, useAsForm } from "@atscript/vue-form";
-import { ref } from "vue";
-
-const props = defineProps<{ def; formData; types; loading?: boolean }>();
-
-const form = useAsForm({
-  // …def, formData, types as above
-  loading: () => props.loading,
-});
-
-const formEl = ref<HTMLFormElement>();
 useAsBusyFocus(
-  () => formEl.value,
-  () => props.loading,
+  () => root.value,
+  () => props.saving,
 );
 </script>
 
 <template>
-  <form ref="formEl" :inert="loading" @submit.prevent="form.onSubmit">…</form>
+  <form ref="root" method="post" :inert="saving" @submit.prevent="form.onSubmit()">
+    <AsIterator :key="form.remountKey.value" :def="def" />
+    <button type="submit">Save</button>
+  </form>
 </template>
 ```
 
-`form.onSubmit()` emits `submit` / `error` through `emits` and also returns
-the outcome, `{ ok: true, data }` or `{ ok: false, errors }` (see
-[The outcome of `submit()`](/forms/validation#the-outcome-of-submit)).
-A root that renders its own inputs with `useAsField()` and no `<AsField>` can
-leave `types` out. A root of your own renders the
-form-level banner too: `form.formError` and `form.hiddenErrors`, the errors no
-field on the page shows, so also those of a field you left out (see
-[Where an error shows](/forms/validation#where-an-error-shows)).
+:::
 
-For lower-level access — replacing `<AsField>` itself with your own per-field
-component that calls `useAsField()` — see
-[Custom field components](/forms/custom-components).
+::: react
+
+```tsx
+// src/locked-form.tsx
+import {
+  AsFormRoot,
+  AsIterator,
+  useAsBusyFocus,
+  useAsForm,
+  type AsTypeComponents,
+  type FormDef,
+} from "@atscript/react-form";
+import { useRef } from "react";
+
+export function LockedForm(props: {
+  def: FormDef;
+  formData: { value: unknown };
+  types: AsTypeComponents;
+  saving: boolean;
+  onSubmit: (data: unknown) => void;
+}) {
+  const { def, formData, types, saving, onSubmit } = props;
+  const form = useAsForm({ def, formData, loading: saving, onSubmit });
+  const root = useRef<HTMLDivElement>(null);
+  useAsBusyFocus(root, saving);
+  return (
+    <AsFormRoot form={form} types={types}>
+      <div ref={root} inert={saving}>
+        <form {...form.formProps}>
+          <AsIterator def={def} />
+          <button type="submit">Save</button>
+        </form>
+      </div>
+    </AsFormRoot>
+  );
+}
+```
+
+:::
+
+`<AsForm>` does all of this with its own [`loading`](./form-control).
 
 ## A dialog of your own
 
-A form in a dialog or a sheet of your own needs two things from the focus: it
-goes to the first field as the dialog opens, and back to where it was as it
-closes. `focusFirstField` and `rememberFocus` do that, without our UI:
+A form in a dialog needs two things: the focus goes to the first field when the dialog opens, and back to the button when it closes. `focusFirstField()` and `rememberFocus()` do that:
+
+::: vue
 
 ```vue
+<!-- src/FormDialog.vue -->
 <script setup lang="ts">
 import { AsForm, createDefaultTypes, focusFirstField, rememberFocus } from "@atscript/vue-form";
 import type { FormDef } from "@atscript/ui";
 import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 
 defineProps<{ def: FormDef; formData: { value: unknown }; title: string }>();
+const emit = defineEmits<{ submit: [data: unknown]; close: [] }>();
 
 const types = createDefaultTypes();
-const sheet = useTemplateRef<HTMLElement>("sheet");
+const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 let giveBack: (() => void) | undefined;
 
 onMounted(() => {
   giveBack = rememberFocus();
-  sheet.value?.focus({ preventScroll: true });
-  focusFirstField(sheet.value);
+  dialog.value?.showModal();
+  dialog.value?.focus();
+  focusFirstField(dialog.value);
 });
-onBeforeUnmount(() => giveBack?.());
+onBeforeUnmount(() => {
+  dialog.value?.close();
+  giveBack?.();
+});
 </script>
 
 <template>
-  <div ref="sheet" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
-    <AsForm :def="def" :form-data="formData" :types="types" />
-  </div>
+  <dialog ref="dialog" :aria-label="title" @cancel.prevent="emit('close')">
+    <AsForm :def="def" :form-data="formData" :types="types" @submit="(d) => emit('submit', d)" />
+    <button type="button" @click="emit('close')">Close</button>
+  </dialog>
 </template>
 ```
 
-- Focus the dialog itself first (`tabindex="-1"`): `focusFirstField` leaves focus
-  alone that is on something else. The dialog keeps it while a picker, as the first
-  field, loads.
-- A form that comes later: call `focusFirstField` again once it is rendered. A user
-  who has gone to a button of the dialog meanwhile stays there.
-- Safari gives a clicked button no focus. Pass it on:
-  `rememberFocus(event.currentTarget)` in the click handler.
-- A dialog of a library such as Reka UI gives the focus back by itself. There,
-  call `focusFirstField` in its `open-auto-focus` event, after
-  `event.preventDefault()` and focusing the dialog.
+:::
 
-## See also
+::: react
 
-- [Custom field components](/forms/custom-components): the props of a field, and components that hold others.
-- [`useAsForm`](/api/vue-form#useasform-options) in the API reference.
+```tsx
+// src/form-dialog.tsx
+import {
+  AsForm,
+  createDefaultTypes,
+  focusFirstField,
+  rememberFocus,
+  type FormDef,
+} from "@atscript/react-form";
+import { useLayoutEffect, useRef, type SyntheticEvent } from "react";
+
+const types = createDefaultTypes();
+
+export function FormDialog(props: {
+  def: FormDef;
+  formData: { value: unknown };
+  title: string;
+  onSubmit: (data: unknown) => void;
+  onClose: () => void;
+}) {
+  const { def, formData, title, onSubmit, onClose } = props;
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    const giveBack = rememberFocus();
+    dialog.showModal();
+    dialog.focus();
+    focusFirstField(dialog);
+    return () => {
+      dialog.close();
+      giveBack();
+    };
+  }, []);
+
+  function onCancel(event: SyntheticEvent) {
+    event.preventDefault();
+    onClose();
+  }
+  return (
+    <dialog ref={ref} aria-label={title} onCancel={onCancel}>
+      <AsForm def={def} formData={formData} types={types} onSubmit={onSubmit} />
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </dialog>
+  );
+}
+```
+
+:::
+
+Render it only while it is open. The Escape key and the button call "close", and your page takes it away.
+
+- **Focus the dialog first**, as above. `focusFirstField()` does nothing when something in the dialog has the focus already, so that it never takes it from the user.
+- **A form that comes later:** call `focusFirstField()` again when it is there.
+- **Safari** gives a clicked button no focus. Hand the button over: `rememberFocus(event.currentTarget)` in the click handler.
+
+::: vue
+
+- **With Reka UI**, the dialog gives the focus back by itself. In its `open-auto-focus` event call `event.preventDefault()`, focus the dialog, then `focusFirstField()`.
+
+:::
+
+::: react
+
+- **With Radix**, call `event.preventDefault()` in `onOpenAutoFocus`, focus the dialog, then `focusFirstField()`. For the way back pass `useAsFocusReturn(open)` as `onCloseAutoFocus`. It also works for a dialog that was opened from a menu, whose entry is gone by then.
+
+:::
+
+## Next steps
+
+- [Submit, Reset and Load from Code](./form-control)
+- [Your Own Field Component](./custom-components)
+- The functions in full: [Vue](/api/vue-form#useasform-options), [React](/api/react-form#useasform-options)
