@@ -11,6 +11,8 @@ const props = defineProps<
     copiedLabel?: string;
     /** Default: the UI text `UI_AOOTH_COPY` ("Copy"). */
     copyLabel?: string;
+    /** Shows the text line by line, in place of the one-line input. Default: `false`. */
+    multiline?: boolean;
   }
 >();
 const { t } = useAsTexts();
@@ -33,8 +35,20 @@ const { copied, error, copy } = copyText;
 
 <template>
   <AsFieldShell v-bind="shellProps($props)" field-class="as-copy" :error="error">
-    <div class="as-copy-row">
+    <template v-if="multiline && label" #header>
+      <span :id="`${inputId}-label`" class="as-field-label">{{ label }}</span>
+    </template>
+    <div :class="multiline ? 'as-copy-block' : 'as-copy-row'">
+      <pre
+        v-if="multiline"
+        :id="inputId"
+        class="as-copy-lines"
+        role="group"
+        :aria-labelledby="label ? `${inputId}-label` : undefined"
+        :aria-describedby="ariaDescribedBy"
+        >{{ text }}</pre>
       <input
+        v-else
         :id="inputId"
         type="text"
         readonly

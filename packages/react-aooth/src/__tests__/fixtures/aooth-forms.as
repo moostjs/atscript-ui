@@ -25,6 +25,13 @@ export interface TextForm {
     shown: ui.paragraph
 }
 
+export interface CodesForm {
+    @meta.label 'Recovery codes'
+    @meta.description 'Each works once'
+    @ui.form.component 'text'
+    text: string
+}
+
 export interface PasskeyForm {
     @ui.form.component 'passkey'
     @ui.form.action 'passkey', 'Use a passkey'

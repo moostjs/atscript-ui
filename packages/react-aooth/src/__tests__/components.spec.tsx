@@ -13,7 +13,7 @@ import {
   type AsSsoProvidersProps,
   useAsSsoProviders,
 } from "../index";
-import { SignInForm, TextForm } from "./fixtures/aooth-forms.as";
+import { CodesForm, SignInForm, TextForm } from "./fixtures/aooth-forms.as";
 import { renderForm } from "./form-helpers";
 
 const { toString } = vi.hoisted(() => ({ toString: vi.fn() }));
@@ -76,6 +76,52 @@ describe("AsCopy", () => {
     input.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
     expect(button(container, "Take it")).toBeDefined();
+  });
+});
+
+describe("AsCopy with multiline", () => {
+  const CODES = "7K2M-QX4T-9B0R-HZ5E\n3WPD-8NVC-J6YA-1TGK\nX4RF-20MS-KQ7B-VE9H";
+  const Lines = (props: AsCopyProps) => <AsCopy {...props} multiline />;
+
+  it("shows the text line by line, and copies it as it is", async () => {
+    const { container } = await renderForm(CodesForm, Lines, { value: { text: CODES } });
+    expect(container.querySelector("pre")!.textContent).toBe(CODES);
+    expect(container.querySelector("input")).toBeNull();
+    const copy = button(container, "Copy");
+    await click(copy);
+    expect(writeText).toHaveBeenCalledWith(CODES);
+    expect(copy.getAttribute("aria-label")).toBe("Copied");
+  });
+
+  it("a screen reader finds it by the field's label and description", async () => {
+    const { container } = await renderForm(CodesForm, Lines, { value: { text: CODES } });
+    const text = container.querySelector("pre")!;
+    const named = (attribute: string) =>
+      container.querySelector(`[id="${text.getAttribute(attribute)}"]`)?.textContent;
+    expect(text.getAttribute("role")).toBe("group");
+    expect(named("aria-labelledby")).toBe("Recovery codes");
+    expect(named("aria-describedby")).toBe("Each works once");
+    // A `<label>` names a control only, and there is none.
+    expect(container.querySelector("label")).toBeNull();
+  });
+
+  it("without a text there is nothing to copy; a refused copy says so", async () => {
+    writeText.mockRejectedValue(new Error("no"));
+    const { container, data } = await renderForm(CodesForm, Lines, { value: { text: "" } });
+    const copy = button(container, "Copy");
+    expect(copy.disabled).toBe(true);
+    data.text = CODES;
+    await settle();
+    await click(copy);
+    expect(container.querySelector("[role=alert]")!.textContent).toMatch(/copy/i);
+  });
+
+  it("without it the one line is as it was", async () => {
+    const { container } = await renderForm(CodesForm, AsCopy, { value: { text: "abc" } });
+    const row = container.querySelector(".as-copy-row")!;
+    expect(row.firstElementChild!.matches("input.as-copy-input[type=text][readonly]")).toBe(true);
+    expect(container.querySelector("label")!.htmlFor).toBe(row.firstElementChild!.id);
+    expect(container.querySelector("pre, .as-copy-block")).toBeNull();
   });
 });
 
