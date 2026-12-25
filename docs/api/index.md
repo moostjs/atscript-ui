@@ -190,6 +190,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asOrderableListShortcuts`](/api/ui-styles#by-component) ·
 [`asPageShortcuts`](/api/ui-styles#by-component) ·
 `AsParagraph` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
+`AsPasskey` ([Vue](/api/vue-aooth#component-aspasskey), [React](/api/react-aooth#aspasskey)) ·
+`AsPasskeyRequest` ([Vue](/api/vue-aooth#component-aspasskey), [React](/api/react-aooth#aspasskey)) ·
+[`asPasskeyShortcuts`](/api/ui-styles#by-component) ·
 `AsPasswordPolicyResult` ([Vue](/api/vue-aooth#evaluatepasswordpolicies), [React](/api/react-aooth#evaluatepasswordpolicies)) ·
 `AsPasswordRules` ([Vue](/api/vue-aooth#component-aspasswordrules), [React](/api/react-aooth#aspasswordrules)) ·
 `AsPasswordRulesPolicy` ([Vue](/api/vue-aooth#component-aspasswordrules), [React](/api/react-aooth#aspasswordrules)) ·
@@ -888,6 +891,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UI_FORM_FN_READONLY`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_FN_STYLES`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_FN_SUBMIT_DISABLED`](/api/ui#annotation-key-constants) ·
+[`UI_FORM_FN_SUBMIT_HIDDEN`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_FN_SUBMIT_TEXT`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_FN_TITLE`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_FN_VALUE`](/api/ui#annotation-key-constants) ·
@@ -904,6 +908,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UI_FORM_PREFIX_ICON`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_PREFIX_REF`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_STYLES`](/api/ui#annotation-key-constants) ·
+[`UI_FORM_SUBMIT_HIDDEN`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_SUBMIT_TEXT`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_SUFFIX`](/api/ui#annotation-key-constants) ·
 [`UI_FORM_SUFFIX_ICON`](/api/ui#annotation-key-constants) ·
@@ -1044,6 +1049,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 `UseAsOptionalFieldReturn` ([Vue](/api/vue-form#useasoptionalfield-field), [React](/api/react-form#useasoptionalfield-field)) ·
 [`useAsOrderableList`](/api/react-table-state#dialog-hooks) (React) ·
 [`useAsOutsidePress`](/api/react-form-controls#helpers-for-controls) (React) ·
+`useAsPasskey` ([Vue](/api/vue-aooth#useaspasskey), [React](/api/react-aooth#useaspasskey)) ·
+[`UseAsPasskeyProps`](/api/vue-aooth#useaspasskey) (Vue) ·
+`UseAsPasskeyReturn` ([Vue](/api/vue-aooth#useaspasskey), [React](/api/react-aooth#useaspasskey)) ·
 `useAsPath` ([Vue](/api/vue-form#composables-custom-container-renderers), [React](/api/react-form)) ·
 [`UseAsPathReturn`](/api/vue-form#composables-custom-container-renderers) (Vue) ·
 [`useAsPicker`](/api/react-form-controls#useaspicker) (React) ·

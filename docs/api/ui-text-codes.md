@@ -334,17 +334,22 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_WF_UNEXPECTED_FORMAT`   | `Unexpected response format`                                                 |
 | `UI_WF_NETWORK_ERROR`       | `Network error`                                                              |
 | `UI_WF_START_OVER`          | `Start over`                                                                 |
+| `UI_WF_SENT`                | `A message has been sent. The link in it leads to the next step.`            |
+| `UI_WF_WAITING`             | `There is nothing more to do here for now. This continues later.`            |
 | `UI_WF_REDIRECTING`         | `Redirecting…`                                                               |
 | `UI_WF_CONTINUING_IN`       | `Continuing in {seconds}…`                                                   |
 
 ## Sign-in components
 
-| Code                   | English text                             |
-| ---------------------- | ---------------------------------------- |
-| `UI_AOOTH_COPY`        | `Copy`                                   |
-| `UI_AOOTH_COPIED`      | `Copied`                                 |
-| `UI_AOOTH_COPY_FAILED` | `Copy failed — select and copy manually` |
-| `UI_AOOTH_QR_FAILED`   | `Failed to render QR code.`              |
-| `UI_AOOTH_OR`          | `or`                                     |
+| Code                           | English text                                          |
+| ------------------------------ | ----------------------------------------------------- |
+| `UI_AOOTH_COPY`                | `Copy`                                                |
+| `UI_AOOTH_COPIED`              | `Copied`                                              |
+| `UI_AOOTH_COPY_FAILED`         | `Copy failed — select and copy manually`              |
+| `UI_AOOTH_QR_FAILED`           | `Failed to render QR code.`                           |
+| `UI_AOOTH_OR`                  | `or`                                                  |
+| `UI_AOOTH_PASSKEY_EXISTS`      | `This device already has a passkey for this account.` |
+| `UI_AOOTH_PASSKEY_FAILED`      | `The passkey could not be used. Please try again.`    |
+| `UI_AOOTH_PASSKEY_UNSUPPORTED` | `This browser does not support passkeys.`             |
 
 <!-- /generated -->
