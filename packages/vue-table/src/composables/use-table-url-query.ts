@@ -20,7 +20,8 @@ export type {
  *
  * Scope: the bridge owns **only what the table reads back**.
  * A key is the table's iff `urlQueryStringToState` would consume it — see
- * `urlQueryConsumesKey` — or the bridge has written it before. Read and
+ * `urlQueryConsumesKey` —, the bridge has written it before, or it is a plain
+ * `field=value` on a column whose filter the table keeps in the URL. Read and
  * write therefore agree in both directions: a key the parser ignores (a host
  * flag, an unrecognised `$control`) is never removed, and a key the parser
  * reads is the bridge's to remove. Every write merges into the current
