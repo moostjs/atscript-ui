@@ -181,7 +181,7 @@ For a button in each line, write [a component for the list](./own-structures).
 
 ## The submit button {#customising-the-submit-button}
 
-Two annotations above the type change it, and `@ui.form.submit.text` has a [function](./dynamic-fields) too:
+Annotations above the type change its text and lock it. The text can be a [function](./dynamic-fields) too, `@ui.form.fn.submit.text`:
 
 ```atscript
 @ui.form.submit.text 'Place the order'
@@ -260,6 +260,49 @@ A submit button outside of the form names the form it belongs to. Leave out the 
 :::
 
 Then Enter in a field still submits. With a `type="button"` that calls `submit()` it does not.
+
+### A form without a submit button {#no-submit-button}
+
+Some forms only have actions. `@ui.form.submit.hidden` above the type leaves the submit button out:
+
+```atscript
+// src/reminder.as
+@meta.label 'Shall we remind you?'
+@ui.form.submit.hidden
+export interface Reminder {
+    @meta.label 'Email'
+    email?: string
+
+    @ui.form.action 'remind', 'Yes, please'
+    remind: ui.action
+
+    @ui.form.action 'skip', 'Not now'
+    skip: ui.action
+}
+```
+
+To hide it only at times, use a function. If a type has both, the function decides:
+
+```atscript
+@ui.form.fn.submit.hidden '(data) => !data.product'
+export interface Order {
+    @meta.label 'Product'
+    product?: string
+}
+```
+
+The annotation is not the same as `hideSubmit` of the form (`hide-submit` in a template of Vue):
+
+|                  | `@ui.form.submit.hidden`             | `hideSubmit`                            |
+| ---------------- | ------------------------------------ | --------------------------------------- |
+| Take it when     | the form has nothing to submit       | your page has a submit button elsewhere |
+| Holds for        | the type, in every app that shows it | this one form on your page              |
+| Enter in a field | does nothing                         | submits                                 |
+
+- `submit()` [from your code](./form-control) still works, and so does a submit button that you add yourself, with a click or with Enter.
+- `requestSubmit()` of the `<form>` counts as an Enter. Call `submit()` of the form instead.
+- A button of your own in place of ours, as above, is left out too.
+- The dialog for the [action of a table](/tables/actions#input-forms) keeps its submit button.
 
 ## In a workflow
 

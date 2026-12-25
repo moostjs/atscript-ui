@@ -12,7 +12,7 @@ description: >-
   pages: `trackChanges`, `isDirty`, `getPatch`, `$cas`, `VersionMismatchError`,
   `rebase`, `rebaseOnto`; own inputs, sections, tabs and layouts (`types`,
   `components`, `AsFieldShell`, `AsCollapsible`, `useAsField`, `useAsArray`,
-  `useAsUnion`); sign-in fields (`vue-aooth`, `react-aooth`). Not here: set-up,
+  `useAsUnion`); sign-in fields and passkeys (`vue-aooth`, `react-aooth`, `AsPasskey`). Not here: set-up,
   all annotations (`atscript-ui`), tables (`atscript-ui-tables`), forms led by a
   server (`atscript-ui-wf`), colors and classes (`atscript-ui-styles`).
 ---
@@ -114,7 +114,7 @@ export function OrderForm({ save }: { save: (order: Order) => void }) {
 | Own markup for an object, tabs, a list, its rows, a union, a tuple; a section with buttons in its header  | [container-components.md](references/container-components.md)                  |
 | Each field in a place of your choice, a dialog of your own                                                | [own-ui.md](references/own-ui.md)                                              |
 | Names in React, a query library; React without one component of ours                                      | [react.md](references/react.md), [react-own-ui.md](references/react-own-ui.md) |
-| Consents, password rules, QR code, copy button, "Continue with Google"                                    | [aooth-components.md](references/aooth-components.md)                          |
+| Consents, password rules, QR code, copy button, "Continue with Google", passkeys                          | [aooth-components.md](references/aooth-components.md)                          |
 | Edit a row next to its table                                                                              | [edit-form-occ.md](../atscript-ui-tables/references/edit-form-occ.md)          |
 | Validate or make a patch without a component                                                              | [core-functions.md](../atscript-ui/references/core-functions.md)               |
 

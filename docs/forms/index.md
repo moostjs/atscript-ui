@@ -115,6 +115,7 @@ No app yet? Start with the [Quick Start](/guide/quick-start).
 - [Your Own Field Component](./custom-components), [Components That Hold Fields](./container-components), [Your Own Array, Union or Tuple](./own-structures)
 - [Collapsible Sections](./collapsible-sections) and [A Form in Your Own Layout](./own-ui)
 - [Sign-In Components](./aooth-components): consents, password rules, QR codes
+- [Passkeys](./passkeys): sign in without a password
 
 ::: react
 

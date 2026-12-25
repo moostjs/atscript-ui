@@ -37,20 +37,20 @@ The type of the props of a component is `As…Props`, such as `AsFormProps`.
 
 A form with all its fields. Give it the options of [`useAsForm()`](#useasform-options), or a `form` that you have made with it.
 
-| Prop                             | Default           | Meaning                                                                                                                                      |
-| -------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `types`                          | required          | The component for each [field type](/forms/field-types): [`createDefaultTypes()`](#createdefaulttypes), or a map of your own                 |
-| `components`                     | —                 | Your components by the name in `@ui.form.component`                                                                                          |
-| `def`, `formData`, `onSubmit`, … | —                 | The form itself: all [`UseAsFormOptions`](#useasform-options). Not together with `form`                                                      |
-| `form`                           | —                 | A handle from `useAsForm()`, to act on the form from around it. One handle is for one form on the page                                       |
-| `hideRootTitle`                  | `false`           | Leaves out the title of the form, when your page shows it. The description stays                                                             |
-| `hideSubmit`                     | `false`           | Leaves out the submit button. A button elsewhere submits with `form="id"`                                                                    |
-| `renderHeader`                   | —                 | At the top of the form                                                                                                                       |
-| `renderBefore`, `renderAfter`    | —                 | Before and after the fields                                                                                                                  |
-| `renderError`                    | a banner          | In place of the banner with the errors that belong to no field on the page. Also gets `message` and `dismiss`. Called only for such an error |
-| `renderSubmit`                   | the submit button | In place of the submit button. Also gets `text`                                                                                              |
-| `renderFooter`                   | —                 | At the bottom, below the fields with `@ui.form.pushDown`                                                                                     |
-| `renderLoading`                  | a spinner         | Over the form while it is `loading`                                                                                                          |
+| Prop                             | Default           | Meaning                                                                                                                                                                       |
+| -------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types`                          | required          | The component for each [field type](/forms/field-types): [`createDefaultTypes()`](#createdefaulttypes), or a map of your own                                                  |
+| `components`                     | —                 | Your components by the name in `@ui.form.component`                                                                                                                           |
+| `def`, `formData`, `onSubmit`, … | —                 | The form itself: all [`UseAsFormOptions`](#useasform-options). Not together with `form`                                                                                       |
+| `form`                           | —                 | A handle from `useAsForm()`, to act on the form from around it. One handle is for one form on the page                                                                        |
+| `hideRootTitle`                  | `false`           | Leaves out the title of the form, when your page shows it. The description stays                                                                                              |
+| `hideSubmit`                     | `false`           | Leaves out the submit button. A button elsewhere submits with `form="id"`. For a form that has nothing to submit: [`@ui.form.submit.hidden`](/forms/actions#no-submit-button) |
+| `renderHeader`                   | —                 | At the top of the form                                                                                                                                                        |
+| `renderBefore`, `renderAfter`    | —                 | Before and after the fields                                                                                                                                                   |
+| `renderError`                    | a banner          | In place of the banner with the errors that belong to no field on the page. Also gets `message` and `dismiss`. Called only for such an error                                  |
+| `renderSubmit`                   | the submit button | In place of the submit button. Also gets `text`. Not called while the type hides the button                                                                                   |
+| `renderFooter`                   | —                 | At the bottom, below the fields with `@ui.form.pushDown`                                                                                                                      |
+| `renderLoading`                  | a spinner         | Over the form while it is `loading`                                                                                                                                           |
 
 Each render prop gets the state of the form:
 
@@ -476,6 +476,8 @@ interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   readonly hiddenErrors: readonly TAsHiddenError[];
   /** `@ui.form.fn.submit.disabled`, or `loading`. */
   readonly submitDisabled: boolean;
+  /** `@ui.form.submit.hidden`, or its function. Not the prop `hideSubmit`. */
+  readonly submitHidden: boolean;
   readonly loading: boolean;
   readonly submitText: string;
   readonly formContext: TFormContext | undefined;

@@ -99,6 +99,8 @@ One handle is for one form on the page. A component inside the form gets it with
 | `clearErrors()`    | takes away all messages, and the form is quiet again until the next change or submit                 |
 | `action(name)`     | [runs an action](./actions) of the form                                                              |
 
+`submit()` also works in a form [without a submit button](./actions#no-submit-button).
+
 For a button outside of the form, you need no code: give it the `id` of the form, as in [The submit button](./actions#customising-the-submit-button). Then Enter in a field works too.
 
 ## The outcome of a submit {#the-outcome-of-submit}

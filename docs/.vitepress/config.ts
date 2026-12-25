@@ -297,6 +297,7 @@ const formsSidebar = [
       { text: "A Form in Your Own Layout", link: "/forms/own-ui" },
       react("Hooks Only with React", "/forms/own-ui-react"),
       { text: "Sign-In Components", link: "/forms/aooth-components" },
+      { text: "Passkeys", link: "/forms/passkeys" },
     ],
   },
   { text: "Reference", items: [{ text: "Form Annotations", link: "/forms/annotations" }] },

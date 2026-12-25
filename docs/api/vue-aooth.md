@@ -1,5 +1,5 @@
 ---
-description: The components and rules of @atscript/vue-aooth for forms of sign-in and accounts - consents, password rules, QR codes, a text to copy, buttons for other providers.
+description: The components and rules of @atscript/vue-aooth for forms of sign-in and accounts - consents, password rules, QR codes, a text to copy, buttons for other providers, passkeys.
 outline: [2, 3]
 framework: vue
 counterpart: /api/react-aooth
@@ -7,7 +7,7 @@ counterpart: /api/react-aooth
 
 # @atscript/vue-aooth
 
-Five field components for sign-in and accounts, made for the forms of [Aooth](https://aooth.moost.org/moost/spa-components). How to use them in a form, and **what the server has to check itself**, is in [Sign-In Components](/forms/aooth-components).
+Six field components for sign-in and accounts, for forms of your own and for those of [Aooth](https://aooth.moost.org/moost/spa-components). How to use them, and **what the server has to check itself**, is in [Sign-In Components](/forms/aooth-components) and [Passkeys](/forms/passkeys).
 
 ```bash
 npm install @atscript/vue-aooth
@@ -17,6 +17,7 @@ npm install @atscript/vue-aooth
 import {
   AsConsentArray,
   AsCopy,
+  AsPasskey,
   AsPasswordRules,
   AsQrCode,
   AsSsoProviders,
@@ -26,6 +27,7 @@ import {
 export const components = {
   AsConsentArray,
   AsCopy,
+  AsPasskey,
   AsPasswordRules,
   AsQrCode,
   AsSsoProviders,
@@ -136,9 +138,92 @@ interface AsSsoProvider {
 
 It emits `action` with the name of the action, as every field component does.
 
+### `<AsPasskey>` {#component-aspasskey}
+
+A button that signs in with a passkey or adds one, for a `string`. It asks the browser, writes the answer into the field as JSON, and runs the [action](/forms/actions) of the field. **[Your server](/forms/passkeys#server) has to make the options and to check the answer.**
+
+| Prop       | Default | Meaning                                                                                                                          |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `request`  | —       | What your server asks for. None: nothing shows                                                                                   |
+| `autofill` | `false` | Offers the passkeys also in the autofill of the input with `@ui.form.autocomplete 'username webauthn'`. Only for `kind: "login"` |
+
+```typescript
+type AsPasskeyRequest =
+  | { kind: "login"; options: PublicKeyCredentialRequestOptionsJSON }
+  | { kind: "add"; options: PublicKeyCredentialCreationOptionsJSON };
+```
+
+The options are those of the browser as JSON: [to sign in](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredentialRequestOptions), [to add one](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredentialCreationOptions). They are handed on as they are.
+
+- The text of the button is that of the action, else the label of the field.
+- A new challenge empties the field, takes our error away, and starts the autofill again. An error of your server stays until the next click.
+- A disabled, read-only or hidden field asks nothing, and ends a question that is open.
+- Several of them on a page take turns: the browser answers one at a time. A click comes before the autofill of all others.
+- For your CSS: `as-passkey-btn`, `as-passkey-icon`, `as-passkey-error` below the button, and `as-passkey-note` in its place. The icon is `i-as-passkey`.
+
+It emits `action` as well. Its three texts are `UI_AOOTH_PASSKEY_…` in the [text codes](/api/ui-text-codes). Guide: [Passkeys](/forms/passkeys).
+
 ## Composables
 
-There are none: the components are for a field of a form. For markup of your own take the rules below, and [`<AsFieldShell>`](/api/vue-form#asfieldshell) around it.
+### `useAsPasskey()` {#useaspasskey}
+
+```typescript
+function useAsPasskey(
+  props: UseAsPasskeyProps,
+  onAction: (name: string) => void,
+): UseAsPasskeyReturn;
+
+interface UseAsPasskeyProps extends Pick<
+  TAsComponentProps<string | undefined>,
+  "model" | "disabled" | "readonly" | "hidden" | "formAction" | "error"
+> {
+  request?: AsPasskeyRequest;
+  autofill?: boolean;
+}
+
+interface UseAsPasskeyReturn {
+  /** The server asks, and the browser can: show the button. */
+  available: ComputedRef<boolean>;
+  /** The browser asks the user, after a click: `start()` does nothing. */
+  busy: ComputedRef<boolean>;
+  /** Disabled, read-only or hidden: `start()` does nothing. */
+  locked: ComputedRef<boolean>;
+  /** Why there is no passkey. Without a button: that the browser has none. */
+  error: ComputedRef<string | undefined>;
+  /** Asks the browser, writes the answer into the field, runs its action. Never rejects. */
+  start: () => Promise<void>;
+}
+```
+
+`<AsPasskey>` without its markup, for a button of your own. Call `start()` in the click itself, not after an `await`: a browser may refuse it later. `error` is ours. The error of your server is `props.error`, so show both:
+
+```vue
+<!-- src/PasskeyButton.vue -->
+<script setup lang="ts">
+import { useAsPasskey, type AsPasskeyRequest } from "@atscript/vue-aooth";
+import type { TAsComponentProps } from "@atscript/vue-form";
+
+const props = defineProps<
+  TAsComponentProps<string | undefined> & { request?: AsPasskeyRequest; autofill?: boolean }
+>();
+const emit = defineEmits<{ action: [name: string] }>();
+const { available, busy, locked, error, start } = useAsPasskey(props, (name) =>
+  emit("action", name),
+);
+</script>
+
+<template>
+  <button v-if="available" type="button" :disabled="locked" :aria-busy="busy" @click="start">
+    {{ formAction?.label }}
+  </button>
+  <p v-if="error" role="alert">{{ error }}</p>
+  <p v-if="props.error" role="alert">{{ props.error }}</p>
+</template>
+```
+
+Put it into `components` under the name of `@ui.form.component`.
+
+The other components have none. For markup of your own take the rules below, and [`<AsFieldShell>`](/api/vue-form#asfieldshell) around it.
 
 ## Rules {#rules-for-a-component-of-your-own}
 

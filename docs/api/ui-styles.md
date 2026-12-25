@@ -137,7 +137,7 @@ Each component has a map of its own, which is in the big ones already. The names
 | `asPageShortcuts`, `asFpillShortcuts`                                                                                                                                                                   | `as-page-…`, `as-fpill-…`                                                                                                           |
 | `asWfFormShortcuts`, `asWfFormLoadingShortcuts`                                                                                                                                                         | `as-wf-form-error`, `as-wf-form-loading`                                                                                            |
 | `asWfFinishShortcuts`, `asWfFinishMessageShortcuts`, `asWfFinishCountdownShortcuts`, `asWfFinishActionsShortcuts`, `asWfFinishPrimaryShortcuts`, `asWfFinishOptionShortcuts`, `asWfFinishSkipShortcuts` | `as-wf-finish-…`                                                                                                                    |
-| `asConsentArrayShortcuts`, `asPasswordRulesShortcuts`, `asQrCodeShortcuts`, `asCopyShortcuts`, `asSsoProvidersShortcuts`                                                                                | `as-consent-array-…`, `as-password-rules-…`, `as-qr-code-…`, `as-copy-…`, `as-sso-provider-…`, `as-sso-providers-…`                 |
+| `asConsentArrayShortcuts`, `asPasswordRulesShortcuts`, `asQrCodeShortcuts`, `asCopyShortcuts`, `asSsoProvidersShortcuts`, `asPasskeyShortcuts`                                                          | `as-consent-array-…`, `as-password-rules-…`, `as-qr-code-…`, `as-copy-…`, `as-sso-provider-…`, `as-sso-providers-…`                 |
 
 ### `defineShortcuts()`, `mergeVunorShortcuts()`, `toUnoShortcut()` {#defineshortcuts}
 
@@ -228,7 +228,7 @@ It finds these tags:
 | `@atscript/vue-form`  | `AsForm`, `AsField`, `AsIterator`, `AsCollapsible`                                         |
 | `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker` |
 | `@atscript/vue-wf`    | `AsWfForm`                                                                                 |
-| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`                |
+| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`   |
 
 Import everything else yourself: the components that you put into `types` or `controls`, such as `AsInput`, and all functions.
 

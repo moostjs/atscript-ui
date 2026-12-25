@@ -1,5 +1,5 @@
 ---
-description: The components, hooks and rules of @atscript/react-aooth for forms of sign-in and accounts - consents, password rules, QR codes, a text to copy, buttons for other providers.
+description: The components, hooks and rules of @atscript/react-aooth for forms of sign-in and accounts - consents, password rules, QR codes, a text to copy, buttons for other providers, passkeys.
 outline: [2, 3]
 framework: react
 counterpart: /api/vue-aooth
@@ -7,7 +7,7 @@ counterpart: /api/vue-aooth
 
 # @atscript/react-aooth
 
-Five field components for sign-in and accounts, made for the forms of [Aooth](https://aooth.moost.org/moost/spa-components). How to use them in a form, and **what the server has to check itself**, is in [Sign-In Components](/forms/aooth-components).
+Six field components for sign-in and accounts, for forms of your own and for those of [Aooth](https://aooth.moost.org/moost/spa-components). How to use them, and **what the server has to check itself**, is in [Sign-In Components](/forms/aooth-components) and [Passkeys](/forms/passkeys).
 
 ```bash
 npm install @atscript/react-aooth
@@ -17,6 +17,7 @@ npm install @atscript/react-aooth
 import {
   AsConsentArray,
   AsCopy,
+  AsPasskey,
   AsPasswordRules,
   AsQrCode,
   AsSsoProviders,
@@ -27,6 +28,7 @@ import type { AsFieldComponents } from "@atscript/react-form";
 export const components: AsFieldComponents = {
   AsConsentArray,
   AsCopy,
+  AsPasskey,
   AsPasswordRules,
   AsQrCode,
   AsSsoProviders,
@@ -135,6 +137,31 @@ interface AsSsoProvider {
 
 [UnoCSS](https://unocss.dev/guide/extracting) does not see an icon that comes from your server: [add its class to the safelist](/styling/icons).
 
+### `<AsPasskey>` {#aspasskey}
+
+A button that signs in with a passkey or adds one, for a `string`. It asks the browser, writes the answer into the field as JSON, and runs the [action](/forms/actions) of the field. **[Your server](/forms/passkeys#server) has to make the options and to check the answer.**
+
+| Prop       | Default | Meaning                                                                                                                          |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `request`  | —       | What your server asks for. None: nothing shows                                                                                   |
+| `autofill` | —       | Offers the passkeys also in the autofill of the input with `@ui.form.autocomplete 'username webauthn'`. Only for `kind: "login"` |
+
+```typescript
+type AsPasskeyRequest =
+  | { kind: "login"; options: PublicKeyCredentialRequestOptionsJSON }
+  | { kind: "add"; options: PublicKeyCredentialCreationOptionsJSON };
+```
+
+The options are those of the browser as JSON: [to sign in](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredentialRequestOptions), [to add one](https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredentialCreationOptions). They are handed on as they are.
+
+- The text of the button is that of the action, else the label of the field.
+- A new challenge empties the field, takes our error away, and starts the autofill again. An error of your server stays until the next click.
+- A disabled, read-only or hidden field asks nothing, and ends a question that is open.
+- Several of them on a page take turns: the browser answers one at a time. A click comes before the autofill of all others.
+- For your CSS: `as-passkey-btn`, `as-passkey-icon`, `as-passkey-error` below the button, and `as-passkey-note` in its place. The icon is `i-as-passkey`.
+
+Its three texts are `UI_AOOTH_PASSKEY_…` in the [text codes](/api/ui-text-codes). Guide: [Passkeys](/forms/passkeys).
+
 ## Hooks
 
 The components without their markup.
@@ -186,6 +213,48 @@ interface UseAsSsoProvidersReturn {
   select: (provider: AsSsoProvider) => void;
 }
 ```
+
+### `useAsPasskey()` {#useaspasskey}
+
+```typescript
+function useAsPasskey(props: AsPasskeyProps): UseAsPasskeyReturn;
+
+interface UseAsPasskeyReturn {
+  /** The server asks, and the browser can: show the button. */
+  available: boolean;
+  /** The browser asks the user, after a click: `start()` does nothing. */
+  busy: boolean;
+  /** Disabled, read-only or hidden: `start()` does nothing. */
+  locked: boolean;
+  /** Why there is no passkey. Without a button: that the browser has none. */
+  error: string | undefined;
+  /** Asks the browser, writes the answer into the field, runs its action. Never rejects. */
+  start: () => Promise<void>;
+}
+```
+
+`<AsPasskey>` without its markup, for a button of your own. Call `start()` in the click itself, not after an `await`: a browser may refuse it later. `error` is ours. The error of your server is `props.error`, so show both:
+
+```tsx
+import { useAsPasskey, type AsPasskeyProps } from "@atscript/react-aooth";
+
+export function PasskeyButton(props: AsPasskeyProps) {
+  const { available, busy, locked, error, start } = useAsPasskey(props);
+  return (
+    <>
+      {available && (
+        <button type="button" disabled={locked} aria-busy={busy} onClick={() => void start()}>
+          {props.formAction?.label}
+        </button>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {props.error && <p role="alert">{props.error}</p>}
+    </>
+  );
+}
+```
+
+Put it into `components` under the name of `@ui.form.component`.
 
 ### `useAsQrCode()` {#useasqrcode}
 

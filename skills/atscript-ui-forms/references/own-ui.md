@@ -43,7 +43,7 @@ const { remountKey, formError, hiddenErrors, submitText, submitDisabled } = form
 </script>
 
 <template>
-  <form method="post" @submit.prevent="form.onSubmit()">
+  <form method="post" @submit.prevent="form.onSubmit">
     <div :key="remountKey" class="two-columns">
       <div><AsField :field="fieldOf(def, 'product')" /></div>
       <div><AsField :field="fieldOf(def, 'shipTo')" /></div>
@@ -124,6 +124,7 @@ function OrderEnd() {
 | 5   | Objects have no section around them here. To get it: Vue `provideAsNestedLevel()` after `useAsForm()`, React `<AsFieldScope levels={1}>` around the fields.                                                                                                                                                                         |
 | 6   | `reset()` / `revert()`: fields that remember something need the `key` around them: Vue `remountKey`, React `useAsFormState().mountKey` in a component inside. When the button with the focus is gone or locked afterwards, set the focus yourself.                                                                                  |
 | 7   | **While a request runs:** `loading` in the options (Vue `loading: () => props.saving`) refuses submits. If you lock the page with `inert`, `useAsBusyFocus` brings the focus back: Vue `useAsBusyFocus(() => root.value, () => props.saving)`, React `useAsBusyFocus(rootRef, saving)` with the ref on the element that is `inert`. |
+| 8   | **A type with `@ui.form.submit.hidden`:** show your button only while `submitHidden` is false (Vue `form.submitHidden.value`, React `useAsFormState()`). Enter follows by itself: in Vue only with `@submit.prevent="form.onSubmit"` without `()`, in React with `{...form.formProps}`.                                             |
 
 In React, a form without a single component of ours: [react-own-ui.md](react-own-ui.md).
 

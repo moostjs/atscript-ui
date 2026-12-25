@@ -9,6 +9,8 @@
 | `createAsFormDef(Type, context, options)`                                         | `useAsFormDef(Type, { data, context, …options })` in a component                     |
 | `:form-data`, `track-changes`, …                                                  | the same prop in camelCase                                                           |
 | `@submit`, `@error`, `@action`, `@unsupported-action`, `@change`                  | `onSubmit`, `onError`, `onAction`, `onUnsupportedAction`, `onChange`                 |
+| `form.submitHidden.value`, `submitHidden` of the slots                            | `useAsFormState((s) => s.submitHidden)`, `submitHidden` of the render props          |
+| `useAsPasskey(props, (name) => emit("action", name))`: refs                       | `useAsPasskey(props)`: values                                                        |
 | slots `form.header`, …                                                            | `renderHeader`, …                                                                    |
 | template ref, `AsFormExposed`                                                     | the handle of `useAsForm()`                                                          |
 | `useAsFormPatch()`                                                                | the handle in events, `useAsFormState((s) => s.isDirty)` while rendering             |

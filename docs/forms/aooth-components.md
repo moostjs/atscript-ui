@@ -14,7 +14,9 @@ description: Five field components for sign-in and accounts in Vue and React - c
 | `AsCopy`          | a text with a button that copies it                      |
 | `AsSsoProviders`  | buttons such as "Continue with Google"                   |
 
-They are made for the forms of [Aooth](https://aooth.moost.org/guide/what), the sister project for sign-in and permissions. There you have the forms already: put the components under their own names into `components`, as in [Render the Forms](https://aooth.moost.org/moost/spa-components). This page shows how to use them in a form of yours.
+A sixth one, `AsPasskey`, signs in with a fingerprint, a face or a PIN. It has a page of its own: [Passkeys](./passkeys).
+
+The five are made for the forms of [Aooth](https://aooth.moost.org/guide/what), the sister project for sign-in and permissions. There you have the forms already: put the components under their own names into `components`, as in [Render the Forms](https://aooth.moost.org/moost/spa-components). This page shows how to use them in a form of yours.
 
 ## Set up
 
@@ -303,6 +305,7 @@ In a [workflow](/workflows/) form the values come from the run on the server. Na
 
 ## Next steps
 
+- [Passkeys](./passkeys): sign in without a password
 - [Render the Forms](https://aooth.moost.org/moost/spa-components) of Aooth: sign-in, sign-up, codes and a forgotten password
 - [Your Own Field Component](./custom-components). The rules of the two lists are functions too: [Vue](/api/vue-aooth#rules-for-a-component-of-your-own), [React](/api/react-aooth#rules)
 - [Dynamic Fields](./dynamic-fields): the functions in the types

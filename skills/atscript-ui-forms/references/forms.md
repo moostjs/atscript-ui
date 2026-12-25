@@ -57,7 +57,7 @@ React: `useAsFormDef(Order, { data: order, mode: "edit" })`; `order` may be `und
 | `form.submit`                                             | `renderSubmit`                                                | in place of the submit button                          | `text`               |
 | `form.loading`                                            | `renderLoading`                                               | over the form while `loading`                          |                      |
 
-Each gets the state of the form: `title`, `description`, `data` (Vue: the container; React: the record), `errors`, `formError`, `hiddenErrors`, `loading`, `isDirty`, `changes`, `submit`, `action`, `reset`, `revert`, and whether the button is locked: `disabled` in Vue, `submitDisabled` in React.
+Each gets the state of the form: `title`, `description`, `data` (Vue: the container; React: the record), `errors`, `formError`, `hiddenErrors`, `loading`, `isDirty`, `changes`, `submitHidden`, `submit`, `action`, `reset`, `revert`, and whether the button is locked: `disabled` in Vue, `submitDisabled` in React.
 
 ```vue
 <!-- Vue -->
@@ -107,6 +107,26 @@ export interface Order {
 ```
 
 A button elsewhere on the page: `<AsForm id="order" hide-submit …>` and `<button type="submit" form="order">`. Then Enter in a field submits too; with `type="button"` and `submit()` it does not.
+
+**A form with actions only** has no submit button by its type, in `<AsForm>` and `<AsWfForm>`:
+
+```atscript
+@ui.form.submit.hidden
+// or computed; with both the function decides:
+// @ui.form.fn.submit.hidden '(data) => !data.product'
+export interface Reminder {
+    @meta.label 'Email'
+    email?: string
+
+    @ui.form.action 'remind', 'Yes, please'
+    remind: ui.action
+}
+```
+
+- Enter in a field does nothing then. `submit()` from code and a submit button of your own (inside, or `form="id"`) still submit; `formElement.requestSubmit()` without a button does not.
+- `form.submit` / `renderSubmit` is left out too. The state has `submitHidden`: what the type says, not the prop.
+- `hideSubmit` is for a page that has its own submit button elsewhere: Enter still submits.
+- The dialog of a table action keeps its button.
 
 ## Actions
 

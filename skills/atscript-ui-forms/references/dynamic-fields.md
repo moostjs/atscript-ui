@@ -16,7 +16,7 @@ installDynamicResolver();
 
 ## What a function gets
 
-Above a field `(v, data, context, entry, t)`, above the interface of the form (`title`, `description`, `submit.text`, `submit.disabled`) `(data, context, t)`.
+Above a field `(v, data, context, entry, t)`, above the interface of the form (`title`, `description`, `submit.text`, `submit.disabled`, `submit.hidden`) `(data, context, t)`.
 
 | Argument  | Is                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

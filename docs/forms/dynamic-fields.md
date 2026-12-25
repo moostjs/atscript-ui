@@ -217,7 +217,7 @@ In a [workflow](/workflows/context), the server fills the context.
 ## All functions {#all-functions}
 
 - **Above a field:** `hidden`, `disabled`, `readonly`, `value`, `options`, `label`, `description`, `hint`, `placeholder`, `classes`, `styles`, and `attr` with the name of the attribute first: `@ui.form.fn.attr 'data-state', '(v) => v'`.
-- **Above the type:** `title`, `description`, `submit.text` and `submit.disabled`.
+- **Above the type:** `title`, `description`, `submit.text`, `submit.disabled` and `submit.hidden`.
 
 Each stands behind `@ui.form.fn.` and wins over the annotation with a fixed value. A field with an `attr` of its own does not get those of its type, so repeat them. Classes and styles add up. What each one takes is in [Form Annotations](./annotations).
 

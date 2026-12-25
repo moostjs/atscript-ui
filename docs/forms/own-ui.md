@@ -65,7 +65,7 @@ const { remountKey, formError, hiddenErrors, submitText, submitDisabled } = form
 </script>
 
 <template>
-  <form method="post" @submit.prevent="form.onSubmit()">
+  <form method="post" @submit.prevent="form.onSubmit">
     <div :key="remountKey" class="two-columns">
       <div>
         <AsField :field="fieldOf(def, 'product')" />
@@ -177,6 +177,31 @@ Its error stops the submit. Show `hiddenErrors`, as above, or the user does not 
 
 To show all fields in a loop, take `<AsIterator>` with the `def`, or `def.fields`.
 
+## A type without a submit button
+
+A type can say that its form has [no submit button](./actions#no-submit-button). If your page shows types that may do so, ask for `submitHidden`:
+
+::: vue
+
+```vue
+<button v-if="!form.submitHidden.value" type="submit">Save</button>
+```
+
+Write `@submit.prevent="form.onSubmit"`, without `()`, as above. The form then gets the event and can tell an Enter from a click: with the button hidden, Enter does nothing.
+
+:::
+
+::: react
+
+```tsx fragment
+const { submitHidden, submitText } = useAsFormState();
+return submitHidden ? null : <button type="submit">{submitText}</button>;
+```
+
+With `{...form.formProps}` on your `<form>`, Enter does nothing while the button is hidden.
+
+:::
+
 ## Your own grid
 
 A field has the class of its width in our 12 columns with it. Directly in a grid of yours it takes a whole row. So put a `<div>` around each field, or around a group, as above.
@@ -264,7 +289,7 @@ useAsBusyFocus(
 </script>
 
 <template>
-  <form ref="root" method="post" :inert="saving" @submit.prevent="form.onSubmit()">
+  <form ref="root" method="post" :inert="saving" @submit.prevent="form.onSubmit">
     <AsIterator :key="form.remountKey.value" :def="def" />
     <button type="submit">Save</button>
   </form>

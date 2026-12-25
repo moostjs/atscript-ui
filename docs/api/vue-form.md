@@ -56,7 +56,7 @@ A form with all its fields. `Props` of `@atscript/vue-form/as-form` is the type 
 | `defaultOpenSections` | `false`                            | Sections start open, also those that appear later. The rows of a list, and required lists and tuples, always do. Ignored with a store of [`provideAsNestedSectionsStore()`](#useasnestedsections) above the form                                  |
 | `clientFactory`       | that of the app                    | How the pickers of this form [reach the server](/api/ui-clients#clientfactory). Read once                                                                                                                                                         |
 | `hideRootTitle`       | `false`                            | Leaves out the title of the form, when your page shows it. The description stays. Read once                                                                                                                                                       |
-| `hideSubmit`          | `false`                            | Leaves out the submit button. A button elsewhere submits with `form="id"`                                                                                                                                                                         |
+| `hideSubmit`          | `false`                            | Leaves out the submit button. A button elsewhere submits with `form="id"`. For a form that has nothing to submit: [`@ui.form.submit.hidden`](/forms/actions#no-submit-button)                                                                     |
 
 | Event                | Arguments                   | When                                                                                           |
 | -------------------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -73,14 +73,14 @@ type TAsFormError = { path: string; message: string };
 type TAsChangeType = "update" | "array-add" | "array-remove" | "union-switch";
 ```
 
-| Slot                        | In place of       | Meaning                                                                                                         |
-| --------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `form.header`               | —                 | At the top of the form                                                                                          |
-| `form.before`, `form.after` | —                 | Before and after the fields                                                                                     |
-| `form.error`                | a banner          | The errors that belong to no field on the page. Also gets `message` and `dismiss`. Drawn only for such an error |
-| `form.submit`               | the submit button | Also gets `text`. An empty slot does not remove the button, `hideSubmit` does                                   |
-| `form.footer`               | —                 | At the bottom, below the fields with `@ui.form.pushDown`                                                        |
-| `form.loading`              | a spinner         | Over the form while it is `loading`                                                                             |
+| Slot                        | In place of       | Meaning                                                                                                                  |
+| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `form.header`               | —                 | At the top of the form                                                                                                   |
+| `form.before`, `form.after` | —                 | Before and after the fields                                                                                              |
+| `form.error`                | a banner          | The errors that belong to no field on the page. Also gets `message` and `dismiss`. Drawn only for such an error          |
+| `form.submit`               | the submit button | Also gets `text`. An empty slot does not remove the button, `hideSubmit` does. Not drawn while the type hides the button |
+| `form.footer`               | —                 | At the bottom, below the fields with `@ui.form.pushDown`                                                                 |
+| `form.loading`              | a spinner         | Over the form while it is `loading`                                                                                      |
 
 Each slot gets the [state of the form and its functions](#slotprops).
 
@@ -325,8 +325,11 @@ Guide: [A Form in Your Own Layout](/forms/own-ui).
 
 ```typescript
 interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
-  /** Validates and submits: for `@submit.prevent` of your `<form>`. */
-  onSubmit: () => TAsFormSubmitResult<TFormData>;
+  /**
+   * Validates and submits: for `@submit.prevent` of your `<form>`. With the event, an Enter in a
+   * field does nothing while `submitHidden`.
+   */
+  onSubmit: (event?: Event) => TAsFormSubmitResult<TFormData>;
   /** The container `{ value }`. */
   data: ComputedRef<TFormData>;
   title: ComputedRef<string | undefined>;
@@ -334,6 +337,8 @@ interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
   submitText: ComputedRef<string>;
   /** `@ui.form.fn.submit.disabled`, or `loading`. */
   submitDisabled: ComputedRef<boolean>;
+  /** `@ui.form.submit.hidden`, or its function. Not the prop `hideSubmit`. */
+  submitHidden: ComputedRef<boolean>;
   formContext: ComputedRef<TFormContext | undefined>;
 
   /** Your `errors`, without those the user has dealt with. */
@@ -386,6 +391,7 @@ After a reset the element with the focus may be gone. `<AsForm>` then focuses it
 | `title`, `description`, `submitText`, `formContext`                    | As above, as plain values                                                 |
 | `data`                                                                 | The container `{ value }`                                                 |
 | `errors`, `formError`, `hiddenErrors`                                  | The errors                                                                |
+| `submitHidden`                                                         | Whether the type leaves the submit button out                             |
 | `disabled`, `loading`                                                  | Whether the submit button is disabled, and the form locked                |
 | `submit()`, `action(name)`, `reset()`, `revert()`                      | What to do with the form                                                  |
 | `setErrors()`, `clearErrors()`, `dismissError()`, `dismissFormError()` | As above                                                                  |

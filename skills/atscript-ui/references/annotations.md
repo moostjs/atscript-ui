@@ -10,6 +10,7 @@
 | `@meta.description '…'`                                                          | F T I | text below the label; tooltip of a column head                                                                                   |
 | `@ui.form.placeholder`, `@ui.form.hint`                                          | F T   | grey text in the input; text below it (an error takes its place)                                                                 |
 | `@ui.form.submit.text 'Save'`                                                    | I T   | submit button                                                                                                                    |
+| `@ui.form.submit.hidden`                                                         | I T   | no submit button, and Enter does not submit: for a form with actions only                                                        |
 | `@ui.form.label.singular 'line'`                                                 | F T   | "Add line" of a list                                                                                                             |
 | `@ui.array.add.label`, `@ui.array.remove.label`                                  | F     | the whole text of these buttons                                                                                                  |
 | `@meta.default 'open'`                                                           | F T   | start value, always written as a text; the text of a `ui.paragraph`                                                              |
@@ -41,7 +42,7 @@
 | `@ui.form.type 'textarea'`                           | F T   | built-in input: `text` `textarea` `password` `number` `decimal` `select` `radio` `checkbox` `multiselect` `tags` `date` `datetime` `time` `paragraph` `action` |
 | `@ui.type 'textarea'`                                | F T   | the same for forms and tables; the one of the surface wins                                                                                                     |
 | `@ui.form.component 'stars'`                         | F I T | own component, a name in the `components` map. Wins over every type                                                                                            |
-| `@ui.form.autocomplete 'email'`                      | F T   | `'one-time-code'` for codes                                                                                                                                    |
+| `@ui.form.autocomplete 'email'`                      | F T   | `'one-time-code'` for codes, `'username webauthn'` for passkeys in the autofill                                                                                |
 | `@ui.form.prefix '+31'`, `@ui.form.suffix 'per box'` | F T   | text before / after the input; wins over currency and unit                                                                                                     |
 | `@ui.form.prefix.ref 'country'`, `.suffix.ref`       | F T   | the value of a sibling field                                                                                                                                   |
 | `@ui.form.prefix.icon 'i-as-search'`, `.suffix.icon` | F T   | a CSS class; UnoCSS has to find it (`content` includes `.as`, or `safelist`)                                                                                   |
@@ -54,15 +55,15 @@ Types without data: `ui.paragraph` (text), `ui.action` (button). With data: `ui.
 
 Need [`installDynamicResolver()`](getting-started.md#styles-and-start). On a field they get `(v, data, context, entry, t)`, on the interface of the form `(data, context, t)`. `data` is the whole form, `context` the `formContext` of your page or the keys passed by a workflow.
 
-| `@ui.form.fn.…`                                          | Returns                                                                      |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `hidden`, `disabled`, `readonly`                         | `true`                                                                       |
-| `value`                                                  | start value; with `@meta.readonly` it follows at each change                 |
-| `options`                                                | texts or `{ key, label }[]`                                                  |
-| `label`, `description`, `hint`, `placeholder`            | text                                                                         |
-| `classes`, `styles`                                      | text or object; **added** to the fixed ones                                  |
-| `attr 'name', '(v) => …'` ×n                             | value of one prop                                                            |
-| `title`, `description`, `submit.text`, `submit.disabled` | on the interface; `title` also on that of a section, with the five arguments |
+| `@ui.form.fn.…`                                                           | Returns                                                                      |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `hidden`, `disabled`, `readonly`                                          | `true`                                                                       |
+| `value`                                                                   | start value; with `@meta.readonly` it follows at each change                 |
+| `options`                                                                 | texts or `{ key, label }[]`                                                  |
+| `label`, `description`, `hint`, `placeholder`                             | text                                                                         |
+| `classes`, `styles`                                                       | text or object; **added** to the fixed ones                                  |
+| `attr 'name', '(v) => …'` ×n                                              | value of one prop                                                            |
+| `title`, `description`, `submit.text`, `submit.disabled`, `submit.hidden` | on the interface; `title` also on that of a section, with the five arguments |
 
 - Values can be missing: `data.pieces ?? 0`, `data.shipTo?.city`, `Number(data.price ?? 0)`.
 - After a change of options the old value stays in the data: add a `@ui.form.validate` with `entry.options`.

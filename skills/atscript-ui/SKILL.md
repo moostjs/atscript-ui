@@ -118,7 +118,7 @@ A table needs no type in the browser, only the address of its data: `<AsTableRoo
 | Edit a row of a table in a form                                                                        | [edit-form-occ.md](../atscript-ui-tables/references/edit-form-occ.md)        |
 | Forms of several steps led by a server                                                                 | [atscript-ui-wf](../atscript-ui-wf/SKILL.md)                                 |
 | Colors, icons, dark mode, one detail of the look                                                       | [atscript-ui-styles](../atscript-ui-styles/SKILL.md)                         |
-| Sign-in, consent, password rules, QR code fields                                                       | [aooth-components.md](../atscript-ui-forms/references/aooth-components.md)   |
+| Sign-in, passkeys, consent, password rules, QR code fields                                             | [aooth-components.md](../atscript-ui-forms/references/aooth-components.md)   |
 
 "An editable orders table with an edit form" = getting-started, server (if there is none), then the two rows on forms and tables with the edit page.
 
