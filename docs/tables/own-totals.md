@@ -362,20 +362,19 @@ const Cells = ({ cells }: { cells: TotalCell[] }) =>
 <script setup lang="ts">
 import { useAsGroupingBar } from "@atscript/vue-table";
 
-const { chips, addable, add, remove, getChipProps } = useAsGroupingBar();
+const { levels } = useAsGroupingBar();
+const { rows, addable, add, remove, getDragProps } = levels;
 </script>
 
 <template>
   <ol aria-label="Group by">
-    <li v-for="chip in chips" :key="chip.key" v-bind="getChipProps(chip)">
-      {{ chip.label }} {{ chip.periodText }}
-      <button type="button" :aria-label="`Remove ${chip.label}`" @click="remove(chip.key)">
-        ×
-      </button>
+    <li v-for="row in rows" :key="row.id" v-bind="getDragProps(row)">
+      {{ row.label }} {{ row.periodText }}
+      <button type="button" :aria-label="`Remove ${row.label}`" @click="remove(row.id)">×</button>
     </li>
   </ol>
-  <button v-for="column in addable" :key="column.path" type="button" @click="add(column.path)">
-    + {{ column.label }}
+  <button v-for="{ field, label } in addable" :key="field" type="button" @click="add(field)">
+    + {{ label }}
   </button>
 </template>
 ```
@@ -389,22 +388,22 @@ const { chips, addable, add, remove, getChipProps } = useAsGroupingBar();
 import { useAsGroupingBar } from "@atscript/react-table";
 
 export function GroupsBar() {
-  const { chips, addable, add, remove, getChipProps } = useAsGroupingBar();
+  const { levels } = useAsGroupingBar();
   return (
     <>
       <ol aria-label="Group by">
-        {chips.map((chip) => (
-          <li key={chip.key} {...getChipProps(chip)}>
-            {chip.label} {chip.periodText}
-            <button aria-label={`Remove ${chip.label}`} onClick={() => remove(chip.key)}>
+        {levels.rows.map((row) => (
+          <li key={row.id} {...levels.getDragProps(row)}>
+            {row.label} {row.periodText}
+            <button aria-label={`Remove ${row.label}`} onClick={() => levels.remove(row.id)}>
               ×
             </button>
           </li>
         ))}
       </ol>
-      {addable.map((column) => (
-        <button key={column.path} onClick={() => add(column.path)}>
-          + {column.label}
+      {levels.addable.map(({ field, label }) => (
+        <button key={field} onClick={() => levels.add(field)}>
+          + {label}
         </button>
       ))}
     </>
@@ -414,9 +413,9 @@ export function GroupsBar() {
 
 :::
 
-- **A keyboard cannot drag.** Offer `move(chip.key, -1)` and `move(chip.key, 1)` too, for one level up and down.
-- `chip.periods` are the periods to choose from, for `setPeriod(chip.key, period)`.
-- `totals` and `toggleTotal(key)` are for a menu of the totals.
+- **Neither a keyboard nor a finger can drag a chip.** Offer `move(row.id, -1)` and `move(row.id, 1)` too, for one level up and down. Or give a button in the row `getGripProps(row)`: a finger drags there, and the arrow keys move.
+- `row.periods` are the periods to choose from, for `levels.setPeriod(row.id, period)`.
+- `totals` is the same kind of list for the totals. Each row is one column: `totals.step(row.id, 1)` gives it the next function, `totals.setFn(row.id, "avg")` a certain one.
 - All of it is in the reference for [Vue](/api/vue-table-state#useasgroupingbar) and [React](/api/react-table-state#useasgroupingbar).
 
 The groups are a part of [the state](./state) of the table, as the filters are. Your code can write them too, and all parts follow:
@@ -645,26 +644,25 @@ A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other d
 
 :::
 
-`useAsGroupRowsTable()` makes a table with the rows of the group. It takes the address, the columns, the sorting and the search from the table around it, so the rows match the numbers. Give its component the `key` of the group, as above: another group is another table.
+`useAsGroupRowsTable()` makes a table with the rows of the group. It takes the address and the search from the table around it, so the rows match the numbers. It shares the columns, their widths and the sorting with it: what the user changes there stays, also in the [address](./url-state) and in [saved views](./presets). Give its component the `key` of the group, as above: another group is another table.
 
 In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the same filter, for a group of any level.
 
 ## The tab in the settings {#settings-tab}
 
-`groupingConfig` in `controls` is a component of yours for the tab "Groups" of the [settings](./config-dialog#the-settings). It gets a copy of the `grouping`, so that "Cancel" changes nothing.
+`groupingConfig` in `controls` is a component of yours for the tab with the groups and totals of the [settings](./config-dialog#the-settings). It gets a copy of the `grouping`, so that "Cancel" changes nothing.
 
 ::: vue
 
 - `v-model` is the copy, a `TableGrouping`.
-- `v-model:part` is `"by"` or `"totals"`, for a tab with two parts as ours: the text below the tabs goes by it. Declare it with `defineModel("part")` also if you do not use it, or Vue warns.
+- [`useAsGroupingConfig(model)`](/api/vue-table-state#useasgroupingconfig) gives the lists of our tab over it, with all that can be done to them.
 
 :::
 
 ::: react
 
 - Its props are of the type `AsGroupingConfigProps`: `value` is the copy, `onChange` writes it.
-- `part` and `onPartChange` are for a tab with two parts, `"by"` and `"totals"`, as ours: the text below the tabs goes by it.
-- [`useAsGroupingConfig()`](/api/react-table-state#useasgroupingconfig) gives the two lists of our tab.
+- [`useAsGroupingConfig({ value, onChange })`](/api/react-table-state#useasgroupingconfig) gives the lists of our tab over it, with all that can be done to them.
 
 :::
 
