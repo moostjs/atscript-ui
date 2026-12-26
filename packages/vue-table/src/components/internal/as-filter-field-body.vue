@@ -356,7 +356,7 @@ function onBackspace(event: KeyboardEvent) {
         class="as-filter-note-btn"
         @click="backToInput(undoPaste)"
       >
-        {{ t("UI_PASTE_UNDO") }}
+        {{ t("UI_FILTER_PASTE_UNDO") }}
       </button>
       <button
         v-if="pasteResult?.canUseAsOne"
@@ -364,7 +364,7 @@ function onBackspace(event: KeyboardEvent) {
         class="as-filter-note-btn"
         @click="backToInput(pasteAsOne)"
       >
-        {{ t("UI_PASTE_WHOLE") }}
+        {{ t("UI_FILTER_PASTE_WHOLE") }}
       </button>
       <span role="status" class="as-filter-note">{{ linkNote }}</span>
     </div>

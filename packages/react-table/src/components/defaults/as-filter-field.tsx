@@ -73,12 +73,12 @@ function Note({ field, inputId }: Omit<ControlProps, "column">) {
       </span>
       {pasteResult?.canUndo && (
         <button type="button" className="as-filter-note-btn" onClick={act(field.undoPaste)}>
-          {t("UI_PASTE_UNDO")}
+          {t("UI_FILTER_PASTE_UNDO")}
         </button>
       )}
       {pasteResult?.canUseAsOne && (
         <button type="button" className="as-filter-note-btn" onClick={act(field.pasteAsOne)}>
-          {t("UI_PASTE_WHOLE")}
+          {t("UI_FILTER_PASTE_WHOLE")}
         </button>
       )}
       <span role="status" className="as-filter-note">

@@ -110,11 +110,11 @@ function wordsOf(count: PasteCount, t: UiT): string {
   const say = (code: string, of: number, params?: Record<string, unknown>) =>
     of === 0 ? "" : t(of === 1 ? `${code}_ONE` : code, { count: of, ...params });
   return [
-    say("UI_PASTE_ADDED", added),
-    say("UI_PASTE_KNOWN", duplicates),
-    say("UI_PASTE_REST", rest.length, { values: firstOf(rest) }),
-    say("UI_PASTE_UNKNOWN", unknown.length, { values: firstOf(unknown) }),
-    unchecked && added > 0 ? t("UI_PASTE_UNCHECKED") : "",
+    say("UI_FILTER_PASTE_ADDED", added),
+    say("UI_FILTER_PASTE_KNOWN", duplicates),
+    say("UI_FILTER_PASTE_REST", rest.length, { values: firstOf(rest) }),
+    say("UI_FILTER_PASTE_UNKNOWN", unknown.length, { values: firstOf(unknown) }),
+    unchecked && added > 0 ? t("UI_FILTER_PASTE_UNCHECKED") : "",
   ]
     .filter(Boolean)
     .join(". ");
@@ -142,11 +142,11 @@ function addPasted(
   const fresh = pasted.values.filter((value) => !known.has(value));
   const count = pasted.values.length;
   if (given.length + fresh.length > MAX_VALUES) {
-    return { refused: t("UI_PASTE_TOO_MANY", { count, max: MAX_VALUES }) };
+    return { refused: t("UI_FILTER_PASTE_TOO_MANY", { count, max: MAX_VALUES }) };
   }
   const next = fresh.length > 0 ? [...filled, ...fresh.map(equals(type))] : filled;
   if (fresh.length > 0 && !state.fitsRequest(column.path, whole(next))) {
-    return { refused: t("UI_PASTE_TOO_LONG", { count }) };
+    return { refused: t("UI_FILTER_PASTE_TOO_LONG", { count }) };
   }
   const duplicates = pasted.duplicates + count - fresh.length;
   return { next, count: { ...pasted, duplicates, added: fresh.length } };
@@ -331,7 +331,7 @@ export function createFilterPaste(
     },
     pasteResult: computed(() => {
       if (isAsking.value) {
-        const message = t("UI_PASTE_CHECKING");
+        const message = t("UI_FILTER_PASTE_CHECKING");
         const none = { added: 0, rest: [], refused: false, canUndo: false, canUseAsOne: false };
         return { message, ...none };
       }
@@ -424,7 +424,7 @@ export function createDraftPaste(
         note.value = wordsOf(done.count, t);
       };
       if (found instanceof Promise) {
-        note.value = t("UI_PASTE_CHECKING");
+        note.value = t("UI_FILTER_PASTE_CHECKING");
         void found.then(add);
       } else add(found);
       return true;

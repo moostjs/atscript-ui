@@ -346,7 +346,7 @@ describe("a paste into a reference", () => {
     const { query, clientFactory } = owners(60);
     const { field, filter, message } = setup(owner, { clientFactory });
     expect(field.paste([...range(60).map((i) => `C${i}`), "X1"].join("\n"))).toBe(true);
-    expect(field.pasteResult.value?.message).toBe(getUiTexts().t("UI_PASTE_CHECKING"));
+    expect(field.pasteResult.value?.message).toBe(getUiTexts().t("UI_FILTER_PASTE_CHECKING"));
     expect(filter()).toBeUndefined();
     await settle();
     expect(query).toHaveBeenCalledTimes(2);
@@ -388,7 +388,7 @@ describe("a paste into a reference", () => {
     await settle();
     expect(query).not.toHaveBeenCalled();
     expect(many.filter()).toHaveLength(501);
-    expect(many.message()).toContain(getUiTexts().t("UI_PASTE_UNCHECKED"));
+    expect(many.message()).toContain(getUiTexts().t("UI_FILTER_PASTE_UNCHECKED"));
   });
 
   it("so are those of a dictionary that cannot be read", async () => {
@@ -396,7 +396,7 @@ describe("a paste into a reference", () => {
     closed.field.paste("C1\nC9");
     await settle();
     expect(closed.filter()).toEqual(eq("C1", "C9"));
-    expect(closed.message()).toContain(getUiTexts().t("UI_PASTE_UNCHECKED"));
+    expect(closed.message()).toContain(getUiTexts().t("UI_FILTER_PASTE_UNCHECKED"));
   });
 });
 

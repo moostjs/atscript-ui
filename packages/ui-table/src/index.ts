@@ -222,6 +222,7 @@ export {
 export { parseSearch, stringifySearch } from "./query/search-string";
 // Internal: the echo guards of the URL.
 export { sameSearch, sameUrlQuery, tableSpelling } from "./query/same-query";
+/** @internal Shared with `@atscript/ui-core`. */
 export {
   encodedLength,
   MAX_QUERY_LENGTH,
