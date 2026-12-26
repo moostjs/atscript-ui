@@ -1,4 +1,11 @@
-import { memo, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import {
+  memo,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
   shimmerDelay,
@@ -15,6 +22,7 @@ import { cx } from "../../class-names";
 import type { AsLevelList, UseTableGroupsReturn } from "../../hooks";
 import { Custom } from "./custom";
 import type { GroupFocus } from "./group-focus";
+import { SearchNote } from "./search-note";
 
 /** What `renderGroup` gets. */
 export interface AsGroupState {
@@ -303,6 +311,29 @@ export function NothingToTotal() {
       <div className="as-vh-empty">
         <span className="as-vh-empty-icon i-as-grouping" aria-hidden="true" />
         <p className="as-vh-empty-title">{t("UI_GROUP_NOTHING")}</p>
+      </div>
+    </div>
+  );
+}
+
+/** In place of the groups while the rows are searched and the server has no totals for that. */
+export function NoSearch({ note, onClear }: ComponentProps<typeof SearchNote>) {
+  const { t } = useAsLocale();
+  if (note === "quiet") {
+    return (
+      <div className="as-table-empty">
+        <SearchNote note={note} onClear={onClear} />
+      </div>
+    );
+  }
+  return (
+    <div className="as-table-empty" role="status">
+      <div className="as-vh-empty">
+        <span className="as-vh-empty-icon i-as-search" aria-hidden="true" />
+        <p className="as-vh-empty-title">{t("UI_GROUP_NO_SEARCH")}</p>
+        <button type="button" className="as-vh-empty-clear" onClick={onClear}>
+          {t("UI_GROUP_CLEAR_SEARCH")}
+        </button>
       </div>
     </div>
   );

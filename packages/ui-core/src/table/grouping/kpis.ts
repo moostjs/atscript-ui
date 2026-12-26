@@ -59,6 +59,7 @@ import {
   type TableRef,
 } from "./refs";
 import { roundOf, type Round } from "./rounds";
+import { createSearchNote, type SearchNotePart } from "./search-note";
 import { createGroupingTexts, totalOf } from "./texts";
 
 /** What a tile knows about its number. Amounts are in the main unit of their currency: euros, not cents. */
@@ -232,7 +233,7 @@ export interface KpiSwitch {
 }
 
 /** All of the tiles but their elements. */
-export interface TableKpis extends Unit {
+export interface TableKpis extends Unit, SearchNotePart {
   /** Without those whose field this user may not see, once the table knows its fields. */
   tiles: ComputedRef<Kpi[]>;
   /** `undefined` before the first numbers, and without a date to compare by. */
@@ -780,6 +781,19 @@ export function createTableKpis(
         isChosen: totalKey(total) === chosen,
       }));
     }
+    if (grouped.hasNoTotals.value) {
+      return tilesAsked.value.map(({ key, tile, total }) => ({
+        ...EMPTY,
+        key,
+        asked: tile.total,
+        total,
+        column: columnOf(total.field),
+        label: tile.label ?? texts.phrase(total),
+        text: "–",
+        isChosen: totalKey(total) === chosen,
+        loading: { number: false, change: false, line: false },
+      }));
+    }
     return tilesAsked.value.map(({ key, tile, total }) => {
       const column = columnOf(total.field);
       const choice = choiceOf(total);
@@ -934,6 +948,14 @@ export function createTableKpis(
     }),
   );
 
+  const hasNothing = computed(
+    () => !!state.tableDef.value && !!state.grouping.value && !asked.value,
+  );
+  // They stand above the charts and the table, also when they are loaded later.
+  const isHead = true;
+  const note = createSearchNote(state, () => !hasNothing.value, isHead);
+  const { searchNote, clearSearch, ...search } = note;
+
   const loading = nowPart.loading;
   return {
     tiles,
@@ -943,9 +965,11 @@ export function createTableKpis(
     loading,
     outdated: computed(() => loading.value && view.value !== null),
     error,
-    hasNothing: computed(() => !!state.tableDef.value && !!state.grouping.value && !asked.value),
+    hasNothing,
+    searchNote,
+    clearSearch,
     refresh: loads.refresh,
-    start: () => startUnits([leading(asked), loads]),
+    start: () => startUnits([leading(asked), search, loads]),
   };
 }
 

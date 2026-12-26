@@ -149,6 +149,7 @@ export type {
   TableKpisOptions,
   TableSelection,
   TotalCell,
+  SearchNote,
   SortChoice,
   TotalHeader,
   TotalInfo,

@@ -5,6 +5,7 @@ import {
   createTableGroups,
   createTableTotals,
   queryFnOfGroup,
+  type SearchNote,
   type TableGroupsOptions,
   type TableGroupsRow,
   type TableTotalsOptions,
@@ -120,6 +121,13 @@ export interface UseTableGroupsReturn {
   isEmpty: boolean;
   /** This user may see no field to group by and none to total: there is nothing to choose either. */
   hasNothing: boolean;
+  /**
+   * The rows are searched, and the server has no totals for that. `"says"`: say so here, and offer
+   * `clearSearch`; `"quiet"`: another part of the page does.
+   */
+  searchNote: SearchNote | undefined;
+  /** Takes the search text away, and leaves the filters. */
+  clearSearch: () => void;
   /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has, or the `note`. */
   message: string;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */

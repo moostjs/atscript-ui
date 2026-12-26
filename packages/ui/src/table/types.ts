@@ -122,6 +122,8 @@ export interface MetaResponse {
   aggregateFns?: string[];
   /** The calendar periods the database groups timestamps by; absent when there are none. */
   bucketUnits?: string[];
+  /** `false`: the server refuses groups and totals together with a search text. */
+  aggregateSearch?: boolean;
   crud: TCrudPermissions;
   actions: TDbActionInfo[];
   relations: RelationInfo[];

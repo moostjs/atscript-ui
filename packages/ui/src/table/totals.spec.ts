@@ -51,6 +51,13 @@ describe("createTableDef: what the database can do with groups", () => {
     expect(defOf({ aggregateFns: ["sum"] }).totals).toEqual({ fns: ["sum"], periods: [] });
   });
 
+  it("a search has totals, unless the server says that it has none", () => {
+    expect(defOf({ aggregateFns: ["sum"], aggregateSearch: false }).totals?.search).toBe(false);
+    expect(defOf({ aggregateFns: ["sum"], aggregateSearch: true }).totals).not.toHaveProperty(
+      "search",
+    );
+  });
+
   it("is missing when the server says nothing about totals", () => {
     expect("totals" in defOf({})).toBe(false);
   });

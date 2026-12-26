@@ -51,7 +51,7 @@ export interface RoundsOptions {
   also: () => string;
   /** The user waits for numbers: a silent refresh in between is not silent. */
   isAwaited: () => boolean;
-  /** Loads what is missing for the round; `null`: the table has no grouping, or not yet. */
+  /** Loads what is missing for the round; `null`: the table has no grouping, or not yet, or no totals. */
   run: (round: Round | null) => void;
   /** It has stopped for good, or the table is held back: cancels what is under way. */
   drop: () => void;
@@ -79,7 +79,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
 
   const read = () => {
     if (grouped.isHeld.value) return HELD;
-    return grouped.ready.value
+    return grouped.ready.value && !grouped.hasNoTotals.value
       ? {
           scope: selectionSignature(scopeOf()),
           typed: grouped.typed(),
@@ -102,6 +102,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
   function go(isSilent: boolean): void {
     stopWaiting();
     if (!isRunning || grouped.isHeld.value || !grouped.ready.value) return;
+    if (grouped.hasNoTotals.value) return;
     const scope = scopeOf();
     const clock = grouped.clock.value;
     const epoch = epochOf(grouped, share);

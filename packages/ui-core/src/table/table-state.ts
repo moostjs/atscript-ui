@@ -1540,6 +1540,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     offered: groupingModel.offered,
     ready: groupedReady,
     isHeld,
+    hasNoTotals: computed(
+      () =>
+        groupingModel.isOn.value && !!searchTerm.value && tableDef.value?.totals?.search === false,
+    ),
     waiting: computed(
       () =>
         groupingModel.isOn.value &&

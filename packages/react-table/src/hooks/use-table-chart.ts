@@ -17,6 +17,7 @@ import {
   type ChartTrend,
   type ChartType,
   type ChartWhole,
+  type SearchNote,
   type TableChartOptions,
 } from "@atscript/ui-core/table";
 import { computed } from "@atscript/ui-core/reactivity";
@@ -74,6 +75,13 @@ export interface UseTableChartReturn {
   isEmpty: boolean;
   /** There is nothing to draw: this user may not see `by` or `total`, or no total is chosen. */
   hasNothing: boolean;
+  /**
+   * The rows are searched, and the server has no totals for that. `"says"`: say so here, and offer
+   * `clearSearch`; `"quiet"`: another part of the page does.
+   */
+  searchNote: SearchNote | undefined;
+  /** Takes the search text away, and leaves the filters. */
+  clearSearch: () => void;
   refresh: () => void;
 }
 

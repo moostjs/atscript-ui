@@ -215,7 +215,8 @@ export function createTotalsPart(
     return totals.value.map((info, i) => {
       const isThere = all !== undefined && (loaded.value.has(info.key) || !loading.value);
       const filled = all?.cells[i]!.lines.filter((line) => line.text) ?? [];
-      const lines = isThere && filled.length === 0 ? [NO_VALUE] : filled;
+      const isNone = isThere || grouped.hasNoTotals.value;
+      const lines = isNone && filled.length === 0 ? [NO_VALUE] : filled;
       const { lineCount, texts } = roomOf(lines, room.value?.totals.get(info.key));
       return {
         ...info,

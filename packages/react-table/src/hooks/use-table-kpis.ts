@@ -10,6 +10,7 @@ import {
   type KpiLinePoint,
   type KpiPeriod,
   type KpiSwitch,
+  type SearchNote,
   type TableKpisOptions,
 } from "@atscript/ui-core/table";
 import { computed } from "@atscript/ui-core/reactivity";
@@ -26,7 +27,7 @@ export interface UseTableKpisReturn {
    * of a field is empty until the table knows its fields.
    */
   tiles: Kpi[];
-  /** What is compared, in words. `undefined` before the first numbers, and without a timestamp. */
+  /** What is compared, in words. `undefined` before the first numbers, and without a date to compare by. */
   period: KpiPeriod | undefined;
   /** One per field with more than one currency or unit: as a rule one or none. */
   switches: KpiSwitch[];
@@ -40,6 +41,13 @@ export interface UseTableKpisReturn {
   error: Error | null;
   /** There is nothing to show: this user may not see any of the totals. */
   hasNothing: boolean;
+  /**
+   * The rows are searched, and the server has no totals for that. `"says"`: say so here, and offer
+   * `clearSearch`; `"quiet"`: another part of the page does.
+   */
+  searchNote: SearchNote | undefined;
+  /** Takes the search text away, and leaves the filters. */
+  clearSearch: () => void;
   refresh: () => void;
 }
 

@@ -21,6 +21,7 @@ import {
   GroupsSkeleton,
   GroupsTotal,
   NoLevels,
+  NoSearch,
   NothingToTotal,
   type AsGroupRowsState,
   type AsGroupState,
@@ -83,6 +84,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   const isUngrouped = useTableState((state) => state.grouping?.by.length === 0);
   useAsFullNames();
   const { rows, total, totals, depth, loading, hasNothing, toggle, loadMore, filterOf } = groups;
+  const { searchNote } = groups;
   const { groupRowsDialog: OwnDialog } = useAsTableMaps().controls ?? {};
   const [focus] = useState(createGroupFocus);
   const [opened, setOpened] = useState<Pick<AsGroupRowsDialogProps, "open" | "row" | "filter">>();
@@ -161,7 +163,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
                 focus={focus}
               />
               <tbody>
-                {isUngrouped && !groups.isEmpty && !error && levels.canAdd && (
+                {isUngrouped && !groups.isEmpty && !error && !searchNote && levels.canAdd && (
                   <NoLevels span={span} levels={levels} onAdd={addLevel} />
                 )}
                 {isFirstLoad && !isUngrouped && <GroupsSkeleton span={span} />}
@@ -189,6 +191,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
               {total && <GroupsTotal total={total} totals={infos} renderTotal={renderTotal} />}
             </table>
           )}
+          {searchNote && <NoSearch note={searchNote} onClear={groups.clearSearch} />}
           <StatusBlock
             status={{ ...status, retry: status.retry && retry }}
             renderEmpty={renderEmpty}

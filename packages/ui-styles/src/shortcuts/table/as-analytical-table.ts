@@ -90,6 +90,8 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     "sticky left-0 flex flex-wrap items-center gap-x-$s gap-y-$xs w-fit max-w-[85vw] min-h-fingertip-s py-$xs pr-$m pl-[calc(1em_+_var(--as-group-level,0)*var(--as-group-indent))] whitespace-normal font-400",
   "as-analytical-table-note-icon": "scope-error text-current-hl text-[1.25em] shrink-0",
   "as-analytical-table-note-text": "min-w-0 break-words",
+  // The dash of a part that has no totals while the rows are searched.
+  "as-no-totals": "text-current/70 cursor-default",
   "as-analytical-table-note-btn": {
     "": "scope-primary c8-flat btn h-fingertip-xs px-$xs -ml-$xs font-500 tracking-normal text-current-hl shrink-0 cursor-pointer",
     [whenCoarse]: "h-fingertip-m",

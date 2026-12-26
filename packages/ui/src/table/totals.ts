@@ -37,12 +37,13 @@ export const PERIOD_UNITS: readonly PeriodUnit[] = [
  * totals, only a mark. `undefined` when `/meta` lists no functions at all.
  */
 export function totalsSupportOf(meta: MetaResponse): TableTotalsSupport | undefined {
-  const { aggregateFns, bucketUnits } = meta;
+  const { aggregateFns, bucketUnits, aggregateSearch } = meta;
   if (!aggregateFns) return undefined;
   return {
     fns: TOTAL_FNS.filter((fn) => aggregateFns.includes(fn)),
     periods: PERIOD_UNITS.filter((unit) => bucketUnits?.includes(unit)),
     ...(["first", "last"].every((fn) => aggregateFns.includes(fn)) && { firstLast: true }),
+    ...(aggregateSearch === false && { search: false as const }),
   };
 }
 

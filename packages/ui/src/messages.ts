@@ -197,6 +197,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_GROUP_TOTALS_FAILED: "The totals could not be loaded.",
   UI_GROUP_TRY_AGAIN: "Try again",
   /** In place of the groups, for a user who may see no field to group by and none to total. */
+  UI_GROUP_NO_SEARCH: "There are no totals while you search.",
+  UI_GROUP_CLEAR_SEARCH: "Clear search",
   UI_GROUP_NOTHING: "There are no totals to show for you here.",
   UI_GROUP_SORT_BY: "Sort by {field}",
   UI_GROUP_SORT_GROUPS_BY: "Sort groups by",

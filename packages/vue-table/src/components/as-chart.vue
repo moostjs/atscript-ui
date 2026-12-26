@@ -12,6 +12,7 @@ import AsChartBars from "./defaults/as-chart-bars.vue";
 import AsChartColumns from "./defaults/as-chart-columns.vue";
 import AsChartLine from "./defaults/as-chart-line.vue";
 import AsChartPie from "./defaults/as-chart-pie.vue";
+import AsSearchNote from "./internal/as-search-note.vue";
 
 /**
  * One total by one field, over the rows of the table around it (`<AsTableRoot>` with a `grouping`):
@@ -62,7 +63,7 @@ const slots = defineSlots<{
 const { controls, state } = useTableContext();
 const chart = useTableChart(() => props);
 const { type, points, pointCount, title, trend, refs, ref: currentRef, refLabel } = chart;
-const { loading, outdated, error, isEmpty, hasNothing } = chart;
+const { loading, outdated, error, isEmpty, hasNothing, searchNote } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
 const id = useId();
@@ -156,6 +157,13 @@ const drawing = computed<AsChartDrawingProps>(() => ({
         <button type="button" class="as-analytical-table-note-btn" @click="chart.refresh">
           {{ t("UI_GROUP_TRY_AGAIN") }}
         </button>
+      </div>
+      <div
+        v-else-if="searchNote"
+        class="as-chart-note"
+        :role="searchNote === 'says' ? 'status' : undefined"
+      >
+        <AsSearchNote :note="searchNote" @clear="chart.clearSearch" />
       </div>
       <slot v-else-if="points.length > 0" v-bind="drawing">
         <component :is="controls.chart" v-if="controls.chart" v-bind="drawing" />
