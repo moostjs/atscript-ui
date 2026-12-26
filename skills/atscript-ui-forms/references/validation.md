@@ -88,16 +88,16 @@ export function errorsOf(error: unknown) {
 }
 ```
 
-**With amounts in cents** (`@db.amount.minor`) the server answers "Expected minimum 100, got 50". `amountErrors()` says it as the user typed it, "€1.00, got €0.50":
+**`serverErrors()` words them for the form.** Amounts in cents (`@db.amount.minor`): the server answers "Expected minimum 100, got 50", the user reads "€1.00, got €0.50". A unique index over several fields: the server answers `The combination of "title", "projectId" must be unique`, the user reads "A record with this Title and Project already exists" (code `UI_FORM_RECORD_EXISTS`; labels of the type, fields it does not have are left out):
 
 ```ts fragment
-import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
+import { serverErrors, validatorErrorsToMap } from "@atscript/ui";
 
 const refused = error instanceof ClientError ? error.errors : [];
-const errors = validatorErrorsToMap(amountErrors(refused, { type: Order, data: order }));
+const errors = validatorErrorsToMap(serverErrors(refused, { type: Order, data: order }));
 ```
 
-`data` is the whole record, not a patch. Workflows and the input forms of table actions do it by themselves.
+`data` is the whole record, not a patch. The input forms of table actions do it by themselves, workflows the amounts.
 
 A new record, Vue:
 

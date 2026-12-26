@@ -884,6 +884,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`serializeDraft`](/api/ui-table-presets#presets-local-draft) ·
 [`serializeFormSchema`](/api/moost-wf#serializeformschema) ·
 [`SerializeFormSchemaOpts`](/api/moost-wf#serializeformschema) ·
+[`serverErrors`](/api/ui-forms#servererrors) ·
 [`setByPath`](/api/ui#getbypath) ·
 `setDefaultClientFactory` ([Vue](/api/vue-table#setdefaultclientfactory), [React](/api/react-table#setdefaultclientfactory), [ui](/api/ui-clients#setdefaultclientfactory)) ·
 [`setDefaultOptionalMode`](/api/ui-forms#setdefaultoptionalmode) ·
@@ -960,7 +961,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TemporalOptions`](/api/ui-table#createcolumnvalueencoder) ·
 [`TemporalShortcut`](/api/ui-table#date-and-time-filters) ·
 [`temporalShortcuts`](/api/ui-table#date-and-time-filters) ·
-[`TErrorsOf`](/api/ui-forms) ·
+[`TErrorsOf`](/api/ui-forms#terrorsof) ·
 [`TFieldEvaluated`](/api/ui-fns#tfieldevaluated) ·
 [`TFieldValidatorOptions`](/api/ui-forms) ·
 [`TFnScope`](/api/ui-fns#tfnscope) ·

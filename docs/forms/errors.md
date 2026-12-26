@@ -40,7 +40,7 @@ export interface Order {
 <!-- src/NewOrder.vue -->
 <script setup lang="ts">
 import { Client, ClientError } from "@atscript/db-client";
-import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
+import { serverErrors, validatorErrorsToMap } from "@atscript/ui";
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { ref } from "vue";
 import { Order } from "./order.as";
@@ -65,7 +65,7 @@ async function save(order: Order) {
 
 function errorsOf(error: unknown, data: Order) {
   const refused = error instanceof ClientError ? error.errors : [];
-  const found = validatorErrorsToMap(amountErrors(refused, { type: Order, data }));
+  const found = validatorErrorsToMap(serverErrors(refused, { type: Order, data }));
   if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
   return found;
 }
@@ -90,7 +90,7 @@ function errorsOf(error: unknown, data: Order) {
 ```tsx
 // src/new-order.tsx
 import { Client, ClientError } from "@atscript/db-client";
-import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
+import { serverErrors, validatorErrorsToMap } from "@atscript/ui";
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
 import { useState } from "react";
 import { Order } from "./order.as";
@@ -129,7 +129,7 @@ export function NewOrder() {
 
 function errorsOf(error: unknown, data: Order) {
   const refused = error instanceof ClientError ? error.errors : [];
-  const found = validatorErrorsToMap(amountErrors(refused, { type: Order, data }));
+  const found = validatorErrorsToMap(serverErrors(refused, { type: Order, data }));
   if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
   return found;
 }
@@ -139,17 +139,28 @@ function errorsOf(error: unknown, data: Order) {
 
 - **`loading` locks the form** while the request runs. Without it, a second Enter makes a second order.
 - **`validatorErrorsToMap()`** makes the object from the list of the server. An entry without a path is about the whole record, so it goes to `__form`. When a path is there twice, its first message counts.
+- **`serverErrors()`** makes the messages fit the form: [amounts](#amounts-in-cents) and the [labels of its fields](#unique-together).
 - When there was **no answer** at all, the client throws a [`TransportError`](https://db.atscript.dev/http/client#errors). Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
 - Also a field that the user may not write comes back with its path.
 
-In a [workflow](/workflows/form-input#refuse-a-valid-answer) you do not need this: the errors arrive at the fields by themselves.
+In a [workflow](/workflows/form-input#refuse-a-valid-answer) you do not need this: the errors arrive at the fields by themselves. The [form of a table action](/tables/actions#input-forms) does all of it, too.
 
 ### Amounts in cents {#amounts-in-cents}
 
-`amountErrors()` is for [amounts in cents](./locale#cents). The server counts in cents, so it answers "Expected minimum 500, got 50". The user has typed `0.50`, and should read "Expected minimum €5.00, got €0.50".
+The server counts [amounts in cents](./locale#cents) in cents, so it answers "Expected minimum 500, got 50". The user has typed `0.50`, and reads "Expected minimum €5.00, got €0.50" with `serverErrors()`.
 
 - `data` is the record that was refused, with the currency in it. After a patch, pass the whole data of the form.
-- Texts of your own stay as they are, and so do all errors of other fields. In a form without amounts in cents you can leave it out.
+- Texts of your own stay as they are, and so do all errors of other fields.
+
+### Fields that are unique together {#unique-together}
+
+With a [unique index over two fields](https://db.atscript.dev/api/indexes), the server refuses a second record with the same values, and names the fields as your code does: `The combination of "title", "projectId" must be unique`. With `serverErrors()` the user reads at both fields:
+
+> A record with this Title and Project already exists
+
+- The words are the labels of the type (`@meta.label`), in the language of the app. A field that the type does not have, such as the tenant, is left out.
+- Translate the sentence with the code [`UI_FORM_RECORD_EXISTS`](/api/ui-text-codes). Without a translation of it, a message that your server has translated or worded itself stays.
+- One unique field keeps the message of the server: "Value must be unique".
 
 ## How long they stay
 

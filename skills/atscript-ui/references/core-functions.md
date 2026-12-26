@@ -68,7 +68,7 @@ toDate("2026-10-05"); // { date, dateOnly: true }
 - `displayValue(holder, value, { valueText, siblingText, t })`: label of the option, else Yes / No, else the code with its text; `undefined`: show the value as it is. The text of a dictionary comes from `valueHelpText(column.valueHelpInfo, value)`, which loads and answers `undefined` until then: `onValueHelpTexts(listener)` tells when.
 - `toDate()` with `dateOnly: true` → format with `timeZone: "UTC"`, else some users see the day before.
 - `formatDecimalForDisplay` never cuts money. `resolveMeasurement(column, path, read, locale)` gives `{ currency, unit, scale, shownScale, minorDigits }` of a number.
-- Amounts in cents: `toMainUnit(1999, 2)` → `"19.99"`, `toSmallestUnit("19.99", 2)` → `"1999"`, with the digits from `currencyDigits("EUR")`. `amountErrors(errors, { type, data })` words the errors of a server in the main unit.
+- Amounts in cents: `toMainUnit(1999, 2)` → `"19.99"`, `toSmallestUnit("19.99", 2)` → `"1999"`, with the digits from `currencyDigits("EUR")`. `serverErrors(errors, { type, data })` words the errors of a server in the main unit, and names the labels of a unique key.
 - `parseDecimalInput("1.234,56", "de")` → `"1234.56"`, or `null`.
 - An option writes `optionValue(option)`, not `optKey(option)`: the key is always a text.
 - `getFieldMeta(field.prop, "shop.color")` reads any annotation, also one of your own; `fieldText(field.prop, META_LABEL, t)` a translated text; `resolveFieldProp(prop, UI_FORM_FN_HINT, UI_FORM_HINT, { v, data, context })` one that may be a function.

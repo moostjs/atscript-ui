@@ -270,7 +270,7 @@ const LIMIT_CODES = new Set(["MIN", "MAX", "EXCLUSIVE_MIN", "EXCLUSIVE_MAX", "IN
 const MISFIT_CODES = new Set(["TYPE", "LONG_FORMAT"]);
 
 /** What is read of an error: the validator's own and an entry of a server's answer have it. */
-type AmountFailure = Pick<TError, "path" | "message" | "code" | "params" | "custom">;
+export type AmountFailure = Pick<TError, "path" | "message" | "code" | "params" | "custom">;
 
 /**
  * `error` of an amount in the smallest unit with its numbers as the user sees them ("Expected
@@ -364,12 +364,31 @@ function amountAt(
   type: TAtscriptAnnotatedType,
   path: string,
 ): { info: MeasurementInfo; path: string } | undefined {
+  const found = propertyAt(type, path);
+  const amount = found && minorAmountOf(found.prop);
+  return amount && { info: amountInfo(amount), path: found.path };
+}
+
+/**
+ * The property of `type` that holds `path`, for a path into a list that of the list; `undefined`
+ * where the type has no such path. The number of a row may be missing (`lines.sku`).
+ *
+ * @internal Shared with `server-errors`.
+ */
+export function propertyAt(
+  type: TAtscriptAnnotatedType,
+  path: string,
+): { prop: TAtscriptAnnotatedType; path: string } | undefined {
   let node: TAtscriptAnnotatedType | undefined = type;
   let property = "";
   let found: TAtscriptAnnotatedType | undefined;
   let at = "";
   for (const key of path.split(".")) {
-    const inObject = objectWith(node, key);
+    const row: TAtscriptAnnotatedType | undefined = /^\d+$/.test(key)
+      ? undefined
+      : itemOf(node, "0");
+    const inObject: TAtscriptTypeObject | undefined =
+      objectWith(node, key) ?? (row && objectWith(row, key));
     at = joinPath(at, key);
     node = inObject ? inObject.props.get(key) : itemOf(node, key);
     if (!node) return undefined;
@@ -378,8 +397,7 @@ function amountAt(
       property = at;
     }
   }
-  const amount = found && minorAmountOf(found);
-  return amount && { info: amountInfo(amount), path: property };
+  return found && { prop: found, path: property };
 }
 
 /** The object with the property `key` that `node` is, or that a union has. */

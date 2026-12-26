@@ -276,3 +276,13 @@ it("the errors of a refused action say the numbers its form shows", () => {
   });
   expect(actionRefusal(new Error("Refused"), { type, data })).toEqual({ __form: "Refused" });
 });
+
+it("a refused action names the labels of a unique key", () => {
+  const fields = ["currency", "total"];
+  const message = 'The combination of "currency", "total" must be unique';
+  const errors = fields.map((path) => ({ path, message, code: "UNIQUE", params: { fields } }));
+  const refused = Object.assign(new Error("Refused"), { errors });
+  const type = AmountRow as unknown as TAtscriptAnnotatedType;
+  const said = "A record with this Currency and Total already exists";
+  expect(actionRefusal(refused, { type, data: {} })).toEqual({ currency: said, total: said });
+});

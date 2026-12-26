@@ -281,6 +281,7 @@ export type { Measurement, MeasurementInfo } from "./form/measurement";
 // ── Amounts stored in the smallest unit (`@db.amount.minor`) ─
 export { amountErrors, toMainUnit, toSmallestUnit } from "./form/amount";
 export type { TErrorsOf } from "./form/amount";
+export { serverErrors } from "./form/server-errors";
 // Internal: shared with `@atscript/ui-table` and `@atscript/ui-core`.
 export {
   amountError,

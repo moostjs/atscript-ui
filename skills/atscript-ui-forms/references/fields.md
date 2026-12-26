@@ -126,7 +126,7 @@ export interface Payment {
 ```
 
 - **All code uses the stored number**: `@expect.min`, `@meta.default`, `@ui.form.validate`, functions, the data of the form, patches, filters from code, addresses, the API. Never divide or multiply by 100: the digits follow the currency (`JPY` 0, `KWD` 3). To show one yourself: `toMainUnit(1999, currencyDigits("EUR"))` → `"19.99"`, both of `@atscript/ui`.
-- Built-in messages say "Expected minimum €1.00, got €0.50"; your own text stays. Errors of a server need `amountErrors()`: [validation.md](validation.md#errors-of-the-server).
+- Built-in messages say "Expected minimum €1.00, got €0.50"; your own text stays. Errors of a server need `serverErrors()`: [validation.md](validation.md#errors-of-the-server).
 - A code that ISO 4217 does not have needs its digits: `@db.amount.minor 'BTC', 8`, `.ref 'currency', 8`. `@db.column.precision` does not go with it.
 - **With `.ref`, another currency keeps the amount the user sees**: ¥1,999 → €1,999.00, stored `1999` → `199900`. Fewer digits cut it.
 - **Without a currency the input is locked** ("Choose a currency first"). Put the currency above the amount.

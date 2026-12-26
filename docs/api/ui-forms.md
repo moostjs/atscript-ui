@@ -495,6 +495,23 @@ function buildDescendantErrorCounts(
 ): Map<string, number>;
 ```
 
+### `serverErrors()` {#servererrors}
+
+```typescript
+function serverErrors<E extends Pick<TError, "path" | "message" | "code" | "params" | "custom">>(
+  errors: readonly E[],
+  of: TErrorsOf,
+): E[];
+```
+
+The errors that a server sends, as a form says them. Give the result to `validatorErrorsToMap()`.
+
+- Amounts in cents are written as with [`amountErrors()`](#amounterrors).
+- A [unique index over several fields](/forms/errors#unique-together) (code `UNIQUE` with `params.fields`) names the labels of the fields: "A record with this Title and Project already exists". A label from `@ui.form.fn.label` is not known here.
+- All other errors stay as they are.
+
+The options are those of [`TErrorsOf`](#terrorsof). Guide: [Errors from the Server](/forms/errors).
+
 ### `amountErrors()` {#amounterrors}
 
 ```typescript
@@ -506,7 +523,7 @@ function amountErrors<E extends Pick<TError, "path" | "message" | "code" | "para
 
 The errors that a server sends, with the numbers of [amounts in cents](/forms/locale#cents) as the user sees them: "Expected minimum €1.00, got €0.50" in place of "Expected minimum 100, got 50". It changes nothing in other errors, in texts of your own, and in errors without a `code`. A form words its own errors by itself.
 
-#### `TErrorsOf`
+#### `TErrorsOf` {#terrorsof}
 
 | Option   | Default                 | Meaning                                                                           |
 | -------- | ----------------------- | --------------------------------------------------------------------------------- |

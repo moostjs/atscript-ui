@@ -8,9 +8,9 @@ import {
 } from "../reactivity";
 import type { ClientLike } from "@atscript/db-client";
 import {
-  amountErrors,
   fieldText,
   META_LABEL,
+  serverErrors,
   UI_FORM_SUBMIT_TEXT,
   validatorErrorsToMap,
   type FormDef,
@@ -40,14 +40,14 @@ export interface ActionFormRun {
 /**
  * A refused run as the form's errors: the server's field errors (`errors: [{ path, message }]`
  * on the client's error, or in its `body`), else the message at form level. `of` is what was
- * sent: the numbers in the message of an amount are then written as the form shows them.
+ * sent: the messages then say numbers and fields as the form shows them (`serverErrors`).
  */
 export function actionRefusal(error: Error, of?: TErrorsOf): Record<string, string> {
   const { errors, body } = error as { errors?: unknown; body?: { errors?: unknown } };
   const list = [errors, body?.errors].find((e) => Array.isArray(e) && e.length > 0);
   if (!list) return validatorErrorsToMap([{ path: "", message: error.message }]);
   const said = list as { path: string; message: string }[];
-  return validatorErrorsToMap(of ? amountErrors(said, of) : said);
+  return validatorErrorsToMap(of ? serverErrors(said, of) : said);
 }
 
 /**

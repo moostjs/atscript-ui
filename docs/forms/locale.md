@@ -81,7 +81,7 @@ The field is a `number.int` or a `long`. A `long` is for very large sums: it hol
 :::
 
 - A built-in message says what the user sees: "Expected minimum €1.00, got €0.50". A message of your own stays as you wrote it.
-- The errors that your server sends need one call, [`amountErrors()`](./errors#amounts-in-cents).
+- The errors that your server sends need one call, [`serverErrors()`](./errors#amounts-in-cents).
 - "Cents" stands for the smallest unit of any currency, by the list of ISO 4217: `1999` is €19.99, ¥1,999 or KWD 1.999.
 - **For a code that is not in this list, write the digits:** `@db.amount.minor 'BTC', 8`, or `@db.amount.minor 'MILES', 0` for points.
 
