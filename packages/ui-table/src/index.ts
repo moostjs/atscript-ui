@@ -82,6 +82,7 @@ export type {
   PresetSnapshotWire,
   PresetColumnWidthEntry,
   PresetFilterOpEntry,
+  PresetGrouping,
   PresetSorterEntry,
 } from "./presets/preset-wire-types";
 export type { PresetAspect, AspectMask } from "./presets/preset-aspects";
@@ -224,6 +225,45 @@ export {
   urlQueryConsumesKey,
   urlQueryStringToState,
 } from "./query/url-query";
+
+// ── Groups and totals ───────────────────────────────────────
+export type {
+  DroppedGrouping,
+  GroupingField,
+  GroupingSort,
+  GroupingSource,
+  GroupingTotal,
+  GroupStep,
+  TableGrouping,
+  TableGroupingInput,
+} from "./grouping/types";
+export {
+  defaultPeriod,
+  defaultTotals,
+  groupingDimensions,
+  groupingMeasures,
+  measureRefs,
+  resolveGrouping,
+  ROW_COUNT,
+  sameGrouping,
+  totalFnsOf,
+} from "./grouping/normalize";
+export { totalKey } from "./grouping/grouping-to-url";
+export type { GroupingUrl, GroupingUrlReader } from "./grouping/grouping-url";
+export { applyGroupingUrl, readGroupingUrl } from "./grouping/grouping-url";
+export type { PeriodClock } from "./grouping/group-filter";
+export { groupFilter, groupKey } from "./grouping/group-filter";
+export { groupText, totalText } from "./grouping/group-text";
+export type {
+  TotalEntry,
+  TotalsGroup,
+  TotalsInput,
+  TotalSortIssue,
+  TotalsPage,
+  TotalsPlace,
+  TotalsSource,
+} from "./grouping/totals-query";
+export { loadTotals, totalSortIssue } from "./grouping/totals-query";
 
 // ── Selection ──────────────────────────────────────────────
 export type { SelectionMode, SelectionQuery } from "./selection/selection-fns";

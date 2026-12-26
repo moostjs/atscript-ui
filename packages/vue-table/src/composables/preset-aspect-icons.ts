@@ -6,4 +6,5 @@ export const ASPECT_ICONS: Record<PresetAspect, string> = {
   filterOps: "i-as-filter-ops",
   sorters: "i-as-sorters",
   itemsPerPage: "i-as-pin",
+  grouping: "i-as-columns",
 };

@@ -10,6 +10,7 @@ export const PRESET_ASPECTS = [
   "filterOps",
   "sorters",
   "itemsPerPage",
+  "grouping",
 ] as const satisfies readonly (keyof Required<PresetSnapshot> &
   keyof Required<PresetSnapshotWire>)[];
 

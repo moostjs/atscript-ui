@@ -932,6 +932,9 @@ importers:
       '@uniqu/core':
         specifier: 'catalog:'
         version: 0.6.1
+      '@uniqu/url':
+        specifier: 'catalog:'
+        version: 0.6.1
       '@wooksjs/event-http':
         specifier: 'catalog:'
         version: 0.8.29(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.29)(wooks@0.8.29)

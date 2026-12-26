@@ -16,6 +16,7 @@ export const DRAFT_PERSISTED_ASPECTS = [
   "filters",
   "sorters",
   "itemsPerPage",
+  "grouping",
 ] as const satisfies readonly PresetAspect[];
 
 export type DraftPersistedAspect = (typeof DRAFT_PERSISTED_ASPECTS)[number];

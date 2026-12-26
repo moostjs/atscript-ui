@@ -1,0 +1,107 @@
+import {
+  formatDecimalForDisplay,
+  getUiTexts,
+  NUMERIC_VALUE_KINDS,
+  splitDecimalString,
+  str,
+  toMainUnit,
+  type ColumnDef,
+} from "@atscript/ui";
+import { formatCellText, measuredText, type CellTextOptions } from "../cells/cell-text";
+import { parseTemporal } from "../filters/temporal";
+import { formatWall } from "../filters/temporal-format";
+import { getDateTimeFormat } from "../utils/intl-cache";
+import type { GroupingTotal, GroupStep } from "./types";
+import type { TotalEntry } from "./totals-query";
+
+/**
+ * The text of a group: a period in words (`March 2026`, `Q1 2026`, a week with its first day), any
+ * other value as the cells of its column show it, and the empty group by the UI text for "empty".
+ */
+export function groupText(
+  step: GroupStep,
+  column: ColumnDef | undefined,
+  opts: CellTextOptions = {},
+): string {
+  const { value, period } = step;
+  const t = opts.t ?? getUiTexts().t;
+  if (value === null || value === undefined || value === "") return t("UI_FILTER_EMPTY");
+  if (!period) return (column && valueText(column, value, opts)) || str(value);
+
+  const day = parseTemporal(value);
+  if (day?.kind !== "day" && day?.kind !== "minute") return str(value);
+  const inUtc = (format: Intl.DateTimeFormatOptions) =>
+    getDateTimeFormat(opts.locale, { ...format, timeZone: "UTC" }).format(
+      new Date(Date.UTC(day.y, day.m - 1, day.d)),
+    );
+  switch (period) {
+    case "week":
+      return t("UI_GROUP_WEEK", { date: formatWall(day, opts.locale) });
+    case "month":
+      return inUtc({ month: "long", year: "numeric" });
+    case "quarter":
+      return t("UI_GROUP_QUARTER", {
+        quarter: (day.m + 2) / 3,
+        year: inUtc({ year: "numeric" }),
+      });
+    case "year":
+      return inUtc({ year: "numeric" });
+    default:
+      return formatWall(day, opts.locale);
+  }
+}
+
+/**
+ * The text of one value of a total, in its own currency or unit: `€1,234.50`. `column` is that of
+ * the total's field, `undefined` for the number of rows. An average is rounded to the digits its
+ * column shows, else to as many as say something. Empty for a total without a value.
+ */
+export function totalText(
+  { fn }: GroupingTotal,
+  column: ColumnDef | undefined,
+  { value, refs }: TotalEntry,
+  opts: CellTextOptions = {},
+): string {
+  if (typeof value !== "number" && typeof value !== "string") return "";
+  const { locale } = opts;
+  if (!column || fn === "count" || fn === "countDistinct") {
+    return formatDecimalForDisplay({ value, locale, useGrouping: true });
+  }
+  const isNumber = column.valueKind !== undefined && NUMERIC_VALUE_KINDS.has(column.valueKind);
+  if (!isNumber) return valueText(column, value, opts);
+  const number = typeof value === "number" ? withoutNoise(value) : value;
+  const round = fn === "avg" ? roundAverage : undefined;
+  return measuredText(column, number, (path) => refs?.[path], { locale, useGrouping: true, round });
+}
+
+/** A value as the cells of its column show it. */
+const valueText = (column: ColumnDef, value: unknown, opts: CellTextOptions): string =>
+  formatCellText({ ...column, path: "value", valueLabel: undefined }, { value }, opts);
+
+/** A sum of floating-point numbers has 15 digits to trust: `0.30000000000000004` is `0.3`. */
+const withoutNoise = (value: number): number => Number(value.toPrecision(15));
+
+function roundAverage(value: number | string, scale: number | undefined): number | string {
+  const text = typeof value === "number" ? decimalText(value) : value;
+  if (!PLAIN_NUMBER.test(text)) return value;
+  if (scale !== undefined) return roundText(text, scale);
+  // Two digits after the point, for less than 1 three that are not 0: `12.35`, `0.00123`.
+  const { integer, decimal } = splitDecimalString(text);
+  const zeros = integer === "0" ? decimal.search(/[1-9]/) : -1;
+  const rounded = roundText(text, Math.max(2, zeros + 3));
+  return rounded.includes(".") ? rounded.replace(/\.?0+$/, "") : rounded;
+}
+
+const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?$/;
+
+/** A number without an exponent: `1e-7` is `0.0000001`. */
+const decimalText = (value: number): string =>
+  /e-/.test(String(value)) ? value.toFixed(20) : String(value);
+
+/** Rounds half away from zero, on the text: an exact number stays exact. */
+function roundText(text: string, digits: number): string {
+  const { sign, integer, decimal } = splitDecimalString(text);
+  if (decimal.length <= digits) return text;
+  const whole = BigInt(integer + decimal.slice(0, digits)) + (decimal[digits]! >= "5" ? 1n : 0n);
+  return toMainUnit(`${sign}${whole}`, digits)!;
+}

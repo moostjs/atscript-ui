@@ -142,6 +142,9 @@ describe("amounts in several currencies", () => {
     expect(digits({}, [{ $or: [{ currency: "EUR" }, { currency: "USD" }] }])).toBe(2);
     expect(digits({}, [{ $or: [{ currency: "EUR" }, { open: true }] }])).toBeUndefined();
     expect(digits({}, [{ currency: { $ne: "EUR" } }])).toBeUndefined();
+    const both = { currency: { $in: ["EUR", "JPY"] } };
+    expect(digits({}, [{ $and: [both, { currency: "JPY" }] }])).toBe(0);
+    expect(digits({}, [{ $or: [{ currency: "EUR" }, { currency: null }] }])).toBeUndefined();
   });
 
   it("the currency next to a nested amount is the one that counts", () => {

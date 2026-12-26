@@ -14,7 +14,13 @@ const ALL_ASPECTS: PresetAspect[] = ["columns", "filters", "filterOps", "sorters
 
 describe("DRAFT_PERSISTED_ASPECTS", () => {
   it("excludes filterOps", () => {
-    expect(DRAFT_PERSISTED_ASPECTS).toEqual(["columns", "filters", "sorters", "itemsPerPage"]);
+    expect(DRAFT_PERSISTED_ASPECTS).toEqual([
+      "columns",
+      "filters",
+      "sorters",
+      "itemsPerPage",
+      "grouping",
+    ]);
   });
 });
 

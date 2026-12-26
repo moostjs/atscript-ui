@@ -27,6 +27,13 @@ describe("preset wire round-trip", () => {
       sorters: [],
       itemsPerPage: 25,
     },
+    grouping: {
+      grouping: {
+        by: [{ field: "soldAt", period: "month" }],
+        totals: [],
+        sort: { direction: "desc" },
+      },
+    },
   };
 
   for (const [name, snapshot] of Object.entries(cases)) {
@@ -46,6 +53,12 @@ describe("preset wire round-trip", () => {
       columnWidths: [],
     });
     expect(toWireSnapshot({ columns: { columnNames: [] } }).columns).toEqual({ columnNames: [] });
+  });
+
+  it("spells out the levels of a grouping; missing totals stay missing", () => {
+    expect(toWireSnapshot({ grouping: { by: ["country"] } })).toStrictEqual({
+      grouping: { by: [{ field: "country" }] },
+    });
   });
 
   it("sorts entries-arrays by field", () => {

@@ -71,7 +71,7 @@ export function amountFilterDigits(
   return (
     digitsOf(declared) ??
     digitsOf(codesOfConditions(scope.filters[field])) ??
-    scope.exprs?.map((expr) => digitsOf(codesOfExpr(expr, field))).find((d) => d !== undefined)
+    scope.exprs?.map((expr) => digitsOf(valuesOfExpr(expr, field))).find((d) => d !== undefined)
   );
 }
 
@@ -95,20 +95,31 @@ function codesOfConditions(conditions: readonly FilterCondition[] = []): unknown
   return codes;
 }
 
-function codesOfExpr(expr: FilterExpr | undefined, field: string): unknown[] | undefined {
-  if (!expr) return undefined;
-  for (const [key, operand] of Object.entries(expr as Record<string, unknown>)) {
-    let codes: unknown[] | undefined;
+/**
+ * The values `expr` lets through in `field` (`null` for an empty one), of every condition that all
+ * rows have to meet the shortest list; `undefined` when it does not name them.
+ *
+ * @internal Shared with the totals.
+ */
+export function valuesOfExpr(expr: FilterExpr | undefined, field: string): unknown[] | undefined {
+  let found: unknown[] | undefined;
+  for (const [key, operand] of Object.entries((expr ?? {}) as Record<string, unknown>)) {
+    let values: (unknown[] | undefined)[] = [];
     if (key === "$and") {
-      codes = (operand as FilterExpr[]).map((e) => codesOfExpr(e, field)).find((c) => c);
+      values = (operand as FilterExpr[]).map((e) => valuesOfExpr(e, field));
     } else if (key === "$or") {
-      const all = (operand as FilterExpr[]).map((e) => codesOfExpr(e, field));
-      codes = all.every((c) => c) ? all.flatMap((c) => c!) : undefined;
+      const all = (operand as FilterExpr[]).map((e) => valuesOfExpr(e, field));
+      if (all.every((v) => v)) values = [all.flatMap((v) => v!)];
     } else if (key === field) {
-      const { $eq, $in } = (operand ?? {}) as { $eq?: unknown; $in?: unknown[] };
-      codes = typeof operand === "string" ? [operand] : $eq !== undefined ? [$eq] : $in;
+      values = [valuesOfOperand(operand)];
     }
-    if (codes) return codes;
+    for (const list of values) if (list && (!found || list.length < found.length)) found = list;
   }
-  return undefined;
+  return found;
+}
+
+function valuesOfOperand(operand: unknown): unknown[] | undefined {
+  if (operand === null || typeof operand !== "object") return [operand];
+  const { $eq, $in, $exists } = operand as { $eq?: unknown; $in?: unknown[]; $exists?: unknown };
+  return $eq !== undefined ? [$eq] : ($in ?? ($exists === false ? [null] : undefined));
 }
