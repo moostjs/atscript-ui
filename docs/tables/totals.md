@@ -214,7 +214,7 @@ On a phone the bar is one line with three buttons: the groups, the totals and th
 Each row is a column of the table, in the same order: `Revenue ‹ Sum ›`.
 
 - **An arrow brings the next function**, a press on the word shows all of them: "Sum", "Average", "Minimum", "Maximum", "Count" and "Different values". A finger can also swipe over the word.
-- **"Add a total" has the other fields.** "Revenue again" adds a second column of the same field, with its next function. A function that has a column already cannot be chosen twice, and the list says so.
+- **"Add a total" has the other fields.** "Revenue again" adds a second column of the same field, with another function. A function that has a column already cannot be chosen twice, and the list says so.
 - **The numbers load after the last step.** Somebody who goes from "Sum" to "Maximum" causes one request, not three.
 - Without any total, "Show the usual totals" brings back those of the type: one for each measure, and the number of rows.
 

@@ -89,6 +89,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asActionShortcuts`](/api/ui-styles#by-component) ·
 [`AsActionTriggerOptions`](/api/react-table-state#usetableactions) (React) ·
 [`AsActionTriggers`](/api/react-table-state#useasrowactions) (React) ·
+[`asAddListShortcuts`](/api/ui-styles#by-component) ·
 `AsAnalyticalTable` ([Vue](/api/vue-table#asanalyticaltable), [React](/api/react-table#asanalyticaltable)) ·
 [`asAnalyticalTableShortcuts`](/api/ui-styles#by-component) ·
 `AsArray` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
@@ -118,6 +119,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asChartShortcuts`](/api/ui-styles#by-component) ·
 `AsCheckbox` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`asCheckboxRadioShortcuts`](/api/ui-styles#by-component) ·
+[`asChosenListShortcuts`](/api/ui-styles#by-component) ·
 `AsCollapsible` ([Vue](/api/vue-form#ascollapsible), [React](/api/react-form#ascollapsible)) ·
 [`asCollapsibleShortcuts`](/api/ui-styles#by-component) ·
 `AsColumnMenu` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
@@ -206,6 +208,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsMeasuredProps`](/api/react-table-state) (React) ·
 `AsMultiSelect` ([Vue](/api/vue-form#fields), [React](/api/react-form#asmultiselect)) ·
 [`asMultiSelectShortcuts`](/api/ui-styles#by-component) ·
+[`asNameBubbleShortcuts`](/api/ui-styles#by-component) ·
 `AsNestedSectionsStore` ([Vue](/api/vue-form#useasnestedsections), [React](/api/react-form#useasnestedsections)) ·
 [`asNoDataShortcuts`](/api/ui-styles#by-component) ·
 `AsNumber` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
@@ -273,6 +276,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `AsSsoProvider` ([Vue](/api/vue-aooth#component-asssoproviders), [React](/api/react-aooth#asssoproviders)) ·
 `AsSsoProviders` ([Vue](/api/vue-aooth#component-asssoproviders), [React](/api/react-aooth#asssoproviders)) ·
 [`asSsoProvidersShortcuts`](/api/ui-styles#by-component) ·
+[`asStepperShortcuts`](/api/ui-styles#by-component) ·
 `AsTable` ([Vue](/api/vue-table#astable), [React](/api/react-table#astable)) ·
 `AsTableActions` ([Vue](/api/vue-table#astableactions), [React](/api/react-table#astableactions)) ·
 [`AsTableActionsHandle`](/api/react-table-state#usetableactions) (React) ·
