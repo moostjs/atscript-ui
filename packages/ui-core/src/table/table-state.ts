@@ -1311,14 +1311,19 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   );
 
   /**
-   * The filter / search / index of the query the table would send now; `without`: the field whose
-   * filter by the user is left out, as a chart by this field wants it.
+   * The filter / search / index of the query the table would send now; `without` and `instead`: see
+   * `GroupedSource.scope`.
    */
-  function currentSelectionQuery(without?: string) {
+  function currentSelectionQuery(without?: string, instead?: readonly FilterCondition[]) {
     const model = queryModel.value;
     let { filters, residual } = model;
     warnStripped();
-    if (without !== undefined) {
+    if (without !== undefined && instead) {
+      // In its place among the others: a scope is the same only with the same order.
+      if (instead.length > 0 || filters[without]) {
+        filters = { ...filters, [without]: [...instead] };
+      }
+    } else if (without !== undefined) {
       const { [without]: _, ...others } = filters;
       filters = others;
       residual = residual.filter((expr) => filterExprFields(expr).some((f) => f !== without));

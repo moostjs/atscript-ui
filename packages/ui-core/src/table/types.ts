@@ -415,6 +415,7 @@ import type {
   ValueText,
 } from "@atscript/ui";
 import type {
+  FilterCondition,
   AspectMask,
   AsPresetEntryRow,
   CellTextOptions,
@@ -615,8 +616,11 @@ export interface GroupedSource {
   isHeld: ComputedRef<boolean>;
   /** Something of it is on its way. */
   waiting: ComputedRef<boolean>;
-  /** The filter, search and index of the rows; `without` the user's filter on this field. */
-  scope: (without?: string) => SelectionQuery;
+  /**
+   * The filter, search and index of the rows; `without` the user's filter on this field, or with
+   * `instead` in its place. What the address has on the field and no condition can say counts then.
+   */
+  scope: (without?: string, instead?: readonly FilterCondition[]) => SelectionQuery;
   clock: ComputedRef<PeriodClock>;
   /** The models a user changes by typing: such a change waits for the next one. */
   typed: () => readonly unknown[];

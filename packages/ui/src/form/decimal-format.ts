@@ -56,11 +56,16 @@ const WHITESPACE_GROUP_RE = /[   ]/g;
 // the app — in practice O(currencies × locales), well under any sane cap.
 const numberFormatCache = new Map<string, Intl.NumberFormat>();
 
-function getNumberFormat(
+/**
+ * A cached `Intl.NumberFormat`.
+ *
+ * @internal Shared with `@atscript/ui-table`.
+ */
+export function getNumberFormat(
   locale: string | undefined,
   opts: Intl.NumberFormatOptions,
 ): Intl.NumberFormat {
-  const key = `${locale ?? ""}|${opts.style ?? ""}|${opts.currency ?? ""}|${opts.currencyDisplay ?? ""}|${opts.useGrouping ?? ""}|${opts.minimumFractionDigits ?? ""}|${opts.maximumFractionDigits ?? ""}`;
+  const key = `${locale ?? ""}|${opts.style ?? ""}|${opts.currency ?? ""}|${opts.currencyDisplay ?? ""}|${opts.useGrouping ?? ""}|${opts.minimumFractionDigits ?? ""}|${opts.maximumFractionDigits ?? ""}|${opts.notation ?? ""}|${opts.maximumSignificantDigits ?? ""}`;
   let f = numberFormatCache.get(key);
   if (!f) {
     f = new Intl.NumberFormat(locale, opts);

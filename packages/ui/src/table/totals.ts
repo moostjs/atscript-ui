@@ -33,8 +33,8 @@ export const PERIOD_UNITS: readonly PeriodUnit[] = [
 ];
 
 /**
- * What a table can offer of the functions and periods the server lists; other names
- * (`first`, `last`) are left out. `undefined` when `/meta` lists no functions at all.
+ * What a table can offer of the functions and periods the server lists; `first` and `last` are no
+ * totals, only a mark. `undefined` when `/meta` lists no functions at all.
  */
 export function totalsSupportOf(meta: MetaResponse): TableTotalsSupport | undefined {
   const { aggregateFns, bucketUnits } = meta;
@@ -42,6 +42,7 @@ export function totalsSupportOf(meta: MetaResponse): TableTotalsSupport | undefi
   return {
     fns: TOTAL_FNS.filter((fn) => aggregateFns.includes(fn)),
     periods: PERIOD_UNITS.filter((unit) => bucketUnits?.includes(unit)),
+    ...(["first", "last"].every((fn) => aggregateFns.includes(fn)) && { firstLast: true }),
   };
 }
 

@@ -1,4 +1,10 @@
-import type { FieldFilters, GroupingField, GroupingTotal, GroupStep } from "@atscript/ui-table";
+import type {
+  FieldFilters,
+  FilterCondition,
+  GroupingField,
+  GroupingTotal,
+  GroupStep,
+} from "@atscript/ui-table";
 import { totalKey } from "@atscript/ui-table";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
@@ -10,6 +16,7 @@ import {
   type Row,
   type Sales,
 } from "../../__tests__/sales-helpers";
+import { createTableChart, type TableChart } from "./chart";
 import { createTableGroups, type TableGroups } from "./groups";
 import type { TotalCell } from "./texts";
 import { createTableTotals, type TableTotals } from "./totals";
@@ -39,7 +46,7 @@ let nextId = 1;
 const createRow = ({ pick, below }: Random): Row => ({
   ...base,
   id: nextId++,
-  country: pick(["A", "B", "C", "D", "E", "", undefined]),
+  country: pick(["A", "AB", "B", "BC", "C", "", undefined]),
   channel: pick(["web", "shop"]),
   currency: pick(["EUR", "EUR", "USD"]),
   customerId: below(6),
@@ -51,19 +58,39 @@ const createRow = ({ pick, below }: Random): Row => ({
 
 const contains = (value: string) => [{ type: "contains" as const, value: [value] }];
 const eq = (value: string) => [{ type: "eq" as const, value: [value] }];
-/** What a user filters by, and which rows that means. */
-const FILTERS: { model: FieldFilters; fits: (row: Row) => boolean; own?: true }[] = [
-  { model: {}, fits: () => true },
-  { model: {}, fits: () => true },
-  { model: { channel: eq("web") }, fits: (r) => r.channel === "web" },
-  { model: { currency: eq("USD") }, fits: (r) => r.currency === "USD" },
+/** What a user filters by. */
+const FILTERS: FieldFilters[] = [
+  {},
+  {},
+  { channel: eq("web") },
+  { currency: eq("USD") },
   // One currency is left, and the filter does not name it.
-  { model: { currency: contains("EU") }, fits: (r) => r.currency === "EUR" },
-  { model: { currency: contains("US") }, fits: (r) => r.currency === "USD" },
-  { model: { country: eq("B") }, fits: (r) => r.country === "B", own: true },
-  { model: { country: eq("Z") }, fits: () => false, own: true },
+  { currency: contains("EU") },
+  { currency: contains("US") },
+  { country: eq("B") },
+  { country: eq("Z") },
+  // These limit the charts by these fields as well.
+  { country: contains("B") },
+  { soldAt: [{ type: "bw", value: ["2026-02", "2026-12"] }], country: eq("AB") },
 ];
-type Filter = (typeof FILTERS)[number];
+const monthOf = (row: Row) => new Date(row.soldAt).toISOString().slice(0, 7);
+/** Which rows a condition means. */
+function fits(row: Row, field: string, { type, value: [a, b] }: FilterCondition): boolean {
+  const own = field === "soldAt" ? monthOf(row) : row[field];
+  if (type === "null") return own === undefined;
+  if (type === "regex") return own === "";
+  if (type === "eq") return own === a;
+  if (type === "bw") return own >= a! && own <= b!;
+  return own?.includes(a);
+}
+const isIncluded = (row: Row, filters: FieldFilters): boolean =>
+  Object.entries(filters).every(
+    ([field, conditions]) =>
+      conditions.length === 0 || conditions.some((one) => fits(row, field, one)),
+  );
+const isChoice = (conditions: FilterCondition[]) =>
+  conditions.every(({ type }) => type !== "contains" && type !== "bw");
+const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 const COUNT = { fn: "count", field: "*" } as const;
 const SCORE = { fn: "sum", field: "score" } as const;
@@ -117,7 +144,8 @@ const shownCells = (cells: readonly TotalCell[]): string[] =>
 const compare = (a: string | number | null, b: string | number | null): number =>
   a === b ? 0 : a === null ? -1 : b === null ? 1 : a < b ? -1 : 1;
 
-const isShown = (unit: TableTotals | TableGroups) => !unit.outdated.value && !unit.error.value;
+const isShown = (unit: TableTotals | TableGroups | TableChart) =>
+  !unit.outdated.value && !unit.error.value;
 
 // ── One session ──────────────────────────────────────────────
 
@@ -136,12 +164,18 @@ async function play(seed: number): Promise<void> {
   const groups = createTableGroups(state, () => ({ pageSize }));
   const numbers = createTableTotals(state);
   const chart = createTableTotals(state, () => chartOptions);
-  const units = [groups, numbers, chart];
+  const bars = createTableChart(state, () => ({ by: "country", total: REVENUE, limit: 3 }));
+  const columns = createTableChart(state, () => ({ by: "soldAt", total: SCORE }));
+  const charts = [bars, columns];
+  const units = [groups, numbers, chart, ...charts];
   let stops = units.map((unit) => unit.start());
 
   const log: string[] = [];
-  let filter: Filter = FILTERS[0]!;
-  let before = filter;
+  let before = FILTERS[0]!;
+  /** What limits the chart by a field beside the filters on other fields. */
+  let limits: FieldFilters = {};
+  /** The currency the user has switched to. */
+  let currency: string | undefined;
   /** The filter still waits for the user to stop typing. */
   let isTyping = false;
   /** Rows came in that the numbers need not know of yet. */
@@ -152,7 +186,10 @@ async function play(seed: number): Promise<void> {
   // ── Checks ──
 
   const tell = (what: string) => `seed ${seed}, ${what}\n${log.join("\n")}`;
-  const inScope = () => rows.filter(filter.fits);
+  const inScope = () => rows.filter((row) => isIncluded(row, state.filters.value));
+  /** The rows of a chart by `field`. */
+  const inChart = (field: string, own = limits[field] ?? []) =>
+    rows.filter((row) => isIncluded(row, { ...state.filters.value, [field]: own }));
 
   function checkRows(isAtRest: boolean): void {
     const { by, totals, sort } = state.grouping.value!;
@@ -220,7 +257,7 @@ async function play(seed: number): Promise<void> {
       expect(shown, tell("the numbers")).toEqual(expectedCells(scope, totals));
     }
     if (isShown(chart) && !chart.loading.value) {
-      const all = filter.own ? rows : scope;
+      const all = inChart("country", []);
       const names = [...new Set(all.map((r) => (r.country as string) ?? null))].toSorted(compare);
       const bars = names.slice(0, 3).map((name) => [
         name,
@@ -235,6 +272,59 @@ async function play(seed: number): Promise<void> {
     }
   }
 
+  function checkBars(isAtRest: boolean): void {
+    if (!isShown(bars) || bars.loading.value) return;
+    const scope = inChart("country");
+    const countOf = (code: string) => scope.filter((r) => r.currency === code).length;
+    const codes = ["EUR", "USD"].filter(countOf).toSorted((a, b) => countOf(b) - countOf(a));
+    if (isAtRest) expect(bars.isEmpty.value, tell("bars")).toBe(codes.length === 0);
+    if (codes.length === 0) return expect(bars.points.value, tell("bars")).toEqual([]);
+    const refs = bars.refs.value.map((one) => one.value);
+    expect(refs, tell("currencies")).toEqual(codes);
+    const shown = bars.ref.value!;
+    expect(codes, tell("the currency")).toContain(shown);
+    if (currency && codes.includes(currency)) expect(shown, tell("the currency")).toBe(currency);
+    const own = scope.filter((r) => r.currency === shown);
+    const sums = [...new Set(own.map((r) => valueOf(r, { field: "country" })))]
+      .toSorted(compare)
+      .map((name) => {
+        const its = own.filter((r) => valueOf(r, { field: "country" }) === name);
+        return { name, size: totalOf(its, REVENUE)! };
+      })
+      .toSorted((a, b) => b.size - a.size);
+    const chosen = state.filters.value.country ?? [];
+    const expected: unknown[] = sums.slice(0, sums.length > 4 ? 3 : 4).map(({ name, size }) => {
+      const row = { country: name ?? undefined };
+      const isIn = isChoice(chosen) && chosen.some((one) => fits(row, "country", one));
+      return [name, size, isIn];
+    });
+    if (sums.length > 4) {
+      expected.push([undefined, sums.slice(3).reduce((sum, { size }) => sum + size, 0), false]);
+    }
+    const points = bars.points.value.map((p) => [p.value, p.size, p.isChosen]);
+    expect(points, tell(`bars in ${shown}`)).toEqual(expected);
+  }
+
+  function checkColumns(): void {
+    if (!isShown(columns) || columns.loading.value) return;
+    const scope = inChart("soldAt");
+    const months = scope.map(monthOf).toSorted();
+    const all = ["2026-01", "2026-02", "2026-03", "2026-04"];
+    const chosen = state.filters.value.soldAt ?? [];
+    const expected = all
+      .slice(all.indexOf(months[0]!), all.indexOf(months.at(-1)!) + 1)
+      .map((month) => [
+        `${month}-01`,
+        totalOf(
+          scope.filter((r) => monthOf(r) === month),
+          SCORE,
+        ) ?? 0,
+        chosen.some(({ type, value }) => type === "eq" && value[0] === month),
+      ]);
+    const points = columns.points.value.map((p) => [p.value, p.size, p.isChosen]);
+    expect(points, tell("columns")).toEqual(months.length > 0 ? expected : []);
+  }
+
   function check(isAtRest: boolean): void {
     if (isHeld.value) {
       expect(sent, tell("held back")).toHaveLength(sentBefore);
@@ -245,6 +335,8 @@ async function play(seed: number): Promise<void> {
     if (isDirty || isTyping) return;
     checkRows(isAtRest);
     checkTotals(isAtRest);
+    checkBars(isAtRest);
+    checkColumns();
   }
 
   /** All answers have come and nobody types. */
@@ -261,11 +353,37 @@ async function play(seed: number): Promise<void> {
 
   // ── What a user does ──
 
-  const setFilter = (next: Filter) => {
-    if (next.model !== filter.model) isTyping = true;
-    before = filter;
-    filter = next;
-    state.filters.value = next.model;
+  const setFilter = (next: FieldFilters) => {
+    const now = state.filters.value;
+    if (next !== now) isTyping = true;
+    before = now;
+    for (const field of ["country", "soldAt"]) {
+      const own = next[field] ?? [];
+      if (!isSame(own, now[field] ?? [])) limits = { ...limits, [field]: isChoice(own) ? [] : own };
+    }
+    state.filters.value = next;
+  };
+  /** A click on a point, or a choice taken back. */
+  const inOneChart = (act: (one: TableChart) => void) => {
+    const now = state.filters.value;
+    act(pick(charts));
+    if (state.filters.value === now) return;
+    isTyping = true;
+    before = now;
+  };
+  const click = (one: TableChart): void => {
+    const points = one.points.value.filter((p) => p.canChoose);
+    if (points.length === 0) return;
+    const field = one === bars ? "country" : "soldAt";
+    const point = pick(points);
+    const now = state.filters.value[field] ?? [];
+    const row = { country: point.value ?? undefined, soldAt: Date.parse(String(point.value)) };
+    const isTakenBack =
+      now.length === 1 && isChoice(now) && point.isChosen && fits(row, field, now[0]!);
+    one.choose(point);
+    const next = state.filters.value[field] ?? [];
+    if (isTakenBack) return expect(next, tell("taken back")).toEqual(limits[field] ?? []);
+    expect([next.length, fits(row, field, next[0]!)], tell("chosen")).toEqual([1, true]);
   };
   const setGrouping = (next: object) => {
     // It takes a filter along that still waits.
@@ -293,6 +411,14 @@ async function play(seed: number): Promise<void> {
     "stop typing": stopTyping,
     "type on": () => vi.advanceTimersByTime(200),
     sort: () => groups.sortBy(pick([...state.grouping.value!.totals, "group"])),
+    "click a point": () => inOneChart(click),
+    "click another": () => inOneChart(click),
+    "take the choice back": () => inOneChart((one) => one.clear()),
+    "another currency": () => {
+      if (bars.refs.value.length === 0) return;
+      currency = pick(bars.refs.value).value;
+      bars.setRef(currency);
+    },
     totals: () => setGrouping({ totals: pick(TOTALS), sort: undefined }),
     levels: () => setGrouping({ by: pick(LEVELS) }),
     toggle: () => groups.rows.value.length > 0 && groups.toggle(pick(groups.rows.value)),
@@ -349,7 +475,7 @@ async function play(seed: number): Promise<void> {
     const name = pick(names);
     log.push(name);
     await actions[name]!();
-    if (name.startsWith("filter")) log.push(`  = ${JSON.stringify(filter.model)}`);
+    if (/filter|click|choice/.test(name)) log.push(`  = ${JSON.stringify(state.filters.value)}`);
     await settle();
     check(false);
   }
@@ -361,8 +487,8 @@ async function play(seed: number): Promise<void> {
   await rest();
   isDirty = false;
   check(true);
-  const failed = [groups, numbers, chart].map((unit) => unit.error.value);
-  expect(failed, tell("errors")).toEqual([null, null, null]);
+  const failed = units.filter((unit) => unit.error.value);
+  expect(failed, tell("errors")).toEqual([]);
 
   for (const end of stops) end();
   stop();

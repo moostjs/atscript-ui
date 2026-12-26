@@ -303,6 +303,8 @@ export {
   splitDecimalString,
 } from "./form/decimal-format";
 export type { CurrencyDisplay, DecimalParts, FormatDecimalOptions } from "./form/decimal-format";
+/** @internal Shared with `@atscript/ui-table`. */
+export { getNumberFormat } from "./form/decimal-format";
 
 // ── Table types ─────────────────────────────────────────────
 export type {

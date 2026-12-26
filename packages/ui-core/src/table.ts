@@ -121,6 +121,24 @@ export {
   type TotalsRow,
 } from "./table/grouping/totals";
 export { type TotalCell, type TotalInfo, type TotalLine } from "./table/grouping/texts";
+export {
+  createTableChart,
+  type ChartPoint,
+  type ChartRef,
+  type ChartTick,
+  type ChartType,
+  type TableChart,
+  type TableChartOptions,
+} from "./table/grouping/chart";
+export {
+  chartNames,
+  createChartList,
+  createChartShown,
+  type ChartList,
+  type ChartListOptions,
+  type ChartName,
+  type ChartShown,
+} from "./table/grouping/chart-list";
 export { queryFnOfGroup } from "./table/grouping/group-rows";
 export {
   createGroupingBar,

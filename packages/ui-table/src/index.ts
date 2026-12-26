@@ -266,6 +266,36 @@ export type {
   TotalsSource,
 } from "./grouping/totals-query";
 export { loadTotals, totalSortIssue } from "./grouping/totals-query";
+export type { TotalMeasure } from "./grouping/group-text";
+export type { ChartScale, ChartScaleOptions } from "./grouping/chart-scale";
+export { chartScale, periodSeries, tickText } from "./grouping/chart-scale";
+/** @internal Shared with `@atscript/ui-core`. */
+export { totalMeasure } from "./grouping/group-text";
+/** @internal Shared with `@atscript/ui-core`. */
+export { onlyValueOf } from "./grouping/totals-query";
+/** @internal Shared with `@atscript/ui-core`. */
+export { chartNumber } from "./grouping/chart-scale";
+/** @internal Shared with `@atscript/ui-core`. */
+export type { ChartInput, ChartPeriods } from "./grouping/chart-query";
+/** @internal Shared with `@atscript/ui-core`. */
+export { loadPeriods, loadRefs, loadTopGroups } from "./grouping/chart-query";
+/** @internal Shared with `@atscript/ui-core`. */
+export type { TimeRanges } from "./grouping/chart-filter";
+/** @internal Shared with `@atscript/ui-core`. */
+export {
+  ALL_TIME,
+  chosenValues,
+  commonRanges,
+  hasRanges,
+  isOnePeriod,
+  isSameValue,
+  rangeConditions,
+  rangesOfConditions,
+  sameConditions,
+  valueConditions,
+} from "./grouping/chart-filter";
+/** @internal Shared with `@atscript/ui-core`. */
+export { periodRange } from "./grouping/group-filter";
 
 // ── Selection ──────────────────────────────────────────────
 export type { SelectionMode, SelectionQuery } from "./selection/selection-fns";

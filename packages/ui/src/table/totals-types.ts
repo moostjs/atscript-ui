@@ -8,4 +8,6 @@ export type PeriodUnit = "hour" | "day" | "week" | "month" | "quarter" | "year";
 export interface TableTotalsSupport {
   fns: readonly TotalFn[];
   periods: readonly PeriodUnit[];
+  /** It also reads the first and the last row of a group (`first`, `last`): no totals to choose. */
+  firstLast?: boolean;
 }

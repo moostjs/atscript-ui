@@ -2,6 +2,7 @@ import {
   formatDecimalForDisplay,
   getUiTexts,
   NUMERIC_VALUE_KINDS,
+  resolveMeasurement,
   splitDecimalString,
   str,
   toMainUnit,
@@ -75,6 +76,37 @@ export function totalText(
   const number = typeof value === "number" ? withoutNoise(value) : value;
   const round = fn === "avg" ? roundAverage : undefined;
   return measuredText(column, number, (path) => refs?.[path], { locale, useGrouping: true, round });
+}
+
+/** What the values of a total are, as {@link totalText} writes them. */
+export interface TotalMeasure {
+  currency?: string;
+  unit?: string;
+  /** The digits of an amount stored in the smallest unit. */
+  minorDigits?: number;
+  /** There is nothing between two whole numbers. */
+  isWhole?: boolean;
+}
+
+/**
+ * The {@link TotalMeasure} of a total, its currency and unit from `refs` by field where another
+ * field holds them; `undefined` when its values are no numbers.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function totalMeasure(
+  { fn }: GroupingTotal,
+  column: ColumnDef | undefined,
+  refs?: Record<string, unknown>,
+  locale?: string,
+): TotalMeasure | undefined {
+  if (!column || fn === "count" || fn === "countDistinct") return { isWhole: true };
+  const { valueKind } = column;
+  if (valueKind === undefined || !NUMERIC_VALUE_KINDS.has(valueKind)) return undefined;
+  const read = (path: string) => refs?.[path];
+  const { currency, unit, minorDigits } = resolveMeasurement(column, column.path, read, locale);
+  const isInteger = valueKind === "integer" || valueKind === "long";
+  return { currency, unit, minorDigits, isWhole: isInteger && fn !== "avg" && !minorDigits };
 }
 
 /** A value as the cells of its column show it. */
