@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
+import AsChart from "../components/as-chart.vue";
 import AsNumbers from "../components/as-numbers.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 
@@ -22,7 +23,9 @@ it("a server renders the table loading, and asks for nothing", async () => {
             queryRows: false,
             grouping: { by: ["country"] },
           } as never,
-          { default: () => [h(AsNumbers), h(AsAnalyticalTable)] } as never,
+          {
+            default: () => [h(AsNumbers), h(AsChart, { by: "country" }), h(AsAnalyticalTable)],
+          } as never,
         ),
     }),
   );
@@ -31,6 +34,7 @@ it("a server renders the table loading, and asks for nothing", async () => {
   // The browser has another delay.
   expect(html).not.toContain("animation-delay");
   expect(html).toContain('aria-busy="true"');
+  expect(html).toContain('<div class="as-chart-loading" aria-hidden="true"></div>');
   expect(html).not.toContain("<tfoot");
   expect(warn).not.toHaveBeenCalled();
   warn.mockRestore();

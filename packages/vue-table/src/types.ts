@@ -1,4 +1,6 @@
+import type { ChartPoint, ChartShown, ChartType } from "@atscript/ui-core/table";
 import type { Component } from "vue";
+import type { UseTableChartReturn } from "./composables/use-table-chart";
 
 export type {
   ActionFormRequest,
@@ -105,8 +107,26 @@ export interface TAsTableControls {
    */
   groupRowsDialog?: Component | null;
 
+  /**
+   * The drawing of every `<AsChart>`, with the props {@link AsChartDrawingProps}. Default:
+   * `AsChartColumns` for periods, else `AsChartBars`.
+   */
+  chart?: Component;
+
   /** Tier-2 management dialog (rename / delete / public-toggle / favorite / default). */
   presetDialog?: Component | null;
+}
+
+/** What the drawing of an `<AsChart>` gets, in `controls.chart` and in the default slot. */
+export interface AsChartDrawingProps {
+  chart: UseTableChartReturn;
+  type: ChartType;
+  /** The id of the title, the name of the drawing for screen readers. */
+  labelledby: string;
+  /** The point that the head names. */
+  shown: ChartPoint | null;
+  /** Lets the head name a point; `null`: none. */
+  show: ChartShown["show"];
 }
 
 /**
