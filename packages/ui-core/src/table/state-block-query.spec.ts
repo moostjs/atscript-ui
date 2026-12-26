@@ -53,6 +53,27 @@ describe("blockQuery reactivity", () => {
     expect(pagesFn).toHaveBeenCalledTimes(2);
   });
 
+  it("`queryRows: false` sends nothing for the rows until it is `true`, and `blockQuery` is stronger", async () => {
+    const blocked = ref(false);
+    const wanted = ref(false);
+    const { state, pagesFn } = startTableState({
+      columns: [mockColumn("name")],
+      queryOnMount: true,
+      blockQuery: () => blocked.value,
+      queryRows: () => wanted.value,
+    });
+    state.query();
+    await flushPromises();
+    expect([pagesFn.mock.calls.length, state.loading.value]).toEqual([0, false]);
+    blocked.value = true;
+    wanted.value = true;
+    await flushPromises();
+    expect(pagesFn).not.toHaveBeenCalled();
+    blocked.value = false;
+    await flushPromises();
+    expect(pagesFn).toHaveBeenCalledTimes(1);
+  });
+
   it("still accepts a plain boolean", async () => {
     const { pagesFn } = startTableState({
       columns: [mockColumn("name")],

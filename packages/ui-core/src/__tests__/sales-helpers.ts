@@ -138,7 +138,7 @@ export async function startSales(sales: Sales, opts: SalesTableOptions = {}) {
       client: () => stubClient({ aggregate, pages } as never),
       clientFactory: opts.clientFactory,
       model: { grouping: model },
-      query: { timeZone: "Europe/Berlin", weekStart: 1, blockQuery: true, ...opts.query },
+      query: { timeZone: "Europe/Berlin", weekStart: 1, queryRows: false, ...opts.query },
       preset: opts.preset,
     },
     { texts: getUiTexts() },

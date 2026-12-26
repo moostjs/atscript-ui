@@ -1,4 +1,9 @@
-import { serializeDraft, type PresetSnapshot, type TableGrouping } from "@atscript/ui-table";
+import {
+  serializeDraft,
+  type PresetSnapshot,
+  type TableGrouping,
+  type TableGroupingInput,
+} from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import { presetsHandle } from "../../__tests__/preset-helpers";
@@ -17,12 +22,12 @@ const SCORE = { fn: "sum" as const, field: "score" };
 const start = { by: ["country"], totals: [COUNT] };
 
 describe("the grouping in the address", () => {
-  async function setup(query: string, over: object = {}) {
+  async function setup(query: string, over: object = {}, grouping: TableGroupingInput = start) {
     const onUrlQueryChange = vi.fn();
     const url = ref<string | undefined>(query);
     const urlQueryReady = ref(false);
     const table = await startSales(sales, {
-      grouping: start,
+      grouping,
       query: { onUrlQueryChange, urlQueryReady, ...over },
     });
     createUrlQuerySync(table.state, url, urlQueryReady).start();
@@ -89,6 +94,19 @@ describe("the grouping in the address", () => {
       fields: ["hidden", "secret"],
       grouping: { by: [{ field: "secret" }], totals: [] },
     });
+  });
+
+  it("other totals take the sort of the start along, without a word; a hidden one is told", async () => {
+    const onFieldsDropped = vi.fn();
+    const over = { onFieldsDropped };
+    const sorted = { ...start, sort: { total: COUNT, direction: "desc" as const } };
+    const { state, url } = await setup("$totals=sum(score)", over, sorted);
+    expect(state.grouping.value).toEqual({ by: [{ field: "country" }], totals: [SCORE] });
+    expect(onFieldsDropped).not.toHaveBeenCalled();
+    url.value = "$totals=sum(score)&$groupSort=-sum(secret)";
+    await nextTick();
+    expect(onFieldsDropped).toHaveBeenCalledTimes(1);
+    expect(onFieldsDropped.mock.calls[0]![0]).toMatchObject({ source: "url", fields: ["secret"] });
   });
 
   it("stays out of it with `grouping: false`", async () => {

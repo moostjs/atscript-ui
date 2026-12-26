@@ -234,11 +234,18 @@ export interface TableQueryOptions {
    */
   weekStart?: MaybeRefOrGetter<number | undefined>;
   /**
-   * When true, all triggers (query/queryNext/loadRange) early-return. Pass a
+   * When true, nothing is asked for, neither rows nor totals: all triggers
+   * (query/queryNext/loadRange) early-return. Pass a
    * getter (or a ref) to keep it reactive: when it flips back to `false` the
    * table runs the query it was holding back, once.
    */
   blockQuery?: boolean | (() => boolean);
+  /**
+   * `false`: the rows are never asked for, for a page that shows totals alone.
+   * These load as ever, also with `query()` and after an action. A getter keeps
+   * it reactive: with `true` the rows load. Default `true`.
+   */
+  queryRows?: boolean | (() => boolean);
   /**
    * Configured default for the runtime `ignoreSortersWhenSearched` flag
    * (default `false`). Opt-in for relevance-ranked backends: while the
@@ -1144,11 +1151,16 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   });
 
   // ── Sub-factories (constructed in dependency order) ─────────────────────
-  // `blockQuery` is reactive — a table mounted while blocked must run its
-  // first query as soon as the host unblocks it.
-  const isQueryBlocked = computed(() => {
+  // `blockQuery` and `queryRows` are reactive — a table mounted while blocked
+  // must run its first query as soon as the host unblocks it.
+  const isHeld = computed(() => {
     const blocked = queryOpts?.blockQuery;
     return typeof blocked === "function" ? !!blocked() : !!blocked;
+  });
+  /** No query for rows is sent. */
+  const isQueryBlocked = computed(() => {
+    const wanted = queryOpts?.queryRows ?? true;
+    return isHeld.value || !(typeof wanted === "function" ? wanted() : wanted);
   });
 
   // 1. Window fetcher: independent of selection/nav/main-action.
@@ -1476,7 +1488,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   // ── Groups and totals ───────────────────────────────────────────────────
   // Their queries are those of the parts that show them (`createTableGroups`, `createTableTotals`).
-  /** Counts the refreshes somebody asked for, also while `blockQuery` holds the rows back. */
+  /** Counts the refreshes somebody asked for, also while the rows are not asked for. */
   const refreshes = shallowRef({ all: 0, loud: 0 });
   function refreshGrouped(silent: boolean): void {
     const { all, loud } = refreshes.value;
@@ -1491,9 +1503,14 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     explain: groupingModel.explain,
     offered: groupingModel.offered,
     ready: groupedReady,
+    isHeld,
     waiting: computed(
       () =>
-        groupingModel.isOn.value && !groupedReady.value && !metadataError.value && isGroupedAsked(),
+        groupingModel.isOn.value &&
+        !isHeld.value &&
+        !groupedReady.value &&
+        !metadataError.value &&
+        isGroupedAsked(),
     ),
     scope: currentSelectionQuery,
     clock: computed(() => ({ timeZone: timeZone.value, weekStart: weekStart.value })),

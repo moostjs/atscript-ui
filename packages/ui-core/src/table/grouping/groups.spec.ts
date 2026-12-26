@@ -13,7 +13,7 @@ import {
 } from "../../__tests__/sales-helpers";
 import { createMockMeta, stubClient } from "../../__tests__/table-helpers";
 import type { ReactiveTableState } from "../types";
-import { createTableGroups, type GroupRow, type TableGroups } from "./groups";
+import { createTableGroups, nearestGroup, type GroupRow, type TableGroups } from "./groups";
 import { createTableTotals } from "./totals";
 
 // Against a real database, whose answers the test can hold back.
@@ -71,6 +71,19 @@ const salesOf = (names: string[], from = 1): Row[] =>
     return { ...rows[0]!, id: from + i, country, currency, revenue: "10" };
   });
 const count = (fits: (row: Row) => boolean) => rows.filter(fits).length;
+
+it("the focus of a group that is gone goes to the nearest one there is", async () => {
+  const { groups } = await setup({ by: ["country", "channel"], totals: [COUNT] });
+  groups.toggle(rowOf(groups, "DE"));
+  await settle();
+  const web = rowOf(groups, "web");
+  expect(nearestGroup(groups.rows.value, web)).toBe(web.key);
+  groups.closeAll();
+  const { rows } = groups;
+  expect(nearestGroup(rows.value, web)).toBe(rowOf(groups, "DE").key);
+  expect(nearestGroup(rows.value.slice(3), web)).toBe(rowOf(groups, "FR").key);
+  expect(nearestGroup([], web)).toBeUndefined();
+});
 
 describe("the levels of a table with totals", () => {
   it("open one by one, each with its own numbers, and are kept", async () => {
@@ -713,6 +726,72 @@ describe("refreshes, while the rows are held back", () => {
     state.applyUrlQuery("channel=shop");
     await settle();
     expect(sent).toHaveLength(4);
+  });
+
+  it("`blockQuery` holds everything back: nothing loads or is empty, then all goes out once", async () => {
+    const isHeld = ref(true);
+    const { state, groups, sent, pages, gate } = await setup(
+      { by: ["country", "channel"], totals: [COUNT] },
+      { query: { blockQuery: () => isHeld.value, queryRows: true } },
+    );
+    const numbers = createTableTotals(state);
+    numbers.start();
+    const marks = () => [
+      ...[groups, numbers].flatMap((unit) => [unit.loading.value, unit.outdated.value]),
+      groups.isEmpty.value,
+      groups.message.value,
+    ];
+    const nothing = [false, false, false, false, false, ""];
+    state.query();
+    await groups.refresh();
+    await settle();
+    expect([sent.length, pages.mock.calls.length, shown(groups), marks()]).toEqual([
+      0,
+      0,
+      [],
+      nothing,
+    ]);
+    isHeld.value = false;
+    await settle();
+    expect([sent.length, pages.mock.calls.length, shown(groups).length]).toEqual([2, 1, 5]);
+
+    // Held back again, what is under way too: the numbers there are stay.
+    gate.close();
+    groups.toggle(rowOf(groups, "DE"));
+    await settle();
+    const [open] = sent.splice(0).slice(2);
+    isHeld.value = true;
+    await nextTick();
+    expect(open!.signal.aborted).toBe(true);
+    gate.open();
+    expect(shown(groups)).toContain("> DE: 24");
+    state.filters.value = { channel: eq("web") };
+    state.query();
+    groups.toggle(rowOf(groups, "FR"));
+    await settle();
+    expect([sent.length, marks()]).toEqual([0, nothing]);
+    isHeld.value = false;
+    await settle();
+    expect(sent).toHaveLength(4);
+    expect(shown(groups)).toHaveLength(7);
+    expect(rowOf(groups, "DE").cells[0]!.lines[0]!.text).toBe(
+      String(count((r) => r.country === "DE" && r.channel === "web")),
+    );
+  });
+
+  it("`queryRows: false` leaves the rows alone, also on a refresh, until it is `true`", async () => {
+    const wantsRows = ref(false);
+    const { state, sent, pages } = await setup(
+      { by: ["country"], totals: [COUNT] },
+      { query: { queryRows: () => wantsRows.value } },
+    );
+    expect(state.loading.value).toBe(false);
+    state.query();
+    await settle();
+    expect([sent.length, pages.mock.calls.length]).toEqual([4, 0]);
+    wantsRows.value = true;
+    await settle();
+    expect([sent.length, pages.mock.calls.length]).toEqual([4, 1]);
   });
 
   it("with `queryOnMount: false` it waits for the first refresh", async () => {

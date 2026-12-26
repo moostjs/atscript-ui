@@ -1,7 +1,7 @@
 import type { FieldFilters, GroupingField, GroupingTotal, GroupStep } from "@atscript/ui-table";
 import { totalKey } from "@atscript/ui-table";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { nextTick, ref } from "vue";
 import {
   openSales,
   saleRows,
@@ -128,7 +128,9 @@ async function play(seed: number): Promise<void> {
   const sales: Sales = await openSales(rows);
   const pageSize = 1 + below(4);
   const chartOptions = { by: "country", ownFilter: false, limit: 3, totals: [REVENUE] };
+  const isHeld = ref(false);
   const { state, stop, gate, sent, load } = await startSales(sales, {
+    query: { blockQuery: () => isHeld.value },
     grouping: { by: pick(LEVELS), totals: pick(TOTALS) },
   });
   const groups = createTableGroups(state, () => ({ pageSize }));
@@ -144,6 +146,8 @@ async function play(seed: number): Promise<void> {
   let isTyping = false;
   /** Rows came in that the numbers need not know of yet. */
   let isDirty = false;
+  /** How many requests there were when the table was held back. */
+  let sentBefore = 0;
 
   // ── Checks ──
 
@@ -232,6 +236,12 @@ async function play(seed: number): Promise<void> {
   }
 
   function check(isAtRest: boolean): void {
+    if (isHeld.value) {
+      expect(sent, tell("held back")).toHaveLength(sentBefore);
+      const marks = units.map((unit) => unit.loading.value || unit.outdated.value);
+      expect(marks, tell("held back")).toEqual(units.map(() => false));
+      return;
+    }
     if (isDirty || isTyping) return;
     checkRows(isAtRest);
     checkTotals(isAtRest);
@@ -239,6 +249,8 @@ async function play(seed: number): Promise<void> {
 
   /** All answers have come and nobody types. */
   async function rest(): Promise<void> {
+    isHeld.value = false;
+    await nextTick();
     stopTyping();
     gate.open();
     for (let quiet = 0, count = -1; quiet < 2; quiet = sent.length === count ? quiet + 1 : 0) {
@@ -306,6 +318,15 @@ async function play(seed: number): Promise<void> {
       for (const end of stops) end();
       await settle();
       stops = units.map((unit) => unit.start());
+    },
+    "hold back": () => {
+      if (!isHeld.value) sentBefore = sent.length;
+      isHeld.value = true;
+    },
+    "go on": () => {
+      // A filter goes along.
+      if (isHeld.value) isTyping = false;
+      isHeld.value = false;
     },
     answer: () => answer(),
     "another answer": () => answer(),

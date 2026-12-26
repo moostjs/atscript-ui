@@ -2,6 +2,7 @@ import { stableValueKey, type ColumnDef } from "@atscript/ui";
 import {
   groupFilter,
   groupKey,
+  levelKey,
   loadTotals,
   mergeFilters,
   totalKey,
@@ -17,7 +18,7 @@ import { computed, ref, type ComputedRef, type Unit } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, pageSizeOf, type Round } from "./rounds";
-import { createGroupingTexts, levelKey, type TotalCell, type TotalInfo } from "./texts";
+import { createGroupingTexts, type TotalCell, type TotalInfo } from "./texts";
 import { createTotalsPart } from "./totals";
 
 export interface TableGroupsOptions {
@@ -117,7 +118,7 @@ export interface TableGroups extends Unit {
   outdated: ComputedRef<boolean>;
   /** Why these could not be loaded; `refresh` asks again. Deeper levels have a row that says so. */
   error: ComputedRef<Error | null>;
-  /** Everything is loaded, and there is no group (with levels) or no total to show. */
+  /** Everything is loaded, and no row matches. Not where neither levels nor totals are chosen. */
   isEmpty: ComputedRef<boolean>;
   /** For a screen reader: how many groups the one opened last has, or the `note`. */
   message: ComputedRef<string>;
@@ -151,6 +152,22 @@ export interface TableGroups extends Unit {
    * way round.
    */
   sortBy: (what: GroupingTotal | "group") => void;
+}
+
+/**
+ * The group whose button takes the focus in place of that of `row`: itself, else the nearest one
+ * around it that is still there, else the first one. `undefined`: there is none.
+ */
+export function nearestGroup(
+  rows: readonly TableGroupsRow[],
+  { path }: GroupRow,
+): string | undefined {
+  const keys = new Set(rows.map(({ key }) => key));
+  for (let depth = path.length; depth > 0; depth--) {
+    const key = groupKey(path.slice(0, depth));
+    if (keys.has(key)) return key;
+  }
+  return rows[0]?.key;
 }
 
 const MAX_OPENED = 100;
@@ -266,7 +283,8 @@ export function createTableGroups(
 
   /** Whether the user waits for the numbers of a level. */
   function isOutdated(level: Level): boolean {
-    return !!round && level.signature !== signatureOf(level.path.length) && !isSilent(level);
+    if (!round || grouped.isHeld.value || isSilent(level)) return false;
+    return level.signature !== signatureOf(level.path.length);
   }
 
   /** The level in a group, if it is the one the grouping has there. */
@@ -341,7 +359,7 @@ export function createTableGroups(
 
   /** Loads each visible level whose numbers are missing or old. Those in a group follow the group. */
   function loadMissing(): void {
-    if (!rounds.isRunning() || !round || !plan.value) return;
+    if (!rounds.isRunning() || grouped.isHeld.value || !round || !plan.value) return;
     const { by } = plan.value;
     const visit = (at: string, path: readonly GroupStep[]) => {
       const depth = path.length;
@@ -508,9 +526,10 @@ export function createTableGroups(
     return all.error.value ?? (level && level.groups.length === 0 ? level.error : null);
   });
   const isEmpty = computed(() => {
-    if (!state.grouping.value || loading.value || error.value) return false;
+    if (!state.grouping.value || grouped.isHeld.value || loading.value || error.value) return false;
     const level = top();
-    return level ? level.groups.length === 0 : all.rows.value.length === 0;
+    if (level) return level.groups.length === 0;
+    return all.totals.value.length > 0 && all.rows.value.length === 0;
   });
 
   const rows = computed(() => {
@@ -544,7 +563,7 @@ export function createTableGroups(
           cells: texts.cells(group, totals),
           canOpen,
           open: isOpen,
-          loading: isOpen && (!below || isOutdated(below)),
+          loading: isOpen && !grouped.isHeld.value && (!below || isOutdated(below)),
           outdated,
         });
         if (isOpen) visit(key, depth + 1, pathText);
@@ -599,7 +618,8 @@ export function createTableGroups(
       const [whole] = all.rows.value;
       if (!whole || error.value || isEmpty.value) return null;
       // Nothing was there before either.
-      if (all.outdated.value && top()?.groups.length === 0) return null;
+      const isOld = all.outdated.value || grouped.isHeld.value;
+      if (isOld && top()?.groups.length === 0) return null;
       const { cells } = whole;
       return { cells, isTall: cells.some(({ lines }) => lines.length > TALL) };
     }),
@@ -660,7 +680,9 @@ export function createTableGroups(
     },
     async loadMore({ kind, path }) {
       const level = levelIn(groupKey(path), path.length);
-      if (kind === "group" || !round || !level || level.load) return undefined;
+      if (kind === "group" || !round || !level || level.load || grouped.isHeld.value) {
+        return undefined;
+      }
       const signature = signatureOf(path.length);
       // To be loaded again as a whole.
       if (level.signature !== signature) return undefined;

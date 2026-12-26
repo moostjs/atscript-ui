@@ -599,7 +599,7 @@ export interface OfferedTotals {
 
 /**
  * What the parts of a table with groups and totals (`createTableGroups`, `createTableTotals`) read
- * of it. They send their queries themselves, also while `blockQuery` holds the rows back.
+ * of it. They send their queries themselves, also while the rows are not asked for (`queryRows`).
  *
  * @internal
  */
@@ -611,6 +611,8 @@ export interface GroupedSource {
   offered: ComputedRef<OfferedTotals>;
   /** There is a grouping, and nothing the first query of the rows waits for is missing. */
   ready: ComputedRef<boolean>;
+  /** `blockQuery`: nothing is asked for, and what there is stays. */
+  isHeld: ComputedRef<boolean>;
   /** Something of it is on its way. */
   waiting: ComputedRef<boolean>;
   /** The filter, search and index of the rows; `without` the user's filter on this field. */
