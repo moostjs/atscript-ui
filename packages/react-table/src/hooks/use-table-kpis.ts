@@ -43,8 +43,6 @@ export interface UseTableKpisReturn {
   refresh: () => void;
 }
 
-const NO_COMPARE =
-  '[atscript-ui] <AsKpis> needs `compare`: "year" (the same days last year), "before" (the period before) or {false}.';
 const keyOf = ({ key }: { key: string }) => key;
 
 /**
@@ -63,7 +61,11 @@ export function useTableKpis(options: TableKpisOptions, table?: AsTableHandle): 
     (live) => {
       const { compare } = live.options as { compare?: PeriodCompare };
       // For those without TypeScript.
-      if (DEV && compare === undefined) console.warn(NO_COMPARE);
+      if (DEV && compare === undefined) {
+        console.warn(
+          '[atscript-ui] <AsKpis> needs `compare`: "year" (the same days last year), "before" (the period before) or {false}.',
+        );
+      }
       const unit = createTableKpis(state, () => live.options);
       const keepTiles = createKeepSame<Kpi>(keyOf, {
         same: {

@@ -149,6 +149,8 @@ test("64.2 a click on a tile shows its number in the charts, and asks nothing fo
 
   await kpi(page, "Sales").click();
   await expect(chartOf(page, "month").getByRole("listbox")).toHaveAccessibleName("Rows by month");
+  // Its last request may still be on its way: that for "Others".
+  await expect(page.locator(".as-chart-busy")).toHaveCount(0);
   // The chosen one again: it stays.
   const asked: string[] = [];
   page.on("request", (r) => QUERIES.test(r.url()) && asked.push(r.url()));
@@ -271,7 +273,7 @@ test("64.6 without a comparison it says why, and shows no percentage", async ({ 
     await expect(change(page, "Revenue")).toHaveText("");
   };
   await isPlain("All time. Choose a period to compare it with an earlier one.");
-  await gotoSales(page, "?soldAt='2025'");
+  await commitPillInput(pillByLabel(page, "Sold at"), "year-1");
   await isPlain("2025. There is nothing in 2024 to compare with. Lines:");
   await commitPillInput(pillByLabel(page, "Sold at"), "2026-03");
   await isPlain("Several periods. Choose one to compare it.");
@@ -397,3 +399,50 @@ test("64.11 a server without periods: no line and no place for one, the comparis
   expect(await kpiNumber(page, "Revenue")).toBe(revenue);
   expect(await heightOf(kpi(page, "Revenue"))).toBeLessThan(withLine - 20);
 });
+
+for (const [width, height] of [
+  [1280, 900],
+  [820, 1100],
+  [390, 844],
+] as const) {
+  test(`64.12 the room around the currencies and the titles of the charts: ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await startSales(page);
+    await compared(page);
+    const boxOf = async (target: Locator) => (await target.boundingBox())!;
+    if (width < 1280) {
+      // Below the switch the same as between the tiles.
+      const group = await boxOf(kpis(page).getByRole("group", { name: "Currency" }));
+      const [first, , third] = await Promise.all(NAMES.map((name) => boxOf(kpi(page, name))));
+      const between = third!.y - first!.y - first!.height;
+      expect(first!.y - group.y - group.height).toBeCloseTo(between, 0);
+    }
+    for (const by of ["month", "country"] as const) {
+      const chart = chartOf(page, by);
+      const [card, title] = [await boxOf(chart), await boxOf(chart.locator(".as-chart-title"))];
+      // No room for a switch that is not there.
+      expect(title.y - card.y).toBeCloseTo(title.x - card.x, 0);
+      expect(title.height).toBeLessThan(24);
+    }
+    // A chart without key figures before it keeps the room when a filter takes its switch away.
+    const heads = await chartOf(page, "month").evaluate((figure) => {
+      const place = document.createElement("div");
+      place.style.width = `${figure.clientWidth}px`;
+      place.innerHTML = figure.outerHTML;
+      document.body.append(place);
+      const head = place.querySelector(".as-chart-head")!;
+      const title = head.querySelector(".as-chart-title")!;
+      const alone = head.clientHeight;
+      title.insertAdjacentHTML(
+        "afterend",
+        '<span class="as-segment"><button type="button" class="as-segment-btn">EUR</button></span>',
+      );
+      const both = [alone, head.clientHeight];
+      place.remove();
+      return both;
+    });
+    expect(heads[0]).toBe(heads[1]);
+  });
+}

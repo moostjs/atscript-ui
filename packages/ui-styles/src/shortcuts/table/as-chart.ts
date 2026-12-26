@@ -67,10 +67,12 @@ export const asChartShortcuts = defineShortcuts({
     "before:": "content-[''] order-1 basis-full",
     "[&>.as-segment]:": "max-w-[calc(100%-6.7em)]",
   },
-  // As high as the switch beside it, which may come with the first points.
+  // As high as the switch beside it, which may come with the first points, and go with a filter.
+  // Below key figures there is none, as theirs is for the charts too: the line is as high as its text.
   "as-chart-title": {
     "": "flex-1 inline-flex items-center min-h-fingertip-m min-w-[6em] leading-tight font-600 break-words",
     [whenCoarse]: "min-h-fingertip-l",
+    "[.as-kpis~*_&:not(:has(~.as-segment))]:": "min-h-0",
   },
   "as-chart-tools": "order-1 flex flex-wrap items-center gap-$s min-w-0 max-w-full mt-$xs",
   // The trend and the value of a point. Always there, so nothing moves with the pointer.
