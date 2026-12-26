@@ -80,8 +80,9 @@ export function scalarFieldType(prop: TAtscriptAnnotatedType, valueHelp: boolean
 /**
  * The date type a scalar's tags name: `datetime` for `number.timestamp` (epoch
  * milliseconds) and `string.isoDate` (an ISO instant), `date`
- * for `string.date` (a calendar day); else `undefined`. The one
- * rule of a form field's type ({@link scalarFieldType}) and a table cell's.
+ * for `string.day` and `string.date` (a calendar day); else `undefined`. The one
+ * rule of a form field's type ({@link scalarFieldType}), of a table cell's and of what a
+ * column stores.
  *
  * @internal Shared with `@atscript/vue-form`.
  */
@@ -89,14 +90,14 @@ export function dateTypeOfTags(
   tags: ReadonlySet<string> | undefined,
 ): "datetime" | "date" | undefined {
   if (tags?.has("timestamp") || tags?.has("isoDate")) return "datetime";
-  return tags?.has("date") ? "date" : undefined;
+  return tags?.has("day") || tags?.has("date") ? "date" : undefined;
 }
 
 /**
  * Whether the form renders `prop`, a number or a string — or a `T | null` of
  * one — as a date or time input: its declared type, else its
  * {@link scalarFieldType}, is `date`, `datetime` or `time` (`number.timestamp`,
- * `string.date`, `string.isoDate`, or a declared one). Its structural `0` is
+ * `string.day`, `string.date`, `string.isoDate`, or a declared one). Its structural `0` is
  * the epoch instant and its `""` no date: such an input shows either as no
  * date.
  */

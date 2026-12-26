@@ -43,7 +43,7 @@ import { isPureLiteralUnion } from "../value-help/extract-literals";
 import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
 import { foreignKeyPaths, isRelatedRow, isSkippedNavField } from "./skipped-nav";
 import { parentPrefix } from "./path-utils";
-import { scalarFieldType } from "./field-type";
+import { dateTypeOfTags, scalarFieldType } from "./field-type";
 import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
@@ -802,8 +802,9 @@ function createVariant(def: TAtscriptAnnotatedType, write: TWrite): FormUnionVar
   // Primitive (final or phantom)
   if (kind === "") {
     const dt = def.type.designType as string;
+    const isDay = dateTypeOfTags(def.type.tags) === "date";
     return {
-      ...typeLabel(dt === "phantom" ? "item" : dt),
+      ...typeLabel(isDay ? "date" : dt === "phantom" ? "item" : dt),
       type: def,
       itemField: createFieldDef("", def, write),
       designType: dt,

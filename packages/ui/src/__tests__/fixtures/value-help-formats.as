@@ -21,6 +21,13 @@ export interface DateKeyed {
     name: string
 }
 
+export interface DayKeyed {
+    @meta.id
+    id: string.day
+
+    name: string
+}
+
 export interface IsoDateKeyed {
     @meta.id
     id: string.isoDate
@@ -67,6 +74,9 @@ export interface Device {
 
     @ui.valueHelp.distinct
     seen?: string.date
+
+    @ui.valueHelp.distinct
+    built?: string.day
 
     @ui.valueHelp.distinct
     city: string

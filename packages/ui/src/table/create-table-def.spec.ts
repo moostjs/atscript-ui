@@ -413,11 +413,17 @@ describe("createTableDef", () => {
     expect(def.columns.find((c) => c.path === "createdAt")!.type).toBe("datetime");
   });
 
-  it("`string.date` → cell-type 'date', `string.isoDate` → 'datetime' (formatted, not raw text)", async () => {
+  it("`string.date` and `string.day` → cell-type 'date', `string.isoDate` → 'datetime' (formatted, not raw text)", async () => {
     const { ValueKinds } = await import(F);
-    const meta = buildMeta(serializeAnnotatedType(ValueKinds), ["dateStr", "isoStr", "text"]);
+    const meta = buildMeta(serializeAnnotatedType(ValueKinds), [
+      "dateStr",
+      "dayStr",
+      "isoStr",
+      "text",
+    ]);
     const def = createTableDef(meta);
     expect(def.columns.find((c) => c.path === "dateStr")!.type).toBe("date");
+    expect(def.columns.find((c) => c.path === "dayStr")!.type).toBe("date");
     expect(def.columns.find((c) => c.path === "isoStr")!.type).toBe("datetime");
     expect(def.columns.find((c) => c.path === "text")!.type).toBe("text");
   });
@@ -426,11 +432,12 @@ describe("createTableDef", () => {
   // epoch milliseconds and a nullable date its raw text, while its filter was a date filter.
   it("a `T | null` column takes its value's cell type", async () => {
     const { NullableColumns } = await import(F);
-    const names = ["at", "reviewed", "due", "count", "note", "tagged"];
+    const names = ["at", "reviewed", "due", "born", "count", "note", "tagged"];
     const def = createTableDef(buildMeta(serializeAnnotatedType(NullableColumns), names));
     expect(names.map((n) => def.columns.find((c) => c.path === n)!.type)).toEqual([
       "datetime",
       "datetime",
+      "date",
       "date",
       "number",
       "text",
@@ -683,6 +690,7 @@ describe("column-resolver", () => {
         "tsCreated",
         "tsOptional",
         "dateStr",
+        "dayStr",
         "isoStr",
         "intNum",
         "expectInt",
@@ -706,6 +714,7 @@ describe("column-resolver", () => {
       expect(col("ts")!.valueKind).toBe("timestamp");
       expect(col("tsCreated")!.valueKind).toBe("timestamp");
       expect(col("dateStr")!.valueKind).toBe("date");
+      expect(col("dayStr")!.valueKind).toBe("date");
       expect(col("isoStr")!.valueKind).toBe("isoDate");
       expect(col("intNum")!.valueKind).toBe("integer");
       expect(col("expectInt")!.valueKind).toBe("integer");

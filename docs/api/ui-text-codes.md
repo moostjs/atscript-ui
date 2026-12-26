@@ -77,6 +77,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FORM_TYPE_STRING`        | `String`                                        |
 | `UI_FORM_TYPE_NUMBER`        | `Number`                                        |
 | `UI_FORM_TYPE_BOOLEAN`       | `Boolean`                                       |
+| `UI_FORM_TYPE_DATE`          | `Date`                                          |
 | `UI_FORM_TYPE_ITEM`          | `Item`                                          |
 | `UI_FORM_TYPE_ARRAY`         | `Array`                                         |
 | `UI_FORM_TYPE_TUPLE`         | `Tuple`                                         |

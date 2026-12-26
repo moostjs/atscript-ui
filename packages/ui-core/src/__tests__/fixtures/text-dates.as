@@ -6,6 +6,11 @@ export interface TextDateKinds {
     @ui.form.type 'datetime'
     momentOfDay: string.date
 
+    @ui.form.type 'datetime'
+    momentOfRealDay: string.day
+
+    nullableRealDay: string.day | null
+
     nullableIso: string.isoDate | null
 
     nullableDay: string.date | null

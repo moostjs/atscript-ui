@@ -339,13 +339,16 @@ function inferDisplayType(prop: TAtscriptAnnotatedType, literalOpts?: LiteralOpt
   return "text";
 }
 
+/** What a text column stores, by the date type its tags name. */
+const TEXT_KINDS = { date: "date", datetime: "isoDate", text: "string" } as const;
+
 /** The kind of one scalar leaf, or `undefined` for a non-scalar / unknown design type. */
 function scalarValueKind(prop: TAtscriptAnnotatedType): ColumnValueKind | undefined {
   const final = prop.type as TAtscriptTypeFinal;
   const tags = final.tags;
   switch (final.designType) {
     case "string":
-      return tags?.has("isoDate") ? "isoDate" : tags?.has("date") ? "date" : "string";
+      return TEXT_KINDS[dateTypeOfTags(tags) ?? "text"];
     case "number":
       if (tags?.has("timestamp")) return "timestamp";
       return isIntegerNumber(prop) ? "integer" : "number";

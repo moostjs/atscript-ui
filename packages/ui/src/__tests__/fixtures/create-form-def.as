@@ -281,13 +281,15 @@ export interface TimestampObject {
     at: number.timestamp
 }
 
-/// Text dates: string.date → date, string.isoDate → datetime; a declared type wins (since 0.1.211).
+/// Text dates: string.day and string.date → date, string.isoDate → datetime; a declared type wins (since 0.1.211).
 export interface TextDateObject {
     day: string.date
     at: string.isoDate
     @ui.form.type 'text'
     typed: string.date
     plain: string
+    exact: string.day
+    exactOrNone: string.day | null
 }
 
 /// decimal design type → decimal type.
@@ -438,4 +440,13 @@ export interface DerivedRow {
 
     @db.column.version
     version: number
+}
+
+@meta.label 'Not yet'
+type NotYet = 'not_yet'
+
+/// A day or a word for none.
+export interface DayOrWord {
+    day: string.day | NotYet
+    date: string.date | number
 }
