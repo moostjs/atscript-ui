@@ -80,7 +80,7 @@ UnoCSS makes about the same size for the same components. The reason to take it 
 
 They have the classes that our components use, and nothing else. For your own markup, write plain CSS. These need UnoCSS:
 
-- the classes on [Styles for Your Own Markup](/styling/own-markup), such as `as-status-badge`, `as-page-header` and `c8-progress`
+- the classes on [Styles for Your Own Markup](/styling/own-markup), such as `as-page-header`, `as-fpill` and `c8-progress`
 - [classes of Vunor](https://vunor.atscript.dev/reference/classes) and utilities of UnoCSS, such as `c8-filled` or `px-$m`
 - icons that our components do not show
 

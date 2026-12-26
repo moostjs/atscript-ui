@@ -41,7 +41,13 @@ export const asPageShortcuts = defineShortcuts({
     "[&_>span]:": "text-[1.25em]",
   },
   // Charts side by side, below each other on a phone. Those of one line are equally high.
-  "as-page-charts": "grid gap-x-$xl gap-y-$l min-w-0 md:grid-cols-2",
+  "as-page-charts": {
+    "": "grid gap-$m min-w-0 md:grid-cols-2",
+    // Without their frames more room keeps them apart.
+    "[&:is(.as-no-card,.as-no-card_*)]:": "gap-x-$xl gap-y-$l",
+  },
+  // A small choice beside `as-segment`, such as the number that a chart shows.
+  "as-page-select": "as-segment-select",
   "as-page-toolbar":
     "grid grid-cols-[minmax(240px,1fr)_auto] items-center gap-x-$m gap-y-$s px-$l pb-$m min-w-0",
   "as-page-search": "relative min-w-0 col-start-1",

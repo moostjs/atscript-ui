@@ -39,6 +39,8 @@ const props = defineProps<{
 const slots = defineSlots<{
   /** Replaces the drawing. Title, currencies, loading, errors and "no data" stay. */
   default?: (props: AsChartDrawingProps) => unknown;
+  /** Controls of your own in the head, beside the title and the currencies. */
+  tools?: () => unknown;
   /** Replaces the content of the head. The title in it needs `id`: it names the chart. */
   head?: (props: {
     title: string;
@@ -59,7 +61,7 @@ const slots = defineSlots<{
 
 const { controls, state } = useTableContext();
 const chart = useTableChart(() => props);
-const { type, points, title, trend, refs, ref: currentRef, refLabel } = chart;
+const { type, points, pointCount, title, trend, refs, ref: currentRef, refLabel } = chart;
 const { loading, outdated, error, isEmpty, hasNothing } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
@@ -77,8 +79,16 @@ const DRAWINGS: Record<ChartType, Component> = {
 const usesShown = computed(() => DRAWINGS[type.value] === AsChartPie);
 /** Before the table knows its fields the one asked for: the chart is as high as it will be. */
 const drawnType = computed(() => (!state.grouping.value && props.type) || type.value);
+/** The app draws it. */
+const isOwn = () => !!slots.default || !!controls.chart;
 /** Our donut has the value in its hole. */
-const hasValue = computed(() => drawnType.value !== "donut" || !!slots.default || !!controls.chart);
+const hasValue = computed(() => drawnType.value !== "donut" || isOwn());
+/** Our bars take no more room than they need. */
+const rows = computed(() =>
+  type.value === "bars" && !isOwn() && pointCount.value
+    ? { "--as-chart-rows": pointCount.value }
+    : undefined,
+);
 const trendId = computed(() => (trend.value ? `${id}-trend` : undefined));
 
 const drawing = computed<AsChartDrawingProps>(() => ({
@@ -95,7 +105,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
   <figure
     v-if="!hasNothing"
     ref="root"
-    class="as-chart"
+    class="as-chart as-card"
     :aria-labelledby="id"
     :aria-busy="(loading && !outdated) || undefined"
   >
@@ -105,30 +115,39 @@ const drawing = computed<AsChartDrawingProps>(() => ({
         v-bind="{ id, title, trend, trendId, shown, refs, ref: currentRef, setRef: chart.setRef }"
       >
         <span :id="id" class="as-chart-title">{{ title }}</span>
-        <span v-if="trend" :id="trendId" class="as-chart-trend">
-          <span class="as-chart-trend-key" aria-hidden="true" />{{ trend.label }}
-        </span>
-        <span v-if="hasValue" class="as-chart-value" aria-hidden="true">
-          <template v-if="shown">
-            <span class="as-chart-value-name">{{ shown.text }}:</span>
-            <span class="as-chart-value-amount">{{ shown.label }}</span>
-          </template>
-        </span>
-        <span v-if="refs.length > 1" class="as-chart-refs" role="group" :aria-label="refLabel">
+        <span v-if="refs.length > 1" class="as-segment" role="group" :aria-label="refLabel">
           <button
             v-for="{ value, text } of refs"
             :key="value"
             type="button"
-            class="as-chart-ref"
+            class="as-segment-btn"
             :aria-pressed="value === currentRef"
             @click="chart.setRef(value)"
           >
             {{ text }}
           </button>
         </span>
+        <span v-if="slots.tools" class="as-chart-tools"><slot name="tools" /></span>
+        <span class="as-chart-sub">
+          <span v-if="trend" :id="trendId" class="as-chart-trend">
+            <span class="as-chart-trend-key" aria-hidden="true" />{{ trend.label }}
+          </span>
+          <span v-if="hasValue" class="as-chart-value" aria-hidden="true">
+            <template v-if="shown">
+              <span class="as-chart-value-name">{{ shown.text }}:</span>
+              <span class="as-chart-value-amount">{{ shown.label }}</span>
+            </template>
+          </span>
+        </span>
       </slot>
     </figcaption>
-    <div class="as-chart-body" :class="{ 'as-chart-busy': outdated }" :data-type="drawnType">
+    <div
+      class="as-chart-body"
+      :class="{ 'as-chart-busy': outdated }"
+      :style="rows"
+      :data-type="drawnType"
+      :data-own="isOwn() ? '' : undefined"
+    >
       <div v-if="error" class="as-chart-note" role="alert">
         <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
         <span class="as-analytical-table-note-text" :title="error.message">{{

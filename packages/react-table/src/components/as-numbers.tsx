@@ -24,7 +24,12 @@ export function AsNumbers({ totals, children, className, ...attributes }: AsNumb
   const ref = useKeptFocus();
   if (error) {
     return (
-      <div ref={ref} {...attributes} className={cx("as-numbers-error", className)} role="alert">
+      <div
+        ref={ref}
+        {...attributes}
+        className={cx("as-numbers-error as-card", className)}
+        role="alert"
+      >
         <FailedText error={error} text={t("UI_GROUP_TOTALS_FAILED")} onRetry={refresh} />
       </div>
     );
@@ -34,7 +39,7 @@ export function AsNumbers({ totals, children, className, ...attributes }: AsNumb
     <dl
       ref={ref}
       {...attributes}
-      className={cx("as-numbers", outdated && "as-numbers-busy", className)}
+      className={cx("as-numbers as-card", outdated && "as-numbers-busy", className)}
       aria-busy={loading || undefined}
     >
       {numbers.map((number) => (

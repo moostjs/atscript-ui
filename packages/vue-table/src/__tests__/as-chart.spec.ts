@@ -164,12 +164,12 @@ describe("<AsChart>", () => {
 
   it("the switch shows another currency, and filters nothing", async () => {
     const { wrapper, state, names } = await open({ by: "country", total: "revenue" });
-    const group = wrapper.get(".as-chart-refs");
+    const group = wrapper.get(".as-segment");
     expect([group.attributes("role"), group.attributes("aria-label")]).toEqual([
       "group",
       "Currency",
     ]);
-    const buttons = () => group.findAll("button.as-chart-ref");
+    const buttons = () => group.findAll("button.as-segment-btn");
     const pressed = () => buttons().map((b) => [b.text(), b.attributes("aria-pressed")]);
     expect(pressed()).toEqual([
       ["EUR", "true"],
@@ -319,7 +319,7 @@ describe("<AsChart>", () => {
     expect(list().classes()).toEqual(["as-chart-points"]);
     expect(list().attributes("aria-orientation")).toBe("horizontal");
     expect(names()[0]).toMatch(/^January 2026: \d+$/u);
-    const text = wrapper.get(".as-chart-head > .as-chart-trend");
+    const text = wrapper.get(".as-chart-sub > .as-chart-trend");
     expect(text.text()).toMatch(/^Trend: [-+]?[\d.]+ per month$/u);
     expect(list().attributes("aria-describedby")).toBe(text.attributes("id"));
     const svg = wrapper.get("svg.as-chart-lines");
@@ -453,11 +453,54 @@ describe("<AsChart>", () => {
     expect(donut.wrapper.find(".as-chart-value").exists()).toBe(true);
   });
 
+  it("controls of the app stand between the currencies and the value; without them nothing does", async () => {
+    const chart = { by: "country", total: "revenue" };
+    const partsOf = ({ wrapper }: Awaited<ReturnType<typeof open>>) =>
+      [...wrapper.get("figcaption").element.children].map((part) => part.className);
+    const plain = await open(chart);
+    expect(partsOf(plain)).toEqual(["as-chart-title", "as-segment", "as-chart-sub"]);
+    expect(plain.wrapper.get("figure").classes()).toEqual(["as-chart", "as-card"]);
+
+    const tools = () => h("button", { class: "mine" }, "Pie");
+    const own = await open({ ...chart, class: "as-no-card" }, { tools });
+    expect(partsOf(own)).toEqual([
+      "as-chart-title",
+      "as-segment",
+      "as-chart-tools",
+      "as-chart-sub",
+    ]);
+    expect(own.wrapper.get(".as-chart-tools > .mine").text()).toBe("Pie");
+    expect(own.wrapper.get("figure").classes()).toEqual(["as-chart", "as-card", "as-no-card"]);
+
+    const head = () => h("h3", "Mine");
+    const both = await open(chart, { tools, head });
+    expect(both.wrapper.get("figcaption").element.children).toHaveLength(1);
+    expect(both.wrapper.find(".mine").exists()).toBe(false);
+  });
+
+  it("our bars say how many rows they need, and keep that with a filter", async () => {
+    const { wrapper, state, options, load } = await open(COUNTRIES);
+    const room = () => wrapper.get(".as-chart-body").attributes("style");
+    expect(room()).toBe("--as-chart-rows: 5;");
+    state.filters.value = { id: [{ type: "lt", value: [3] }] };
+    await load();
+    expect([options().length, room()]).toEqual([2, "--as-chart-rows: 5;"]);
+    // How high another drawing is, we do not know.
+    const own = await open(COUNTRIES, { default: () => h("p") });
+    expect(own.wrapper.get(".as-chart-body").attributes()).toEqual({
+      class: "as-chart-body",
+      "data-type": "bars",
+      "data-own": "",
+    });
+    const columns = await open(MONTHS);
+    expect(columns.wrapper.get(".as-chart-body").attributes("style")).toBeUndefined();
+  });
+
   it("the slot `head` replaces title, value and switch", async () => {
     const head = vi.fn(({ id, title, ref: current }) => h("h3", { id }, `${title} (${current})`));
     const { wrapper } = await open({ by: "country", total: "revenue", label: "Sales" }, { head });
     expect(wrapper.get("figcaption").element.innerHTML).toContain("Sales (EUR)</h3>");
-    expect(wrapper.find(".as-chart-title, .as-chart-refs").exists()).toBe(false);
+    expect(wrapper.find(".as-chart-title, .as-segment").exists()).toBe(false);
     const props = head.mock.lastCall![0] as unknown as { setRef: (ref: string) => void };
     props.setRef("USD");
     await settle();

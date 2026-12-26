@@ -9,12 +9,12 @@ interface ChartKindsProps<T extends string> {
 /** Buttons to see a chart drawn in another way. */
 export function ChartKinds<T extends string>({ label, kinds, kind, onChange }: ChartKindsProps<T>) {
   return (
-    <div className="as-sorter-segment" role="group" aria-label={label}>
+    <div className="as-segment" role="group" aria-label={label}>
       {(Object.keys(kinds) as T[]).map((value) => (
         <button
           key={value}
           type="button"
-          className="as-chart-ref"
+          className="as-segment-btn"
           aria-pressed={kind === value}
           onClick={() => onChange(value)}
         >

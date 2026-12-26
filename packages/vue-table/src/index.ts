@@ -19,6 +19,11 @@ export type {
   RowClassHook,
   RowAttrsHook,
   RowSelectableVerdict,
+  RowStatusHook,
+  CellStatusMap,
+  UiStatus,
+  UiStatusAnswer,
+  UiStatusInfo,
   SelectAllState,
   SelectOn,
   TableActionsState,
@@ -150,6 +155,7 @@ export type {
   TotalsRow,
 } from "@atscript/ui-core/table";
 export type {
+  ColumnReorderPosition,
   GroupingField,
   GroupingSort,
   GroupingTotal,
@@ -157,7 +163,9 @@ export type {
   TableGrouping,
   TableGroupingInput,
   TotalEntry,
+  TotalSortIssue,
 } from "@atscript/ui-table";
+export type { ColumnDef, PeriodUnit, TotalFn } from "@atscript/ui";
 export { useTableFilter, type TableFilterModel } from "./composables/use-table-filter";
 // The words of filter chips; `draft` ones read only known texts
 export { useConditionFormat } from "./composables/use-condition-format";
@@ -244,6 +252,7 @@ export { default as AsChart } from "./components/as-chart.vue";
 export { default as AsTableActions } from "./components/as-table-actions.vue";
 export { default as AsFilters } from "./components/as-filters.vue";
 export { default as AsPresetPicker } from "./components/as-preset-picker.vue";
+export { default as AsStatusBadge } from "./components/as-status-badge.vue";
 
 // ── Default implementations (Tier 2 — swap targets) ─────────
 export { createDefaultControls } from "./composables/create-default-controls";

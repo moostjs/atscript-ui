@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type {
+  CellStatusMap,
   ReactiveTableState,
   RowHookContext,
   RowSelectableHook,
@@ -257,11 +258,17 @@ export interface TableRowFunctions {
 }
 
 /** Those of the options of a grid. */
-export type GridRowFunctions = Pick<AsGridOptions, "rowClass" | "rowAttrs" | "rowSelectable">;
+export type GridRowFunctions = Pick<
+  AsGridOptions,
+  "rowClass" | "rowAttrs" | "rowSelectable" | "rowStatus" | "cellStatus"
+>;
+type RowHookName = "rowClass" | "rowAttrs" | "rowSelectable";
 
 export function gridFunctionsOf(options: GridRowFunctions): GridRowFunctions | undefined {
-  const { rowClass, rowAttrs, rowSelectable } = options;
-  return rowClass || rowAttrs || rowSelectable ? { rowClass, rowAttrs, rowSelectable } : undefined;
+  const { rowClass, rowAttrs, rowSelectable, rowStatus, cellStatus } = options;
+  return rowClass || rowAttrs || rowSelectable || rowStatus || cellStatus
+    ? { rowClass, rowAttrs, rowSelectable, rowStatus, cellStatus }
+    : undefined;
 }
 
 /** `rowSelectable` of a grid for the core: `toggleRow` of the app may get a copy of a row. */
@@ -287,7 +294,7 @@ function rowWithValue(rows: ReadonlyMap<unknown, AsRow>, value: unknown): AsRow 
  * given another, and `undefined` when there is none. `rowOf`: the row of the table with the same
  * value. The app may pass a copy of it, which stands for that row.
  */
-export function followRow<K extends keyof GridRowFunctions>(
+export function followRow<K extends RowHookName>(
   functions: RowFunctions<GridRowFunctions | undefined>,
   options: GridRowFunctions,
   name: K,
@@ -301,4 +308,16 @@ export function followRow<K extends keyof GridRowFunctions>(
     return (of?.[name] as RowSelectableHook | undefined)?.(asked!, context);
   };
   return follow as GridRowFunctions[K];
+}
+
+/** `cellStatus` of a grid for the core: each function is the one of the render the row is of. */
+export function followCellStatus(
+  functions: RowFunctions<GridRowFunctions | undefined>,
+  { cellStatus }: GridRowFunctions,
+): CellStatusMap | undefined {
+  if (!cellStatus) return undefined;
+  const paths = Object.keys(cellStatus).filter((path) => cellStatus[path]);
+  return Object.fromEntries(
+    paths.map((path) => [path, (row: AsRow) => functions.of(row)?.cellStatus?.[path]?.(row)]),
+  );
 }

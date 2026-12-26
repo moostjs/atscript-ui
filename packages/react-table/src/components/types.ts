@@ -134,6 +134,8 @@ export interface AsFieldsSelectorProps {
   value: string[];
   onChange: (paths: string[]) => void;
   renderLabel?: ((item: { label: string; value: string }) => ReactNode) | undefined;
+  /** What the list is called for a screen reader. */
+  label?: string | undefined;
 }
 
 export interface AsSortersConfigProps {

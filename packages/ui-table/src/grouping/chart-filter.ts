@@ -6,6 +6,7 @@ import { conditionToExpr } from "../filters/condition-to-expr";
 import { isFilled } from "../filters/filter-conditions";
 import type { FilterCondition } from "../filters/filter-types";
 import { filtersToUniqueryFilter } from "../filters/filters-to-uniquery";
+import { filterExprFields } from "../filters/uniquery-to-filters";
 import { formatDay, parseTemporal, wallTimeOf, type TemporalPeriod } from "../filters/temporal";
 import { createColumnValueEncoder } from "../filters/value-encoder";
 import { periodRange, periodWeekStart, periodZone, type PeriodClock } from "./group-filter";
@@ -112,15 +113,18 @@ export const hasRanges = (ranges: TimeRanges, inner: TimeRanges): boolean =>
   inner.length > 0 &&
   inner.every(({ start, end }) => ranges.some((one) => one.start <= start && end <= one.end));
 
-/** The times `conditions` let through on a timestamp; `undefined` when that is not certain. */
+/**
+ * The times `conditions` let through on a timestamp; `undefined` when that is not certain. `now` of
+ * the clock is what "today" goes by.
+ */
 export function rangesOfConditions(
   column: ColumnDef,
   conditions: Conditions,
-  clock: PeriodClock,
+  clock: PeriodClock & { now?: number },
 ): TimeRanges | undefined {
   const encode = createColumnValueEncoder([column], clock);
   const filters = { [column.path]: [...conditions] };
-  return rangesOfExpr(filtersToUniqueryFilter(filters, { encode }), column.path);
+  return rangesOfExpr(filtersToUniqueryFilter(filters, { encode, now: clock.now }), column.path);
 }
 
 function rangesOfExpr(expr: FilterExpr | undefined, field: string): TimeRanges | undefined {
@@ -139,6 +143,34 @@ function rangesOfExpr(expr: FilterExpr | undefined, field: string): TimeRanges |
   }
   return all;
 }
+
+/**
+ * The times a whole filter lets through on the timestamp `field`, whatever it says of other fields;
+ * `undefined` when that is not certain, or goes by another field.
+ */
+export function rangesOfFilter(
+  expr: FilterExpr | undefined,
+  field: string,
+): TimeRanges | undefined {
+  let all = ALL_TIME;
+  for (const [key, operand] of Object.entries((expr ?? {}) as Record<string, unknown>)) {
+    const part = { [key]: operand } as FilterExpr;
+    if (!filterExprFields(part).includes(field)) continue;
+    const parts = key === "$and" ? (operand as FilterExpr[]) : undefined;
+    const ranges = parts
+      ? parts.map((one) => rangesOfFilter(one, field))
+      : [isNotEmpty(part[field as never]) ? ALL_TIME : rangesOfExpr(part, field)];
+    for (const one of ranges) {
+      if (!one) return undefined;
+      all = commonRanges(all, one);
+    }
+  }
+  return all;
+}
+
+/** "Not empty" cuts nothing off a period: a row without a time is in none. */
+const isNotEmpty = (operand: unknown): boolean =>
+  JSON.stringify(operand) === JSON.stringify({ $ne: null });
 
 function rangesOfOperand(operand: unknown): TimeRanges | undefined {
   const ops = operand === null || typeof operand !== "object" ? { $eq: operand } : operand;

@@ -374,6 +374,8 @@ watch(
             :select-on="selectOn"
             :row-selectable="selection?.rowSelectable"
             :row-delete="canDeleteRows"
+            :cell-status="tableMeta?.cellStatus"
+            :row-status="tableMeta?.rowStatus"
             :column-menu="columnMenu"
           />
           <AsTable
@@ -382,6 +384,8 @@ watch(
             :select-on="selectOn"
             :row-selectable="selection?.rowSelectable"
             :row-delete="canDeleteRows"
+            :cell-status="tableMeta?.cellStatus"
+            :row-status="tableMeta?.rowStatus"
             :column-menu="columnMenu"
             :row-actions-column="actionsColumn"
             sticky-header

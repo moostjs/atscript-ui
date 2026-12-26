@@ -96,7 +96,7 @@ describe("bars", () => {
       <AsChart by="country" total="revenue" className="mine" data-testid="chart" />,
     );
     const figure = container.querySelector("figure")!;
-    expect([figure.className, figure.dataset.testid]).toEqual(["as-chart mine", "chart"]);
+    expect([figure.className, figure.dataset.testid]).toEqual(["as-chart as-card mine", "chart"]);
     expect(figure.getAttribute("aria-busy")).toBeNull();
     const title = document.getElementById(figure.getAttribute("aria-labelledby")!)!;
     expect(title.textContent).toBe("Revenue by country");
@@ -231,7 +231,7 @@ describe("a line", () => {
     expect(list(container).className).toBe("as-chart-points");
     expect(list(container).getAttribute("aria-orientation")).toBe("horizontal");
     expect(names(container)[1]).toBe("February 2026: €666.00");
-    const trend = container.querySelector(".as-chart-title + .as-chart-trend")!;
+    const trend = container.querySelector(".as-chart-sub > .as-chart-trend")!;
     expect(trend.innerHTML).toBe(
       '<span class="as-chart-trend-key" aria-hidden="true"></span>Trend: +€69.60 per month',
     );
@@ -451,7 +451,7 @@ describe("the switch of the currencies", () => {
       await salesServer(),
       <AsChart by="country" total="revenue" />,
     );
-    const group = container.querySelector(".as-chart-refs")!;
+    const group = container.querySelector(".as-segment")!;
     expect([group.getAttribute("role"), group.getAttribute("aria-label")]).toEqual([
       "group",
       "Currency",
@@ -479,7 +479,7 @@ describe("the switch of the currencies", () => {
       { defaultFilters: { currency: eq("EUR") } },
     );
     expect(points(container)).toHaveLength(6);
-    expect(container.querySelector(".as-chart-refs")).toBeNull();
+    expect(container.querySelector(".as-segment")).toBeNull();
   });
 });
 
@@ -633,9 +633,12 @@ describe("the states", () => {
     expect(body.innerHTML).toBe('<div class="as-chart-loading" aria-hidden="true"></div>');
     expect(figure.getAttribute("aria-busy")).toBe("true");
     expect(container.querySelector(".as-chart-title")!.textContent).toBe("Revenue by country");
+    const room = () => (body as HTMLElement).style.getPropertyValue("--as-chart-rows");
+    expect(room()).toBe("");
     api.gate.open();
     await settle();
     expect([body.className, figure.getAttribute("aria-busy")]).toEqual(["as-chart-body", null]);
+    expect(room()).toBe("3");
 
     api.gate.close();
     table.setFieldFilter("channel", eq("web"));
@@ -653,6 +656,8 @@ describe("the states", () => {
     await filtered();
     const [note] = body.children;
     expect([note!.className, note!.textContent]).toEqual(["as-chart-note", "No matching values"]);
+    // The room of the bars stays.
+    expect(room()).toBe("3");
   });
 
   it("a user who may not see the field or the total gets no chart at all, once that is known", async () => {
@@ -750,6 +755,59 @@ describe("the states", () => {
 });
 
 describe("parts of the app", () => {
+  const partsOf = (container: ParentNode) =>
+    [...container.querySelector("figcaption")!.children].map((part) => part.className);
+
+  it("controls of the app stand between the currencies and the value; without them nothing does", async () => {
+    const api = await salesServer();
+    const plain = await page(api, <AsChart by="country" total="revenue" />);
+    expect(partsOf(plain.container)).toEqual(["as-chart-title", "as-segment", "as-chart-sub"]);
+    plain.unmount();
+
+    function Chart() {
+      const [type, setType] = useState<"bars" | "pie">("bars");
+      return (
+        <AsChart
+          by="country"
+          total="revenue"
+          type={type}
+          className="as-no-card"
+          renderTools={() => (
+            <button type="button" onClick={() => setType("pie")}>
+              Pie
+            </button>
+          )}
+        />
+      );
+    }
+    const { container } = await page(api, <Chart />);
+    expect(container.querySelector("figure")!.className).toBe("as-chart as-card as-no-card");
+    expect(partsOf(container)).toEqual([
+      "as-chart-title",
+      "as-segment",
+      "as-chart-tools",
+      "as-chart-sub",
+    ]);
+    const pie = button(container.querySelector(".as-chart-tools")!, "Pie");
+    await click(pie);
+    expect(container.querySelectorAll(".as-chart-slice")).toHaveLength(3);
+    expect(button(container, "Pie")).toBe(pie);
+  });
+
+  it("no tools in a head of the app", async () => {
+    const { container } = await page(
+      await salesServer(),
+      <AsChart
+        by="country"
+        total="revenue"
+        renderTools={() => <i />}
+        renderHead={({ id, title }) => <h3 id={id}>{title}</h3>}
+      />,
+    );
+    expect(partsOf(container)).toEqual([""]);
+    expect(container.querySelector("figcaption i")).toBeNull();
+  });
+
   const Mine = ({ chart, type, labelledby, shown: one, show }: AsChartDrawingProps) => (
     <ul data-type={type} aria-labelledby={labelledby}>
       {chart.points.map((entry) => (
@@ -793,6 +851,8 @@ describe("parts of the app", () => {
     const drawing = container.querySelector("ul")!;
     const head = container.querySelector("figcaption")!;
     expect(drawing.dataset.type).toBe("bars");
+    // How high a drawing of the app is, we do not know.
+    expect(drawing.parentElement!.getAttributeNames()).toEqual(["class", "data-type", "data-own"]);
     expect(drawing.getAttribute("aria-labelledby")).toBe(head.querySelector("h3")!.id);
     expect(container.querySelector("output")!.textContent).toBe("4");
     expect(head.querySelector(".as-chart-value")).toBeNull();

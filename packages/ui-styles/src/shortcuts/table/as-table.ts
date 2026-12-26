@@ -1,11 +1,10 @@
 import { defineShortcuts, whenCanHover, whenHover, whenHoverIdle } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
 import { chipBase, noOutline } from "./_shared";
+import { rowStatusMarks } from "./as-status";
 
 export const asTableShortcuts = defineShortcuts({
   "as-spacer": "grow",
-  "as-status-badge":
-    "inline-flex items-center px-$s py-[0.15em] rounded-full text-callout font-500 bg-current-hl/15 text-current-hl",
   "as-tag-chip": `${chipBase} bg-current-hl/10 text-current-hl`,
 
   // Always table-layout: fixed. Every column has an explicit width all the
@@ -47,6 +46,7 @@ export const asTableShortcuts = defineShortcuts({
     "[&_tbody_tr:is([aria-selected=true])]:": "bg-current-hl/15",
     "[&_tbody_tr:is([data-highlighted='']):is([data-state=checked])]:": "bg-current-hl/30",
     "[&_tbody_tr:is(.as-table-row-active):is([aria-selected=true])]:": "bg-current-hl/30",
+    ...rowStatusMarks,
   },
   "as-table-stretch": "min-w-full",
   "as-table-sticky": {

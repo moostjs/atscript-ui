@@ -1,4 +1,5 @@
 import { defineShortcuts, mergeVunorShortcuts, whenHover } from "vunor/theme";
+import { cardShortcuts } from "./card";
 import { c8ProgressShortcuts } from "./c8-progress";
 
 const baseCommon = defineShortcuts({
@@ -52,4 +53,8 @@ const baseCommon = defineShortcuts({
   "as-dialog-close": "as-close-btn ml-auto",
 });
 
-export const commonShortcuts = mergeVunorShortcuts([baseCommon, c8ProgressShortcuts]);
+export const commonShortcuts = mergeVunorShortcuts([
+  baseCommon,
+  cardShortcuts,
+  c8ProgressShortcuts,
+]);

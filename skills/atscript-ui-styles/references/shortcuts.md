@@ -85,7 +85,7 @@ With UnoCSS only. These follow the theme and dark mode; colors, pixels and `grey
 | height, text                   | `h-fingertip-m`, `text-body`, `text-callout`, `text-body-l`                                                                                  |
 | radius, shadow, focus          | `rounded-base`, `shadow-popup`, `focus-visible:` with `outline i8-apply-outline current-outline-hl`                                          |
 
-Ready parts: `as-status-badge` with a scope (`<span class="as-status-badge scope-good">paid</span>`); above a table `as-page-header`, `as-page-header-title`, `as-page-header-actions`, `as-page-toolbar`, `as-page-search`; a filter as a pill `as-fpill`, `as-fpill-label`, `as-fpill-chip`.
+Ready parts: `as-status-badge` with a scope (`<span class="as-status-badge scope-good">paid</span>`; with an icon it is the component `<AsStatusBadge status="good">` of the tables); above a table `as-page-header`, `as-page-header-title`, `as-page-header-actions`, `as-page-toolbar`, `as-page-search`; a filter as a pill `as-fpill`, `as-fpill-label`, `as-fpill-chip`.
 
 A button that fills up, for an action that starts by itself (the timer is yours, both spans are needed, default `4s`):
 

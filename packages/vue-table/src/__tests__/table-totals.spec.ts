@@ -356,7 +356,7 @@ describe("<AsNumbers>", () => {
     sales.gate.open();
     await settle();
     expect(wrapper.find(".as-numbers-line-loading").exists()).toBe(false);
-    expect(wrapper.get("dl").attributes()).toEqual({ class: "as-numbers" });
+    expect(wrapper.get("dl").attributes()).toEqual({ class: "as-numbers as-card" });
     const [revenue, , rows] = text(wrapper);
     expect(revenue!.lines).toEqual([
       expect.stringContaining("€"),
@@ -380,6 +380,7 @@ describe("<AsNumbers>", () => {
     );
     await settle();
     const alert = wrapper.get("[role=alert]");
+    expect(alert.classes()).toEqual(["as-numbers-error", "as-card"]);
     expect(alert.text()).toContain("The totals could not be loaded.");
     expect(alert.get(".as-analytical-table-note-text").attributes("title")).toBe("no such luck");
     sales.gate.fail(null);

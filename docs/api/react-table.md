@@ -145,6 +145,8 @@ The rows of one page, as a `<table>`.
 | `rowActionsColumn`      | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                                       |
 | `rowClass`              | —                | `(row, context) => "is-late"`                                                                                                                                                                               |
 | `rowAttrs`              | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                                         |
+| `cellStatus`            | —                | `{ stock: (row) => (row.stock < 10 ? "warning" : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))                         |
+| `rowStatus`             | —                | `(row) => (row.late ? "error" : undefined)`: a mark at the side of the row                                                                                                                                  |
 | `onRowClick`            | —                | `(row, event)`                                                                                                                                                                                              |
 | `onRowDoubleClick`      | —                | `(row, event)`. To open a row, take `onMainAction` of the table: Enter calls it too                                                                                                                         |
 | `columnMenu`            | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                                             |
@@ -223,11 +225,12 @@ A total by a field, as a [chart](/tables/charts) that filters the table, in a ta
 | `limit`       | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. It does nothing for periods                                                                                                                                         |
 | `label`       | `"Revenue by country"`      | Another title                                                                                                                                                                                                                   |
 | `children`    | ours, by the `type`         | `(drawing) => …`: another [drawing](/tables/own-charts#drawing). Gets `AsChartDrawingProps`: `chart` (what [`useTableChart()`](/api/react-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` |
+| `renderTools` | —                           | `()`: [controls of yours](/tables/charts#tools) in the head. Not with `renderHead`                                                                                                                                              |
 | `renderHead`  | ours                        | `({ title, id, shown, refs, ref, setRef, trend, trendId })`: the content of the head (type `AsChartHeadState`). The title in it needs the `id`, the text of the trend `trendId`                                                 |
 | `renderEmpty` | ours                        | `()`: when nothing matches                                                                                                                                                                                                      |
 | `className`   | —                           | For the `<figure>`, next to our class. It takes other attributes too                                                                                                                                                            |
 
-A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
+A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The class [`as-no-card`](/tables/charts#card) takes the frame away. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
 
 ### `<AsFilters>` {#asfilters}
 
@@ -262,6 +265,17 @@ Guide: [Actions & Selection](/tables/actions).
 ### `<AsPresetPicker>` {#aspresetpicker}
 
 The menu for [saved views](/tables/presets#the-picker). It has no props. In a table without `preset`, and for a user who may not have views, it shows nothing.
+
+### `<AsStatusBadge>` {#asstatusbadge}
+
+A word with the color and the icon of a status: `<AsStatusBadge status="error">Overdue</AsStatusBadge>`. It needs no table around it.
+
+| Prop     | Default  | Meaning                                                                                       |
+| -------- | -------- | --------------------------------------------------------------------------------------------- |
+| `status` | required | `"good"`, `"warning"`, `"error"`, `"info"` or `"neutral"` (type [`UiStatus`](#cellstatusmap)) |
+| `text`   | —        | Why it has this status: the tooltip, and what a screen reader says                            |
+
+`children` is the word. Without it, the badge shows `text`, else the name of the status. Other attributes go to its element (type `AsStatusBadgeProps`).
 
 ## Options in detail {#option-types}
 
@@ -325,6 +339,30 @@ interface RowHookContext {
   index: number;
   readonly selected: boolean;
 }
+```
+
+### `CellStatusMap`, `UiStatus` {#cellstatusmap}
+
+The props `cellStatus` and `rowStatus`. Guide: [The status of cells and rows](/tables/customization#status).
+
+```typescript
+type UiStatus = "good" | "warning" | "error" | "info" | "neutral";
+interface UiStatusInfo {
+  status: UiStatus;
+  /** The tooltip, and what a screen reader says. */
+  text?: string | undefined;
+}
+/** Nothing: the cell or the row stays as it is. */
+type UiStatusAnswer = UiStatus | UiStatusInfo | null | undefined;
+
+/** By the path of the column. `null` is none. `OwnColumns`: the keys of `displayColumns`. */
+type CellStatusMap<Row = any, OwnColumns extends string = never> = {
+  readonly [Path in FieldPathOf<Row> | OwnColumns]?:
+    | ((row: Row) => UiStatusAnswer)
+    | null
+    | undefined;
+};
+type RowStatusHook<Row = any> = (row: Row) => UiStatusAnswer;
 ```
 
 ## Parts you can replace {#controls}

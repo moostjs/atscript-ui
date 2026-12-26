@@ -20,7 +20,13 @@ export interface AsMenuProps {
   /** The button that opens it, one element. */
   trigger: ReactElement;
   className: string;
+  /** What it is called for a screen reader. Default: as its button. */
+  label?: string;
   align?: "start" | "end";
+  /** The room it keeps to the edges of the window. */
+  collisionPadding?: number;
+  /** It is closed. `true`: the focus is where it belongs, else its button has it. */
+  onClosed?: () => boolean;
   /** For now the button does something else. It stays the same element, and keeps the focus. */
   off?: boolean;
   /** The items, of Radix's `DropdownMenu`. */
@@ -32,7 +38,7 @@ export interface AsMenuProps {
  * has a menu for each column and each row. A press outside closes this menu and nothing around it.
  */
 export function AsMenu(props: AsMenuProps) {
-  const { onOpenChange, trigger, className, align, off, children } = props;
+  const { onOpenChange, trigger, className, align, off, label, onClosed, children } = props;
   const open = props.open && !off;
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
@@ -76,7 +82,7 @@ export function AsMenu(props: AsMenuProps) {
               else show(event.detail === 0);
             },
             onKeyDown(event) {
-              if (event.key !== "ArrowDown" || open) return;
+              if (event.key !== "ArrowDown" || open || event.defaultPrevented) return;
               event.preventDefault();
               show(true);
             },
@@ -98,15 +104,18 @@ export function AsMenu(props: AsMenuProps) {
             <DropdownMenu.Content
               ref={content}
               id={contentId}
-              aria-labelledby={id}
+              aria-labelledby={label ? undefined : id}
+              aria-label={label}
               className={className}
               sideOffset={4}
               align={align}
+              collisionPadding={props.collisionPadding}
               onInteractOutside={(event) => {
                 if (isInside(event.target)) event.preventDefault();
               }}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
+                if (onClosed?.()) return;
                 // Not when an entry opened something that has it by now.
                 if (!pressedOutside.current && hasNoFocus()) button.current?.focus();
               }}

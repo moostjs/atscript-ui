@@ -4,6 +4,7 @@ import { useResizeObserver } from "@vueuse/core";
 import { DEFAULT_ROW_HEIGHT_PX, type SelectionMode } from "@atscript/ui-table";
 import { createWindowSize } from "@atscript/ui-core/table";
 import type {
+  CellStatusMap,
   ColumnMenuConfig,
   EnterAction,
   QueryErrorKind,
@@ -12,6 +13,7 @@ import type {
   RowClassHook,
   RowDeleteOpt,
   RowSelectableHook,
+  RowStatusHook,
   SelectOn,
 } from "../types";
 import { useRegisterMainActionListener, useTableContext } from "../composables/use-table-state";
@@ -120,6 +122,20 @@ const props = withDefaults(
      * decorate a row but never rewrite its accessibility contract.
      */
     rowAttrs?: RowAttrsHook;
+    /**
+     * The status of cells, a function per column path: `good`, `warning`, `error`, `info` or
+     * `neutral`, with a text that says why when it needs one, or nothing. Our own cells show it with
+     * colour and icon; one of yours asks `state.cellStatus(row, column)`.
+     *
+     * @example
+     * `:cell-status="{ stock: (row) => (row.stock < 10 ? 'warning' : undefined) }"`
+     */
+    cellStatus?: CellStatusMap;
+    /**
+     * The status of a row: a mark at its side. A screen reader does not say it: show the column it
+     * comes from, too.
+     */
+    rowStatus?: RowStatusHook;
   }>(),
   {
     rowHeight: DEFAULT_ROW_HEIGHT_PX,
@@ -157,6 +173,7 @@ const effectiveColumns = useTableRenderer({
   rowActionsColumn: () => props.rowActionsColumn,
   rowDelete: () => props.rowDelete,
   rowSelectable: () => props.rowSelectable,
+  cellStatus: () => props.cellStatus,
   window: true,
 });
 
@@ -223,6 +240,7 @@ watch(
       :enter-action="enterAction"
       :row-class="rowClass"
       :row-attrs="rowAttrs"
+      :row-status="rowStatus"
       @row-click="(row: Row, ev: MouseEvent) => emit('row-click', row, ev)"
       @row-dblclick="(row: Row, ev: MouseEvent) => emit('row-dblclick', row, ev)"
       @viewport-metrics-change="size.onMetrics"

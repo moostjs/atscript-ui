@@ -19,6 +19,7 @@ export {
 } from "./components/as-filters";
 export { AsTableActions, type AsTableActionsProps } from "./components/as-table-actions";
 export { AsPresetPicker } from "./components/as-preset-picker";
+export { AsStatusBadge, type AsStatusBadgeProps } from "./components/as-status-badge";
 
 // The parts to replace by `controls` and `types`
 export * from "./components/defaults";
@@ -89,6 +90,7 @@ export type {
   ActionSelectionTarget,
   ActionsLevel,
   ApplyUrlQueryOptions,
+  CellStatusMap,
   ChartPoint,
   ChartRef,
   ChartTick,
@@ -128,6 +130,7 @@ export type {
   RowHookContext,
   RowSelectableHook,
   RowSelectableVerdict,
+  RowStatusHook,
   SelectAllState,
   SelectionResetEvent,
   TableChartOptions,
@@ -141,6 +144,9 @@ export type {
   TotalLine,
   TotalNumber,
   TotalsRow,
+  UiStatus,
+  UiStatusAnswer,
+  UiStatusInfo,
 } from "@atscript/ui-core/table";
 export type {
   ActionGate,

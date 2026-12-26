@@ -6,7 +6,7 @@ import { useAsOrderableList, type UseAsOrderableListOptions } from "../../hooks"
 
 export interface OrderableListProps<T> extends UseAsOrderableListOptions<T> {
   /** What the list is called for a screen reader. */
-  label?: string;
+  label?: string | undefined;
   /** In place of the label. */
   renderLabel?: (item: { label: string; value: string }) => ReactNode;
   /** After the label. */

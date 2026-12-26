@@ -220,7 +220,7 @@ The options are the props of [`<AsTable>`](/api/react-table#astable) that say ho
 | `useAsSelectAll(grid)`                          | What `renderSelectHeader` gets, and `controlProps` for the checkbox                                                                                     |
 | `useAsTableRows(grid)`                          | `rows`, one [`AsRowView`](#asrowview) for each; `bodyProps` for the `<tbody>`; `spaceAbove` and `spaceBelow`, the height of the rows that are not drawn |
 | `useAsTableStatus(grid)`                        | `kind`: `"error"`, `"empty"` or `undefined`. `error`, `retry`, `searchTerm`, `noMatchText`, `hasActiveFilters`, `clearFilters`                          |
-| `useAsCellComponents(columns)`                  | The component of each column, by path, from `types` and `components`                                                                                    |
+| `useAsCellComponents(columns, grid?)`           | The component of each column, by path, from `types` and `components`. With the grid, our cells show its `cellStatus`                                    |
 | `useAsTableMaps()`                              | `types`, `components`, `controls` and the maps for forms, as `<AsTableRoot>` got them                                                                   |
 | `useAsControls({ filterField: AsFilterField })` | The component of the app for a part, else the given one                                                                                                 |
 
@@ -261,7 +261,7 @@ interface AsRowView {
   selectable: boolean;
   /** Why not. */
   reason: string | undefined;
-  /** From `rowClass` and `rowAttrs`. */
+  /** From `rowClass`, `rowAttrs` and `rowStatus`. */
   className: string | undefined;
   attributes: AsRowAttributes | undefined;
   /** In a window table: the place on the screen, `key` for the fastest scrolling. */
@@ -343,7 +343,7 @@ For an input outside of the table, such as a search box: the arrow keys move thr
 function useTableRenderer(given: UseTableRendererOptions, table?: AsTableHandle): ColumnDef[];
 ```
 
-For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
+For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), what values mean (`cellStatus`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
 
 ## Texts and language {#value-texts}
 
@@ -352,6 +352,8 @@ For rows that you draw without `useAsTableGrid()`: tells the table how they are 
 function useCellText(row: AsRow, column: ColumnDef): string;
 /** The texts of a list. `undefined` if there are objects in it. */
 function useCellItems(row: AsRow, column: ColumnDef): string[] | undefined;
+/** What `cellStatus` of the table says of this cell. */
+function useCellStatus(row: AsRow, column: ColumnDef): UiStatusInfo | undefined;
 
 /** The language and the time zone of cells. */
 function useCellLocale(): UseCellLocaleReturn;
@@ -595,24 +597,25 @@ function useTableChart(options: TableChartOptions, table?: AsTableHandle): UseTa
 
 All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/react-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. A point is the same object as long as it says the same.
 
-| Member                         | What it is                                                                                                                                          |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                              |
-| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                 |
-| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                |
-| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined` |
-| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                             |
-| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                    |
-| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                              |
-| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                             |
-| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. Empty for plain numbers                                                 |
-| `refLabel`                     | The label of the field with the currency or unit                                                                                                    |
-| `more`                         | There are older periods than the first one: more than 60 years                                                                                      |
-| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                   |
-| `outdated`                     | The same, and old points are there meanwhile                                                                                                        |
-| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                    |
-| `isEmpty`                      | It has loaded, and no row matches                                                                                                                   |
-| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                               |
+| Member                         | What it is                                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                               |
+| `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing |
+| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                  |
+| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                 |
+| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined`  |
+| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                              |
+| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                     |
+| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                               |
+| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                              |
+| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. Empty for plain numbers                                                  |
+| `refLabel`                     | The label of the field with the currency or unit                                                                                                     |
+| `more`                         | There are older periods than the first one: more than 60 years                                                                                       |
+| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                    |
+| `outdated`                     | The same, and old points are there meanwhile                                                                                                         |
+| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                     |
+| `isEmpty`                      | It has loaded, and no row matches                                                                                                                    |
+| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                |
 
 ```typescript
 interface ChartPoint {

@@ -25,14 +25,18 @@ const GroupingConfig = lazyPart(
   async () => (await import("../internal/grouping-config")).GroupingConfig,
 );
 
-const findSearch = (content: HTMLElement) =>
-  content.querySelector<HTMLElement>("[role='tabpanel']:not([hidden]) .as-orderable-list-search");
-
 /** The settings of the table: its groups, its columns, its filter fields, how it is sorted. */
 export function AsConfigDialog() {
   const open = useTableState((state) => state.configDialogOpen);
   const table = useTableContext();
   const tabs = useAsConfigTabs();
+  /** The tab of the groups has a search only below what is chosen: there the focus stays. */
+  const findSearch = (content: HTMLElement) =>
+    table.getState().configTab === "groups"
+      ? null
+      : content.querySelector<HTMLElement>(
+          "[role='tabpanel']:not([hidden]) .as-orderable-list-search",
+        );
   return (
     <AsDialog
       open={open}
@@ -78,8 +82,8 @@ function Settings() {
       >
         <Tabs.List className="as-config-tabs-list">
           {grouping && tabs.includes("groups") && (
-            <Tab value="groups" active={tab} icon="i-as-grouping" count={grouping.by.length}>
-              {t("UI_TABLE_GROUPS")}
+            <Tab value="groups" active={tab} icon="i-as-grouping">
+              {t("UI_GROUP_SETTINGS")}
             </Tab>
           )}
           {tabs.includes("columns") && (
@@ -105,6 +109,7 @@ function Settings() {
         )}
         <Tabs.Content value="columns" className="as-config-tab-content">
           <Fields
+            label={t("UI_TABLE_COLUMNS")}
             columns={allColumns}
             value={columns}
             onChange={(next) => draft.set({ columns: next })}
@@ -120,6 +125,7 @@ function Settings() {
         </Tabs.Content>
         <Tabs.Content value="filters" className="as-config-tab-content">
           <Fields
+            label={t("UI_TABLE_FILTERS")}
             columns={draft.filterableColumns}
             value={filters}
             onChange={(next) => draft.set({ filters: next })}
@@ -210,7 +216,7 @@ interface TabProps {
   value: ConfigTab;
   active: ConfigTab;
   icon: string;
-  count: number;
+  count?: number;
   children: ReactNode;
 }
 
@@ -218,10 +224,17 @@ function Tab({ value, active, icon, count, children }: TabProps) {
   return (
     <Tabs.Trigger value={value} className="as-config-tab-trigger">
       <span className={cx("as-config-tab-icon", icon)} aria-hidden="true" />
-      {children}{" "}
-      <span className={cx("as-config-tab-count", value === active && "as-config-tab-count-active")}>
-        {count}
-      </span>
+      {children}
+      {count !== undefined && (
+        <>
+          {" "}
+          <span
+            className={cx("as-config-tab-count", value === active && "as-config-tab-count-active")}
+          >
+            {count}
+          </span>
+        </>
+      )}
     </Tabs.Trigger>
   );
 }

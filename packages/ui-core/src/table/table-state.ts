@@ -113,6 +113,7 @@ import { collectIdentifiers, type PromptCtx } from "./trigger-action";
 import type { CellLocaleRefs } from "../locale/cell-locale";
 import { createAskApp, type AskApp } from "../ask-app";
 import { createCellBindings } from "./cell-bindings";
+import { createCellStatus, type CellStatusMap } from "./status";
 import { createValuePickers } from "./value-pickers";
 import { writeAs } from "./url-query-owner";
 import type { UseLocalDraftReturn } from "./local-draft";
@@ -647,6 +648,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const askApp = createAskApp(env.onFunctionError);
 
   // Renderer-owned: pushed in by `<AsTable>` / `<AsWindowTable>` watchers.
+  const cellStatusMap = shallowRef<CellStatusMap>();
+  const cellStatus = createCellStatus(() => cellStatusMap.value, askApp);
   const rowDelete = ref<boolean | RowDeleteOpt>(false);
   const includeActions = ref(false);
   const selectMode = ref<SelectionMode>("none");
@@ -1546,6 +1549,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         isGroupedAsked(),
     ),
     scope: currentSelectionQuery,
+    base: () => selectionQueryOf({ filter: forceFilters.value ?? {}, controls: {} }),
     clock: computed(() => ({ timeZone: timeZone.value, weekStart: weekStart.value })),
     typed: () => [filters.value, residualFilters.value, searchTerm.value],
     settled: settledChanges,
@@ -1923,6 +1927,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     cellText,
     cellItems,
     cellBindings,
+    cellStatusMap,
+    cellStatus,
     valuePickers,
     resolveHref: (url) => (resolveHref && linkKindOf(url) === "path" ? resolveHref(url) : url),
     isPkSelected,

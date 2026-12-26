@@ -81,12 +81,11 @@ test.describe("Section 2 — Cell rendering by type", () => {
     expect((await idCell.textContent())?.trim() ?? "").toMatch(/^\d+$/);
 
     // Status — custom `@ui.table.type 'status'` renderer (AsCellStatusBadge).
-    // Exposes a span.as-status-badge with a scope-* class that maps to the
-    // semantic state. `active` → `scope-good` per the demo's component.
+    // Renders `<AsStatusBadge>`; `active` means `good` on this page.
     const statusCell = await cellLocatorByPath(table, adminRow, "status");
     const statusBadge = statusCell.locator(".as-status-badge");
     await expect(statusBadge).toHaveText("active");
-    await expect(statusBadge).toHaveClass(/scope-good/);
+    await expect(statusBadge).toHaveAttribute("data-as-status", "good");
     // `@ui.table.fn.attr 'data-status', '(row) => row.status'` — a per-row
     // function of the row, bound on the cell.
     await expect(statusCell).toHaveAttribute("data-status", "active");
@@ -284,15 +283,11 @@ test.describe("Section 2 — Cell rendering by type", () => {
     await page.keyboard.press("Escape");
     await expect(popup).toHaveCount(0);
 
-    // Status — `@ui.table.component 'status-badge'` route (named-component
-    // override, distinct from the cell-type 'status' route used by users).
-    // Find any visible row's status cell and assert it carries the badge
-    // span with a known scope class.
-    const statusCell = await cellLocatorByPath(table, table.locator("tbody tr").first(), "status");
-    const statusBadge = statusCell.locator(".as-status-badge");
-    await expect(statusBadge).toHaveCount(1);
-    const badgeClass = (await statusBadge.getAttribute("class")) ?? "";
-    expect(badgeClass).toMatch(/\bscope-(?:good|warn|error|neutral)\b/u);
+    // Status — a stock cell with the page's `cellStatus`: a badge with the option's label.
+    const cancelled = table.locator("tbody tr").filter({ hasText: "cancelled" }).first();
+    const badge = (await cellLocatorByPath(table, cancelled, "status")).locator(".as-status-badge");
+    await expect(badge).toHaveText("cancelled");
+    await expect(badge).toHaveAttribute("data-as-status", "error");
   });
 
   test("2.5: Customers — @db.json opaque objects render via JSON popover", async ({ page }) => {

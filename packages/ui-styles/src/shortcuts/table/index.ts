@@ -14,8 +14,8 @@ import { asFilterFieldShortcuts } from "./as-filter-field";
 import { asFiltersShortcuts } from "./as-filters";
 import { asFpillShortcuts } from "./as-fpill";
 import { asGroupingShortcuts } from "./as-grouping";
+import { asKpisShortcuts } from "./as-kpis";
 import { asNameBubbleShortcuts } from "./as-name-bubble";
-import { asNumbersShortcuts } from "./as-numbers";
 import { asOrderableListShortcuts } from "./as-orderable-list";
 import { asPageShortcuts } from "./as-page";
 import { asPresetDialogShortcuts } from "./as-preset-dialog";
@@ -25,6 +25,7 @@ import { asRowActionsShortcuts } from "./as-row-actions";
 import { asSelectionBannerShortcuts } from "./as-selection-banner";
 import { asSorterShortcuts } from "./as-sorter";
 import { asStepperShortcuts } from "./as-stepper";
+import { asStatusShortcuts } from "./as-status";
 import { asTableActionsShortcuts } from "./as-table-actions";
 import { asTableShortcuts } from "./as-table";
 import { asWindowScrollbarShortcuts } from "./as-window-scrollbar";
@@ -49,8 +50,8 @@ export {
   asFiltersShortcuts,
   asFpillShortcuts,
   asGroupingShortcuts,
+  asKpisShortcuts,
   asNameBubbleShortcuts,
-  asNumbersShortcuts,
   asOrderableListShortcuts,
   asPageShortcuts,
   asPresetDialogShortcuts,
@@ -60,6 +61,7 @@ export {
   asSelectionBannerShortcuts,
   asSorterShortcuts,
   asStepperShortcuts,
+  asStatusShortcuts,
   asTableActionsShortcuts,
   asTableShortcuts,
   asWindowScrollbarShortcuts,
@@ -91,6 +93,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asSelectionBannerShortcuts,
   asSorterShortcuts,
   asStepperShortcuts,
+  asStatusShortcuts,
   asTableActionsShortcuts,
   asWindowTableShortcuts,
   asWindowSkeletonShortcuts,
@@ -100,7 +103,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asAddListShortcuts,
   asAnalyticalTableShortcuts,
   asGroupingShortcuts,
+  asKpisShortcuts,
   asNameBubbleShortcuts,
-  asNumbersShortcuts,
   asChartShortcuts,
 ]);

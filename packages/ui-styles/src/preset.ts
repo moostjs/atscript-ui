@@ -62,6 +62,12 @@ export const defaultAsIconAliases: Record<string, string> = {
   trash: "iconoir:trash",
   loading: "loading",
   warning: "ph:warning-circle",
+  // Of a status: each has another shape.
+  "status-good": "ph:check-circle-fill",
+  "status-warning": "ph:warning-fill",
+  "status-error": "ph:warning-diamond-fill",
+  "status-info": "ph:info-fill",
+  "status-neutral": "ph:minus-circle",
   "field-empty": "field-empty",
   "field-fill": "field-fill",
 };

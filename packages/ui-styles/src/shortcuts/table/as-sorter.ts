@@ -1,5 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
-import { whenCoarse } from "../form/_shared";
+import { whenCoarse, whenForcedColors } from "../form/_shared";
+import { focusRing, scrollbarHidden } from "./_shared";
 
 export const asSorterShortcuts = defineShortcuts({
   "as-sorter-label": {
@@ -19,6 +20,24 @@ export const asSorterShortcuts = defineShortcuts({
     [`${whenHover}not-disabled:`]: "text-current",
   },
   "as-sorter-segment-btn-active": "layer-2 text-current",
+  // One of a few, or a single one to switch on: a button with `aria-pressed`. For the tools of an app too.
+  "as-segment": `as-sorter-segment max-w-full overflow-x-auto ${scrollbarHidden}`,
+  "as-segment-btn": {
+    "": "as-sorter-segment-btn h-fingertip-s shrink-0",
+    "aria-[pressed=true]:": "layer-2 text-current",
+    [`${whenForcedColors}aria-[pressed=true]:`]:
+      "[forced-color-adjust:none] bg-[Highlight] text-[HighlightText]",
+    "focus-visible:": focusRing,
+    "disabled:": "opacity-50 cursor-not-allowed",
+    [whenCoarse]: "h-fingertip-m",
+  },
+  // In its place where there are too many choices for buttons: a `<select>` of the same height.
+  "as-segment-select": {
+    "": "scope-primary layer-0 i8-bare h-fingertip-m px-$xs text-callout cursor-pointer",
+    // That of `i8-bare` is transparent, and forced colours draw it.
+    [`${whenForcedColors}[&:not(:focus-visible)]:`]: "[outline-style:none]",
+    [whenCoarse]: "h-fingertip-l",
+  },
   "as-sorter-direction-disabled": "opacity-50 cursor-not-allowed",
   "as-sorter-lock":
     "inline-flex items-center gap-$xxs text-callout text-current/70 whitespace-nowrap flex-shrink-0",

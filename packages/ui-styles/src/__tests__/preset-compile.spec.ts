@@ -660,3 +660,14 @@ describe("forced colors (high contrast themes)", () => {
     expect(parseBody(base[2] || "").outline).toBe("2px none");
   });
 });
+
+it("a card has its frame, its room and its layer only without `as-no-card` on it or around it", async () => {
+  const utils = await parse("as-card");
+  expect(utils.length).toBeGreaterThan(0);
+  for (const [, selector] of utils) {
+    expect(selector).toContain(":where(:not(.as-no-card,.as-no-card *))");
+  }
+  expect(allDeclarations(utils)).toMatchObject({ "border-width": "1px", padding: "1em" });
+  const uno = await createGenerator(createAsBaseUnoConfig());
+  expect(await uno.parseToken("as-no-card")).toBeFalsy();
+});

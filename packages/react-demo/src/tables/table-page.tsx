@@ -135,6 +135,8 @@ function Loaded({ path, label }: TablePageProps) {
           rowSelectable: selection?.rowSelectable,
           // Not where a table's one row action would share a menu with it.
           rowDelete: canWrite && !demo.noRowDelete,
+          cellStatus: demo.cellStatus,
+          rowStatus: demo.rowStatus,
           columnMenu: demo.columnMenu ?? DEFAULT_COLUMN_MENU,
         }}
       />
@@ -145,7 +147,10 @@ function Loaded({ path, label }: TablePageProps) {
 interface RowsProps {
   table: AsTableHandle;
   demo: Partial<DemoTable>;
-  options: Pick<AsTableProps, "select" | "rowSelectable" | "rowDelete" | "columnMenu">;
+  options: Pick<
+    AsTableProps,
+    "select" | "rowSelectable" | "rowDelete" | "columnMenu" | "cellStatus" | "rowStatus"
+  >;
 }
 
 function Rows({ table, demo, options }: RowsProps) {

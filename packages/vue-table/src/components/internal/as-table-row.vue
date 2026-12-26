@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Component, Slots } from "vue";
+import { computed, type Component, type ComputedRef, type Slots } from "vue";
+import { keepStatus, rowStatusAttrs, type UiStatusInfo } from "@atscript/ui-core/table";
 import type { ColumnDef } from "@atscript/ui";
 import type { ReactiveTableState, RowClassHook, RowSelectableVerdict, SelectOn } from "../../types";
 import { getCellValue } from "@atscript/ui-table";
@@ -30,6 +31,8 @@ const props = defineProps<{
   selectable: RowSelectableVerdict;
   rowClass: ReturnType<RowClassHook> | undefined;
   rowAttrs: Record<string, unknown> | undefined;
+  /** Set only for a table with a `rowStatus` function. */
+  statusOf: ((row: Record<string, unknown>) => UiStatusInfo | undefined) | undefined;
   selected: boolean;
   active: boolean;
   rowId: string | undefined;
@@ -53,6 +56,18 @@ const props = defineProps<{
 }>();
 // The default cell's text, rendered inline (`AsTableCellValue` without its component).
 const { cellText } = useCellText();
+
+let status: ComputedRef<UiStatusInfo | undefined> | undefined;
+/**
+ * `rowAttrs`, and the status: asked again when the row changes, not at each render. A table without
+ * the function has not even the computed.
+ */
+function attrsWithStatus() {
+  if (!props.statusOf) return props.rowAttrs;
+  status ??= computed((before) => keepStatus(before, props.statusOf?.(props.row)));
+  const info = status.value;
+  return info ? { ...props.rowAttrs, ...rowStatusAttrs(info) } : props.rowAttrs;
+}
 </script>
 
 <template>
@@ -62,7 +77,7 @@ const { cellText } = useCellText();
     aria / data contract.
   -->
   <tr
-    v-bind="rowAttrs"
+    v-bind="attrsWithStatus()"
     :id="rowId"
     :role="'row'"
     :aria-rowindex="index + 2"

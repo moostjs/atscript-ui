@@ -186,7 +186,7 @@ fieldOf(def, "shipTo.city"); // only when shipTo has no section of its own
 fieldOf(def as FormDef, "help"); // a button or a text: the data does not have it
 ```
 
-`FieldPathOf<TData>` and `FieldValueAt<TData, P>` are the types of the path and of its value. Guide: [A Form in Your Own Layout](/forms/own-ui#fields-by-name).
+`FieldPathOf<TData>` and `FieldValueAt<TData, P>` are the types of the path and of its value. `"address.city"` is checked to its end, down to the third level: what is below it is any text. Guide: [A Form in Your Own Layout](/forms/own-ui#fields-by-name).
 
 ### `createFormData()` {#createformdata}
 

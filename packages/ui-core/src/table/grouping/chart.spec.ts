@@ -12,7 +12,8 @@ import {
   type Sales,
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
-import { createTableChart, inSentence, type TableChartOptions } from "./chart";
+import { createTableChart, type TableChartOptions } from "./chart";
+import { inSentence } from "./texts";
 import { createTableTotals } from "./totals";
 
 const TZ = "Europe/Berlin";
@@ -192,6 +193,22 @@ describe("bars", () => {
     expect(chart.ticks.value.map((tick) => tick.text)).toEqual(["0", "2", "4", "6", "8", "10"]);
     live.value = { ...live.value, label: "Mine" };
     expect(chart.title.value).toBe("Mine");
+  });
+
+  it("keeps the count of the most points while a filter leaves fewer; another field starts anew", async () => {
+    const { chart, load, filter, live } = await setup({ by: "country", total: COUNT });
+    expect(chart.pointCount.value).toBe(0);
+    await load();
+    expect(chart.pointCount.value).toBe(5);
+    await filter({ id: is("lt", 3) });
+    expect([chart.points.value.length, chart.pointCount.value]).toEqual([2, 5]);
+    await filter({ id: is("lt", 0) });
+    expect([chart.points.value.length, chart.pointCount.value]).toEqual([0, 5]);
+    live.value = { by: "channel", total: COUNT };
+    await settle();
+    expect(chart.pointCount.value).toBe(0);
+    await filter({});
+    expect([chart.points.value.length, chart.pointCount.value]).toEqual([2, 2]);
   });
 
   it("without `total` the first of the grouping; a field alone by its own", async () => {

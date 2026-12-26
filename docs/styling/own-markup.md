@@ -4,7 +4,7 @@ description: Give your own markup the look of the forms and tables around it - V
 
 # Styles for Your Own Markup
 
-With the [setup](/guide/installation#unocss) for [UnoCSS](https://unocss.dev) your own markup can use the same colors, sizes and dark mode as our components. The [pre-built stylesheet](/styling/prebuilt-css#what-the-files-hold) does not have the classes on this page: write plain CSS there.
+With the [setup](/guide/installation#unocss) for [UnoCSS](https://unocss.dev) your own markup can use the same colors, sizes and dark mode as our components. The [pre-built stylesheet](/styling/prebuilt-css#what-the-files-hold) has only `as-card` and `as-segment` of the classes on this page: write plain CSS for the others there.
 
 ## Classes that follow the theme
 
@@ -34,11 +34,13 @@ export const changes = defineShortcuts({
 
 ## Ready parts for a page
 
-| Class                                                                       | What it is                                                                  |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `as-status-badge`                                                           | a small colored label, for a status in a [table cell](/tables/custom-cells) |
-| `as-page-header`, `as-page-toolbar`, `as-page-search` and other `as-page-…` | title, buttons and search box above a table                                 |
-| `as-fpill` and other `as-fpill-…`                                           | a filter drawn as one pill, with its label and its values                   |
+| Class                                                                       | What it is                                                                                                                      |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `as-status-badge`                                                           | a small colored label. For a status with an icon take the component [`<AsStatusBadge>`](/tables/customization#status-own-cells) |
+| `as-page-header`, `as-page-toolbar`, `as-page-search` and other `as-page-…` | title, buttons and search box above a table                                                                                     |
+| `as-segment` with `as-segment-btn`                                          | a few buttons as one switch, as in the [head of a chart](/tables/charts#tools)                                                  |
+| `as-card`                                                                   | the frame of our [charts](/tables/charts#card)                                                                                  |
+| `as-fpill` and other `as-fpill-…`                                           | a filter drawn as one pill, with its label and its values                                                                       |
 
 ```html
 <span class="as-status-badge scope-good">paid</span>

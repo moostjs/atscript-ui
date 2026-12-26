@@ -1,4 +1,4 @@
-import { mergeFilters, str, type ColumnDef, type PeriodUnit, type TotalFn } from "@atscript/ui";
+import { mergeFilters, type ColumnDef, type PeriodUnit } from "@atscript/ui";
 import {
   ALL_TIME,
   chartNumber,
@@ -14,7 +14,6 @@ import {
   isOnePeriod,
   isSameValue,
   loadPeriods,
-  loadRefs,
   loadTopGroups,
   measureRefs,
   onlyValueOf,
@@ -44,6 +43,7 @@ import {
 import { bucketLabel } from "@uniqu/core";
 import {
   computed,
+  nextTick,
   shallowRef,
   watch,
   type ComputedRef,
@@ -54,9 +54,19 @@ import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
 import { choicesOf, filterOn, NO_CONDITIONS, type Choice } from "./choices";
 import { createLoader, createLoads, type Asked } from "./loader";
-import { requestShareOf } from "./request-share";
+import {
+  loadRefChoices,
+  pickRef,
+  tableRefOf,
+  type Ask,
+  type ChartRef,
+  type RefChoice,
+  type TableRef,
+} from "./refs";
 import { clockKeyOf, pageSizeOf, roundOf, type Round } from "./rounds";
-import { createGroupingTexts } from "./texts";
+import { createGroupingTexts, totalOf } from "./texts";
+
+export type { ChartRef } from "./refs";
 
 export type ChartType = "bars" | "columns" | "line" | "donut" | "pie";
 
@@ -131,17 +141,16 @@ export interface ChartWhole {
   label: string;
 }
 
-/** A currency or a unit, or both, that the chart can show. */
-export interface ChartRef {
-  value: string;
-  text: string;
-}
-
 /** All of a chart but its elements. */
 export interface TableChart extends Unit {
   /** What is drawn, which can be another one than asked for. It changes together with the points. */
   type: ComputedRef<ChartType>;
   points: ComputedRef<ChartPoint[]>;
+  /**
+   * So many points to keep the height of, for bars below each other: the most there were since this
+   * total by this field is shown. With a filter elsewhere there may be fewer, and nothing moves.
+   */
+  pointCount: ComputedRef<number>;
   trend: ComputedRef<ChartTrend | undefined>;
   /** Missing where the points are no parts of a whole: averages, amounts below zero. */
   whole: ComputedRef<ChartWhole | undefined>;
@@ -155,7 +164,10 @@ export interface TableChart extends Unit {
   clear: () => void;
   /** The filter of the table chooses values of this chart, also some without a point. */
   hasChoice: ComputedRef<boolean>;
-  /** The currencies or units there are, those of the most rows first; empty for a plain number. */
+  /**
+   * The currencies or units there are, those of the most rows first; empty for a plain number, and
+   * with `AsKpis` on the page: their switch is for the charts, too.
+   */
   refs: ComputedRef<ChartRef[]>;
   /** The one that is shown. */
   ref: ComputedRef<string | undefined>;
@@ -199,13 +211,16 @@ interface AskedChart extends Asked {
   max?: number;
   /** The fields with the currency and the unit of the total. */
   refFields: string[];
+  /** That of the tiles, which this chart follows when there are any. */
+  choice?: TableRef;
 }
 
-interface RefChoice extends ChartRef {
-  refs: Record<string, unknown>;
+interface ChartRefs {
+  refs: RefChoice[];
+  ref?: RefChoice;
 }
 
-interface ChartPage {
+interface ChartPage extends ChartRefs {
   what: AskedChart;
   groups: readonly TotalsGroup[];
   rest?: TotalsGroup;
@@ -216,8 +231,6 @@ interface ChartPage {
   /** When it was loaded. */
   now: number;
   more: boolean;
-  refs: RefChoice[];
-  ref?: RefChoice;
 }
 
 /** The user's filter on the field of a chart. */
@@ -251,15 +264,16 @@ export function createTableChart(
   options: () => TableChartOptions,
 ): TableChart {
   const { grouped } = state;
-  const share = requestShareOf(state);
   const texts = createGroupingTexts(state);
   const chosen = choicesOf(state);
-  /** The currency the user has switched to. */
+  /** The currency the user has switched to in this chart. */
   const askedRef = shallowRef<string>();
   /** The first one shown: without a switch of the user the chart comes back to it. */
   let firstRef: string | undefined;
   /** The one of the numbers there are, or on their way. */
   const currentRef = shallowRef<string>();
+  /** The most points there were, and what they were of. */
+  const most = shallowRef({ key: "", count: 0 });
   /** The longer periods that were needed, by {@link periodKey}. */
   const periods = shallowRef<ReadonlyMap<string, PeriodUnit>>(new Map());
 
@@ -270,16 +284,9 @@ export function createTableChart(
 
   const input = computed<TableGroupingInput | undefined>(() => {
     const { by, total } = options();
-    const wanted = total === undefined ? state.grouping.value?.totals[0] : totalOf(total);
+    const wanted = total === undefined ? state.grouping.value?.totals[0] : totalOf(state, total);
     return wanted && { by: [by], totals: [wanted] };
   });
-
-  function totalOf(total: string | GroupingTotal): GroupingTotal {
-    if (typeof total !== "string") return total;
-    const { defaults, all } = grouped.offered.value;
-    const isIts = ({ field }: GroupingTotal) => field === total;
-    return defaults.find(isIts) ?? all.find(isIts) ?? { fn: "sum", field: total };
-  }
 
   const asked = computed<AskedChart | null>(() => {
     if (!state.grouping.value || !input.value) return null;
@@ -291,17 +298,21 @@ export function createTableChart(
     const { type } = typeOf(options().type, by, total);
     const isRound = isRing(type);
     const limit = pageSizeOf(options().limit ?? (isRound ? DEFAULT_SLICES : DEFAULT_LIMIT));
+    const refFields = column ? measureRefs(column) : [];
+    const choice = refFields.length > 0 ? tableRefOf(state, refFields) : undefined;
     const out = {
       by,
       total,
       limit: isRound ? Math.min(limit, MAX_SLICES) : limit,
       // Only where it matters: else a ring and bars with the same limit have the same points.
       max: isRound && limit >= MAX_SLICES ? MAX_SLICES : undefined,
-      refFields: column ? measureRefs(column) : [],
+      refFields,
     };
-    const ref = out.refFields.length > 0 ? askedRef.value : undefined;
-    const key = JSON.stringify([out, ref]);
-    return { ...out, type, hasPeriods: by.period !== undefined, key };
+    const isFollowing = choice !== undefined && isFollower(choice);
+    const ref = isFollowing ? choice.shown()?.value : choice && askedRef.value;
+    // Without the tiles it needs the list of currencies for its own switch.
+    const key = JSON.stringify([out, ref, isFollowing]);
+    return { ...out, choice, type, hasPeriods: by.period !== undefined, key };
   });
 
   const told = new Set<string>();
@@ -356,14 +367,11 @@ export function createTableChart(
     asked: () => asked.value,
     async load(what, round, ask) {
       const source = state.tableDef.value!;
-      const { by, total, limit, max, refFields } = what;
-      // At the start with a choice, by a link: in another currency the chosen point may be missing.
-      const isStart = own.value.isChoice && askedRef.value === undefined && firstRef === undefined;
-      const [refs, ofChosen] = await Promise.all([
-        refsOf(what, round, ask),
-        isStart ? refsOf(what, roundOf(grouped.scope(), round.epoch), ask) : [],
-      ]);
-      const ref = pickRef(refs, ofChosen[0]?.value);
+      const { by, total, limit, max, refFields, choice } = what;
+      const { refs, ref } =
+        choice && isFollower(choice)
+          ? await followedRef(choice, round, ask)
+          : await ownRef(what, round, ask);
       const page = { what, refs, ref, groups: [], more: false, now: Date.now() };
       currentRef.value = ref?.value;
       if (refFields.length > 0 && !ref) return page;
@@ -394,50 +402,39 @@ export function createTableChart(
       );
       return { ...page, ...found };
     },
-    onLoaded(page, { by }) {
+    onLoaded(page, { by, key }) {
       firstRef ??= page.ref?.value;
       texts.load(by, page.groups);
+      most.value = { key, count: pointCount.value };
     },
   });
   const { page, loading, outdated, error } = loader;
 
-  async function refsOf(
-    { refFields }: AskedChart,
-    round: Pick<Round, "scope" | "signature">,
-    ask: Parameters<typeof loadRefs>[3],
-  ): Promise<RefChoice[]> {
-    if (refFields.length === 0) return [];
-    const source = state.tableDef.value!;
-    const only = refFields.map((field) => onlyValueOf(source, field, round.scope.filter));
-    let list = only.every((one) => one !== undefined)
-      ? [Object.fromEntries(refFields.map((field, i) => [field, only[i]!.value]))]
-      : share.refs.get(round, refFields);
-    if (!list) {
-      list = await loadRefs(source, round.scope, refFields, ask);
-      share.refs.set(round, refFields, list);
-    }
-    return list.map((refs) => {
-      const values = refFields.map((field) => refs[field] ?? null);
-      const [first] = values;
-      const isPlain = values.length === 1 && first !== null && first !== "";
-      return {
-        refs,
-        value: isPlain ? str(first) : JSON.stringify(values),
-        text: values.map((value) => str(value ?? "") || texts.t("UI_FILTER_EMPTY")).join(" / "),
-      };
-    });
+  /** The one of the tiles, which the chart has as well: it leaves out no row that they count. */
+  async function followedRef(choice: TableRef, { epoch }: Round, ask: Ask): Promise<ChartRefs> {
+    const known = await choice.find(epoch, ask);
+    // If this has changed the currency, the chart asks again by itself, and this load is cancelled.
+    await nextTick();
+    return { refs: [], ref: pickRef(known, choice.asked.value) };
   }
 
   /**
-   * The one of the user or the first one shown (`start`: the one to begin with), then the last one
-   * shown, then that of most rows.
+   * The one of the user or the first one shown (at the start that of most of the chosen rows), then
+   * the last one shown, then that of most rows.
    */
-  function pickRef(refs: readonly RefChoice[], start?: string): RefChoice | undefined {
-    for (const wanted of [askedRef.value ?? firstRef ?? start, page.value?.ref?.value]) {
-      const found = refs.find((one) => one.value === wanted);
-      if (found) return found;
+  async function ownRef({ refFields }: AskedChart, round: Round, ask: Ask): Promise<ChartRefs> {
+    const asked = askedRef.value;
+    // At the start with a choice, by a link: in another currency the chosen point may be missing.
+    const isStart = own.value.isChoice && asked === undefined && firstRef === undefined;
+    const [refs, ofChosen] = await Promise.all([
+      loadRefChoices(state, refFields, round, ask),
+      isStart ? loadRefChoices(state, refFields, roundOf(grouped.scope(), round.epoch), ask) : [],
+    ]);
+    for (const wanted of [asked ?? firstRef ?? ofChosen[0]?.value, page.value?.ref?.value]) {
+      const ref = refs.find((one) => one.value === wanted);
+      if (ref) return { refs, ref };
     }
-    return refs[0];
+    return { refs, ref: refs[0] };
   }
 
   const loads = createLoads(
@@ -521,6 +518,13 @@ export function createTableChart(
       });
     }
     return points;
+  });
+
+  const pointCount = computed(() => {
+    const { key, count } = most.value;
+    // Without points after an error those of before count: they come back.
+    const what = page.value?.what ?? asked.value;
+    return Math.max(drawn.value.length, what?.key === key ? count : 0);
   });
 
   const whole = computed<ChartWhole | undefined>(() => {
@@ -652,32 +656,25 @@ export function createTableChart(
     else write(field, conditions, { conditions, before: limits, period });
   }
 
-  const refs = computed<ChartRef[]>(
-    () => page.value?.refs.map(({ value, text }) => ({ value, text })) ?? [],
-  );
+  const refs = computed<ChartRef[]>(() => {
+    const choice = asked.value?.choice;
+    if (!page.value || (choice && isFollower(choice))) return [];
+    return page.value.refs.map(({ value, text }) => ({ value, text }));
+  });
   const label = computed(() => {
     const { label } = options();
     const what = page.value?.what ?? asked.value;
     if (label !== undefined || !what) return label ?? "";
-    const { locale } = state.textOptions.value;
-    /** As it reads in a sentence, and as it is. */
-    const labels = (path: string) => {
-      const label = texts.label(path);
-      return { field: inSentence(label, path, locale), label };
-    };
-    const { fn, field } = what.total;
-    const total =
-      fn === "sum" || field === "*"
-        ? texts.totals([what.total])[0]!.text
-        : texts.t(TOTAL_TITLES[fn], labels(field));
+    const total = texts.phrase(what.total);
     const period = page.value?.period ?? what.by.period;
     if (period) return texts.t(PERIOD_TEXTS[period].title, { total });
-    return texts.t("UI_CHART_BY_FIELD", { total, ...labels(what.by.field) });
+    return texts.t("UI_CHART_BY_FIELD", { total, ...texts.labels(what.by.field) });
   });
 
   return {
     type,
     points,
+    pointCount,
     trend,
     whole,
     ticks: computed(() => {
@@ -694,11 +691,16 @@ export function createTableChart(
     hasChoice: computed(() => own.value.isChoice),
     refs,
     ref: computed(() => {
+      const choice = asked.value?.choice;
+      if (choice && isFollower(choice)) return choice.shown()?.value;
       const isThere = refs.value.some(({ value }) => value === askedRef.value);
       return isThere ? askedRef.value : page.value?.ref?.value;
     }),
     setRef(value) {
-      if (refs.value.some((one) => one.value === value)) askedRef.value = value;
+      const choice = asked.value?.choice;
+      if (choice && isFollower(choice)) {
+        if (choice.known.value?.there.has(value)) choice.asked.value = value;
+      } else if (refs.value.some((one) => one.value === value)) askedRef.value = value;
     },
     refLabel: computed(() => (page.value?.what.refFields ?? []).map(texts.label).join(" / ")),
     title: label,
@@ -746,14 +748,9 @@ const PERIOD_TEXTS: Record<PeriodUnit, { title: string; trend: string }> = {
   quarter: { title: "UI_CHART_BY_QUARTER", trend: "UI_CHART_TREND_QUARTER" },
   year: { title: "UI_CHART_BY_YEAR", trend: "UI_CHART_TREND_YEAR" },
 };
-const TOTAL_TITLES: Record<Exclude<TotalFn, "sum">, string> = {
-  avg: "UI_CHART_TOTAL_AVG",
-  min: "UI_CHART_TOTAL_MIN",
-  max: "UI_CHART_TOTAL_MAX",
-  count: "UI_CHART_TOTAL_COUNT",
-  countDistinct: "UI_CHART_TOTAL_COUNT_DISTINCT",
-};
 
+/** The tiles of the page have the switch for its currency. */
+const isFollower = ({ leaders }: TableRef): boolean => leaders.value > 0;
 const isRing = (type: ChartType | undefined): boolean => type === "donut" || type === "pie";
 /** An average, a least value or a number of different ones is no part of that of all rows. */
 const addsUp = ({ fn }: GroupingTotal): boolean => fn === "sum" || fn === "count";
@@ -777,20 +774,4 @@ function typeOf(
     return { type, why };
   }
   return { type: wish };
-}
-
-/**
- * A label in the middle of an English sentence: `Sold at` is `sold at`. The name of the field has to
- * show that its first word is no name and no abbreviation; `VAT code`, `iPhone model` and labels in
- * another language stay as they are.
- */
-export function inSentence(label: string, path: string, locale?: string): string {
-  const [first = ""] = label.split(" ");
-  const words = path
-    .replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
-    .toLowerCase()
-    .split(/[^\p{L}\d]+/u);
-  const isPlain = /^\p{Lu}\p{Ll}+$/u.test(first) && words.includes(first.toLowerCase());
-  const isEnglish = locale === undefined || /^en\b/i.test(locale);
-  return isPlain && isEnglish ? label[0]!.toLowerCase() + label.slice(1) : label;
 }
