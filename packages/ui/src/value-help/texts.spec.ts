@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetDefaultClientFactory, setDefaultClientFactory } from "../client-factory";
 import { resetMetaCache, setMetaCacheMaxEntries } from "../shared/meta-cache";
 import { valueHelpKey } from "./extract-ref";
+import { knownValueHelpCodes } from "./known-codes";
 import { resolveValueHelp } from "./resolve";
 import { valueHelpSource } from "./source";
 import { loadValueHelpTexts, onValueHelpTexts, valueHelpText } from "./texts";
@@ -683,5 +684,34 @@ describe("reads that ask nothing or ask again", () => {
     await settle();
     expect(queries.map((q) => q.locale)).toEqual(["en", "de"]);
     expect(valueHelpText(regions, "N", { texts })?.text).toBe("North");
+  });
+});
+
+describe("knownValueHelpCodes", () => {
+  it("finds the codes the dictionary has, 50 per request, and knows their texts", async () => {
+    const values = [2, 1, ...Array.from({ length: 58 }, (_, i) => 100 + i)];
+    expect(await knownValueHelpCodes(authors, values)).toEqual(new Set(["1", "2"]));
+    expect(queries.map(({ request }) => request.filter)).toEqual([
+      { id: { $in: values.slice(0, 50) } },
+      { id: { $in: values.slice(50) } },
+    ]);
+    queries = [];
+    await loadValueHelpTexts(authors, [1, 2]);
+    expect(valueHelpText(authors, 1)?.text).toBe("Ann");
+    expect(queries).toEqual([]);
+  });
+
+  it("keeps to the filter of the binding", async () => {
+    const colors: ValueHelpInfo = {
+      url: "/attribute-options",
+      targetField: "value",
+      filter: { attribute: "color" },
+    };
+    expect(await knownValueHelpCodes(colors, ["M", "L"])).toEqual(new Set(["M"]));
+  });
+
+  it("rejects when the dictionary cannot be read", async () => {
+    failing.add("/authors");
+    await expect(knownValueHelpCodes(authors, [1])).rejects.toThrow("403");
   });
 });

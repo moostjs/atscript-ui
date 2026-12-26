@@ -100,6 +100,7 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_TABLE_SELECTED_MATCHING: "All {count} matching rows are selected.",
   UI_TABLE_SELECT_ALL_MATCHING: "Select all {count} matching",
   UI_TABLE_LOAD_FAILED: "Failed to load values",
+  UI_TABLE_QUERY_TOO_LONG: "The filters are too long for the server. Remove some values.",
   UI_TABLE_NO_MATCHING: "No matching values",
   UI_TABLE_NO_MATCH_SEARCH: "No entries match {term}. Try a different search.",
   UI_TABLE_NO_MATCH_FILTERS: "No entries match the current filters.",
@@ -234,6 +235,32 @@ export const AS_UI_MESSAGES = Object.freeze({
   // An amount in cents, whose digits are those of the currency of each row
   UI_FILTER_ONE_CURRENCY: "Filter by one currency first",
   // Condition names
+  /** The chip for more than 10 values. */
+  UI_FILTER_VALUES_COUNT: "{count} values",
+  /** A filter that a link to the page lacks. */
+  UI_FILTER_NOT_IN_LINK: "Too long for the link.",
+  UI_FILTER_NOT_IN_LINK_SAVE: "Too long for the link. Save it as a view to keep or share it.",
+
+  // ── Pasted values ─────────────────────────────────────────
+  UI_PASTE_ADDED_ONE: "{count} value added",
+  UI_PASTE_ADDED: "{count} values added",
+  /** `values`: the first few. All of them are in the input. */
+  UI_PASTE_REST_ONE: "{count} does not fit: {values}",
+  UI_PASTE_REST: "{count} do not fit: {values}",
+  /** For a reference: codes the dictionary does not have. */
+  UI_PASTE_UNKNOWN_ONE: "{count} is not in the list: {values}",
+  UI_PASTE_UNKNOWN: "{count} are not in the list: {values}",
+  UI_PASTE_KNOWN_ONE: "{count} was there already",
+  UI_PASTE_KNOWN: "{count} were there already",
+  /** A reference whose dictionary could not be asked. */
+  UI_PASTE_UNCHECKED: "Not compared with the list",
+  UI_PASTE_CHECKING: "Looking the values up…",
+  UI_PASTE_TOO_MANY: "{count} values are too many. A filter takes {max}.",
+  UI_PASTE_TOO_LONG: "{count} values are too long for one request. Paste fewer.",
+  UI_PASTE_UNDO: "Undo",
+  UI_PASTE_WHOLE: "Use as one value",
+  UI_FILTER_SHOW_MORE: "Show {count} more",
+
   UI_FILTER_COND_EQ: "equals",
   UI_FILTER_COND_NE: "not equals",
   UI_FILTER_COND_GT: "greater than",
