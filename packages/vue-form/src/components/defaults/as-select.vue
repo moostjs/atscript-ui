@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { listsDictionary, optKey, optLabel, optionValue, isTriState } from "@atscript/ui";
+import {
+  groupOptions,
+  isTriState,
+  listsDictionary,
+  optKey,
+  optLabel,
+  optionValue,
+} from "@atscript/ui";
 import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
@@ -67,13 +74,26 @@ const selected = computed({
         >
           <option v-if="offersEmpty" :value="emptiedValue">{{ placeholder }}</option>
           <option v-else-if="placeholder" value="" disabled>{{ placeholder }}</option>
-          <option
-            v-for="(opt, i) in options"
-            :key="`${i}:${optKey(opt)}`"
-            :value="optionValue(opt)"
-          >
-            {{ optLabel(opt) }}
-          </option>
+          <template v-for="(part, p) in groupOptions(options)" :key="p">
+            <optgroup v-if="part.group" :label="part.group">
+              <option
+                v-for="(opt, i) in part.options"
+                :key="`${i}:${optKey(opt)}`"
+                :value="optionValue(opt)"
+              >
+                {{ optLabel(opt) }}
+              </option>
+            </optgroup>
+            <template v-else>
+              <option
+                v-for="(opt, i) in part.options"
+                :key="`${i}:${optKey(opt)}`"
+                :value="optionValue(opt)"
+              >
+                {{ optLabel(opt) }}
+              </option>
+            </template>
+          </template>
         </select>
         <span class="as-select-caret i-as-chevron-down" aria-hidden="true" />
       </span>

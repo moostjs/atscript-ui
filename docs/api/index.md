@@ -578,6 +578,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`GroupingUrlReader`](/api/ui-table-url#readgroupingurl) ·
 [`groupInteger`](/api/ui-values#decimal-parts) ·
 [`groupKey`](/api/ui-table#groupfilter) ·
+[`groupOptions`](/api/ui-forms#groupoptions) ·
 `GroupRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`GroupStep`](/api/ui-table#groupfilter) ·
 [`groupText`](/api/ui-table#groupfilter)
@@ -687,6 +688,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`omitSkippedNavFields`](/api/ui-forms#formpayload) ·
 [`onMetaCacheReset`](/api/ui-clients#resetmetacache) ·
 [`onValueHelpTexts`](/api/ui-value-help#onvaluehelptexts) ·
+[`optDescription`](/api/ui-forms#resolveoptions) ·
+[`OptionGroup`](/api/ui-forms#groupoptions) ·
 [`optionLabel`](/api/ui-forms#resolveoptions) ·
 [`optionValue`](/api/ui-forms#resolveoptions) ·
 [`optKey`](/api/ui-forms#resolveoptions) ·

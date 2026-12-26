@@ -29,7 +29,7 @@ These texts are translated:
 
 - `@meta.label`, `@meta.description`, and the messages of `@meta.required` and `@expect.*`
 - `@ui.form.placeholder`, `@ui.form.hint`, `@ui.form.prefix`, `@ui.form.suffix`, `@ui.form.label.singular`, `@ui.form.submit.text`
-- the labels of `@ui.form.options`, `@ui.literalLabel` and `@ui.form.action`
+- the labels of `@ui.form.options`, `@ui.literalLabel` and `@ui.form.action`, and the sentence of `@ui.literalLabel`
 - the results of [`@ui.form.fn.*`](/forms/dynamic-fields#texts-in-the-users-language), and the labels of [routes made from models](/tables/model-routes)
 
 **The values of options are never translated**: `'open'` stays `'open'` in your data. So does a select that shows the bare values. Give them labels: [Choices, Lists and Tags](/forms/choices).

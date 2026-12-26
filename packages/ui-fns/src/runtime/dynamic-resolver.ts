@@ -23,6 +23,7 @@ import {
   isFieldDisabled,
   isFieldHidden,
   isFieldReadonly,
+  optDescription,
   resolveOptions,
   resolveStatic,
 } from "@atscript/ui";
@@ -46,26 +47,29 @@ const TEXT_FN_KEYS = new Set<string>([
 ]);
 
 /**
- * Option labels through `t` — new option objects only for labels that change
+ * Option labels, descriptions and groups through `t` — new option objects only for texts that change
  * (the fn may return objects it shares, e.g. from `context`); the list itself
  * when none does.
  */
-function translateOptionLabels(options: TFormEntryOptions[], t: UiT): TFormEntryOptions[] {
+function translateOptionTexts(options: TFormEntryOptions[], t: UiT): TFormEntryOptions[] {
   let out: TFormEntryOptions[] | undefined;
   for (let i = 0; i < options.length; i++) {
     const option = options[i]!;
     if (typeof option !== "object" || option === null || typeof option.label !== "string") continue;
     const label = t(option.label);
-    if (label === option.label) continue;
+    const source = optDescription(option);
+    const description = source && t(source);
+    const group = option.group && t(option.group);
+    if (label === option.label && description === source && group === option.group) continue;
     out ??= options.slice();
-    out[i] = { ...option, label };
+    out[i] = { ...option, label, ...(description && { description }), ...(group && { group }) };
   }
   return out ?? options;
 }
 
 /**
  * A fn result in the app's language: a text result translated by exact
- * match, the labels of computed options too (never their keys: a string
+ * match, the texts of computed options too (never their keys: a string
  * option is its own key).
  */
 function translateResult(fnKey: string, result: unknown, scope: TFnScope): unknown {
@@ -73,7 +77,7 @@ function translateResult(fnKey: string, result: unknown, scope: TFnScope): unkno
     return typeof result === "string" ? scopeT(scope)(result) : result;
   }
   if (fnKey === UI_FORM_FN_OPTIONS && Array.isArray(result)) {
-    return translateOptionLabels(result as TFormEntryOptions[], scopeT(scope));
+    return translateOptionTexts(result as TFormEntryOptions[], scopeT(scope));
   }
   return result;
 }

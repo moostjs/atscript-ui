@@ -158,7 +158,16 @@ export {
   parseStaticAttrs,
   resolveAttrs,
 } from "./shared/field-resolver";
-export { optKey, optLabel, optionLabel, parseStaticOptions, resolveOptions } from "./value-help";
+export {
+  groupOptions,
+  optDescription,
+  optKey,
+  optLabel,
+  optionLabel,
+  parseStaticOptions,
+  resolveOptions,
+  type OptionGroup,
+} from "./value-help";
 // `@ui.valueLabel` — a code shown with its text
 export { arrangeText, codeOf, valueLabelOf } from "./shared/value-label";
 export type { ValueLabel, ValueLabelArrangement, ValueText } from "./shared/value-label";

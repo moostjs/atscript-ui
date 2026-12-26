@@ -21,6 +21,38 @@ export function optLabel(opt: TFormEntryOptions): string {
   return typeof opt === "string" ? opt : opt.label;
 }
 
+/** Extracts the sentence that explains an option entry; `undefined` without one. */
+export function optDescription(opt: TFormEntryOptions): string | undefined {
+  return typeof opt === "string" ? undefined : opt.description || undefined;
+}
+
+/** A part of an option list: the options of one group, or some without any (no `group` key). */
+export interface OptionGroup {
+  group?: string;
+  options: TFormEntryOptions[];
+}
+
+/**
+ * An option list in its groups, for a control that shows them. A group stands where its first
+ * option does, with all its options in their order; options without a group stay where they are,
+ * between the groups. One part, or none for an empty list, when no option has a group.
+ */
+export function groupOptions(options: readonly TFormEntryOptions[] | undefined): OptionGroup[] {
+  const parts: OptionGroup[] = [];
+  const named = new Map<string, OptionGroup>();
+  for (const option of options ?? []) {
+    const group = typeof option === "string" ? undefined : option.group || undefined;
+    let part = group ? named.get(group) : parts.at(-1);
+    if (!part || part.group !== group) {
+      part = group ? { group, options: [] } : { options: [] };
+      parts.push(part);
+      if (group) named.set(group, part);
+    }
+    part.options.push(option);
+  }
+  return parts;
+}
+
 const labelMaps = new WeakMap<object, Map<string, string>>();
 
 /**
@@ -92,7 +124,7 @@ function withValues(
     const key = String(optKey(option));
     const value = valueOf(key);
     return typeof value === "number" || typeof value === "boolean"
-      ? { key, label: optLabel(option), value }
+      ? { ...(typeof option === "object" && option), key, label: optLabel(option), value }
       : option;
   });
 }

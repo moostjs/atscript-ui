@@ -647,16 +647,28 @@ function resolveOptions(
   text?: UserTextT,
 ): TFormEntryOptions[] | undefined;
 
-type TFormEntryOptions = { key: string; label: string; value?: string | number | boolean } | string;
+type TFormEntryOptions =
+  | {
+      key: string;
+      label: string;
+      value?: string | number | boolean;
+      /** A sentence that explains the option, shown by radio buttons. */
+      description?: string;
+      /** The heading that the option stands under. */
+      group?: string;
+    }
+  | string;
 ```
 
 The choices of a field: from `@ui.form.fn.options`, else from `@ui.form.options`, else the values of its type (`'open' | 'paid'`, or Yes and No of a boolean). `undefined` when it has none. A dictionary is not asked: see [`valueHelpSource()`](/api/ui-value-help#valuehelpsource).
 
-`scope` is what a [function of the type](/api/ui-fns#tfnscope) gets. Pass `field.labelsFrom` as `labelsFrom`. `t` words Yes and No, `text` translates the labels of the type.
+`scope` is what a [function of the type](/api/ui-fns#tfnscope) gets. Pass `field.labelsFrom` as `labelsFrom`. `t` words Yes and No, `text` translates the labels and descriptions of the type.
 
 ```typescript
 function optKey(opt: TFormEntryOptions): string;
 function optLabel(opt: TFormEntryOptions): string;
+/** The sentence that explains the option; `undefined` without one. */
+function optDescription(opt: TFormEntryOptions): string | undefined;
 /** What your input has to store: `3` or `true`, not `"3"`. */
 function optionValue(opt: TFormEntryOptions): string | number | boolean;
 /** The label of a stored value; `undefined` when no option has it. Takes a column or `{ options }`. */
@@ -672,6 +684,34 @@ function parseStaticOptions(value: unknown, t?: UserTextT): TFormEntryOptions[];
 A key is always a text. A select over `1 | 2` that stores `"1"` is refused at the submit.
 :::
 
+### `groupOptions()` {#groupoptions}
+
+```typescript
+function groupOptions(options: readonly TFormEntryOptions[] | undefined): OptionGroup[];
+
+interface OptionGroup {
+  /** The heading. Missing for options without a group. */
+  group?: string;
+  options: TFormEntryOptions[];
+}
+```
+
+The options in the parts that a list shows. A group stands where its first option does and has all its options, in their order. Options without a group stay where they are, between the groups. When no option has a group, the result is one part without a heading; for no options it is `[]`.
+
+```typescript
+groupOptions([
+  "Anywhere",
+  { key: "ber", label: "Berlin", group: "Germany" },
+  { key: "ams", label: "Amsterdam", group: "Netherlands" },
+  { key: "ham", label: "Hamburg", group: "Germany" },
+]);
+// [
+//   { options: ["Anywhere"] },
+//   { group: "Germany", options: [Berlin, Hamburg] },
+//   { group: "Netherlands", options: [Amsterdam] },
+// ]
+```
+
 ### `extractLiteralOptions()` {#extractliteraloptions}
 
 ```typescript
@@ -680,7 +720,9 @@ function extractLiteralOptions(
   outer?: TAtscriptAnnotatedType,
   t?: UiT,
   text?: UserTextT,
-): { key: string; label: string; value: string | number | boolean }[] | undefined;
+):
+  | { key: string; label: string; value: string | number | boolean; description?: string }[]
+  | undefined;
 
 /** The type is a union of values only, such as `'open' | 'paid'`. A boolean is none. */
 function isPureLiteralUnion(prop: TAtscriptAnnotatedType): boolean;

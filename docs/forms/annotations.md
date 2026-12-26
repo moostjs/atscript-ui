@@ -101,10 +101,10 @@ For texts and numbers:
 
 ### Choices {#choice-fields}
 
-| Annotation                                | Above       | What it does                                                                                                      | More                                                                           |
-| ----------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `@ui.literalLabel 'open', 'Open'`         | field, type | the label of one value of the type, in forms and tables. Can be repeated. For a `boolean`, `'true'` and `'false'` | [Labels](./choices#labels)                                                     |
-| `@ui.form.options 'In the morning', 'am'` | field, type | one option: the label, then the value. Without the value, the label is the value. Can be repeated                 | [Options that are not in the type](./choices#options-that-are-not-in-the-type) |
+| Annotation                                | Above       | What it does                                                                                                                                                                                     | More                                                                           |
+| ----------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `@ui.literalLabel 'open', 'Open'`         | field, type | the label of one value of the type, in forms and tables. Can be repeated. For a `boolean`, `'true'` and `'false'`. A third argument is [a sentence below a radio button](./choices#descriptions) | [Labels](./choices#labels)                                                     |
+| `@ui.form.options 'In the morning', 'am'` | field, type | one option: the label, then the value. Without the value, the label is the value. Can be repeated                                                                                                | [Options that are not in the type](./choices#options-that-are-not-in-the-type) |
 
 ### Actions {#actions}
 
