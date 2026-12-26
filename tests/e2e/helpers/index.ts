@@ -35,7 +35,12 @@ export { newFinger } from "./finger";
 export { textContrast } from "./contrast";
 
 // Clipboard sink — Scenario 8.3.
-export { getClipboardWrites, getLastClipboardWrite, installClipboardSink } from "./clipboard";
+export {
+  getClipboardWrites,
+  getLastClipboardWrite,
+  installClipboardSink,
+  pasteText,
+} from "./clipboard";
 
 // Outlet sink — Scenario 19.x (workflows). Phase-1 uses it for MFA login only.
 export { serverLogOffset, waitForOtp, waitForOutletEntry } from "./outlet";
