@@ -34,7 +34,7 @@ useKeptFocus(useTemplateRef<HTMLElement>("root"));
 </script>
 
 <template>
-  <div v-if="error" ref="root" class="as-numbers-error" role="alert">
+  <div v-if="error" ref="root" class="as-numbers-error as-card" role="alert">
     <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
     <span class="as-analytical-table-note-text" :title="error.message">{{
       t("UI_GROUP_TOTALS_FAILED")
@@ -46,7 +46,7 @@ useKeptFocus(useTemplateRef<HTMLElement>("root"));
   <dl
     v-else-if="loading || numbers.length > 0"
     ref="root"
-    class="as-numbers"
+    class="as-numbers as-card"
     :class="{ 'as-numbers-busy': outdated }"
     :aria-busy="loading || undefined"
   >

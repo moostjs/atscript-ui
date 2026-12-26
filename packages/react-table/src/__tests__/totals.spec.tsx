@@ -65,7 +65,7 @@ describe("AsNumbers", () => {
     ]);
     const list = container.querySelector("dl")!;
     expect([list.className, list.id, list.getAttribute("aria-busy")]).toEqual([
-      "as-numbers mine",
+      "as-numbers as-card mine",
       "top",
       null,
     ]);
@@ -78,7 +78,7 @@ describe("AsNumbers", () => {
     const list = () => container.querySelector("dl");
     const loading = () => container.querySelectorAll(".as-numbers-line-loading").length;
     expect([loading(), list()!.getAttribute("aria-busy")]).toEqual([2, "true"]);
-    expect(list()!.className).toBe("as-numbers");
+    expect(list()!.className).toBe("as-numbers as-card");
     api.gate.open();
     await settle();
     expect([loading(), list()!.getAttribute("aria-busy")]).toEqual([0, null]);
@@ -87,18 +87,18 @@ describe("AsNumbers", () => {
     table.setFieldFilter("country", eq("FR"));
     await typed();
     expect([list()!.className, lines(container)[1]]).toEqual([
-      "as-numbers as-numbers-busy",
+      "as-numbers as-card as-numbers-busy",
       ["Rows", "24"],
     ]);
     api.gate.open();
     await settle();
-    expect([list()!.className, lines(container)[1]]).toEqual(["as-numbers", ["Rows", "8"]]);
+    expect([list()!.className, lines(container)[1]]).toEqual(["as-numbers as-card", ["Rows", "8"]]);
 
     api.gate.fail(new Error("Too slow"));
     table.query();
     await settle();
     expect(list()).toBeNull();
-    const alert = container.querySelector(".as-numbers-error[role=alert]")!;
+    const alert = container.querySelector(".as-numbers-error.as-card[role=alert]")!;
     expect(alert.textContent).toBe("The totals could not be loaded.Try again");
     expect(alert.querySelector("[title]")!.getAttribute("title")).toBe("Too slow");
     api.gate.fail(null);
