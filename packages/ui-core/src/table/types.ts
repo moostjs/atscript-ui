@@ -1,4 +1,5 @@
 import type { AskApp } from "../ask-app";
+import type { CellStatusMap, UiStatusInfo } from "./status";
 import type {
   HTMLAttributes,
   ShallowRef,
@@ -938,6 +939,20 @@ export interface ReactiveTableState extends TableStateMethods {
    * any. Reactive.
    */
   cellBindings: (row: Record<string, unknown>, column: ColumnDef, index: number) => CellBindings;
+  /**
+   * The status of the cells, a function per column path: `cellStatus` of
+   * `<AsTable>` / `<AsWindowTable>`, which write it.
+   */
+  cellStatusMap: Ref<CellStatusMap | undefined>;
+  /**
+   * What the table's `cellStatus` says of `column` in `row`: the status the stock
+   * cells show, for a cell of your own. `undefined` without one, and when the
+   * function throws. Reactive.
+   */
+  cellStatus: (
+    row: Record<string, unknown>,
+    column: Pick<ColumnDef, "path">,
+  ) => UiStatusInfo | undefined;
   /** The value pickers of the table's filters — see {@link TableValuePickers}. */
   valuePickers: TableValuePickers;
   /**

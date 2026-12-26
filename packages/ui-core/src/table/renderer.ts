@@ -9,6 +9,7 @@ import {
   type RowDeleteOpt,
   type RowSelectableHook,
 } from "./types";
+import type { CellStatusMap } from "./status";
 import { SELECT_COLUMN_WIDTH } from "./select-column-width";
 import { resolveRowActions } from "./resolve-row-actions";
 
@@ -28,6 +29,8 @@ export interface UseTableRendererOptions {
   rowDelete?: () => boolean | RowDeleteOpt | undefined;
   /** The per-row selectability hook — `state.rowSelectable`. */
   rowSelectable?: () => RowSelectableHook | undefined;
+  /** The status of the cells, a function per column — `state.cellStatusMap`. */
+  cellStatus?: () => CellStatusMap | undefined;
   /**
    * The columns to render; `undefined` (default) — `state.columns`. Their
    * `label` and `width` set the default column widths.
@@ -116,6 +119,7 @@ export function createTableRenderer(
     const owned: Ref<unknown>[] = [
       state.rowDelete,
       state.rowSelectable,
+      state.cellStatusMap,
       state.selectMode,
       state.includeActions,
       state.navMode,
@@ -131,6 +135,9 @@ export function createTableRenderer(
       watchEffect(() => {
         state.rowDelete.value = opts.rowDelete?.() ?? false;
         state.rowSelectable.value = opts.rowSelectable?.();
+      }),
+      watchEffect(() => {
+        state.cellStatusMap.value = opts.cellStatus?.();
       }),
       watch(
         opts.select,

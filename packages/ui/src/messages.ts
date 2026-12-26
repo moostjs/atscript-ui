@@ -81,6 +81,13 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_FORM_TYPE_ARRAY: "Array",
   UI_FORM_TYPE_TUPLE: "Tuple",
 
+  // ── Status of a cell, for a screen reader ─────────────────
+  UI_STATUS_GOOD: "Good",
+  UI_STATUS_WARNING: "Warning",
+  UI_STATUS_ERROR: "Error",
+  UI_STATUS_INFO: "Information",
+  UI_STATUS_NEUTRAL: "Neutral",
+
   // ── Tables ────────────────────────────────────────────────
   UI_TABLE_VALUE: "Value",
   UI_TABLE_ACTIONS: "Actions",

@@ -228,6 +228,18 @@ export {
   type RowMeta,
   type RowMetaState,
 } from "./table/row-meta";
+export {
+  createCellStatus,
+  keepStatus,
+  resolveRowStatus,
+  rowStatusAttrs,
+  statusWords,
+  type CellStatusMap,
+  type RowStatusHook,
+  type UiStatus,
+  type UiStatusAnswer,
+  type UiStatusInfo,
+} from "./table/status";
 export { logTableError } from "./ask-app";
 export {
   createLocalDraft,
