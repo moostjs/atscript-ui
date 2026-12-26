@@ -1,7 +1,7 @@
 import { ClientError } from "@atscript/db-client";
 import type { Client } from "@atscript/db-client";
 import { flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { createSSRApp, defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateUiTexts, createUiTexts } from "@atscript/ui";
 import { provideAsLocale } from "@atscript/vue-form";
@@ -376,6 +376,36 @@ describe("useAppPrefs localStorage cache", () => {
 
     expect(ret.prefs.value).toEqual({ appearance: "dark", language: "fr-FR" });
     expect(ret.loading.value).toBe(true);
+  });
+
+  // WHY: a stored theme or language differed from the server's HTML, and Vue said so on every page.
+  it("takes the cached ones after the hydration, not during it", async () => {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ appearance: "dark" }));
+    const client = makeMockClient();
+    client.query.mockReturnValue(new Promise(() => {}));
+    const Theme = defineComponent({
+      setup() {
+        const { prefs, loading } = useAppPrefs({
+          url: "/db/_presets",
+          clientFactory: () => client as unknown as Client,
+        });
+        return () => h("p", { title: String(loading.value) }, prefs.value.appearance ?? "none");
+      },
+    });
+    const root = document.createElement("div");
+    root.innerHTML = '<main><p title="false">none</p></main>';
+    const said = [
+      vi.spyOn(console, "warn").mockImplementation(() => {}),
+      vi.spyOn(console, "error").mockImplementation(() => {}),
+    ];
+    const app = createSSRApp({ render: () => h("main", h(Theme)) });
+    app.provide(AS_PRESETS_APP, "demo");
+    app.mount(root);
+    expect(said.flatMap(({ mock }) => mock.calls)).toEqual([]);
+    await nextTick();
+    expect(root.innerHTML).toBe('<main><p title="true">dark</p></main>');
+    expect(client.query).toHaveBeenCalledOnce();
+    app.unmount();
   });
 
   it("writes server response to cache after successful load", async () => {
