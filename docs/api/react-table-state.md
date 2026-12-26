@@ -560,6 +560,8 @@ interface TotalNumber extends TotalInfo {
   lines: TotalLine[];
   /** How many lines to keep room for, so that nothing below moves when a filter leaves fewer currencies. */
   lineCount: number;
+  /** The longest text of each currency or unit in that time, to keep the width of. */
+  roomLines: string[];
   loading: boolean;
 }
 interface TotalLine {

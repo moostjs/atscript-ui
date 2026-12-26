@@ -114,8 +114,57 @@ function SalesCards() {
 - **`lines` has one entry for each currency or unit.** `line.text` is ready to show: `€20,880.50`, in the language of the user. The number itself is `line.entry?.value`: a text for a `decimal`, so that no cent is lost.
 - Without `totals` you get those of the table, as the user has chosen them.
 - After a change of a filter the old numbers stay until the new ones are there. `outdated` is `true` in between: pale them, for example.
-- **Keep the height.** With one currency left, a card with four lines would shrink, and all below it would move. `number.lineCount` says how many lines to keep room for: `min-height: calc(var(--lines) * 1lh)`, for example.
+- **Keep the room**, so that nothing jumps when a filter leaves fewer currencies: see [below](#keep-room).
 - Parts of a page that ask for the same totals share one request.
+
+### Keep the room {#keep-room}
+
+With one currency left, a card with four lines would shrink, and all below it would move. A shorter amount makes it narrower too, and cards side by side can wrap in another way. Each number says what to keep room for: `lineCount` lines, and the width of the texts in `roomLines`, the longest one of each currency.
+
+::: vue
+
+```vue fragment
+<div
+  class="sales-number"
+  :data-room="number.roomLines.join('\n')"
+  :style="{ '--lines': number.lineCount }"
+>
+  <p v-for="line in number.lines" :key="line.key">{{ line.text }}</p>
+</div>
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<div
+  className="sales-number"
+  data-room={number.roomLines.join("\n")}
+  style={{ "--lines": number.lineCount } as CSSProperties}
+>
+  {number.lines.map((line) => (
+    <p key={line.key}>{line.text}</p>
+  ))}
+</div>
+```
+
+:::
+
+```css
+.sales-number {
+  min-height: calc(var(--lines) * 1lh);
+}
+/* as wide as the longest text, but not seen and not read out */
+.sales-number::after {
+  content: attr(data-room);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+}
+```
 
 ## One row for each value {#by-a-field}
 

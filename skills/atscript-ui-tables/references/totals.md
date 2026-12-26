@@ -123,7 +123,7 @@ The choice is in the [address](url.md) (`$group`, `$totals`, `$groupSort`) and i
 | `sort`, `limit` | with `by`; `limit` is 50, at most 100                                                                |
 | `ownFilter`     | `false`: the user's filter on the field `by` does not count, so the list keeps all its rows          |
 
-Returns `numbers` (`{ key, text, label, fn, lines, lineCount, loading }`), `rows` (`{ key, value, text, cells }`), `totals`, `loading`, `outdated` (old numbers while new ones come), `error`, `more`, `refresh()`. A line is `{ key, text, entry }`: `text` is ready to show, `entry.value` the raw value (**a text for a `decimal`**), `entry.refs` its currency. `cells[i]` belongs to `totals[i]`. `lineCount`: the lines to keep room for in a card, so that nothing below moves when a filter leaves fewer currencies.
+Returns `numbers` (`{ key, text, label, fn, lines, lineCount, roomLines, loading }`), `rows` (`{ key, value, text, cells }`), `totals`, `loading`, `outdated` (old numbers while new ones come), `error`, `more`, `refresh()`. A line is `{ key, text, entry }`: `text` is ready to show, `entry.value` the raw value (**a text for a `decimal`**), `entry.refs` its currency. `cells[i]` belongs to `totals[i]`. `lineCount`: the lines to keep room for in a card, so that nothing below moves when a filter leaves fewer currencies. `roomLines`: the texts to keep the width of; put them, joined by `\n`, into an unseen `::after` (`content: attr(data-room); display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre`).
 
 ```vue
 <!-- src/TopCountries.vue -->
