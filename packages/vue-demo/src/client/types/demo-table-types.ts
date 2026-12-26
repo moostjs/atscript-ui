@@ -16,7 +16,7 @@ export function createDemoTableTypes(): TAsCellTypeComponents {
 
 /**
  * Named-component overrides — looked up by `@ui.table.component "name"`.
- * `orders.status` carries `@ui.table.component 'status-badge'`, so the
+ * `tasks.status` carries `@ui.table.component 'status-badge'`, so the
  * named-component branch wins over the cell-type dispatch and renders
  * the same badge.
  */

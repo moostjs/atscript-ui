@@ -57,7 +57,6 @@ export interface OrdersTable {
     @meta.label 'Status'
     @db.index.plain 'orders_status_idx'
     @db.default 'pending'
-    @ui.table.component 'status-badge'
     @ui.form.grid.colSpan 'half'
     status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
 
