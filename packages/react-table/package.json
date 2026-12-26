@@ -113,6 +113,36 @@
         "default": "./dist/as-cell-union.cjs"
       }
     },
+    "./as-chart": {
+      "import": {
+        "types": "./dist/as-chart.d.mts",
+        "default": "./dist/as-chart.mjs"
+      },
+      "require": {
+        "types": "./dist/as-chart.d.cts",
+        "default": "./dist/as-chart.cjs"
+      }
+    },
+    "./as-chart-bars": {
+      "import": {
+        "types": "./dist/as-chart-bars.d.mts",
+        "default": "./dist/as-chart-bars.mjs"
+      },
+      "require": {
+        "types": "./dist/as-chart-bars.d.cts",
+        "default": "./dist/as-chart-bars.cjs"
+      }
+    },
+    "./as-chart-columns": {
+      "import": {
+        "types": "./dist/as-chart-columns.d.mts",
+        "default": "./dist/as-chart-columns.mjs"
+      },
+      "require": {
+        "types": "./dist/as-chart-columns.d.cts",
+        "default": "./dist/as-chart-columns.cjs"
+      }
+    },
     "./as-column-menu": {
       "import": {
         "types": "./dist/as-column-menu.d.mts",

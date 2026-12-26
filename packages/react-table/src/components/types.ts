@@ -14,6 +14,7 @@ import type {
 } from "@atscript/ui-table";
 import type { FilterExpr } from "@uniqu/core";
 import type { AsRow } from "../hooks/table-types";
+import type { UseAsChartShownReturn, UseTableChartReturn } from "../hooks/use-table-chart";
 
 /** One cell, for a function of `cells`. */
 export interface AsCellState<TRow = AsRow, TValue = unknown> {
@@ -162,6 +163,14 @@ export interface AsGroupRowsDialogProps {
   onCloseAutoFocus?: ((event: Event) => void) | undefined;
 }
 
+/** The drawing of `<AsChart>` gets these: ours, `controls.chart`, and a function as its `children`. */
+export interface AsChartDrawingProps extends UseAsChartShownReturn {
+  chart: UseTableChartReturn;
+  type: UseTableChartReturn["type"];
+  /** The `id` of the title, for the `aria-labelledby` of the list. */
+  labelledby: string;
+}
+
 /**
  * The parts of a table to replace. What is left out is ours. `null` for a dialog leaves it out:
  * for a table that never opens it, or an app that shows its own elsewhere.
@@ -191,6 +200,8 @@ export interface AsTableControls {
   presetDialog?: ComponentType | null | undefined;
   /** The single rows of a group of `<AsAnalyticalTable>`. */
   groupRowsDialog?: ComponentType<AsGroupRowsDialogProps> | null | undefined;
+  /** The drawing of each `<AsChart>`: its bars or columns, not its head. */
+  chart?: ComponentType<AsChartDrawingProps> | undefined;
 }
 
 /** The components a table and what is inside it use. */
