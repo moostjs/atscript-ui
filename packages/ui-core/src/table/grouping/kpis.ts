@@ -44,7 +44,7 @@ import { startUnits } from "../../units";
 import { infoOf, statusWords, type UiStatusAnswer, type UiStatusInfo } from "../status";
 import type { ReactiveTableState } from "../types";
 import { filterOn } from "./choices";
-import { createLoader, createLoads, type Asked } from "./loader";
+import { createLoader, createLoads, type Asked, type Loader } from "./loader";
 import {
   pickRef,
   tableRefOf,
@@ -560,6 +560,12 @@ export function createTableKpis(
     known.value = nowPart.page.value.found;
   }
 
+  function runPart({ run, isComing }: Loader<unknown>, round: Round | undefined): void {
+    run(round ?? null);
+    // A silent refresh of it may have failed: with another comparison the user waits for it.
+    if (round && !round.silent) isComing(round, true);
+  }
+
   function run(round: Round | null): void {
     const what = asked.value;
     if (round) {
@@ -568,9 +574,9 @@ export function createTableKpis(
     }
     plan.value = round && what ? planOf(what, round) : null;
     if (round) for (const choice of what?.choices ?? []) choice.recall(round.epoch);
-    nowPart.run(plan.value?.now ?? null);
-    beforePart.run(plan.value?.before ?? null);
-    linePart.run(plan.value?.line ?? null);
+    runPart(nowPart, plan.value?.now);
+    runPart(beforePart, plan.value?.before);
+    runPart(linePart, plan.value?.line);
     publish();
   }
 

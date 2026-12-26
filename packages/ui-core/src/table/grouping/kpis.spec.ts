@@ -1074,6 +1074,34 @@ describe("answers that come late or fail", () => {
     ]);
   });
 
+  it("after a silent refresh that has failed another comparison asks again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { kpis, load, gate, state, live, tile } = await setup(
+      {},
+      { filters: { soldAt: is("eq", "month") } },
+    );
+    await load();
+    const year = [kpis.period.value!.note, tile(0).change!.text];
+    gate.fail(new Error("away"));
+    void state.query({ silent: true });
+    await settle();
+    gate.fail(null);
+    live.value = { ...live.value, compare: "before" };
+    await nextTick();
+    // The user waits for it.
+    expect(kpis.loading.value).toBe(true);
+    await settle();
+    const before = [kpis.period.value!.note, tile(0).change!.text];
+    expect([before[0] === year[0], before[1] === year[1]]).toEqual([false, false]);
+    expect([kpis.loading.value, tile(0).loading]).toEqual([
+      false,
+      { number: false, change: false, line: false },
+    ]);
+    live.value = { ...live.value, compare: false };
+    await settle();
+    expect([kpis.period.value!.note, tile(0).change]).toEqual(["", undefined]);
+  });
+
   it("an error, also of a part, and again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { kpis, load, gate, tile } = await setup();
