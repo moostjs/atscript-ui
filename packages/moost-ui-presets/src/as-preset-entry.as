@@ -6,7 +6,15 @@ type PresetId = string
 @expect.minLength 1
 type FieldPath = string
 
-type PresetAspect = 'columns' | 'filters' | 'filterOps' | 'sorters' | 'itemsPerPage'
+type PresetAspect = 'columns' | 'filters' | 'filterOps' | 'sorters' | 'itemsPerPage' | 'grouping'
+
+type TotalFn = 'sum' | 'avg' | 'min' | 'max' | 'count' | 'countDistinct'
+
+// `{ fn: 'count', field: '*' }` is the number of rows.
+interface GroupingTotal {
+    fn: TotalFn
+    field: FieldPath
+}
 
 @db.table 'as_presets'
 export interface AsPresetEntry {
@@ -117,6 +125,21 @@ export interface AsPresetEntry {
                 direction: 'asc' | 'desc'
             }[]
             itemsPerPage?: number
+            grouping?: {
+                @expect.maxLength 16
+                by: {
+                    field: FieldPath
+                    period?: 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year'
+                }[]
+
+                @expect.maxLength 128
+                totals?: GroupingTotal[]
+
+                sort?: {
+                    total?: GroupingTotal
+                    direction: 'asc' | 'desc'
+                }
+            }
         }
     } | {
         // type='userConf' — per-table, references presets in this scope.
