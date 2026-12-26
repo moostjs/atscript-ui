@@ -46,9 +46,8 @@ it("a server renders the table loading, and asks for nothing", async () => {
   expect(html).not.toContain("<tfoot");
   // Tiles as high as they will be; the name of the second is not known yet.
   expect(html).toMatch(/<span class="as-kpi-name">(<!--.*?-->)*Revenue(<!--.*?-->)*<\/span>/u);
-  expect(
-    html.match(/<button type="button" class="as-kpi as-card" aria-pressed="\w+"/g),
-  ).toHaveLength(2);
+  const tiles = html.match(/<button [^>]*class="as-kpi as-card"[^>]*>/g)!;
+  expect(tiles.map((tile) => tile.includes('aria-pressed="true"'))).toEqual([false, true]);
   expect(html.match(/<span class="as-kpi-bone"><\/span>/g)).toHaveLength(7);
   expect(warn).not.toHaveBeenCalled();
   warn.mockRestore();
