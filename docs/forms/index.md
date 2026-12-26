@@ -121,7 +121,7 @@ No app yet? Start with the [Quick Start](/guide/quick-start).
 
 ::: vue
 
-- [Only Your Markup](./own-ui-vue): a form with no element of ours, for example with your design system
+- [Composables Only](./own-ui-vue): a form with no element of ours, for example with your design system
 
 :::
 

@@ -442,7 +442,7 @@ export function RepairForm({ save }: { save: (repair: Repair) => void }) {
 ```
 
 - **The rules are those of the type.** `errors` has the answers that are still wrong. The form stays at a question until its own answer is right.
-- **`<AsField>` draws nothing itself.** It takes your component from `types`, by the kind of the field, and gives it the props.
+- **`<AsField>` draws nothing itself.** It takes your component from `types`, by the kind of the field, and gives it the props. A component can also ask for them itself, with `useAsField()`: [Composables Only](/forms/own-ui-vue) with Vue, [Hooks Only](/forms/own-ui-react) with React.
 - **`focusFirstField()`** puts the cursor into the next question.
 - To send the answers to the server and show its errors, see [An Edit Page from Start to End](/forms/canonical-example).
 

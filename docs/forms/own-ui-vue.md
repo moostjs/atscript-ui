@@ -1,15 +1,15 @@
 ---
-description: Write every element of a Vue form yourself, headless and without our components on the page - and keep the data, the rules and the errors - for a design system, a custom look or a phone app.
+description: Write every element of a Vue form yourself, headless and without our components on the page - with composables for the data, the rules and the errors - for a design system or a custom look.
 framework: vue
 counterpart: /forms/own-ui-react
 ---
 
-# Only Your Markup with Vue
+# Composables Only with Vue
 
-You can write all elements of a form yourself, for example with the components of your design system. `useAsForm()` runs the form. `<AsField>` stands for one field: **it draws no element itself**, but gives your component all that the form knows about the field. You need no styles of ours.
+You can write all elements of a form yourself, for example with the components of your design system. The composables keep the data, run the rules and find the texts. No component of ours that draws something is on the page, and you need no types map and no styles.
 
-::: tip Not every field needs its own component
-Write one component for each **kind** of field that your app uses. All forms share them. To use our fields in a layout of yours, see [A Form in Your Own Layout](./own-ui).
+::: tip This is the most work
+Often your own inputs in [the `types` map](./customization#all-fields-of-a-kind) are enough: write each one once, and every form uses it. To place our fields yourself, see [A Form in Your Own Layout](./own-ui).
 :::
 
 This order is the example of the page:
@@ -38,30 +38,35 @@ export interface Order {
 
 ## A field
 
-The component of a field gets its value, its texts, its error and its state as props:
+`useAsField()` gives you what our components get as props, each value as a ref:
 
 ```vue
 <!-- src/TextField.vue -->
 <script setup lang="ts">
-import type { TAsComponentProps } from "@atscript/vue-form";
+import { useAsField } from "@atscript/vue-form";
+import type { FormFieldDef } from "@atscript/ui";
+import { computed } from "vue";
 
 type Text = string | null | undefined;
-const props = defineProps<TAsComponentProps<Text>>();
+const props = defineProps<{ field: FormFieldDef; index?: number }>();
 
-function write(event: Event) {
-  const text = (event.target as HTMLInputElement).value;
-  props.model.value = text || (props.emptiedValue as Text);
-}
+const own = useAsField<Text>(() => props.field);
+const { model, emptiedValue, label, required, error, hidden, disabled, readonly } = own;
+const { type, autocomplete, placeholder, inputId, errorId, onBlur } = own;
+const text = computed({
+  get: () => model.value ?? "",
+  set: (typed) => (model.value = typed || (emptiedValue.value as Text)),
+});
 </script>
 
 <template>
-  <p v-show="!hidden">
+  <p v-if="!hidden">
     <label :for="inputId">
-      {{ label }} {{ arrayIndex !== undefined ? arrayIndex + 1 : "" }} {{ required ? "*" : "" }}
+      {{ label }} {{ index !== undefined ? index + 1 : "" }} {{ required ? "*" : "" }}
     </label>
     <input
       :id="inputId"
-      :value="model.value ?? ''"
+      v-model="text"
       :type="type"
       :autocomplete="autocomplete"
       :placeholder="placeholder"
@@ -70,7 +75,6 @@ function write(event: Event) {
       :aria-required="required || undefined"
       :aria-invalid="!!error || undefined"
       :aria-describedby="error ? errorId : undefined"
-      @input="write"
       @blur="onBlur"
     />
     <em v-if="error" :id="errorId" role="alert">{{ error }}</em>
@@ -78,55 +82,66 @@ function write(event: Event) {
 </template>
 ```
 
-What to do with each value is in [What the control has to do](./custom-components#the-props).
+What to do with each value is in [What the control has to do](./custom-components#the-props). The field belongs to the form as long as this component is on the page, and it renders alone: typing in one field does not render the others.
 
 ## An object
 
-The component of an object gets its description as `field`, and puts an `<AsField>` for each field in it. These know where they are in the data:
+The fields in an object have to know where they are in the data. `useAsField()` of the object gives you its `position`, and `<AsFieldScope>` hands it on. It draws nothing:
 
 ```vue
 <!-- src/ObjectFields.vue -->
 <script setup lang="ts">
-import { AsField, useAsVisibleFields, type TAsComponentProps } from "@atscript/vue-form";
-import { isObjectField } from "@atscript/ui";
+import { AsFieldScope, useAsField } from "@atscript/vue-form";
+import { isObjectField, type FormFieldDef } from "@atscript/ui";
+import TextField from "./TextField.vue";
 
-const props = defineProps<TAsComponentProps>();
-const fields = useAsVisibleFields(() =>
-  props.field && isObjectField(props.field) ? props.field.objectDef.fields : [],
-);
+const props = defineProps<{ field: FormFieldDef }>();
+const { title, hidden, error, position } = useAsField(() => props.field);
 </script>
 
 <template>
-  <fieldset v-show="!hidden">
+  <fieldset v-if="!hidden && isObjectField(field)">
     <legend>{{ title }}</legend>
-    <AsField v-for="inner in fields" :key="inner.path" :field="inner" />
+    <AsFieldScope :position="position">
+      <TextField v-for="inner in field.objectDef.fields" :key="inner.path" :field="inner" />
+    </AsFieldScope>
     <em v-if="error" role="alert">{{ error }}</em>
   </fieldset>
 </template>
 ```
 
+::: warning Without the position the values go to the wrong place
+`city` is then a field of the order, not of `shipTo`. The same holds for a list, a tuple and a union.
+:::
+
+An optional object, `shipTo?: { … }`, is not there at first: `model` is then `undefined`. Show its fields with `v-if="model != null"`. `onToggleOptional?.(true)` switches it on, `false` off.
+
 ## A list
 
-`useAsArray()` has the rows, and functions that add and remove them:
+`useAsArray()` has the rows, and takes the `position` too:
 
 ```vue
 <!-- src/ListFields.vue -->
 <script setup lang="ts">
-import { AsField, useAsArray, type TAsComponentProps } from "@atscript/vue-form";
-import type { FormArrayFieldDef } from "@atscript/ui";
+import { AsFieldScope, useAsArray, useAsField } from "@atscript/vue-form";
+import type { FormFieldDef } from "@atscript/ui";
+import TextField from "./TextField.vue";
 
-const props = defineProps<TAsComponentProps>();
-const list = useAsArray(props.field as FormArrayFieldDef);
-const { arrayValue, itemKeys, canAdd, canRemove } = list;
+const props = defineProps<{ field: FormFieldDef }>();
+const { title, hidden, error, position, singularLabel } = useAsField(() => props.field);
+const list = useAsArray(() => props.field, { position });
+const { itemKeys, canAdd, canRemove } = list;
 </script>
 
 <template>
-  <fieldset v-show="!hidden">
+  <fieldset v-if="!hidden">
     <legend>{{ title }}</legend>
-    <div v-for="(_, index) in arrayValue" :key="itemKeys[index]">
-      <AsField :field="list.getItemField(index, singularLabel)" :array-index="index" />
-      <button type="button" :disabled="!canRemove" @click="list.removeItem(index)">Remove</button>
-    </div>
+    <AsFieldScope :position="position">
+      <div v-for="(key, index) in itemKeys" :key="key">
+        <TextField :field="list.getItemField(index, singularLabel)" :index="index" />
+        <button type="button" :disabled="!canRemove" @click="list.removeItem(index)">Remove</button>
+      </div>
+    </AsFieldScope>
     <button type="button" :disabled="!canAdd" @click="list.addItem()">
       Add {{ singularLabel }}
     </button>
@@ -135,16 +150,14 @@ const { arrayValue, itemKeys, canAdd, canRemove } = list;
 </template>
 ```
 
-`useAsTuple()` and `useAsUnion()` work the same way. What they return, and how to keep the focus after "Remove", is in [Your Own Array, Union or Tuple](./own-structures).
+`useAsTuple(field, { position })` and `useAsUnion(field, { position })` work the same way. What they return, and how to keep the focus after "Remove", is in [Your Own Array, Union or Tuple](./own-structures).
 
 ## The page
-
-`types` says which of your components draws which kind of field. Ours are not in it:
 
 ```vue
 <!-- src/OrderPage.vue -->
 <script setup lang="ts">
-import { AsField, createAsFormDef, useAsForm } from "@atscript/vue-form";
+import { createAsFormDef, useAsForm } from "@atscript/vue-form";
 import { fieldOf } from "@atscript/ui";
 import ListFields from "./ListFields.vue";
 import ObjectFields from "./ObjectFields.vue";
@@ -152,21 +165,19 @@ import TextField from "./TextField.vue";
 import { Order } from "./order.as";
 
 const emit = defineEmits<{ save: [order: Order] }>();
-const types = { text: TextField, object: ObjectFields, array: ListFields };
 const { def, formData } = createAsFormDef(Order);
 const { onSubmit, formError, hiddenErrors, remountKey } = useAsForm({
   def: () => def,
   formData: () => formData,
-  types: () => types,
   emits: { submit: (order) => emit("save", order) },
 });
 </script>
 
 <template>
-  <form :key="remountKey" novalidate @submit.prevent="onSubmit">
-    <AsField :field="fieldOf(def, 'product')" />
-    <AsField :field="fieldOf(def, 'shipTo')" />
-    <AsField :field="fieldOf(def, 'serials')" />
+  <form :key="remountKey" method="post" novalidate @submit.prevent="onSubmit">
+    <TextField :field="fieldOf(def, 'product')" />
+    <ObjectFields :field="fieldOf(def, 'shipTo')" />
+    <ListFields :field="fieldOf(def, 'serials')" />
     <p v-if="formError || hiddenErrors.length" role="alert">
       {{ formError }}
       <template v-for="error in hiddenErrors" :key="error.path">
@@ -178,21 +189,41 @@ const { onSubmit, formError, hiddenErrors, remountKey } = useAsForm({
 </template>
 ```
 
-To show all fields in a loop, take `<AsIterator :def="def" />`. It draws nothing itself either. If a form has a kind of field that is missing in `types`, a notice in its place names it: the [names of all kinds](/api/vue-form#tastypecomponents).
+`useAsField()` works in the components below the one that calls `useAsForm()`, not in that one itself.
+
+An app needs one such component for each kind of field that it uses. When a form comes from a server, you do not know its fields by name: go through `def.fields`, with `field.path` as the `key`, and choose the component by `field.type`.
 
 ## Composables for the hard parts
 
-| For                                                    | Composable                                                                                            |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| numbers and amounts, written as in the user's language | [`useAsNumber`, `useAsDecimalInput`](/api/vue-form-controls#inputs)                                   |
-| dates and times                                        | [`useAsDate`](/api/vue-form-controls#useasdate-options)                                               |
-| a record from your server, with a search               | [`useAsValueHelp`](/api/vue-form-controls#useasvaluehelp)                                             |
-| a menu that opens and closes                           | [`useAsDropdown`](/api/vue-form-controls#useasdropdown)                                               |
-| "Not set", for an optional field                       | [`useAsOptionalField`](/api/vue-form#useasoptionalfield-field), the props `optional` and `switchedOn` |
-| sections that open and close                           | [`useAsNestedSectionsStore`](/api/vue-form#useasnestedsections)                                       |
-| where the focus goes when a row or an input goes away  | [Focus](/api/vue-form-controls#focus)                                                                 |
+| For                                                    | Composable                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| numbers and amounts, written as in the user's language | [`useAsNumber`, `useAsDecimalInput`](/api/vue-form-controls#inputs)                         |
+| dates and times                                        | [`useAsDate`](/api/vue-form-controls#useasdate-options)                                     |
+| a checkbox for a value that may be missing             | [`useAsTriStateCheckbox`](/api/vue-form-controls#useastristatecheckbox)                     |
+| a menu that opens and closes                           | [`useAsDropdown`](/api/vue-form-controls#useasdropdown)                                     |
+| a record from your server, with a search               | [`useAsValueHelp`](/api/vue-form-controls#useasvaluehelp)                                   |
+| the fields of an object that are not hidden            | [`useAsVisibleFields`](/api/vue-form#composables-custom-container-renderers)                |
+| "Not set", for an optional field                       | `optional`, `switchedOn` and `onToggleOptional` of [`useAsField`](/api/vue-form#useasfield) |
+| sections that open and close                           | [`useAsNestedSectionsStore`](/api/vue-form#useasnestedsections)                             |
+| where the focus goes when a row or an input goes away  | [Focus](/api/vue-form-controls#focus)                                                       |
 
-They draw nothing.
+They draw nothing, and take what `useAsField()` returns:
+
+```ts fragment
+const { model, emptiedValue, valueHelp, onBlur, position } = useAsField(() => props.field);
+
+const { displayValue, setFromInput } = useAsNumber({
+  modelValue: () => model.value,
+  onCommit: (value) => (model.value = value ?? emptiedValue.value),
+});
+// in the component of a reference
+const { results, searchText, selectItem } = useAsValueHelp({
+  info: valueHelp.value!,
+  model,
+  onBlur,
+  position,
+});
+```
 
 ## Next steps
 

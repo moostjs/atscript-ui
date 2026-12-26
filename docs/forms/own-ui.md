@@ -11,7 +11,7 @@ description: A Vue or React form in your own design and layout - each field wher
 | another title, error message, submit button | [the parts around the fields](./customization#around-the-fields)                   |
 | another input for some fields               | [Your Own Field Component](./custom-components)                                    |
 | your own place for each field               | this page                                                                          |
-| no element of ours, for your design system  | [Only Your Markup](./own-ui-vue) with Vue, [Hooks Only](./own-ui-react) with React |
+| no element of ours, for your design system  | [Composables Only](./own-ui-vue) with Vue, [Hooks Only](./own-ui-react) with React |
 
 ## Fields by name
 

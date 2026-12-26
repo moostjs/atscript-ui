@@ -4,7 +4,7 @@ description: What Atscript UI does with your annotated types - the logic of form
 
 # What Is Atscript UI
 
-You describe your data in an [`.as` file](https://atscript.dev/packages/typescript/what). Atscript UI makes forms, tables and multi-step forms from it, for Vue 3 and React 19.
+You describe your data in an [`.as` file](https://atscript.dev/packages/typescript/what). Atscript UI makes forms, tables and multi-step forms from it, for Vue 3 and React 19. What belongs into such a file, and what does not, is in [The Atscript Idea](https://atscript.dev/packages/typescript/idea).
 
 **Atscript UI is logic first; the look is yours.** Fields, labels, checks, errors, options, unsaved changes, queries, filters, sorting, pages, selection, actions, saved views and totals come from your types, and live in public composables, hooks and state. The components that ship with it are one look on top of them. Keep them, replace one field or cell, or write all the markup yourself: the logic stays the same.
 

@@ -135,8 +135,7 @@ const types = { text: TextField, select: Choices, object: ObjectFields, array: L
 ```
 
 - `TextField` without `<AsFieldShell>`: label, input, error and `v-show="!hidden"` are yours. Props: [customization.md](customization.md). An object puts an `<AsField>` for each field of `field.objectDef.fields`: [container-components.md](container-components.md). A list: `useAsArray()`: [structural-fields.md](structural-fields.md).
-- **Vue: always through `<AsField>`.** `useAsField()` of Vue takes a path with `getValue` / `setValue`, for a value that is not in the type. It gives no label, no required mark, no options, and none of the rules of the type before a submit.
-- React can do without `types` too: `useAsField(field)` in your component, [react-own-ui.md](react-own-ui.md).
+- **Without `types` and `<AsField>`:** `useAsField(field)` in your component gives it the same: [vue-own-ui.md](vue-own-ui.md), [react-own-ui.md](react-own-ui.md).
 
 ## One question at a time
 

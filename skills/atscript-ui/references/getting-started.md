@@ -52,7 +52,7 @@ export default defineConfig({ plugins: [atscript(), vue()] });
 
 `unplugin-atscript` has entries for `webpack`, `rollup`, `rolldown` and `esbuild` too.
 
-Vue only, tags without imports: `npm i -D unplugin-vue-components`, then `Components({ resolvers: [AsResolver()] })` with `AsResolver` from `@atscript/ui-styles/vite`. It finds `AsForm`, `AsField`, `AsIterator`, `AsCollapsible`, `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsWfForm`, `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`. Everything else, such as `AsInput` or `useAsForm`, needs an import.
+Vue only, tags without imports: `npm i -D unplugin-vue-components`, then `Components({ resolvers: [AsResolver()] })` with `AsResolver` from `@atscript/ui-styles/vite`. It finds `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`, `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsWfForm`, `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`. Everything else, such as `AsInput` or `useAsForm`, needs an import.
 
 ## Styles and start
 

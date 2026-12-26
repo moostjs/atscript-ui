@@ -137,11 +137,10 @@ import {
   useAsFocusFirstAfter,
   type TAsComponentProps,
 } from "@atscript/vue-form";
-import type { FormArrayFieldDef } from "@atscript/ui";
 import { useTemplateRef } from "vue";
 
 const props = defineProps<TAsComponentProps>();
-const list = useAsArray(props.field as FormArrayFieldDef);
+const list = useAsArray(props.field!);
 const { arrayValue, itemKeys, canAdd, canRemove } = list;
 const { rootRef, runAndFocusNew } = useAsFocusFirstAfter();
 const lines = useTemplateRef<HTMLElement>("lines");
