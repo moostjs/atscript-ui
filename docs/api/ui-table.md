@@ -829,6 +829,50 @@ function totalText(
 ): string;
 ```
 
+### `chartScale()`, `tickText()`, `periodSeries()` {#chartscale}
+
+```typescript
+/** An axis with zero in it, for a chart. Places and lengths are in percent. */
+function chartScale(values: readonly (number | null)[], options?: ChartScaleOptions): ChartScale;
+
+interface ChartScaleOptions {
+  /** The axis ends at the farthest values, not at round ones. There are no ticks then. */
+  isExact?: boolean;
+  /** No ticks between two whole numbers. */
+  isWhole?: boolean;
+}
+interface ChartScale {
+  /** Round numbers at equal distances, zero among them. */
+  ticks: number[];
+  /** The place of zero. */
+  zero: number;
+  placeOf: (value: number) => number;
+  /** Where the bar of a value begins, at its smaller end, and how long it is. */
+  barOf: (value: number | null) => { start: number; share: number };
+}
+
+/** A short text for a tick: `"€1.2M"`, `"1.2K kg"`. */
+function tickText(value: number, measure: TotalMeasure, locale?: string): string;
+interface TotalMeasure {
+  currency?: string;
+  unit?: string;
+  /** The digits of an amount that is stored in cents. */
+  minorDigits?: number;
+  isWhole?: boolean;
+}
+
+/** All periods from the first to the last one, such as `"2026-01-01"` to `"2026-12-01"`. `undefined`: more than `max`. */
+function periodSeries(
+  first: string,
+  last: string,
+  unit: PeriodUnit,
+  clock: PeriodClock,
+  max: number,
+): string[] | undefined;
+```
+
+The axis of our [charts](/tables/charts), for a chart outside of a table. Inside of one, `useTableChart()` for [Vue](/api/vue-table-state#usetablechart) and [React](/api/react-table-state#usetablechart) has all of it done.
+
 What the address says about the groups is in [Table State in the URL](/api/ui-table-url#readgroupingurl).
 
 ## Small functions {#utilities}

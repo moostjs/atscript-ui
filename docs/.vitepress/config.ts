@@ -350,7 +350,9 @@ const tablesSidebar = [
     text: "Totals",
     items: [
       { text: "Totals per Group", link: "/tables/totals" },
+      { text: "Charts", link: "/tables/charts" },
       { text: "Totals in Your Own Design", link: "/tables/own-totals" },
+      { text: "Your Own Chart", link: "/tables/own-charts" },
     ],
   },
   {

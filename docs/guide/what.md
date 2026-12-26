@@ -89,7 +89,7 @@ To try it, follow the [Quick Start](./quick-start).
 ## What it does for you
 
 - **[Forms](/forms/)** with nested objects, lists, [rules](/forms/validation), fields that [depend on others](/forms/dynamic-fields), and pickers for [records of another table](/forms/references).
-- **[Tables](/tables/)** that sort, filter and search on the server, with [saved views](/tables/presets), [actions](/tables/actions), [totals per group](/tables/totals) and [export](/tables/export).
+- **[Tables](/tables/)** that sort, filter and search on the server, with [saved views](/tables/presets), [actions](/tables/actions), [totals per group](/tables/totals), [charts](/tables/charts) and [export](/tables/export).
 - **[Workflows](/workflows/)**: forms of several steps. Your server decides which step comes next.
 - **Your look.** Set your [colors](/styling/theme), restyle [a single part](/styling/shortcuts), or put [your own components](/forms/customization) in place of ours.
 - **Your language.** All texts, numbers and dates [follow the user](./i18n).

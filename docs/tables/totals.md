@@ -236,6 +236,8 @@ What the user has chosen is in the [address](./url-state) and in [saved views](.
 
 :::
 
+After a filter to one currency each number keeps its height, so that nothing below it moves.
+
 It works without `<AsAnalyticalTable>` too, above a normal table of rows. Give the table a `grouping`; `{}` is enough.
 
 ## From a group to its rows {#rows}
@@ -259,7 +261,7 @@ More on both: [Amounts and Units](https://db.atscript.dev/api/quantities).
 
 A `number.timestamp` is grouped by hour, day, week, month, quarter or year. A sale at 23:30 can belong to another day in another place. So the periods go by the [time zone and the first day of the week](./date-filters#time-zone) of the table, the same as its filters and its cells.
 
-- A month without sales has no group. For a chart, [fill the gaps](./own-totals#chart-library).
+- A month without sales has no group. A [chart](./charts#periods) shows it as zero.
 - Only a `number.timestamp` has periods. A `string.date` is grouped by day only.
 
 How the database makes them: [Group by Day, Week or Month](https://db.atscript.dev/api/calendar-buckets).
@@ -288,6 +290,7 @@ If one level does not load, the message stands below its group, with "Try again"
 
 ## Next steps
 
-- [Totals in Your Own Design](./own-totals): your own cards, charts and tables with these numbers
+- [Charts](./charts): the same totals as bars, or as columns over time; a click filters the table
+- [Totals in Your Own Design](./own-totals): your own cards, lists and tables with these numbers
 - [Totals per Group](https://db.atscript.dev/api/aggregation) in Atscript DB: the same in your code on the server
 - [Links to a View](./url-links#groups): a link that opens the table with your groups
