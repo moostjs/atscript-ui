@@ -133,9 +133,9 @@ function ByMonth() {
   const [hasTrend, setHasTrend] = useState(false);
   return (
     <div className="flex flex-col gap-$s min-w-0">
-      <div className="flex flex-wrap items-center gap-x-$m gap-y-$xs">
+      <div className="flex flex-wrap items-center gap-x-$m gap-y-$xs min-h-fingertip-l">
         <ChartKinds label="Chart by month" kinds={MONTH_KINDS} kind={kind} onChange={setKind} />
-        <label className="inline-flex items-center gap-$xs min-h-fingertip-m cursor-pointer">
+        <label className="inline-flex items-center gap-$xs cursor-pointer">
           <input
             type="checkbox"
             checked={hasTrend}
@@ -169,7 +169,7 @@ function ByCountry() {
   const [total, setTotal] = useState("Revenue");
   return (
     <div className="flex flex-col gap-$s min-w-0">
-      <div className="flex flex-wrap items-center gap-x-$m gap-y-$xs">
+      <div className="flex flex-wrap items-center gap-x-$m gap-y-$xs min-h-fingertip-l">
         <ChartKinds label="Chart by country" kinds={COUNTRY_KINDS} kind={kind} onChange={setKind} />
         <select
           aria-label="Total by country"
