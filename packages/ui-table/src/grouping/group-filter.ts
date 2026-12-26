@@ -9,7 +9,7 @@ import {
   type WeekStart,
 } from "@uniqu/core";
 import { conditionToExpr } from "../filters/condition-to-expr";
-import type { TemporalOptions } from "../filters/temporal";
+import type { TemporalOptions, TemporalPeriod } from "../filters/temporal";
 import { getDateTimeFormat, getZoneFormat } from "../utils/intl-cache";
 import type { GroupingField, GroupStep } from "./types";
 
@@ -54,12 +54,23 @@ function inPeriods(
     if (last?.next === label) last.next = next;
     else ranges.push({ first: label, next });
   }
-  return ranges.map(({ first, next }) => ({
-    [field]: {
-      $gte: Math.max(bucketStartInstant(first, tz), BUCKET_MIN_INSTANT),
-      $lt: Math.min(bucketStartInstant(next, tz), BUCKET_MAX_INSTANT),
-    },
-  }));
+  return ranges.map(({ first, next }) => {
+    const { start, end } = between(first, next, tz);
+    return { [field]: { $gte: start, $lt: end } };
+  });
+}
+
+/** The time between the starts of two periods, within the years the server has periods for. */
+const between = (first: string, next: string, tz: string): TemporalPeriod => ({
+  start: Math.max(bucketStartInstant(first, tz), BUCKET_MIN_INSTANT),
+  end: Math.min(bucketStartInstant(next, tz), BUCKET_MAX_INSTANT),
+});
+
+/** The time of the period `label`. */
+export function periodRange(label: string, unit: PeriodUnit, clock: PeriodClock): TemporalPeriod {
+  const tz = periodZone(clock);
+  const next = nextBucketLabel(label, unit, { tz, weekStart: periodWeekStart(clock) });
+  return between(label, next, tz);
 }
 
 /**
@@ -80,6 +91,18 @@ export function groupsFilter(
   } else if (filled.length > 1) any.push({ [field]: { $in: filled } } as FilterExpr);
   if (filled.length < values.length) any.push(period ? noPeriod(field) : isEmpty(field));
   return any.length === 1 ? any[0]! : { $or: any };
+}
+
+/**
+ * The rows of none of the groups `values` of a field without periods. Databases differ in what
+ * "none of these" does with a row without a value, so that is said apart.
+ */
+export function withoutGroupsFilter(field: string, values: readonly unknown[]): FilterExpr {
+  const filled = values.filter((v) => v !== null && v !== undefined);
+  const others = { [field]: { $nin: filled } } as FilterExpr;
+  if (filled.length === values.length) return { $or: [others, { [field]: null }] };
+  const notEmpty: FilterExpr = { [field]: { $ne: null } };
+  return filled.length > 0 ? { $and: [notEmpty, others] } : notEmpty;
 }
 
 /**

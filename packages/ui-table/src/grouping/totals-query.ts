@@ -86,7 +86,7 @@ export type TotalSortIssue = "currencies" | "units";
  * The names of computed values in the answers: letters, digits and `_`, made of what they are, and
  * none that a field of the table has (in any case: some databases do not tell `A` from `a`).
  */
-function createNames(source: TotalsSource): (...parts: string[]) => string {
+export function createNames(source: TotalsSource): (...parts: string[]) => string {
   const taken = new Set<string>();
   for (const path of source.flatMap.keys()) taken.add(path.toLowerCase());
   for (const { path } of source.columns) taken.add(path.toLowerCase());
@@ -115,13 +115,30 @@ function openRefs(
   refs: readonly string[],
   { scope, parent = [], settled = [] }: TotalsPlace,
 ): string[] {
-  return refs.filter((field) => {
-    if (settled.includes(field) || parent.some((s) => s.field === field && !s.period)) return false;
-    if (new Set(valuesOfExpr(scope.filter, field)).size === 1) return false;
-    const prop = source.flatMap.get(field);
-    const literals = prop && extractFieldLiteralOptions(prop);
-    return literals?.length !== 1 || columnOf(source, field)?.nullable !== false;
-  });
+  return refs.filter(
+    (field) =>
+      !settled.includes(field) &&
+      !parent.some((s) => s.field === field && !s.period) &&
+      !onlyValueOf(source, field, scope.filter),
+  );
+}
+
+/**
+ * The one value a field can have in the rows of `filter`, by the filter or by its type.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function onlyValueOf(
+  source: TotalsSource,
+  field: string,
+  filter: FilterExpr | undefined,
+): { value: unknown } | undefined {
+  const named = new Set(valuesOfExpr(filter, field));
+  if (named.size === 1) return { value: [...named][0] };
+  const prop = source.flatMap.get(field);
+  const literals = prop && extractFieldLiteralOptions(prop);
+  if (literals?.length !== 1 || columnOf(source, field)?.nullable !== false) return undefined;
+  return { value: literals[0]!.value };
 }
 
 /**
@@ -377,7 +394,7 @@ function createFinder(
 const foldCase = (text: string): string => text.toUpperCase().toLowerCase().trimEnd();
 
 /** `9.50` and `9.5` are one value. */
-function numberText(text: string): string {
+export function numberText(text: string): string {
   const { sign, integer, decimal } = splitDecimalString(text);
   return `${sign}${integer}.${decimal.replace(/0+$/, "")}`;
 }
@@ -427,7 +444,7 @@ export async function loadTotals(
 const MAX_NAMES_LENGTH = 4000;
 
 /** `groups` in parts whose names, written in an address, are not too long together. */
-function addressParts(groups: readonly TotalsGroup[]): TotalsGroup[][] {
+export function addressParts(groups: readonly TotalsGroup[]): TotalsGroup[][] {
   const parts: TotalsGroup[][] = [];
   let length = Infinity;
   for (const group of groups) {
