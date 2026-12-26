@@ -17,6 +17,7 @@ export {
   type AsFiltersProps,
   type AsFiltersTriggerState,
 } from "./components/as-filters";
+export { AsExportButton, type AsExportButtonProps } from "./components/as-export-button";
 export { AsTableActions, type AsTableActionsProps } from "./components/as-table-actions";
 export { AsPresetPicker } from "./components/as-preset-picker";
 

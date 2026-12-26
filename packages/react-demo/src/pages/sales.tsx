@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router";
 import {
   AsAnalyticalTable,
   AsChart,
+  AsExportButton,
   AsFilters,
   AsNumbers,
   AsPresetPicker,
@@ -85,8 +86,21 @@ function Sales() {
           <div className="as-page-header-eyebrow">atscript-ui demo · Totals</div>
           <h1 className="as-page-header-title">Sales</h1>
         </div>
-        <div className="as-page-header-actions">
+        <div className="as-page-header-actions flex-wrap max-w-full">
           <AsPresetPicker />
+          <AsExportButton filename="sales" csv={{ bom: true }} data-testid="sales-csv">
+            {({ running, text }) => (running ? text : "CSV")}
+          </AsExportButton>
+          <AsExportButton
+            format="xlsx"
+            filename="sales"
+            content="both"
+            totals
+            filters
+            data-testid="sales-excel"
+          >
+            {({ running, text }) => (running ? text : "Excel")}
+          </AsExportButton>
           <button type="button" className="as-page-toolbar-btn" onClick={() => table.query()}>
             <span className="i-as-refresh" aria-hidden="true" />
             <span>Refresh</span>

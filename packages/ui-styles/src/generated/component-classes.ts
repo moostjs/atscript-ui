@@ -31,6 +31,7 @@ export type AsComponentName =
   | "as-date"
   | "as-datetime"
   | "as-decimal"
+  | "as-export-button"
   | "as-field"
   | "as-field-scope"
   | "as-field-shell"
@@ -948,6 +949,37 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-prefix-icon",
     "as-suffix",
     "as-suffix-icon",
+  ],
+  "as-export-button": [
+    "as-action-center",
+    "as-action-left",
+    "as-action-right",
+    "as-export-button",
+    "as-export-button-btn",
+    "as-export-button-cancel",
+    "as-export-button-error",
+    "as-export-button-fill",
+    "as-export-button-label",
+    "as-narrow:col-span-1",
+    "as-narrow:col-span-10",
+    "as-narrow:col-span-11",
+    "as-narrow:col-span-12",
+    "as-narrow:col-span-2",
+    "as-narrow:col-span-3",
+    "as-narrow:col-span-4",
+    "as-narrow:col-span-5",
+    "as-narrow:col-span-6",
+    "as-narrow:col-span-7",
+    "as-narrow:col-span-8",
+    "as-narrow:col-span-9",
+    "as-narrow:row-span-1",
+    "as-narrow:row-span-2",
+    "as-narrow:row-span-3",
+    "as-narrow:row-span-4",
+    "as-narrow:row-span-5",
+    "as-narrow:row-span-6",
+    "as-sr-only",
+    "i-as-trash",
   ],
   "as-field": [
     "as-action-center",
@@ -2897,6 +2929,7 @@ export const componentPackages: Record<string, "form" | "table" | "wf" | "aooth"
   "as-date": "form",
   "as-datetime": "form",
   "as-decimal": "form",
+  "as-export-button": "table",
   "as-field": "form",
   "as-field-scope": "form",
   "as-field-shell": "form",
@@ -2945,6 +2978,7 @@ export const primaryComponents: ReadonlySet<string> = new Set([
   "as-collapsible",
   "as-consent-array",
   "as-copy",
+  "as-export-button",
   "as-field",
   "as-field-scope",
   "as-filters",

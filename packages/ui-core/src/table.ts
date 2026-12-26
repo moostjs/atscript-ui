@@ -177,6 +177,11 @@ export {
   type UseTableExportReturn,
 } from "./table/table-export";
 export {
+  createExportButton,
+  type ExportButton,
+  type ExportButtonOptions,
+} from "./table/export-button";
+export {
   createUrlQueryBridge,
   type TableUrlQueryRoute,
   type TableUrlQueryRouter,

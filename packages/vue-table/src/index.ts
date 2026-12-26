@@ -222,6 +222,7 @@ export { default as AsAnalyticalTable } from "./components/as-analytical-table.v
 export { default as AsNumbers } from "./components/as-numbers.vue";
 export { default as AsChart } from "./components/as-chart.vue";
 export { default as AsTableActions } from "./components/as-table-actions.vue";
+export { default as AsExportButton } from "./components/as-export-button.vue";
 export { default as AsFilters } from "./components/as-filters.vue";
 export { default as AsPresetPicker } from "./components/as-preset-picker.vue";
 

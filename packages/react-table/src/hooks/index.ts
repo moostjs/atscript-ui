@@ -100,6 +100,11 @@ export {
   type UseTableRendererOptions,
   type UseTableSearchReturn,
 } from "./use-table-tools";
+export {
+  useAsExportButton,
+  type UseAsExportButtonOptions,
+  type UseAsExportButtonReturn,
+} from "./use-as-export-button";
 
 // Groups and totals
 export {
