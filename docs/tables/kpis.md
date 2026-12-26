@@ -269,7 +269,7 @@ It is a function, as a target belongs to a period, a currency and a choice of ro
 
 **When the period is not known, a target has no color.** The tile says "31% of the target", but in grey: 31% of a year can be a good month. Only a [`status`](#better) of yours gives it a color then.
 
-`isPeriodKnown` is `true` without any filter on the date, and `start` and `end` are missing: the number is that of all time.
+**`isPeriodKnown` only says that the period can be told**, not that it is yours: it is `true` for one month as well as for a year. With a fixed target for a year, compare `start` and `end` with that year and return nothing for any other period, or return the part of the target for the period, as the example above does. Without any filter on the date it is `true` too, and `start` and `end` are missing: the number is that of all time.
 
 ## Choose a tile for the charts {#choose}
 
