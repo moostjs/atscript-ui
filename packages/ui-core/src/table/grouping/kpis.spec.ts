@@ -1,6 +1,6 @@
 import type { TableDef } from "@atscript/ui";
 import type { FieldFilters, FilterCondition } from "@atscript/ui-table";
-import type { AggregateQuery } from "@uniqu/core";
+import type { AggregateQuery, FilterExpr } from "@uniqu/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowRef } from "vue";
 import {
@@ -355,19 +355,81 @@ describe("nothing to compare with", () => {
     if (!hasCount) expect(fns).not.toContain("count");
   });
 
-  it("a filter on the date that stands elsewhere limits both periods", async () => {
-    const query = { forceFilters: { soldAt: { $gte: at("2025-06-01T00:00:00Z") } } };
-    const { kpis, load, filter, tile } = await setup({}, { query });
-    await load();
-    const { why, text, lines } = kpis.period.value!;
-    expect([why, text.startsWith("Jan 1"), lines, tile(0).line]).toEqual([
-      "other",
-      true,
-      "",
-      undefined,
-    ]);
-    await filter({});
-    expect([kpis.period.value!.why, kpis.period.value!.text]).toEqual(["other", ""]);
+  describe("a filter on the date that stands elsewhere", () => {
+    const since = (iso: string) => ({ soldAt: { $gte: at(iso) } });
+    /** Whether it compares, why not, and whether there is a line. */
+    const seen = async (forceFilters: FilterExpr, opts: Setup = {}) => {
+      const { kpis, load, tile } = await setup({}, { query: { forceFilters }, ...opts });
+      await load();
+      const [one, { why, text }] = [tile(0), kpis.period.value!];
+      expect([kpis.error.value, one.text === "" || text === ""]).toEqual([null, false]);
+      return [!!one.change, why, !!one.line];
+    };
+
+    it("cuts nothing off: all is as without it", async () => {
+      const whole = await setup();
+      await whole.load();
+      const from = LAST.from.replace("Z", ".000Z");
+      const all: FilterExpr[] = [
+        since("2020-01-01T00:00:00Z"),
+        // To the millisecond.
+        since(from),
+        { $and: [{ country: { $ne: "XX" } }, since(from), { soldAt: { $lt: NOW } }] },
+        { soldAt: { $ne: null } } as FilterExpr,
+      ];
+      for (const forceFilters of all) {
+        const own = await setup({}, { query: { forceFilters } });
+        await own.load();
+        expect(own.kpis.period.value).toEqual(whole.kpis.period.value);
+        const said = ({ tile }: typeof own) =>
+          [0, 1, 2, 3].map((i) => [tile(i).text, says(tile(i)), tile(i).line]);
+        expect(said(own)).toEqual(said(whole));
+      }
+    });
+
+    it("cuts one of the periods: nothing is compared, and the line goes by its own months", async () => {
+      expect(await seen({ soldAt: { $gte: at(LAST.from) + 1 } })).toEqual([false, "other", true]);
+      expect(await seen({ soldAt: { $lt: at("2026-10-08T00:00:00Z") } })).toEqual([
+        false,
+        "other",
+        true,
+      ]);
+      expect(await seen(since("2025-10-15T00:00:00Z"))).toEqual([false, "other", false]);
+      // A hole in the period before.
+      const hole = {
+        $or: [{ soldAt: { $lt: at("2025-02-01T00:00:00Z") } }, since("2025-02-02T00:00:00Z")],
+      };
+      expect(await seen(hole as FilterExpr)).toEqual([false, "other", true]);
+      // It depends on another field.
+      const mixed = { $or: [{ country: "DE" }, since("2020-01-01T00:00:00Z")] };
+      expect(await seen(mixed as FilterExpr)).toEqual([false, "other", false]);
+    });
+
+    it("cuts the months of the line alone: the comparison stays", async () => {
+      const filters = { soldAt: is("eq", "month") };
+      const now = { compare: "before" } as const;
+      const query = { forceFilters: since("2026-08-01T00:00:00Z") };
+      const { load, tile, kpis } = await setup(now, { query, filters });
+      await load();
+      expect([
+        !!tile(0).change,
+        kpis.period.value!.why,
+        tile(0).line,
+        tile(0).loading.line,
+      ]).toEqual([true, undefined, undefined, false]);
+    });
+
+    it("without a period of the user: a fixed one of the page is all time, one of the address is not", async () => {
+      const query = { forceFilters: since("2025-06-01T00:00:00Z") };
+      const { kpis, load, state } = await setup({}, { query, filters: {} });
+      await load();
+      const said = () => [kpis.period.value!.why, kpis.period.value!.text];
+      expect(said()).toEqual(["all", "All time."]);
+      state.residualFilters.value = [since("2025-07-01T00:00:00Z") as FilterExpr];
+      state.grouped.settle();
+      await settle();
+      expect(said()).toEqual(["other", ""]);
+    });
   });
 
   it("without a timestamp to go by the numbers stand alone, and a developer hears why", async () => {

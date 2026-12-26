@@ -7,6 +7,7 @@ import {
   dayText,
   DEV,
   filterExprFields,
+  hasRanges,
   isColumnFilterable,
   largeText,
   lastMonths,
@@ -17,6 +18,7 @@ import {
   periodRange,
   periodText,
   rangesOfConditions,
+  rangesOfFilter,
   ROW_COUNT,
   sparkLine,
   targetPercent,
@@ -31,6 +33,7 @@ import {
   type PeriodCompare,
   type SelectionQuery,
   type TableGroupingInput,
+  type TimeRanges,
   type TotalEntry,
   type TotalsPage,
 } from "@atscript/ui-table";
@@ -158,7 +161,7 @@ export interface Kpi {
   loading: { number: boolean; change: boolean; line: boolean };
 }
 
-/** Why nothing is compared: also another filter on the time, no rows before, or not enough of them. */
+/** Why nothing is compared: also another filter that cuts a period, no rows before, or not enough of them. */
 export type KpiWhyNot = NoPeriodBefore | "other" | "nothing" | "begins";
 
 /** What the line above the tiles says. */
@@ -232,6 +235,8 @@ interface AskedKpis extends Asked {
   compare: PeriodCompare;
   hasLine: boolean;
 }
+
+type TemporalPeriod = TimeRanges[number];
 
 /** What one round asks for. Of all parts it has the same now. */
 interface Plan {
@@ -372,25 +377,34 @@ export function createTableKpis(
     const clock = { ...round.clock, now: readClock(round) };
     /** The rows of all times: the filter of the user on the date is taken out. */
     const always = grouped.scope(column.path, []);
-    const isLimited = !!always.filter && filterExprFields(always.filter).includes(column.path);
+    /** What other filters let through: `forceFilters`, and one from the address. */
+    const allowed = rangesOfFilter(always.filter, column.path);
+    const isInside = (period: TemporalPeriod) => !!allowed && hasRanges(allowed, [period]);
     const { conditions } = filterOn(state, column.path);
     const ranges = rangesOfConditions(column, conditions, clock);
     const compared = comparePeriods(ranges, compare, clock);
-    const roundFor = ({ start, end }: { start: number; end: number }): Round => {
+    const roundFor = ({ start, end }: TemporalPeriod): Round => {
       const time = { [column.path]: { $gte: start, $lt: end } } as FilterExpr;
       const scope: SelectionQuery = { ...always, filter: mergeFilters(always.filter, time) };
       return { ...round, ...roundOf(scope, round.epoch) };
     };
-    const months = hasLine && !isLimited ? lastMonths(MONTHS, clock, compared.now) : undefined;
-    const isCompared = compared.before && !isLimited;
+    const last = hasLine ? lastMonths(MONTHS, clock, compared.now) : undefined;
+    // A month that is cut would look like a bad one.
+    const months = last && isInside(last.range) ? last : undefined;
+    const { before } = compared;
+    const isCut = !!before && !(isInside(compared.now!) && isInside(before));
+    // "All time" is all that the app has on this page, but not all that the user has left.
+    const isOwnLimit =
+      compared.why === "all" &&
+      state.residualFilters.value.some((expr) => filterExprFields(expr).includes(column.path));
     return {
       ...own,
       compared,
-      why: isLimited && !(compare === false && compared.now) ? "other" : compared.why,
+      why: isCut || isOwnLimit ? "other" : compared.why,
       until: ranges?.at(-1)?.end,
       from: ranges?.[0]?.start,
       now: compared.isRunning ? roundFor(compared.now!) : round,
-      before: isCompared ? roundFor(compared.before!) : undefined,
+      before: before && !isCut ? roundFor(before) : undefined,
       months: months?.labels,
       line: months && roundFor(months.range),
     };
