@@ -23,7 +23,7 @@ const GROUPS: [title: string, all: string, links: [text: string, href: string][]
       ["Filters like “last 7 days”", "/tables/date-filters"],
       ["Saved views shared by a team", "/tables/server-presets"],
       ["CSV export", "/tables/export"],
-      ["Custom cells", "/tables/custom-cells"],
+      ["Line, donut and pie charts", "/tables/charts#types"],
       ["Fields hidden by role", "/tables/hidden-fields"],
     ],
   ],

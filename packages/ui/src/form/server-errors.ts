@@ -63,7 +63,9 @@ function labelAt(type: TAtscriptAnnotatedType, path: string, t: UiT): string | u
   const prop = propertyAt(type, path)?.prop;
   if (!prop) return undefined;
   // The labels of a served type are translated.
-  return fieldText(prop, META_LABEL, isServedType(type) ? undefined : t) || humanizePath(path);
+  const label = fieldText(prop, META_LABEL, isServedType(type) ? undefined : t);
+  // A package without the types of the annotations reads this source as well.
+  return (label as string | undefined) || humanizePath(path);
 }
 
 /** `Title and Project`, in the language of the texts: English without a locale. */
