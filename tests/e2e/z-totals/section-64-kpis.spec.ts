@@ -149,6 +149,8 @@ test("64.2 a click on a tile shows its number in the charts, and asks nothing fo
 
   await kpi(page, "Sales").click();
   await expect(chartOf(page, "month").getByRole("listbox")).toHaveAccessibleName("Rows by month");
+  // Its last request may still be on its way: that for "Others".
+  await expect(page.locator(".as-chart-busy")).toHaveCount(0);
   // The chosen one again: it stays.
   const asked: string[] = [];
   page.on("request", (r) => QUERIES.test(r.url()) && asked.push(r.url()));
