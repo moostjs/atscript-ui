@@ -16,6 +16,7 @@ import type {
   ColumnWidthsMap,
   DisplayColumnDef,
   FieldFilters,
+  TableGroupingInput,
   UnsupportedFilter,
   UrlQuerySync,
   TTableActionInfo,
@@ -32,7 +33,7 @@ import { createTableCore, type QueryFn, type TableEnv } from "./table-state";
 import { createTableSelection, type SelectionPersistence } from "./selection-persistence";
 import { createLocalDraft } from "./local-draft";
 import { createPresets } from "./presets";
-import { DEFAULT_AVAILABLE_ASPECTS } from "./preset-state";
+import { defaultAspects } from "./preset-state";
 import { startUnits } from "../units";
 
 /**
@@ -63,6 +64,14 @@ export interface TableOptions {
   columnWidths?: Ref<ColumnWidthsMap>;
   /** Ref of the app for the sorters. */
   sorters?: Ref<SortControl[]>;
+  /**
+   * Ref of the app for the groups and totals of a table with totals; `{}` for one that starts
+   * without groups. It may hold the short form: `{ by: ["country"] }`. The table reads it whole and
+   * without what this user does not have (`state.grouping`), and writes back only changes. Empty: the
+   * table has no grouping, and whether it starts with one decides if its presets and local draft
+   * hold it. Only for a table over an endpoint.
+   */
+  grouping?: Ref<TableGroupingInput | null | undefined>;
   /** Ref of the app for the applied field filters. */
   filters?: Ref<FieldFilters>;
   /** Ref of the app for the search text. */
@@ -253,7 +262,8 @@ export function createTable(
         app,
         tableKey: preset.tableKey,
         enabled: preset.persistDrafts ?? false,
-        availableAspects: preset.aspects ?? DEFAULT_AVAILABLE_ASPECTS,
+        availableAspects:
+          preset.aspects ?? defaultAspects(!!opts?.grouping?.value && !opts.queryFn),
         scope: preset.draftScope,
       })
     : null;
@@ -275,6 +285,7 @@ export function createTable(
         columnNames: opts?.columnNames,
         columnWidths: opts?.columnWidths,
         sorters: opts?.sorters,
+        grouping: opts?.grouping,
         filters: opts?.filters,
         searchTerm: opts?.searchTerm,
         pagination: opts?.pagination,
@@ -341,6 +352,8 @@ export function createTable(
         client = entry.client;
         // Its labels in the app's UI locale (one TableDef per locale).
         definition = getMetaTableDef(entry, texts);
+        const prepared = internals.prepare();
+        if (prepared) definition = Promise.all([definition, prepared]).then(([def]) => def);
       }
       // Started tables (and their filters' pickers) keep their entry in the cache.
       release = retainMetaEntry(entry);

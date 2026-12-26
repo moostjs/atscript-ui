@@ -10,6 +10,7 @@ import {
   type PresetCapabilities,
   type PresetSnapshot,
   type SystemPreset,
+  type TableGrouping,
   STANDARD_PRESET_ID,
   aspectsOf,
   canonicalPresetSnapshot,
@@ -46,6 +47,10 @@ export const DEFAULT_AVAILABLE_ASPECTS: PresetAspect[] = [
   "sorters",
 ];
 
+/** The aspects of a table whose app lists none. */
+export const defaultAspects = (hasGrouping: boolean): PresetAspect[] =>
+  hasGrouping ? [...DEFAULT_AVAILABLE_ASPECTS, "grouping"] : DEFAULT_AVAILABLE_ASPECTS;
+
 /**
  * Default `columnNames` for a system preset that doesn't specify them — every
  * column in the table definition. `@ui.table.exclude` fields never become
@@ -71,6 +76,10 @@ export interface CreatePresetStateOptions {
   residualFilters?: ShallowRef<FilterExpr[]>;
   sorters: ShallowRef<SortControl[]>;
   pagination: Ref<PaginationControl>;
+  /** The groups and totals; `null`, or no ref: the table has none. */
+  grouping?: Ref<TableGrouping | null>;
+  /** The grouping the app started the table with: that of a system preset which names none. */
+  initialGrouping?: () => TableGrouping | undefined;
   allColumns: ShallowRef<ColumnDef[]>;
 
   /** Optional presets composable. When null, the surface no-ops. */
@@ -78,7 +87,7 @@ export interface CreatePresetStateOptions {
   /** Optional local-draft composable. When null, draft persistence no-ops. */
   draftHandle?: UseLocalDraftReturn | null;
 
-  /** App-level aspect availability. Default `['columns','filters','filterOps','sorters']`. */
+  /** App-level aspect availability. Default: `defaultAspects(false)`. */
   availableAspects?: PresetAspect[];
 
   /**
@@ -375,8 +384,15 @@ export function createPresetState(opts: CreatePresetStateOptions): {
         o.pagination.value = { page: 1, itemsPerPage: value as number };
       },
     },
-    // A table without groups has nothing to hold it.
-    grouping: { capture: () => undefined, apply: () => {} },
+    // A table without a grouping leaves the one of a preset alone.
+    grouping: {
+      capture: (o) => o.grouping?.value ?? undefined,
+      apply(o, value, isSystem) {
+        const next = value ?? (isSystem ? o.initialGrouping?.() : undefined);
+        if (o.grouping?.value && next) o.grouping.value = next as TableGrouping;
+      },
+      expandDefault: (o) => o.initialGrouping?.(),
+    },
   };
 
   function maskAllows(aspect: PresetAspect, mask?: AspectMask): boolean {
@@ -404,7 +420,8 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     const out: PresetSnapshot = {};
     for (const aspect of availableAspects) {
       if (!maskAllows(aspect, mask)) continue;
-      (out as Record<string, unknown>)[aspect] = ASPECT_HANDLERS[aspect].capture(opts);
+      const value = ASPECT_HANDLERS[aspect].capture(opts);
+      if (value !== undefined) (out as Record<string, unknown>)[aspect] = value;
     }
     return out;
   }
@@ -506,7 +523,8 @@ export function createPresetState(opts: CreatePresetStateOptions): {
       const handler = ASPECT_HANDLERS[aspect];
       if (!handler.expandDefault) continue;
       if ((out as Record<string, unknown>)[aspect] !== undefined) continue;
-      (out as Record<string, unknown>)[aspect] = handler.expandDefault(opts);
+      const value = handler.expandDefault(opts);
+      if (value !== undefined) (out as Record<string, unknown>)[aspect] = value;
     }
     return out;
   }

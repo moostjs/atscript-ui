@@ -1,8 +1,4 @@
-import { serializeMetaType } from "@atscript/db/meta";
-import { createAdapter } from "@atscript/db-sqlite";
-import { syncSchema } from "@atscript/db/sync";
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import { createTableDef, type TableDef } from "@atscript/ui";
+import type { TableDef } from "@atscript/ui";
 import {
   groupFilter,
   loadTotals,
@@ -15,91 +11,28 @@ import {
   type TotalsInput,
 } from "@atscript/ui-table";
 import type { AggregateQuery, FilterExpr } from "@uniqu/core";
-import { parseUrl } from "@uniqu/url";
-import { buildUrl } from "@uniqu/url/builder";
 import { beforeAll, describe, expect, it } from "vitest";
-import { SaleRow } from "../__tests__/fixtures/sales.as";
+import { openSales, saleRows, type Row } from "../__tests__/sales-helpers";
 
 // The queries of a table with totals, sent as an address and answered by a real database; what they
 // should give is calculated from the rows.
-
-type Row = Record<string, any>;
 
 const tz = "Europe/Berlin";
 const clock = { timeZone: tz, weekStart: 1 };
 const at = (iso: string) => Date.parse(iso);
 
-function makeRows(): Row[] {
-  const countries = ["DE", "FR", "", undefined, "NL"];
-  const cities = ["Bonn", undefined, "Ulm"];
-  // Around both changes of the clock, and on both sides of midnight in Berlin.
-  const times = [
-    at("2026-03-31T21:59:59Z"),
-    at("2026-03-31T22:00:00Z"),
-    at("2026-02-28T23:00:00Z"),
-    at("2026-02-28T22:59:59Z"),
-    at("2026-10-25T00:30:00Z"),
-    at("2026-10-25T01:30:00Z"),
-    at("2026-10-31T23:00:00Z"),
-    at("2026-10-31T22:59:59Z"),
-    at("2025-12-31T23:00:00Z"),
-    undefined,
-    1000, // the first day of 1970 has no period
-  ];
-  return Array.from({ length: 120 }, (_, i) => ({
-    id: i + 1,
-    country: countries[i % 5],
-    channel: i % 3 === 0 ? "shop" : "web",
-    isPaid: i % 4 < 2,
-    customerId: (i * 7) % 13,
-    soldAt: times[i % 11],
-    rate: ["9.50", "10", "0.1"][i % 3],
-    address: { city: cities[i % 3] },
-    branch: ["Berlin", "berlin", "BERLIN", "Jena"][i % 4],
-    currency: ["EUR", "USD", "EUR", "JPY"][i % 4],
-    revenue: ((i * 37) % 500) / 4 + "",
-    fee: i % 6 === 0 ? undefined : i * 3,
-    unit: i % 2 ? "kg" : "pcs",
-    weight: i % 9,
-    score: (i * 11) % 17,
-  }));
-}
-
-const rows = makeRows();
+const rows = saleRows();
 const sent: AggregateQuery[] = [];
 let def: TableDef;
 let run: (query: AggregateQuery) => Promise<Row[]>;
 let find: (filter: FilterExpr) => Promise<Row[]>;
 
 beforeAll(async () => {
-  const space = createAdapter(":memory:");
-  await syncSchema(space, [SaleRow], { force: true });
-  const table = space.getTable(SaleRow);
-  await table.insertMany(rows as never);
-  const type = SaleRow as unknown as TAtscriptAnnotatedType;
-  const served = serializeMetaType(type);
-  const flags = { sortable: true, filterable: true };
-  const paths = [...Object.keys(rows[0]!).filter((p) => p !== "address"), "address.city"];
-  def = createTableDef({
-    type: served,
-    fields: Object.fromEntries(paths.map((p) => [p, flags])),
-    primaryKeys: ["id"],
-    preferredId: ["id"],
-    crud: { query: [] },
-    actions: [],
-    relations: [],
-    searchIndexes: [],
-    searchable: false,
-    vectorSearchable: false,
-  });
+  const sales = await openSales(rows);
+  ({ def, find } = sales);
   run = (query) => {
     sent.push(query);
-    const { filter, controls } = parseUrl(buildUrl(query as never));
-    return table.aggregate({ filter, controls: { $groupBy: [], ...controls } } as never) as never;
-  };
-  find = (filter) => {
-    const { filter: parsed } = parseUrl(buildUrl({ filter }));
-    return table.findMany({ filter: parsed, controls: {} } as never) as never;
+    return sales.run(query);
   };
 });
 

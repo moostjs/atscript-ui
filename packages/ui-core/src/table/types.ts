@@ -15,7 +15,7 @@ import type {
   TDbDeleteResult,
   TDbQueryTarget,
 } from "@atscript/db-client";
-import type { FilterExpr, Uniquery } from "@uniqu/core";
+import type { AggregateQuery, FilterExpr, Uniquery } from "@uniqu/core";
 
 /** Column `path` and cell-type for the synthesised row-actions pseudo-column. */
 export const ROW_ACTIONS_PATH = "__actions";
@@ -423,6 +423,8 @@ import type {
   ConfirmScope,
   DroppedFields,
   FieldFilters,
+  GroupingTotal,
+  PeriodClock,
   PresetAspect,
   PresetCapabilities,
   PresetSnapshot,
@@ -432,6 +434,8 @@ import type {
   SelectionQuery,
   SystemPreset,
   SystemPresetInput,
+  TableGrouping,
+  TableGroupingInput,
   TableStateMethods,
   TTableActionInfo,
 } from "@atscript/ui-table";
@@ -451,7 +455,8 @@ export interface PresetConfig {
   systemPresets?: SystemPresetInput[];
   /**
    * App-declared aspect set — render gate for picker checkboxes / dialog
-   * badges + capture filter. Default `['columns','filters','filterOps','sorters']`.
+   * badges + capture filter. Default `['columns','filters','filterOps','sorters']`, on a table
+   * that starts with a `grouping` `'grouping'` too.
    * Add `'itemsPerPage'` for paginated tables; drop any aspect this app doesn't use.
    */
   aspects?: PresetAspect[];
@@ -572,14 +577,59 @@ export interface ColumnMenuConfig {
  *   the bootstrap default with the local draft laid over it).
  * - `"url"` — a restored URL (deep link, shared link, Back/Forward). Its
  *   dropped filter pieces are listed in `residual`, as whole expressions.
+ * - `"model"` — the `grouping` the app gave the table, or the levels and totals it
+ *   gave a part of it.
  *
- * State written straight to the model is not reported: the query leaves such
+ * Other state written straight to the model is not reported: the query leaves such
  * fields out (a dev-mode warning names them once).
  */
 export interface DroppedFieldsReport extends DroppedFields {
-  source: "preset" | "url";
+  source: "preset" | "url" | "model";
   /** The preset whose apply dropped the entries (`"preset"`). */
   presetId?: string;
+}
+
+/** The totals a table can show. */
+export interface OfferedTotals {
+  /** The first one of each field, and the number of rows. */
+  defaults: GroupingTotal[];
+  /** These, then all the others. */
+  all: GroupingTotal[];
+}
+
+/**
+ * What the parts of a table with groups and totals (`createTableGroups`, `createTableTotals`) read
+ * of it. They send their queries themselves, also while `blockQuery` holds the rows back.
+ *
+ * @internal
+ */
+export interface GroupedSource {
+  /** The app gave the table a grouping, and there is a server. */
+  isOn: ComputedRef<boolean>;
+  /** Tells a developer, once, why a table without groups has none. */
+  explain: () => void;
+  offered: ComputedRef<OfferedTotals>;
+  /** There is a grouping, and nothing the first query of the rows waits for is missing. */
+  ready: ComputedRef<boolean>;
+  /** Something of it is on its way. */
+  waiting: ComputedRef<boolean>;
+  /** The filter, search and index of the rows; `without` the user's filter on this field. */
+  scope: (without?: string) => SelectionQuery;
+  clock: ComputedRef<PeriodClock>;
+  /** The models a user changes by typing: such a change waits for the next one. */
+  typed: () => readonly unknown[];
+  /** A URL is being restored: its changes do not wait. */
+  isRestoring: () => boolean;
+  /** Counts the refreshes, and those that show it. */
+  refreshes: ShallowRef<{ all: number; loud: number }>;
+  resolve: (input: TableGroupingInput) => TableGrouping;
+  /** Reports what this table does not have of `input`, once. */
+  report: (input: TableGroupingInput) => void;
+  aggregate: (
+    query: AggregateQuery,
+    options: { signal: AbortSignal },
+  ) => Promise<Record<string, unknown>[]>;
+  reportError: (error: Error, kind: QueryErrorKind) => void;
 }
 
 /**
@@ -702,6 +752,18 @@ export interface ReactiveTableState extends TableStateMethods {
    */
   residualFilters: ShallowRef<FilterExpr[]>;
   sorters: ShallowRef<SortControl[]>;
+  /**
+   * The groups and totals of a table with totals: a model, replaced as a whole. `null` while the
+   * table has none, and until its definition is loaded. It is always whole and names only what this
+   * user and the database have. A change of it asks for new totals by itself; the rows stay.
+   */
+  grouping: Ref<TableGrouping | null>;
+  /** The columns the table can be grouped by; empty on a table without a grouping. */
+  dimensions: ComputedRef<ColumnDef[]>;
+  /** The columns that can have a total (`totalFnsOf`: which); empty on a table without a grouping. */
+  measures: ComputedRef<ColumnDef[]>;
+  /** @internal What the parts with groups and totals read of the table. */
+  grouped: GroupedSource;
   results: ShallowRef<Record<string, unknown>[]>;
   /**
    * `results` in the order a paginated renderer shows them — `applyLocalSort`
@@ -1161,8 +1223,8 @@ export interface ReactiveTableState extends TableStateMethods {
    *
    * The URL decides what happens to filters and sorters it does NOT mention,
    * within whatever the `urlQuerySync` gates serialize (search and pagination
-   * always take the URL's value; columns and other presentation state are
-   * never touched):
+   * always take the URL's value; what a complete URL does not say of the
+   * grouping stays; columns and other presentation state are never touched):
    * - A URL carrying the `$snapshot` marker (`URL_SNAPSHOT_KEY` — every URL
    *   the table writes) replaces: they are cleared, an empty `$sort`
    *   included, so a reload or a shared link reproduces the table exactly.
@@ -1274,7 +1336,7 @@ export interface PresetSurface {
   /**
    * The aspects the app's presets can hold: which checkboxes and badges show,
    * and what is captured. Read once; default
-   * `['columns', 'filters', 'filterOps', 'sorters']`.
+   * `['columns', 'filters', 'filterOps', 'sorters']`, on a table with a grouping `'grouping'` too.
    */
   availableAspects: PresetAspect[];
   /**
@@ -1348,7 +1410,8 @@ export interface PresetSurface {
   /**
    * Re-capture the active preset's existing aspect mask. Never widens.
    * Entries on fields this caller cannot use (`droppedFields`) are appended
-   * back after the visible ones, so they survive the overwrite.
+   * back after the visible ones, and aspects this table does not have stay as
+   * they are stored, so they survive the overwrite.
    */
   saveActive: () => Promise<void>;
   /** Create a new preset and switch the active id to it. */

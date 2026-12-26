@@ -1,11 +1,15 @@
-import type {
-  AsPresetEntryRow,
-  PresetAspect,
-  PresetCapabilities,
-  SystemPreset,
+import {
+  resolveSystemPresets,
+  toWireSnapshot,
+  type AsPresetEntryRow,
+  type PresetAspect,
+  type PresetCapabilities,
+  type PresetSnapshot,
+  type SystemPreset,
 } from "@atscript/ui-table";
 import { vi, type Mock } from "vitest";
 import { computed, ref, shallowRef } from "../reactivity";
+import type { UsePresetsReturn } from "../table/presets";
 import type { PresetSurface, ReactiveTableState } from "../table/types";
 
 export const ME = "me";
@@ -85,4 +89,32 @@ export function presetState(rows: AsPresetEntryRow[], system: SystemPreset[] = [
     dialogOpen,
     writes,
   };
+}
+
+/** Loaded presets of the user, by id; `savePreset` is a mock. `defaultId`: the table starts with it. */
+export function presetsHandle(content: Record<string, PresetSnapshot>, defaultId?: string) {
+  const rows = Object.entries(content).map(([id, snapshot]) =>
+    presetRow(id, { data: { label: id, content: toWireSnapshot(snapshot) } } as never),
+  );
+  const system = resolveSystemPresets();
+  const savePreset = vi.fn<(snapshot: PresetSnapshot) => Promise<void>>(async () => {});
+  const handle = {
+    presets: shallowRef(rows),
+    presetsById: computed(() => new Map(rows.map((row) => [row.id, row]))),
+    userConf: shallowRef(null),
+    favoriteIds: computed(() => new Set<string>()),
+    defaultId: computed(() => defaultId ?? null),
+    capabilities: ref(null),
+    systemPresets: computed(() => system),
+    systemPresetsById: computed(() => new Map(system.map((p) => [p.id, p]))),
+    available: computed(() => true),
+    loading: ref(false),
+    error: ref(null),
+    currentUser: computed(() => ME),
+    activePresetId: ref<string | null>(null),
+    activePreset: computed(() => null),
+    isOwned: () => true,
+    savePreset,
+  } as unknown as UsePresetsReturn;
+  return { handle, savePreset };
 }

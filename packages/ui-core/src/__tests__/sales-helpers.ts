@@ -1,0 +1,166 @@
+import { metaSerializeOptions, serializeMetaType } from "@atscript/db/meta";
+import { createAdapter } from "@atscript/db-sqlite";
+import { syncSchema } from "@atscript/db/sync";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import { createTableDef, getUiTexts, type TableDef } from "@atscript/ui";
+import type { TableGroupingInput } from "@atscript/ui-table";
+import type { AggregateQuery, FilterExpr } from "@uniqu/core";
+import { parseUrl } from "@uniqu/url";
+import { buildUrl } from "@uniqu/url/builder";
+import { vi } from "vitest";
+import { shallowRef, type Ref } from "../reactivity";
+import { createTableCore, type TableCoreOptions } from "../table/table-state";
+import { SaleRow } from "./fixtures/sales.as";
+import { flushPromises, stubClient } from "./table-helpers";
+
+export type Row = Record<string, any>;
+
+const at = (iso: string) => Date.parse(iso);
+
+export function saleRows(): Row[] {
+  const countries = ["DE", "FR", "", undefined, "NL"];
+  const cities = ["Bonn", undefined, "Ulm"];
+  // Around both changes of the clock, and on both sides of midnight in Berlin.
+  const times = [
+    at("2026-03-31T21:59:59Z"),
+    at("2026-03-31T22:00:00Z"),
+    at("2026-02-28T23:00:00Z"),
+    at("2026-02-28T22:59:59Z"),
+    at("2026-10-25T00:30:00Z"),
+    at("2026-10-25T01:30:00Z"),
+    at("2026-10-31T23:00:00Z"),
+    at("2026-10-31T22:59:59Z"),
+    at("2025-12-31T23:00:00Z"),
+    undefined,
+    1000, // the first day of 1970 has no period
+  ];
+  return Array.from({ length: 120 }, (_, i) => ({
+    id: i + 1,
+    country: countries[i % 5],
+    channel: i % 3 === 0 ? "shop" : "web",
+    isPaid: i % 4 < 2,
+    customerId: (i * 7) % 13,
+    soldAt: times[i % 11],
+    rate: ["9.50", "10", "0.1"][i % 3],
+    address: { city: cities[i % 3] },
+    branch: ["Berlin", "berlin", "BERLIN", "Jena"][i % 4],
+    currency: ["EUR", "USD", "EUR", "JPY"][i % 4],
+    revenue: ((i * 37) % 500) / 4 + "",
+    fee: i % 6 === 0 ? undefined : i * 3,
+    unit: i % 2 ? "kg" : "pcs",
+    weight: i % 9,
+    score: (i * 11) % 17,
+  }));
+}
+
+/**
+ * A type as `/meta` serves it, with the marks of dimensions and measures. `serializeMetaType(type)`
+ * does the same once `@atscript/db` keeps the two keys: remove this then.
+ */
+function serveMarked(type: TAtscriptAnnotatedType) {
+  const options = metaSerializeOptions();
+  return serializeMetaType(type, {
+    ...options,
+    processAnnotation: (a) =>
+      a.key === "db.column.dimension" || a.key === "db.column.measure"
+        ? { key: a.key, value: a.value }
+        : options.processAnnotation!(a),
+  });
+}
+
+/** `rows` in a real database, asked with an address as the client does it, and its definition. */
+export async function openSales(rows: Row[]) {
+  const space = createAdapter(":memory:");
+  await syncSchema(space, [SaleRow], { force: true });
+  const table = space.getTable(SaleRow);
+  await table.insertMany(rows as never);
+  const flags = { sortable: true, filterable: true, groupable: true };
+  const paths = [...Object.keys(rows[0]!).filter((p) => p !== "address"), "address.city"];
+  const fields = Object.fromEntries(paths.map((p) => [p, flags]));
+  const def: TableDef = createTableDef({
+    type: serveMarked(SaleRow as unknown as TAtscriptAnnotatedType),
+    fields: { ...fields, soldAt: { ...flags, bucketable: true } as never },
+    primaryKeys: ["id"],
+    preferredId: ["id"],
+    crud: { query: [], pages: [] },
+    actions: [],
+    relations: [],
+    searchIndexes: [],
+    searchable: false,
+    vectorSearchable: false,
+    aggregateFns: ["sum", "avg", "min", "max", "count", "countDistinct"],
+    bucketUnits: ["day", "month", "year"],
+  });
+  return {
+    def,
+    run: async (query: AggregateQuery): Promise<Row[]> => {
+      const { filter, controls } = parseUrl(buildUrl(query as never));
+      return table.aggregate({ filter, controls: { $groupBy: [], ...controls } } as never) as never;
+    },
+    find: (filter: FilterExpr): Promise<Row[]> => {
+      const { filter: parsed } = parseUrl(buildUrl({ filter }));
+      return table.findMany({ filter: parsed, controls: {} } as never) as never;
+    },
+  };
+}
+
+export type Sales = Awaited<ReturnType<typeof openSales>>;
+
+export interface SalesTableOptions extends Pick<
+  TableCoreOptions,
+  "query" | "preset" | "clientFactory"
+> {
+  grouping?: TableGroupingInput | null;
+  /** The app's ref, in place of `grouping`. */
+  model?: Ref<TableGroupingInput | null | undefined>;
+  def?: TableDef;
+}
+
+/** A started table over `sales`, loaded unless `init` is left to the test. */
+export async function startSales(sales: Sales, opts: SalesTableOptions = {}) {
+  /** Each request for totals, in order. */
+  const sent: { query: AggregateQuery; signal: AbortSignal }[] = [];
+  /** Answers wait for `gate.open()` while it is closed. */
+  let held: (() => void)[] | null = null;
+  let failure: Error | null = null;
+  const gate = {
+    close: () => (held = []),
+    open() {
+      const waiting = held ?? [];
+      held = null;
+      for (const go of waiting) go();
+    },
+    fail: (error: Error | null) => (failure = error),
+  };
+  const aggregate = vi.fn(async (query: AggregateQuery, { signal }: { signal: AbortSignal }) => {
+    sent.push({ query, signal });
+    const error = failure;
+    if (held) await new Promise<void>((resolve) => held!.push(resolve));
+    if (error) throw error;
+    return sales.run(query);
+  });
+  const pages = vi.fn(async () => ({ data: [], count: 0, page: 1, itemsPerPage: 25, pages: 0 }));
+  const model = opts.model ?? shallowRef(opts.grouping === undefined ? {} : opts.grouping);
+  const table = createTableCore(
+    {
+      client: () => stubClient({ aggregate, pages } as never),
+      clientFactory: opts.clientFactory,
+      model: { grouping: model },
+      query: { timeZone: "Europe/Berlin", weekStart: 1, blockQuery: true, ...opts.query },
+      preset: opts.preset,
+    },
+    { texts: getUiTexts() },
+  );
+  const stop = table.start();
+  await table.internals.prepare();
+  const load = async () => {
+    table.internals.init(opts.def ?? sales.def);
+    await settle();
+  };
+  return { ...table, stop, model, sent, gate, aggregate, pages, load };
+}
+
+/** Lets the requests of several levels, one after the other, be answered. */
+export async function settle(): Promise<void> {
+  for (let i = 0; i < 6; i++) await flushPromises();
+}

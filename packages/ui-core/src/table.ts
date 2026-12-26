@@ -102,6 +102,37 @@ export {
   type SorterListOptions,
 } from "./table/config-draft";
 export {
+  createTableGroups,
+  type FailedGroupsRow,
+  type GroupRow,
+  type MoreGroupsRow,
+  type TableGroups,
+  type TableGroupsOptions,
+  type TableGroupsRow,
+  type TotalHeader,
+} from "./table/grouping/groups";
+export {
+  createTableTotals,
+  type TableTotals,
+  type TableTotalsOptions,
+  type TotalNumber,
+  type TotalsRow,
+} from "./table/grouping/totals";
+export { type TotalCell, type TotalInfo, type TotalLine } from "./table/grouping/texts";
+export {
+  createGroupingBar,
+  type GroupingBar,
+  type GroupingChip,
+  type PeriodChoice,
+  type TotalChoice,
+} from "./table/grouping/bar";
+export {
+  createGroupingLists,
+  type GroupingLists,
+  type LevelItem,
+  type TotalItem,
+} from "./table/grouping/lists";
+export {
   createOrderableList,
   type OrderableItem,
   type OrderableList,

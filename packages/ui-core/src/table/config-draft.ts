@@ -1,5 +1,6 @@
 import {
   computed,
+  ref,
   shallowRef,
   type ComputedRef,
   type Ref,
@@ -7,7 +8,12 @@ import {
   type Unit,
 } from "../reactivity";
 import type { ColumnDef, SortControl } from "@atscript/ui";
-import { arraysEqual, isColumnFilterable, sortersEqual } from "@atscript/ui-table";
+import {
+  arraysEqual,
+  isColumnFilterable,
+  sortersEqual,
+  type TableGrouping,
+} from "@atscript/ui-table";
 import { createSeedOnOpen } from "./seed-on-open";
 import type { ReactiveTableState } from "./types";
 
@@ -23,13 +29,17 @@ export interface ConfigSummary {
 
 /**
  * The table's settings dialog (`state.configDialogOpen`, `state.configTab`): copies of the visible
- * columns, the filter inputs and the sorters, taken at each opening. `apply()` writes the changed
+ * columns, the filter inputs, the sorters and the grouping, taken at each opening. `apply()` writes the changed
  * ones to the table's models.
  */
 export interface ConfigDraft extends Unit {
   columns: ShallowRef<string[]>;
   filters: ShallowRef<string[]>;
   sorters: ShallowRef<SortControl[]>;
+  /** For `createGroupingLists`; `null` on a table without a grouping, which has no tab for it. */
+  grouping: ShallowRef<TableGrouping | null>;
+  /** Which of its two lists the tab "groups" shows; `summary` goes by it. */
+  groupingPart: Ref<"by" | "totals">;
   filterableColumns: ComputedRef<ColumnDef[]>;
   summary: ComputedRef<ConfigSummary>;
   apply: () => void;
@@ -46,6 +56,9 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
   const columns = shallowRef(isOpen ? columnsNow() : []);
   const filters = shallowRef(isOpen ? filtersNow() : []);
   const sorters = shallowRef(isOpen ? sortersNow() : []);
+  // The state replaces its grouping as a whole.
+  const grouping = shallowRef(isOpen ? state.grouping.value : null);
+  const groupingPart = ref<"by" | "totals">("by");
   const filterableColumns = computed(() => state.allColumns.value.filter(isColumnFilterable));
 
   const summary = computed<ConfigSummary>(() => {
@@ -64,6 +77,25 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
           text: "UI_TABLE_FILTERS_SHOWN",
           hint: "UI_TABLE_FILTERS_HINT",
         };
+      case "groups": {
+        const { by = [], totals = [] } = grouping.value ?? {};
+        if (groupingPart.value === "totals") {
+          return {
+            count: totals.length,
+            total: state.grouped.offered.value.all.length,
+            text: "UI_GROUP_TOTALS_CHOSEN",
+            hint: "UI_GROUP_TOTALS_HINT",
+          };
+        }
+        // A field with two periods stands in the list twice.
+        const again = by.length - new Set(by.map((level) => level.field)).size;
+        return {
+          count: by.length,
+          total: state.dimensions.value.length + again,
+          text: "UI_GROUP_BY_CHOSEN",
+          hint: "UI_GROUP_BY_HINT",
+        };
+      }
       default:
         return {
           count: sorters.value.length,
@@ -80,6 +112,7 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
       columns.value = columnsNow();
       filters.value = filtersNow();
       sorters.value = sortersNow();
+      grouping.value = state.grouping.value;
     },
   );
   const cancel = () => {
@@ -89,6 +122,8 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
     columns,
     filters,
     sorters,
+    grouping,
+    groupingPart,
     filterableColumns,
     summary,
     apply() {
@@ -99,6 +134,8 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
         state.filterFields.value = filters.value;
       }
       if (!sortersEqual(state.sorters.value, sorters.value)) state.sorters.value = sorters.value;
+      // The same one again is no change.
+      if (grouping.value) state.grouping.value = grouping.value;
       cancel();
     },
     cancel,

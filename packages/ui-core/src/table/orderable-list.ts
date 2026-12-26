@@ -18,6 +18,8 @@ export interface OrderableListOptions<T> {
   model: Ref<string[]>;
   /** Values that are neither moved by dragging nor deselected. */
   disabled: () => readonly string[] | undefined;
+  /** Those not selected stand as `items` has them. Default: by their labels. */
+  keepOrder?: () => boolean | undefined;
 }
 
 export interface OrderableItem<T> {
@@ -96,7 +98,8 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
     const chosen = [...new Set(model.value ?? [])].filter((value) => byValue.has(value));
     const first = chosen.map((value) => byValue.get(value)!);
     for (const value of chosen) byValue.delete(value);
-    const rest = [...byValue.values()].toSorted((a, b) => (a.label > b.label ? 1 : -1));
+    const rest = [...byValue.values()];
+    if (!opts.keepOrder?.()) rest.sort((a, b) => (a.label > b.label ? 1 : -1));
     selected.value = chosen;
     ordered.value = [...first, ...rest].map((item, index) => ({
       value: item.value,

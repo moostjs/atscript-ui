@@ -70,6 +70,8 @@ import {
   type KnownFields,
   type QueryOptions,
   type SelectionMode,
+  type TableGrouping,
+  type TableGroupingInput,
   type UnsupportedFilter,
   type UrlQuerySync,
   compileRowActionsConfig,
@@ -89,6 +91,7 @@ import type {
   ConfirmOptions,
   ConfirmRequest,
   DroppedFieldsReport,
+  GroupedSource,
   QueryErrorKind,
   ReactiveTableState,
   RowDeleteOpt,
@@ -99,7 +102,8 @@ import { createSelectionApi, type SelectionApiOptions } from "./selection";
 import { createMainActionRegistry } from "./main-action-registry";
 import { createNavController } from "./nav-controller";
 import { firstClicks } from "./row-clicks";
-import { createPresetState } from "./preset-state";
+import { createGroupingModel } from "./grouping/model";
+import { createPresetState, defaultAspects } from "./preset-state";
 import { linkKindOf } from "../link-kind";
 import { createWatcher, startUnits } from "../units";
 import { createWindowFetcher, type LoadedPage } from "./window-fetcher";
@@ -114,7 +118,7 @@ import { writeAs } from "./url-query-owner";
 import type { UseLocalDraftReturn } from "./local-draft";
 import type { UsePresetsReturn } from "./presets";
 
-const FILTER_DEBOUNCE_MS = 500;
+export const FILTER_DEBOUNCE_MS = 500;
 const DEFAULT_BLOCK_SIZE = 100;
 const DEFAULT_DRAG_RELEASE_DEBOUNCE_MS = 300;
 export const DEFAULT_ITEMS_PER_PAGE = 25;
@@ -189,6 +193,8 @@ export interface TableModelRefs {
    * configured default the flag resets to on every new search session.
    */
   ignoreSortersWhenSearched?: Ref<boolean>;
+  /** See `TableOptions.grouping`. */
+  grouping?: Ref<TableGroupingInput | null | undefined>;
 }
 
 export interface TableSelectionOptions extends SelectionApiOptions {
@@ -330,7 +336,10 @@ export interface TablePresetOptions {
   presetsHandle?: UsePresetsReturn | null;
   /** `useLocalDraft` handle for opt-in localStorage persistence. */
   draftHandle?: UseLocalDraftReturn | null;
-  /** App-declared aspect set; default `['columns','filters','filterOps','sorters']`. */
+  /**
+   * App-declared aspect set; default `['columns','filters','filterOps','sorters']`, on a table
+   * with a grouping `'grouping'` too.
+   */
   availableAspects?: PresetAspect[];
   /** Aspects a system preset owns; intersected with `availableAspects`, default all. */
   systemAspects?: PresetAspect[];
@@ -408,8 +417,10 @@ export interface StaticTableCore extends TableCore {
 
 /** Internal handles returned alongside the public state. */
 export interface TableStateInternals {
-  /** Initialize state from a loaded table definition. */
+  /** Initialize state from a loaded table definition; {@link prepare} comes first. */
   init(def: TableDef): void;
+  /** Loads the code only a table with a grouping needs; `undefined`: there is nothing to load. */
+  prepare(): Promise<void> | undefined;
   /** Reset pagination to page 1 (suppresses the pagination watcher). */
   resetPagination(): void;
   /**
@@ -700,12 +711,23 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       columns.add(c.path);
       if (!c.local) server.add(c.path);
     }
-    return { columns, server };
+    const resolveGrouping = groupingModel.resolve.value;
+    return resolveGrouping ? { columns, server, resolveGrouping } : { columns, server };
   });
 
   function reportFieldsDropped(report: DroppedFieldsReport): void {
     (queryOpts?.onFieldsDropped ?? warnFieldsDropped)(report);
   }
+
+  const groupingModel = createGroupingModel({
+    model: modelOpts?.grouping,
+    hasServer: !queryOpts?.fn,
+    tableDef,
+    knownFields: () => knownFields.value,
+    onFieldsDropped: reportFieldsDropped,
+  });
+  const { grouping } = groupingModel;
+  units.push(groupingModel);
 
   const { slice: presetSlice, internals: presetInternals } = createPresetState({
     columnNames,
@@ -715,10 +737,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     residualFilters,
     sorters,
     pagination,
+    grouping,
+    initialGrouping: groupingModel.initial,
     allColumns,
     presetsHandle: opts.preset?.presetsHandle,
     draftHandle: opts.preset?.draftHandle,
-    availableAspects: opts.preset?.availableAspects,
+    availableAspects: opts.preset?.availableAspects ?? defaultAspects(groupingModel.isOn.value),
     systemAspects: opts.preset?.systemAspects,
     persistDrafts: opts.preset?.persistDrafts,
     fallbackSystemPresets: opts.preset?.fallbackSystemPresets,
@@ -922,6 +946,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   /** Stripped path sets already warned about — one dev warning per set. */
   const warnedStripped = new Set<string>();
+  function warnStripped(): void {
+    const key = queryModel.value.stripped.join(", ");
+    if (!DEV || !key || warnedStripped.has(key)) return;
+    warnedStripped.add(key);
+    console.warn(`[atscript-ui] Query leaves out fields this table cannot use: ${key}.`);
+  }
 
   function buildCurrentQuery(buildOpts?: BuildQueryOptions): Uniquery {
     // narrowed-meta gate over the server-returnable field set (`fetchableFields`,
@@ -947,15 +977,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     // The label an action names a row by (`identifierText`), kept when its column is hidden.
     if (def?.label && available.has(def.label.field)) extra.add(def.label.field);
     const model = queryModel.value;
-    if (DEV && model.stripped.length > 0) {
-      const key = model.stripped.join(",");
-      if (!warnedStripped.has(key)) {
-        warnedStripped.add(key);
-        console.warn(
-          `[atscript-ui] Query leaves out fields this table cannot use: ${model.stripped.join(", ")}.`,
-        );
-      }
-    }
+    warnStripped();
     const known = knownFields.value;
     const localPaths = localColumnPaths.value;
     const requested = buildOpts?.columnPaths ?? model.columnNames;
@@ -1276,9 +1298,30 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       hasQueryTargetAction.value,
   );
 
-  /** The filter / search / index of the query the table would send now. */
-  function currentSelectionQuery() {
-    return selectionQueryOf(buildCurrentQuery({ includeActions: false }));
+  /**
+   * The filter / search / index of the query the table would send now; `without`: the field whose
+   * filter by the user is left out, as a chart by this field wants it.
+   */
+  function currentSelectionQuery(without?: string) {
+    const model = queryModel.value;
+    let { filters, residual } = model;
+    warnStripped();
+    if (without !== undefined) {
+      const { [without]: _, ...others } = filters;
+      filters = others;
+      residual = residual.filter((expr) => filterExprFields(expr).some((f) => f !== without));
+    }
+    return selectionQueryOf(
+      buildTableQuery({
+        visibleColumnPaths: [],
+        sorters: EMPTY_SORTERS,
+        filters,
+        encodeCondition: encodeCondition.value,
+        residualFilters: residual,
+        forceFilters: forceFilters.value,
+        search: searchTerm.value || undefined,
+      }),
+    );
   }
 
   // Offered once every loaded eligible row is picked — the step before it.
@@ -1419,6 +1462,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   units.push(nav);
 
   const presetGateOpen = () => (opts.preset?.presetsHandle ? presetInternals.gate.value : true);
+  /** The first query need not wait for the presets or the URL any more. */
+  const gatesOpen = () => presetGateOpen() && queryOpts?.urlQueryReady?.value !== false;
   // No rows to speak of yet: the table definition is on its way, or its first
   // query waits for the URL or the presets.
   const loading = computed(() => {
@@ -1426,8 +1471,45 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     if (metadataError.value) return false;
     if (tableDef.value === null) return loadingMetadata.value;
     if (queryOpts?.queryOnMount === false || isQueryBlocked.value) return false;
-    return !presetGateOpen() || queryOpts?.urlQueryReady?.value === false;
+    return !gatesOpen();
   });
+
+  // ── Groups and totals ───────────────────────────────────────────────────
+  // Their queries are those of the parts that show them (`createTableGroups`, `createTableTotals`).
+  /** Counts the refreshes somebody asked for, also while `blockQuery` holds the rows back. */
+  const refreshes = shallowRef({ all: 0, loud: 0 });
+  function refreshGrouped(silent: boolean): void {
+    const { all, loud } = refreshes.value;
+    refreshes.value = { all: all + 1, loud: silent ? loud : loud + 1 };
+  }
+  const isGroupedAsked = () => queryOpts?.queryOnMount !== false || refreshes.value.all > 0;
+  const groupedReady = computed(
+    () => grouping.value !== null && allColumns.value.length > 0 && gatesOpen() && isGroupedAsked(),
+  );
+  const grouped: GroupedSource = {
+    isOn: groupingModel.isOn,
+    explain: groupingModel.explain,
+    offered: groupingModel.offered,
+    ready: groupedReady,
+    waiting: computed(
+      () =>
+        groupingModel.isOn.value && !groupedReady.value && !metadataError.value && isGroupedAsked(),
+    ),
+    scope: currentSelectionQuery,
+    clock: computed(() => ({ timeZone: timeZone.value, weekStart: weekStart.value })),
+    typed: () => [filters.value, residualFilters.value, searchTerm.value],
+    isRestoring: () => hydratingFromUrl,
+    refreshes,
+    resolve(input) {
+      const resolved = groupingModel.resolve.value?.(input);
+      return resolved?.grouping ?? { by: [], totals: [] };
+    },
+    report: groupingModel.report,
+    async aggregate(query, options) {
+      return (await client().aggregate(query as never, options)) as Row[];
+    },
+    reportError,
+  };
 
   // ── Query engine ────────────────────────────────────────────────────────
   const debouncedFilterQuery = debounce(() => {
@@ -1662,6 +1744,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   }
 
   function query(opts?: QueryOptions): void {
+    refreshGrouped(opts?.silent ?? false);
     scheduleQuery("query", opts);
   }
 
@@ -1672,6 +1755,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   function refreshAfterAction(): void {
     // The user has just changed something: a failure is told, also after one of a timer.
     refreshFailed = false;
+    refreshGrouped(true);
     scheduleQuery("query", { silent: landed && queryError.value === null });
   }
 
@@ -1684,11 +1768,13 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // search term set right before the call) run first, so the one query covers
   // them and starts from their page.
   async function queryImmediate(opts?: QueryOptions): Promise<void> {
+    refreshGrouped(opts?.silent ?? false);
     scheduleQuery("query", opts);
     await queryFlush;
   }
 
   function invalidate(): void {
+    refreshGrouped(false);
     // The query in flight is discarded, and its loading with it; a scheduled one keeps its own.
     generation++;
     if (!queryFlush) {
@@ -1729,6 +1815,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     filters,
     residualFilters,
     sorters,
+    grouping,
+    dimensions: groupingModel.dimensions,
+    measures: groupingModel.measures,
+    grouped,
     results,
     renderedResults,
     resultsStart,
@@ -1917,6 +2007,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         itemsPerPage: pagination.value.itemsPerPage,
         searchTerm: searchTerm.value,
         ignoreSorters: ignoreSortersWhenSearched.value,
+        grouping: grouping.value ?? undefined,
       },
       {
         defaultItemsPerPage: urlDefaultItemsPerPage,
@@ -1960,6 +2051,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     filters: FieldFilters;
     residual: FilterExpr[];
     sorters: SortControl[];
+    grouping: TableGrouping | null;
   } | null = null;
   function captureUrlBaseline(): void {
     if (urlBaseline) return;
@@ -1972,6 +2064,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       filters: owned,
       residual: residualFilters.value.filter(urlOwnsResidual),
       sorters: sorters.value.filter((s) => gateOwns(sortersGate, s.field)).map(cloneSorter),
+      grouping: grouping.value,
     };
   }
 
@@ -2012,7 +2105,22 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       knownFields: known?.server,
       localFields: known ? localColumnPaths.value : undefined,
       sync: urlQuerySync,
+      readGrouping: groupingModel.readUrl(),
     });
+    // A `$snapshot` URL is complete: it replaces. Any other URL overlays the
+    // baseline. An explicit `mode` overrides the marker either way.
+    const replace = opts?.mode ? opts.mode === "replace" : parsed.snapshot === true;
+    const base = replace ? null : urlBaseline!;
+    // Unlike a sorter, a part of the grouping that a complete URL does not name stays: every URL
+    // the table writes names it, so this one is from before the table had a grouping.
+    const startGrouping = base?.grouping ?? grouping.value;
+    const urlGrouping =
+      known && startGrouping && urlQuerySync?.grouping !== false
+        ? prunePresetSnapshot(
+            { grouping: groupingModel.applyUrl(startGrouping, parsed.grouping ?? {}) },
+            known,
+          )
+        : null;
     // Pieces field filters cannot hold arrive as `residual`; the rest of the
     // left-out ones are lost — the table shows more rows than the link says.
     for (const issue of parsed.unsupported ?? []) {
@@ -2020,11 +2128,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     }
     // Pieces on fields this caller cannot use are dropped and reported, never
     // sent. The address bar keeps the link as it came until the next change.
-    if (parsed.unknown || parsed.unknownSorters) {
+    if (parsed.unknown || parsed.unknownSorters || urlGrouping?.dropped) {
       const residual = parsed.unknown?.map((u) => u.expr) ?? [];
       const sorters = parsed.unknownSorters ?? [];
       const fields = new Set(parsed.unknown?.flatMap((u) => u.fields));
       for (const s of sorters) fields.add(s.field);
+      for (const field of urlGrouping?.dropped?.fields ?? []) fields.add(field);
       reportFieldsDropped({
         source: "url",
         fields: [...fields],
@@ -2033,16 +2142,13 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         filters: {},
         residual,
         sorters,
+        ...(urlGrouping?.dropped && { grouping: urlGrouping.dropped.grouping }),
       });
     }
     const urlResidual = parsed.residual ?? [];
     // A URL owns every path it mentions, in a field filter or inside a
     // residual condition — on overlay, the baseline's say on those goes.
     const residualPaths = new Set(urlResidual.flatMap((expr) => filterExprFields(expr)));
-    // A `$snapshot` URL is complete: it replaces. Any other URL overlays the
-    // baseline. An explicit `mode` overrides the marker either way.
-    const replace = opts?.mode ? opts.mode === "replace" : parsed.snapshot === true;
-    const base = replace ? null : urlBaseline!;
 
     // Round-trip stability when user changed page size locally: divide raw
     // `$skip` by the consumer's CURRENT `itemsPerPage`, not the default.
@@ -2105,6 +2211,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         urlSortersChanged = true;
       }
     }
+
+    if (urlGrouping) grouping.value = urlGrouping.snapshot.grouping as TableGrouping;
 
     const searchWasActive = !!searchTerm.value;
     if (urlQuerySync?.search !== false) {
@@ -2301,6 +2409,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       () => searchTerm.value,
       () => pagination.value,
       () => ignoreSortersWhenSearched.value,
+      () => grouping.value,
     ],
     () => emitUrlIfChanged(),
   );
@@ -2391,8 +2500,14 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       if (columnNames.value.length === 0) {
         columnNames.value = merged.map((c) => c.path);
       }
+      // The definition makes the grouping whole: no change of the user's, so none of the URL.
+      const isUrlCurrent = serializeStateForUrl() === lastEmittedUrl;
       tableDef.value = def;
+      if (!grouping.value) return;
+      if (isUrlCurrent) lastEmittedUrl = serializeStateForUrl();
+      groupingModel.report();
     },
+    prepare: groupingModel.prepare,
     resetPagination,
     replaceRows,
     hasRows: () => landed,
