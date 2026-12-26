@@ -59,7 +59,10 @@ export interface KnownRefs {
   there: ReadonlySet<string>;
 }
 
-/** The chosen currency of a table, one for all parts that show amounts by the same fields. */
+/**
+ * The currency of a page with `AsKpis`: one choice for the tiles and all charts that show amounts by
+ * the same fields. Without tiles each chart has its own.
+ */
 export interface TableRef {
   /** Names the fields. */
   key: string;

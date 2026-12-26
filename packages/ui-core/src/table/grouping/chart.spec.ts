@@ -563,8 +563,7 @@ describe("currencies", () => {
     sent.length = 0;
     other.refresh();
     await settle();
-    // One choice for the whole table.
-    expect([other.ref.value, sent.length]).toEqual(["USD", 2]);
+    expect([other.ref.value, sent.length]).toEqual(["JPY", 2]);
 
     const nothing = await setup(options);
     nothing.state.filters.value = { branch: is("eq", "nowhere") };

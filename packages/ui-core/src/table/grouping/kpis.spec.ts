@@ -621,7 +621,7 @@ describe("one currency for the whole page", () => {
     const stops = [first.start(), second.start()];
     await settle();
     const shown = () => [first, second].map((one) => one.switches.value[0]!.ref);
-    expect([...shown(), chart.ref.value, chart.refs.value]).toEqual(["USD", "USD", "USD", []]);
+    expect([...shown(), chart.ref.value, chart.refs.value]).toEqual(["EUR", "EUR", "EUR", []]);
     second.switches.value[0]!.set("JPY");
     await settle();
     expect([...shown(), chart.ref.value]).toEqual(["JPY", "JPY", "JPY"]);
@@ -631,7 +631,8 @@ describe("one currency for the whole page", () => {
     expect(chart.refs.value).toEqual([]);
     stops[1]!();
     await settle();
-    expect([chart.refs.value.length, chart.ref.value]).toEqual([4, "JPY"]);
+    // What was chosen in the chart itself before.
+    expect([chart.refs.value.length, chart.ref.value]).toEqual([4, "USD"]);
     // Nothing is left that asks.
     sent.length = 0;
     state.filters.value = { country: is("eq", "FR") };

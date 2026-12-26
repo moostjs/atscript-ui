@@ -211,7 +211,7 @@ interface AskedChart extends Asked {
   max?: number;
   /** The fields with the currency and the unit of the total. */
   refFields: string[];
-  /** The choice of one of them, for the whole table. */
+  /** That of the tiles, which this chart follows when there are any. */
   choice?: TableRef;
 }
 
@@ -266,6 +266,8 @@ export function createTableChart(
   const { grouped } = state;
   const texts = createGroupingTexts(state);
   const chosen = choicesOf(state);
+  /** The currency the user has switched to in this chart. */
+  const askedRef = shallowRef<string>();
   /** The first one shown: without a switch of the user the chart comes back to it. */
   let firstRef: string | undefined;
   /** The one of the numbers there are, or on their way. */
@@ -307,7 +309,7 @@ export function createTableChart(
       refFields,
     };
     const isFollowing = choice !== undefined && isFollower(choice);
-    const ref = (isFollowing ? choice.shown()?.value : undefined) ?? choice?.asked.value;
+    const ref = isFollowing ? choice.shown()?.value : choice && askedRef.value;
     // Without the tiles it needs the list of currencies for its own switch.
     const key = JSON.stringify([out, ref, isFollowing]);
     return { ...out, choice, type, hasPeriods: by.period !== undefined, key };
@@ -420,12 +422,8 @@ export function createTableChart(
    * The one of the user or the first one shown (at the start that of most of the chosen rows), then
    * the last one shown, then that of most rows.
    */
-  async function ownRef(
-    { refFields, choice }: AskedChart,
-    round: Round,
-    ask: Ask,
-  ): Promise<ChartRefs> {
-    const asked = choice?.asked.value;
+  async function ownRef({ refFields }: AskedChart, round: Round, ask: Ask): Promise<ChartRefs> {
+    const asked = askedRef.value;
     // At the start with a choice, by a link: in another currency the chosen point may be missing.
     const isStart = own.value.isChoice && asked === undefined && firstRef === undefined;
     const [refs, ofChosen] = await Promise.all([
@@ -695,16 +693,14 @@ export function createTableChart(
     ref: computed(() => {
       const choice = asked.value?.choice;
       if (choice && isFollower(choice)) return choice.shown()?.value;
-      const isThere = refs.value.some(({ value }) => value === choice?.asked.value);
-      return isThere ? choice!.asked.value : page.value?.ref?.value;
+      const isThere = refs.value.some(({ value }) => value === askedRef.value);
+      return isThere ? askedRef.value : page.value?.ref?.value;
     }),
     setRef(value) {
       const choice = asked.value?.choice;
-      if (!choice) return;
-      const isThere = isFollower(choice)
-        ? choice.known.value?.there.has(value)
-        : refs.value.some((one) => one.value === value);
-      if (isThere) choice.asked.value = value;
+      if (choice && isFollower(choice)) {
+        if (choice.known.value?.there.has(value)) choice.asked.value = value;
+      } else if (refs.value.some((one) => one.value === value)) askedRef.value = value;
     },
     refLabel: computed(() => (page.value?.what.refFields ?? []).map(texts.label).join(" / ")),
     title: label,
