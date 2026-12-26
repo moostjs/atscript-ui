@@ -17,6 +17,9 @@ export interface GroupRowsTableProps
   columnNames: string[];
   columnWidths: TableContext["state"]["columnWidths"]["value"];
   sorters: TableContext["state"]["sorters"]["value"];
+  "onUpdate:columnNames": (value: string[]) => void;
+  "onUpdate:columnWidths": (value: GroupRowsTableProps["columnWidths"]) => void;
+  "onUpdate:sorters": (value: GroupRowsTableProps["sorters"]) => void;
 }
 
 /**
@@ -27,8 +30,9 @@ export interface GroupRowsTableProps
  * <AsTableRoot v-bind="useAsGroupRowsTable(() => props.filter)"><AsWindowTable /></AsTableRoot>
  * ```
  *
- * It has the endpoint, the client, the components, and the columns and sorters the table with the
- * groups has now; neither its address nor its saved views. Another filter asks for other rows. The
+ * It has the endpoint, the client and the components of the table with the groups, but neither its
+ * address nor its saved views. It shares its columns, their widths and the sorters: changed here,
+ * they stay so there. Another filter asks for other rows. The
  * search of the group is a part of each request, not the search text of the new table: whether there
  * is one is read once, so give `<AsTableRoot>` the key of the group.
  */
@@ -50,15 +54,22 @@ export function useAsGroupRowsTable(
     alwaysSelected: toValue(source.alwaysSelected),
     weekStart: toValue(source.weekStart),
     forceSorters: state.forceSorters.value,
-    columnNames: [...state.columnNames.value],
-    columnWidths: { ...state.columnWidths.value },
-    sorters: [...state.sorters.value],
     queryFn: queryFnOfGroup(state, () => toValue(rows)),
     controls,
     types,
     components,
     formTypes,
     formComponents,
+    "onUpdate:columnNames": (value: string[]) => (state.columnNames.value = value),
+    "onUpdate:columnWidths": (value: GroupRowsTableProps["columnWidths"]) =>
+      (state.columnWidths.value = value),
+    "onUpdate:sorters": (value: GroupRowsTableProps["sorters"]) => (state.sorters.value = value),
   };
-  return computed(() => ({ ...initial, forceFilters: toValue(rows).filter }));
+  return computed(() => ({
+    ...initial,
+    columnNames: state.columnNames.value,
+    columnWidths: state.columnWidths.value,
+    sorters: state.sorters.value,
+    forceFilters: toValue(rows).filter,
+  }));
 }

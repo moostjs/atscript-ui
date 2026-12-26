@@ -85,7 +85,14 @@ export { useTableNavBridge } from "./composables/use-table-nav-bridge";
 // Totals over the rows of the table and its groups, for a number, a chart or a table of your own
 export { useTableTotals, type UseTableTotalsReturn } from "./composables/use-table-totals";
 export { useTableGroups, type UseTableGroupsReturn } from "./composables/use-table-groups";
-export { useAsGroupingBar, type UseAsGroupingBarReturn } from "./composables/use-as-grouping-bar";
+export {
+  useAsGroupingBar,
+  useAsGroupingConfig,
+  type AsGroupingLists,
+  type GroupingRowProps,
+  type TotalFnProps,
+} from "./composables/use-as-grouping";
+export { useAsFullNames } from "./composables/use-as-full-names";
 export {
   useAsGroupRowsTable,
   type GroupRowsTableProps,
@@ -117,9 +124,15 @@ export type {
   ChartTrend,
   ChartType,
   ChartWhole,
+  AddableField,
   FailedGroupsRow,
-  GroupingChip,
+  FnChoice,
+  GroupingList,
+  GroupingListRow,
+  GroupingSortPart,
   GroupRow,
+  LevelList,
+  LevelRow,
   MoreGroupsRow,
   PeriodChoice,
   TableGroupsOptions,
@@ -127,11 +140,13 @@ export type {
   TableGroupsRow,
   TableTotalsOptions,
   TotalCell,
-  TotalChoice,
+  SortChoice,
   TotalHeader,
   TotalInfo,
   TotalLine,
+  TotalList,
   TotalNumber,
+  TotalRow,
   TotalsRow,
 } from "@atscript/ui-core/table";
 export type {

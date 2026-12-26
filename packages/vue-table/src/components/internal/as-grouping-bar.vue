@@ -9,7 +9,7 @@ import {
 } from "reka-ui";
 import type { PeriodUnit } from "@atscript/ui";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { useAsGroupingBar } from "../../composables/use-as-grouping-bar";
+import { useAsGroupingBar } from "../../composables/use-as-grouping";
 import { focusMenuButton } from "../../composables/use-lazy-overlay";
 import type { UseTableGroupsReturn } from "../../composables/use-table-groups";
 import { useTableContext } from "../../composables/use-table-state";
@@ -21,27 +21,28 @@ defineProps<{ groups: UseTableGroupsReturn }>();
 
 const { state } = useTableContext();
 const { t } = useAsTexts();
-const { chips, addable, totals, totalCount, ...bar } = useAsGroupingBar();
+const { levels, totals } = useAsGroupingBar();
+const { rows: chips, addable } = levels;
 const labelId = useId();
 
 const list = useTemplateRef("list");
 /** The button of a chip, without one that of "Add group". */
-async function focusChip(key: string | null | undefined) {
+async function focusChip(id: string | null | undefined) {
   await nextTick();
-  const at = chips.value.findIndex((chip) => chip.key === key);
+  const at = chips.value.findIndex((chip) => chip.id === id);
   const item = at < 0 ? list.value?.lastElementChild : list.value?.children[at];
   item?.querySelector("button")?.focus();
 }
 function add(field: string) {
-  bar.add(field);
+  levels.add(field);
   // With nothing left to add, the button goes that would have the focus again.
-  if (addable.value.length === 0) void focusChip(chips.value.at(-1)?.key);
+  if (addable.value.length === 0) void focusChip(chips.value.at(-1)?.id);
 }
 
 /** The menu stays open. */
-function onTotal(event: Event, key: string) {
+function onTotal(event: Event, change: () => unknown) {
   event.preventDefault();
-  bar.toggleTotal(key);
+  change();
 }
 function openSettings() {
   focusMenuButton();
@@ -56,16 +57,16 @@ function openSettings() {
       <ul ref="list" class="as-grouping-chips" role="list" :aria-labelledby="labelId">
         <li
           v-for="chip of chips"
-          :key="chip.key"
+          :key="chip.id"
           class="as-grouping-chip as-th-reorderable"
           :class="{
             'as-th-dragging': chip.dragging,
             'as-th-drop-indicator-before': chip.drop === 'before',
             'as-th-drop-indicator-after': chip.drop === 'after',
           }"
-          v-bind="bar.getChipProps(chip)"
+          v-bind="levels.getDragProps(chip)"
         >
-          <AsGroupingMenu v-if="chip.hasMenu">
+          <AsGroupingMenu v-if="chip.period || chips.length > 1">
             <template #button>
               <button type="button" class="as-grouping-chip-btn">
                 <span class="as-grouping-chip-text">{{ chip.label }}</span>
@@ -80,7 +81,7 @@ function openSettings() {
               <DropdownMenuRadioGroup
                 :model-value="chip.period"
                 :aria-label="t('UI_GROUP_PERIOD')"
-                @update:model-value="bar.setPeriod(chip.key, $event as PeriodUnit)"
+                @update:model-value="levels.setPeriod(chip.id, $event as PeriodUnit)"
               >
                 <DropdownMenuRadioItem
                   v-for="{ value, label } of chip.periods"
@@ -100,7 +101,7 @@ function openSettings() {
             <DropdownMenuItem
               v-if="chip.canMoveUp"
               class="as-column-menu-item"
-              @select="bar.move(chip.key, -1)"
+              @select="levels.move(chip.id, -1)"
             >
               <span class="as-column-menu-item-icon i-as-chevron-up" aria-hidden="true" />
               <span class="as-column-menu-item-label">{{ t("UI_GROUP_LEVEL_UP") }}</span>
@@ -108,7 +109,7 @@ function openSettings() {
             <DropdownMenuItem
               v-if="chip.canMoveDown"
               class="as-column-menu-item"
-              @select="bar.move(chip.key, 1)"
+              @select="levels.move(chip.id, 1)"
             >
               <span class="as-column-menu-item-icon i-as-chevron-down" aria-hidden="true" />
               <span class="as-column-menu-item-label">{{ t("UI_GROUP_LEVEL_DOWN") }}</span>
@@ -121,7 +122,7 @@ function openSettings() {
             type="button"
             class="as-grouping-chip-remove"
             :aria-label="`${t('UI_REMOVE')} ${chip.label}`"
-            @click="focusChip(bar.remove(chip.key))"
+            @click="focusChip(levels.remove(chip.id))"
           >
             <span class="i-as-close" aria-hidden="true" />
           </button>
@@ -139,10 +140,10 @@ function openSettings() {
               </button>
             </template>
             <DropdownMenuItem
-              v-for="{ path, label } of addable"
-              :key="path"
+              v-for="{ field, label } of addable"
+              :key="field"
               class="as-column-menu-item"
-              @select="add(path)"
+              @select="add(field)"
             >
               <span class="as-column-menu-item-label">{{ label }}</span>
             </DropdownMenuItem>
@@ -151,25 +152,36 @@ function openSettings() {
       </ul>
     </div>
 
-    <AsGroupingMenu @toggled="bar.setTotalsOpen">
+    <AsGroupingMenu>
       <template #button>
         <button type="button" class="as-grouping-btn">
           <span class="as-grouping-btn-label">{{ t("UI_GROUP_TOTALS") }}</span>
-          <span class="as-config-tab-count">{{ totalCount }}</span>
+          <span class="as-config-tab-count">{{ totals.rows.value.length }}</span>
           <span class="as-grouping-chip-chevron i-as-chevron-down" aria-hidden="true" />
         </button>
       </template>
       <DropdownMenuCheckboxItem
-        v-for="total of totals"
-        :key="total.key"
-        :model-value="total.checked"
+        v-for="total of totals.rows.value"
+        :key="total.id"
+        :model-value="true"
         class="as-column-menu-item"
-        @select="onTotal($event, total.key)"
+        @select="onTotal($event, () => totals.remove(total.id))"
       >
         <span class="as-column-menu-item-check i-as-check" aria-hidden="true" />
         <span class="as-column-menu-item-label"><AsTotalLabel :total="total" /></span>
       </DropdownMenuCheckboxItem>
-      <DropdownMenuSeparator v-if="totals.length > 0" class="as-column-menu-separator" />
+      <DropdownMenuItem
+        v-for="{ field, label, again } of totals.addable.value"
+        :key="field"
+        class="as-column-menu-item"
+        @select="onTotal($event, () => totals.add(field))"
+      >
+        <span class="as-column-menu-item-icon i-as-plus" aria-hidden="true" />
+        <span class="as-column-menu-item-label">{{
+          again ? `${label} ${t("UI_GROUP_AGAIN")}` : label
+        }}</span>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator class="as-column-menu-separator" />
       <DropdownMenuItem class="as-column-menu-item" @select="openSettings">
         <span class="as-column-menu-item-icon i-as-settings" aria-hidden="true" />
         <span class="as-column-menu-item-label">{{ t("UI_TABLE_SETTINGS") }}</span>
