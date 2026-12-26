@@ -236,7 +236,7 @@ A filter on the same field can choose bars, or it can limit the chart:
 
 ## "Others" {#others}
 
-After the largest ten values, in a donut or a pie after five, one bar "Others" has all that is left. The server adds it up, so it is right for an average too. It cannot be clicked: the filter bar can find a value that is in it. `limit` changes how many. If only one value is left, it stands there with its own name.
+After the largest ten values, in a donut or a pie after five, one bar "Others" has all that is left. The server adds it up, so it is right for an average too. It cannot be clicked: the filter bar can find a value that is in it. `limit` changes how many. If only one value is left, it stands there with its own name, but a donut or a pie never has more than eight values besides "Others".
 
 Rows without a country have a bar of their own, "empty". A click on it finds these rows.
 
