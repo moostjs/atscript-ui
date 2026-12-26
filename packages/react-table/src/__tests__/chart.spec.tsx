@@ -6,6 +6,8 @@ import {
   AsChart,
   AsChartBars,
   AsChartColumns,
+  AsChartLine,
+  AsChartPie,
   AsNumbers,
   AsTableRoot,
   useAsChartList,
@@ -214,6 +216,233 @@ it("a drawing uses the keys of its own direction, and marks the rest in both", a
       unmount();
     }
   }
+});
+
+const texts = (elements: Iterable<Element>) => [...elements].map((one) => one.textContent);
+const MONTHS = { by: { field: "soldAt", period: "month" }, total: "revenue" } as const;
+
+describe("a line", () => {
+  it("goes behind the buttons, with a dot for each value and the trend", async () => {
+    const { container } = await page(
+      await salesServer(),
+      <AsChart {...MONTHS} type="line" trend />,
+      { defaultFilters: { currency: eq("EUR") } },
+    );
+    expect(list(container).className).toBe("as-chart-points");
+    expect(list(container).getAttribute("aria-orientation")).toBe("horizontal");
+    expect(names(container)[1]).toBe("February 2026: €666.00");
+    const trend = container.querySelector(".as-chart-title + .as-chart-trend")!;
+    expect(trend.innerHTML).toBe(
+      '<span class="as-chart-trend-key" aria-hidden="true"></span>Trend: +€69.60 per month',
+    );
+    expect(list(container).getAttribute("aria-describedby")).toBe(trend.id);
+    const svg = list(container).previousElementSibling!;
+    expect(["class", "viewBox", "aria-hidden"].map((name) => svg.getAttribute(name))).toEqual([
+      "as-chart-lines",
+      "0 0 100 100",
+      "true",
+    ]);
+    const paths = [...svg.children];
+    expect(paths.map((path) => path.getAttribute("class"))).toEqual([
+      "as-chart-trend-line",
+      "as-chart-line",
+    ]);
+    expect(paths[1]!.getAttribute("d")).toMatch(/^M12\.5 [\d.]+L/);
+    expect(container.querySelectorAll("button > .as-chart-dot:not([data-hidden])")).toHaveLength(4);
+    await click(point(container, "March 2026"));
+    expect(svg.querySelector(".as-chart-line")!.getAttribute("data-pale")).toBe("");
+    expect(shown(container)).toBe("March 2026:€672.00");
+    await filtered();
+  });
+
+  it("shows few of many dots, and has a gap for a period without a value", async () => {
+    const [sale] = saleRows();
+    const rows = Array.from({ length: 40 }, (_, i) => i)
+      .filter((i) => i !== 1)
+      .map((i) => ({ ...sale!, id: i + 1, soldAt: Date.UTC(2023, i, 15) }));
+    const { container } = await page(
+      await salesServer(rows),
+      <AsChart by={MONTHS.by} total={{ fn: "avg", field: "score" }} type="line" />,
+    );
+    expect(points(container)).toHaveLength(40);
+    const dots = points(container).map((one) => one.querySelector<HTMLElement>(".as-chart-dot"));
+    expect(dots.slice(0, 3).map((dot) => dot?.dataset.hidden)).toEqual([undefined, undefined, ""]);
+    expect(dots[1]).toBeNull();
+    expect(dots[2]!.style.getPropertyValue("--as-chart-y")).toMatch(/%$/);
+  });
+});
+
+it("a trend over columns lies on top of them; without the prop there is none", async () => {
+  const { container, unmount } = await page(await salesServer(), <AsChart {...MONTHS} trend />);
+  const [edge, line] = list(container).nextElementSibling!.children;
+  expect([edge!.getAttribute("class"), line!.getAttribute("class")]).toEqual([
+    "as-chart-trend-edge",
+    "as-chart-trend-line",
+  ]);
+  expect(edge!.getAttribute("d")).toBe(line!.getAttribute("d"));
+  unmount();
+  const plain = await page(await salesServer(), <AsChart {...MONTHS} />);
+  expect(plain.container.querySelector("svg, .as-chart-trend")).toBeNull();
+  expect(list(plain.container).getAttribute("aria-describedby")).toBeNull();
+});
+
+describe("a donut and a pie", () => {
+  const slices = (root: ParentNode) => [
+    ...root.querySelectorAll<SVGElement>("path.as-chart-slice"),
+  ];
+  const colors = (parts: Iterable<Element>) =>
+    [...parts].map((part) => part.getAttribute("data-slot") ?? "rest");
+  const hole = (root: ParentNode) => texts(root.querySelector(".as-chart-hole")!.children);
+
+  it("a donut is a ring with the whole in its hole; its legend is the list", async () => {
+    const country = ["DE", "DE", "FR", "NL"];
+    const { container, table } = await page(
+      await salesServer(saleRows().map((row, i) => ({ ...row, country: country[i % 4]! }))),
+      <AsChart by="country" total={COUNT} type="donut" limit={1} />,
+    );
+    expect(list(container).className).toBe("as-chart-legend");
+    expect(list(container).getAttribute("aria-orientation")).toBe("vertical");
+    expect(names(container)).toEqual(["DE: 12, 50%", "Others: 12, 50%"]);
+    expect(colors(slices(container))).toEqual(["1", "rest"]);
+    expect(colors(container.querySelectorAll(".as-chart-swatch"))).toEqual(["1", "rest"]);
+    expect(slices(container).map((slice) => slice.dataset.fixed)).toEqual([undefined, ""]);
+    expect(texts(points(container)[0]!.children).slice(2)).toEqual(["50%", "12"]);
+    expect(hole(container)).toEqual(["Total", "24"]);
+    const style = container.querySelector<HTMLElement>(".as-chart-hole")!.style;
+    expect(style.getPropertyValue("--as-chart-chars")).toBe("2");
+    expect(container.querySelector(".as-chart-value")).toBeNull();
+
+    // A slice and its row are one: under the pointer, and by a click.
+    const isOn = () =>
+      [slices(container), points(container)].map((all) => all.map((one) => one.dataset.on));
+    const [first] = slices(container);
+    async function clickSlice(i: number) {
+      slices(container)[i]!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await settle();
+    }
+    first!.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" }));
+    await settle();
+    expect(hole(container)).toEqual(["DE", "12"]);
+    expect(isOn()).toEqual([
+      ["", undefined],
+      ["", undefined],
+    ]);
+    first!.dispatchEvent(
+      new PointerEvent("pointerout", { bubbles: true, relatedTarget: document.body }),
+    );
+    await settle();
+    expect(hole(container)[0]).toBe("Total");
+    await clickSlice(1);
+    expect(table.getState().filters).toEqual({});
+    await clickSlice(0);
+    expect(table.getState().filters).toEqual({ country: eq("DE") });
+    await filtered();
+    expect(isOn()).toEqual([
+      ["", undefined],
+      [undefined, undefined],
+    ]);
+    expect([chosen(container), hole(container)]).toEqual([["DE"], ["DE", "12"]]);
+    expect(container.querySelector<HTMLElement>(".as-chart-pie")!.dataset.chosen).toBe("");
+    await click(points(container)[0]!);
+    expect(table.getState().filters).toEqual({});
+    await filtered();
+  });
+
+  it("a pie has no hole, and the head has its value", async () => {
+    const { container } = await page(
+      await salesServer(),
+      <AsChart by="country" total={COUNT} type="pie" />,
+    );
+    const pie = () => container.querySelector<HTMLElement>(".as-chart-pie")!;
+    expect([pie().dataset.many, pie().querySelector(".as-chart-hole")]).toEqual([undefined, null]);
+    expect(container.querySelector(".as-chart-legend-name.as-chart-bar-name-empty")).not.toBeNull();
+    await pointer(point(container, "FR"), "pointermove");
+    expect(shown(container)).toBe("FR:8");
+  });
+
+  it("more than five slices have colours of their own", async () => {
+    const [sale] = saleRows();
+    const rows = [..."ABCDEFGHI"].map((country, i) => ({ ...sale!, id: i + 1, country }));
+    const { container } = await page(
+      await salesServer(rows),
+      <AsChart by="country" total={COUNT} type="pie" limit={20} />,
+    );
+    expect(container.querySelector<HTMLElement>(".as-chart-pie")!.dataset.many).toBe("");
+    expect(colors(slices(container)).at(-2)).toBe("8");
+    expect(slices(container)).toHaveLength(9);
+  });
+
+  it("one slice alone is marked", async () => {
+    const { container } = await page(
+      await salesServer(),
+      <AsChart by="country" total={COUNT} type="pie" />,
+      { forceFilters: { country: "FR" } },
+    );
+    expect(names(container)).toEqual(["FR: 8, 100%"]);
+    expect(slices(container)[0]!.dataset.only).toBe("");
+  });
+
+  it("an average has no parts: it is drawn as bars, and the head has the value", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = await page(
+      await salesServer(),
+      <AsChart by="country" total={{ fn: "avg", field: "score" }} type="donut" />,
+    );
+    expect(list(container).className).toBe("as-chart-bars");
+    expect(container.querySelector<HTMLElement>(".as-chart-body")!.dataset.type).toBe("bars");
+    expect(container.querySelector(".as-chart-value")).not.toBeNull();
+    expect(warn.mock.calls.join()).toContain("donut");
+  });
+});
+
+it("a drawing and a head of an app get the trend, and keep the value of a donut", async () => {
+  let given!: AsChartDrawingProps;
+  const { container, unmount } = await page(
+    await salesServer(),
+    <AsChart
+      {...MONTHS}
+      trend
+      renderHead={({ id, title, trend, trendId }) => (
+        <>
+          <h3 id={id}>{title}</h3>
+          <small id={trendId}>{trend?.label}</small>
+        </>
+      )}
+    >
+      {(drawing) => ((given = drawing), (<AsChartLine {...drawing} />))}
+    </AsChart>,
+  );
+  const small = container.querySelector("small")!;
+  expect([given.trendId, given.chart.trend!.label]).toEqual([small.id, small.textContent]);
+  expect(list(container).getAttribute("aria-describedby")).toBe(small.id);
+  unmount();
+  for (const controls of [undefined, { chart: AsChartPie }]) {
+    const donut = await page(
+      await salesServer(),
+      <AsChart by="country" total={COUNT} type="donut">
+        {controls ? undefined : (drawing) => <AsChartPie {...drawing} />}
+      </AsChart>,
+      { controls },
+    );
+    expect(donut.container.querySelector(".as-chart-hole")).not.toBeNull();
+    expect(donut.container.querySelector(".as-chart-value")).not.toBeNull();
+    donut.unmount();
+  }
+});
+
+it("has the height of its type from the start, before the table knows its fields", async () => {
+  const api = await salesServer();
+  api.meta.mockImplementation(() => new Promise(() => {}));
+  const { container } = await render(
+    <AsTableRoot url={api.url} clientFactory={api.clientFactory} defaultGrouping={{}}>
+      <AsChart by="country" total={COUNT} type="donut" />
+    </AsTableRoot>,
+  );
+  await settle();
+  const body = container.querySelector<HTMLElement>(".as-chart-body")!;
+  expect(body.innerHTML).toBe('<div class="as-chart-loading" aria-hidden="true"></div>');
+  expect(body.dataset.type).toBe("donut");
+  expect(container.querySelector(".as-chart-value")).toBeNull();
 });
 
 describe("the switch of the currencies", () => {

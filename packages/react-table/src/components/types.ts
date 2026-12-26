@@ -169,6 +169,8 @@ export interface AsChartDrawingProps extends UseAsChartShownReturn {
   type: UseTableChartReturn["type"];
   /** The `id` of the title, for the `aria-labelledby` of the list. */
   labelledby: string;
+  /** That of the text about the trend, for its `aria-describedby`. Missing without a trend. */
+  trendId?: string | undefined;
 }
 
 /**
@@ -200,7 +202,10 @@ export interface AsTableControls {
   presetDialog?: ComponentType | null | undefined;
   /** The single rows of a group of `<AsAnalyticalTable>`. */
   groupRowsDialog?: ComponentType<AsGroupRowsDialogProps> | null | undefined;
-  /** The drawing of each `<AsChart>`: its bars or columns, not its head. */
+  /**
+   * The drawing of each `<AsChart>`, not its head. Default: `AsChartBars`, `AsChartColumns`,
+   * `AsChartLine` or `AsChartPie`, by the type of the chart.
+   */
   chart?: ComponentType<AsChartDrawingProps> | undefined;
 }
 

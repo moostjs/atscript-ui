@@ -109,7 +109,7 @@ export interface TAsTableControls {
 
   /**
    * The drawing of every `<AsChart>`, with the props {@link AsChartDrawingProps}. Default:
-   * `AsChartColumns` for periods, else `AsChartBars`.
+   * `AsChartBars`, `AsChartColumns`, `AsChartLine` or `AsChartPie`, by the type of the chart.
    */
   chart?: Component;
 
@@ -123,6 +123,8 @@ export interface AsChartDrawingProps {
   type: ChartType;
   /** The id of the title, the name of the drawing for screen readers. */
   labelledby: string;
+  /** The id of the text about the trend, to describe the drawing with. Missing without a trend. */
+  trendId?: string;
   /** The point that the head names. */
   shown: ChartPoint | null;
   /** Lets the head name a point; `null`: none. */

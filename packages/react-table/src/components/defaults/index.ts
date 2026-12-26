@@ -6,6 +6,8 @@ export { AsCellNumber } from "./as-cell-number";
 export { AsCellUnion } from "./as-cell-union";
 export { AsChartBars } from "./as-chart-bars";
 export { AsChartColumns } from "./as-chart-columns";
+export { AsChartLine } from "./as-chart-line";
+export { AsChartPie } from "./as-chart-pie";
 export { AsColumnMenu } from "./as-column-menu";
 export { AsConfigDialog } from "./as-config-dialog";
 export { AsConfirmDialog } from "./as-confirm-dialog";

@@ -126,7 +126,9 @@ export {
   type ChartPoint,
   type ChartRef,
   type ChartTick,
+  type ChartTrend,
   type ChartType,
+  type ChartWhole,
   type TableChart,
   type TableChartOptions,
 } from "./table/grouping/chart";

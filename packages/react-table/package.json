@@ -143,6 +143,26 @@
         "default": "./dist/as-chart-columns.cjs"
       }
     },
+    "./as-chart-line": {
+      "import": {
+        "types": "./dist/as-chart-line.d.mts",
+        "default": "./dist/as-chart-line.mjs"
+      },
+      "require": {
+        "types": "./dist/as-chart-line.d.cts",
+        "default": "./dist/as-chart-line.cjs"
+      }
+    },
+    "./as-chart-pie": {
+      "import": {
+        "types": "./dist/as-chart-pie.d.mts",
+        "default": "./dist/as-chart-pie.mjs"
+      },
+      "require": {
+        "types": "./dist/as-chart-pie.d.cts",
+        "default": "./dist/as-chart-pie.cjs"
+      }
+    },
     "./as-column-menu": {
       "import": {
         "types": "./dist/as-column-menu.d.mts",

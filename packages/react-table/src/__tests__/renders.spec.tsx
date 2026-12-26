@@ -104,6 +104,8 @@ const POINT = (): ChartPoint => ({
   isRest: false,
   isEmptyGroup: false,
   canChoose: true,
+  part: 100,
+  partText: "100%",
   entry: { value: 1 },
 });
 
@@ -431,7 +433,7 @@ sweep(
       table.useAsChartList({ chart, show });
     }, grouped),
     "useTableChart: below": below(
-      () => table.useTableChart({ by: { field: "soldAt", period: "month" } }),
+      () => table.useTableChart({ by: { field: "soldAt", period: "month" }, trend: true }),
       grouped,
       null,
     ),
@@ -538,6 +540,8 @@ sweep(
         <AsChart by="soldAt" total="revenue" renderHead={({ title, id }) => <b id={id}>{title}</b>}>
           {(drawing) => <table.AsChartColumns {...drawing} />}
         </AsChart>
+        <AsChart by="soldAt" total="revenue" type="line" trend />
+        <AsChart by="country" total={{ fn: "count", field: "*" }} type="donut" />
       </>
     )),
     ...component("AsFilters", () => <AsFilters maxVisible={1} />),

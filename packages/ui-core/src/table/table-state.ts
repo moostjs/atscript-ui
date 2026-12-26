@@ -585,8 +585,14 @@ export function warnUnsupportedFilter(issue: UnsupportedFilter): void {
 export function warnFieldsDropped(report: DroppedFieldsReport): void {
   if (!DEV) return;
   const from = report.presetId ? `${report.source} "${report.presetId}"` : report.source;
+  // The server answers for a hidden field as for one that does not exist.
+  const why =
+    report.source === "model"
+      ? " In `grouping`, `by` or `total` the name is misspelled, or its field has no mark for this, or " +
+        "this user may not see it."
+      : "";
   console.warn(
-    `[atscript-ui] Left out fields this table cannot use (${from}): ${report.fields.join(", ")}.`,
+    `[atscript-ui] Left out fields this table cannot use (${from}): ${report.fields.join(", ")}.${why}`,
   );
 }
 

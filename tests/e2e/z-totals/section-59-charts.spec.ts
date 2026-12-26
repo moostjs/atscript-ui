@@ -177,11 +177,11 @@ test("59.6 with the keyboard alone: one stop, arrows inside, and the focus stays
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowRight");
   await expect(point(month, "December 2026")).toBeFocused();
-  // To the next chart, not through 24 columns.
+  // On to what stands behind the chart, not through 24 columns.
   await page.keyboard.press(tab);
-  await expect(currency(country, "EUR")).toBeFocused();
+  await expect(month.locator(":focus")).toHaveCount(0);
+  await expect(page.getByTestId("sales-charts").locator(":focus")).toHaveCount(1);
   await expect(shownIn(month)).toHaveText("");
-  await page.keyboard.press("Enter");
   await currency(country, "CHF").focus();
   await page.keyboard.press(tab);
   await expect(point(country, "DE")).toBeFocused();

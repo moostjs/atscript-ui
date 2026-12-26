@@ -61,21 +61,49 @@ export function groupText(
  * column shows, else to as many as say something. Empty for a total without a value.
  */
 export function totalText(
+  total: GroupingTotal,
+  column: ColumnDef | undefined,
+  entry: TotalEntry,
+  opts: CellTextOptions = {},
+): string {
+  return roundedText(total, column, entry, opts, total.fn === "avg" ? roundAverage : undefined);
+}
+
+function roundedText(
   { fn }: GroupingTotal,
   column: ColumnDef | undefined,
   { value, refs }: TotalEntry,
-  opts: CellTextOptions = {},
+  opts: CellTextOptions,
+  round: Rounding | undefined,
 ): string {
   if (typeof value !== "number" && typeof value !== "string") return "";
   const { locale } = opts;
   if (!column || fn === "count" || fn === "countDistinct") {
-    return formatDecimalForDisplay({ value, locale, useGrouping: true });
+    const rounded = round ? round(value, undefined) : value;
+    return formatDecimalForDisplay({ value: rounded, locale, useGrouping: true });
   }
   const isNumber = column.valueKind !== undefined && NUMERIC_VALUE_KINDS.has(column.valueKind);
   if (!isNumber) return valueText(column, value, opts);
   const number = typeof value === "number" ? withoutNoise(value) : value;
-  const round = fn === "avg" ? roundAverage : undefined;
   return measuredText(column, number, (path) => refs?.[path], { locale, useGrouping: true, round });
+}
+
+/**
+ * The text of a change of a total, with its sign: `+€1,234.50`, `-3`, and `€0.00` or `0` without one
+ * for what is nothing in the digits shown: those of its column or currency, else two at most. `value`
+ * is in the unit of {@link TotalEntry.value}.
+ */
+export function changeText(
+  total: GroupingTotal,
+  column: ColumnDef | undefined,
+  { value, refs }: { value: number; refs?: TotalEntry["refs"] },
+  opts: CellTextOptions = {},
+): string {
+  const textOf = (one: number) =>
+    roundedText(total, column, { value: one, refs }, opts, roundChange);
+  const none = textOf(0);
+  if (textOf(Math.abs(value)) === none) return none;
+  return value > 0 ? `+${textOf(value)}` : textOf(value);
 }
 
 /** What the values of a total are, as {@link totalText} writes them. */
@@ -116,16 +144,25 @@ const valueText = (column: ColumnDef, value: unknown, opts: CellTextOptions): st
 /** A sum of floating-point numbers has 15 digits to trust: `0.30000000000000004` is `0.3`. */
 const withoutNoise = (value: number): number => Number(value.toPrecision(15));
 
-function roundAverage(value: number | string, scale: number | undefined): number | string {
-  const text = typeof value === "number" ? decimalText(value) : value;
-  if (!PLAIN_NUMBER.test(text)) return value;
-  if (scale !== undefined) return roundText(text, scale);
-  // Two digits after the point, for less than 1 three that are not 0: `12.35`, `0.00123`.
+/** `scale`: the digits after the point that the column or the currency has. */
+type Rounding = (value: number | string, scale: number | undefined) => number | string;
+
+const roundBy =
+  (digitsOf: (text: string) => number): Rounding =>
+  (value, scale) => {
+    const text = typeof value === "number" ? decimalText(value) : value;
+    if (!PLAIN_NUMBER.test(text)) return value;
+    if (scale !== undefined) return roundText(text, scale);
+    const rounded = roundText(text, digitsOf(text));
+    return rounded.includes(".") ? rounded.replace(/\.?0+$/, "") : rounded;
+  };
+/** Two digits after the point, for less than 1 three that are not 0: `12.35`, `0.00123`. */
+const roundAverage = roundBy((text) => {
   const { integer, decimal } = splitDecimalString(text);
   const zeros = integer === "0" ? decimal.search(/[1-9]/) : -1;
-  const rounded = roundText(text, Math.max(2, zeros + 3));
-  return rounded.includes(".") ? rounded.replace(/\.?0+$/, "") : rounded;
-}
+  return Math.max(2, zeros + 3);
+});
+const roundChange = roundBy(() => 2);
 
 const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?$/;
 

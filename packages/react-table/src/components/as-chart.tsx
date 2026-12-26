@@ -1,10 +1,18 @@
-import { memo, useId, type HTMLAttributes, type ReactNode } from "react";
+import { memo, useId, type ComponentType, type HTMLAttributes, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
-import type { ChartPoint, TableChartOptions } from "@atscript/ui-core/table";
+import type { ChartPoint, ChartType, TableChartOptions } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
-import { useAsChartShown, useAsTableMaps, useTableChart, type UseTableChartReturn } from "../hooks";
+import {
+  useAsChartShown,
+  useAsTableMaps,
+  useTableChart,
+  useTableState,
+  type UseTableChartReturn,
+} from "../hooks";
 import { AsChartBars } from "./defaults/as-chart-bars";
 import { AsChartColumns } from "./defaults/as-chart-columns";
+import { AsChartLine } from "./defaults/as-chart-line";
+import { AsChartPie } from "./defaults/as-chart-pie";
 import { FailedText } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
@@ -13,13 +21,23 @@ import type { AsChartDrawingProps } from "./types";
 /** What `renderHead` gets. */
 export interface AsChartHeadState extends Pick<
   UseTableChartReturn,
-  "title" | "refs" | "ref" | "setRef"
+  "title" | "trend" | "refs" | "ref" | "setRef"
 > {
   /** The point under the pointer or with the focus, else the chosen one if there is only one. */
   shown: ChartPoint | null;
   /** For the element with the title, which gives the chart its name. */
   id: string;
+  /** For the element with `trend.label`, which describes the chart. Missing without a trend. */
+  trendId: string | undefined;
 }
+
+const DRAWINGS: Record<ChartType, ComponentType<AsChartDrawingProps>> = {
+  bars: AsChartBars,
+  columns: AsChartColumns,
+  line: AsChartLine,
+  donut: AsChartPie,
+  pie: AsChartPie,
+};
 
 export interface AsChartProps
   extends TableChartOptions, Omit<HTMLAttributes<HTMLElement>, "children"> {
@@ -32,24 +50,30 @@ export interface AsChartProps
 }
 
 /**
- * A total by a field, as bars, or as columns for a period. A click filters the table by a bar, a
- * second one takes the filter away. Inside `<AsTableRoot>` with a `grouping`:
+ * A total by a field: columns or a line for a period, bars, a donut or a pie for values. A click
+ * filters the table by a point, a second one takes the filter away. What cannot be drawn truly, such
+ * as a donut of averages, is drawn as bars or columns. Inside `<AsTableRoot>` with a `grouping`:
  *
  * ```tsx
  * <AsChart by="soldAt" total="revenue" />
- * <AsChart by="country" total="revenue" />
+ * <AsChart by={{ field: "soldAt", period: "month" }} total="revenue" type="line" trend />
+ * <AsChart by="country" total="revenue" type="donut" />
  * ```
  *
  * A user who may not see the field or the total gets no chart. Other attributes (`id`, `className`,
  * `data-…`) go to its `<figure>`. For a chart of your own: `useTableChart`.
  */
 export function AsChart(props: AsChartProps) {
-  const { by, total, type, limit, label, children, renderHead, renderEmpty, className, ...rest } =
-    props;
-  const chart = useTableChart({ by, total, type, limit, label });
+  const { by, total, type, trend: hasTrend, limit, label, ...others } = props;
+  const { children, renderHead, renderEmpty, className, ...rest } = others;
+  const chart = useTableChart({ by, total, type, trend: hasTrend, limit, label });
   const { shown, show } = useAsChartShown(chart.points);
-  const { title, refs, ref, setRef, loading, outdated } = chart;
+  const { title, trend, refs, ref, setRef, loading, outdated } = chart;
+  const isKnown = useTableState((state) => !!state.grouping);
+  /** Before the table knows its fields the one asked for: the chart is as high as it will be. */
+  const drawnType = (!isKnown && type) || chart.type;
   const id = useId();
+  const trendId = trend && `${id}-trend`;
   const root = useKeptFocus();
   const { chart: Own } = useAsTableMaps().controls ?? {};
   const isOwn = !!children || !!Own;
@@ -64,17 +88,29 @@ export function AsChart(props: AsChartProps) {
     >
       <figcaption className="as-chart-head">
         {renderHead ? (
-          <Custom render={renderHead} state={{ title, shown, refs, ref, setRef, id }} />
+          <Custom
+            render={renderHead}
+            state={{ title, trend, shown, refs, ref, setRef, id, trendId }}
+          />
         ) : (
-          <Head id={id} chart={chart} shown={shown} />
+          <Head
+            id={id}
+            trendId={trendId}
+            chart={chart}
+            shown={shown}
+            // Our donut has the value in its hole.
+            hasValue={isOwn || drawnType !== "donut"}
+          />
         )}
       </figcaption>
       <Body
         chart={chart}
+        drawnType={drawnType}
         labelledby={id}
+        trendId={trendId}
         show={show}
-        // Ours does not need it, and is not rendered again for each point.
-        shown={isOwn ? shown : null}
+        // Only a ring of ours needs it: the others are not rendered again for each point.
+        shown={isOwn || DRAWINGS[chart.type] === AsChartPie ? shown : null}
         drawing={children}
         renderEmpty={renderEmpty}
       />
@@ -82,54 +118,67 @@ export function AsChart(props: AsChartProps) {
   );
 }
 
-interface HeadProps extends Pick<AsChartHeadState, "id" | "shown"> {
+interface HeadProps extends Pick<AsChartHeadState, "id" | "trendId" | "shown"> {
   chart: UseTableChartReturn;
+  hasValue: boolean;
 }
 
-const Head = ({ id, shown, chart: { title, refs, ref, setRef, refLabel } }: HeadProps) => (
-  <>
-    <span className="as-chart-title" id={id}>
-      {title}
-    </span>
-    {/* Always there: nothing moves when a point is shown. A screen reader has it from the point. */}
-    <span className="as-chart-value" aria-hidden="true">
-      {shown && (
-        <>
-          <span className="as-chart-value-name">{`${shown.text}:`}</span>
-          <span className="as-chart-value-amount">{shown.label}</span>
-        </>
-      )}
-    </span>
-    {refs.length > 1 && (
-      <span className="as-chart-refs" role="group" aria-label={refLabel}>
-        {refs.map(({ value, text }) => (
-          <button
-            key={value}
-            type="button"
-            className="as-chart-ref"
-            aria-pressed={value === ref}
-            onClick={() => setRef(value)}
-          >
-            {text}
-          </button>
-        ))}
+const Head = ({ id, trendId, shown, hasValue, chart }: HeadProps) => {
+  const { title, trend, refs, ref, setRef, refLabel } = chart;
+  return (
+    <>
+      <span className="as-chart-title" id={id}>
+        {title}
       </span>
-    )}
-  </>
-);
+      {trend && (
+        <span className="as-chart-trend" id={trendId}>
+          <span className="as-chart-trend-key" aria-hidden="true" />
+          {trend.label}
+        </span>
+      )}
+      {/* Always there: nothing moves when a point is shown. A screen reader has it from the point. */}
+      {hasValue && (
+        <span className="as-chart-value" aria-hidden="true">
+          {shown && (
+            <>
+              <span className="as-chart-value-name">{`${shown.text}:`}</span>
+              <span className="as-chart-value-amount">{shown.label}</span>
+            </>
+          )}
+        </span>
+      )}
+      {refs.length > 1 && (
+        <span className="as-chart-refs" role="group" aria-label={refLabel}>
+          {refs.map(({ value, text }) => (
+            <button
+              key={value}
+              type="button"
+              className="as-chart-ref"
+              aria-pressed={value === ref}
+              onClick={() => setRef(value)}
+            >
+              {text}
+            </button>
+          ))}
+        </span>
+      )}
+    </>
+  );
+};
 
-interface BodyProps extends Pick<AsChartDrawingProps, "chart" | "labelledby" | "shown" | "show"> {
+interface BodyProps extends Omit<AsChartDrawingProps, "type"> {
+  drawnType: ChartType;
   drawing: AsChartProps["children"];
   renderEmpty: AsChartProps["renderEmpty"];
 }
 
 /** Memoized: what the head shows changes nothing here. */
 const Body = memo(function Body(props: BodyProps) {
-  const { drawing, renderEmpty, ...given } = props;
+  const { drawing, renderEmpty, drawnType, ...given } = props;
   const { type, loading, outdated, error, isEmpty, refresh } = given.chart;
   const { t } = useAsLocale();
   const { chart: Own } = useAsTableMaps().controls ?? {};
-  const Drawing = Own ?? (type === "columns" ? AsChartColumns : AsChartBars);
+  const Drawing = Own ?? DRAWINGS[type];
   const state = { ...given, type };
   function content(): ReactNode {
     if (error) {
@@ -150,5 +199,9 @@ const Body = memo(function Body(props: BodyProps) {
     if (given.chart.points.length === 0) return null;
     return drawing ? <Custom render={drawing} state={state} /> : <Drawing {...state} />;
   }
-  return <div className={cx("as-chart-body", outdated && "as-chart-busy")}>{content()}</div>;
+  return (
+    <div className={cx("as-chart-body", outdated && "as-chart-busy")} data-type={drawnType}>
+      {content()}
+    </div>
+  );
 });
