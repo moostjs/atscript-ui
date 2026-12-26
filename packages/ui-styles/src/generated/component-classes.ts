@@ -254,6 +254,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "i-as-close",
     "i-as-collapse-all",
     "i-as-expand-all",
+    "i-as-grouping",
     "i-as-loading",
     "i-as-plus",
     "i-as-refresh",

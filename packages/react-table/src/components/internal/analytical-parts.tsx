@@ -2,6 +2,7 @@ import { memo, useState, type CSSProperties, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
   shimmerDelay,
+  tallOf,
   type FailedGroupsRow,
   type GroupRow,
   type MoreGroupsRow,
@@ -342,7 +343,7 @@ export const GroupsTotal = memo(function GroupsTotal(props: GroupsTotalProps) {
   const { total, totals, renderTotal } = props;
   const { t } = useAsLocale();
   return (
-    <tfoot className="as-analytical-table-total" data-tall={total.isTall ? "" : undefined}>
+    <tfoot className="as-analytical-table-total" data-tall={tallOf(total)}>
       <tr>
         <th scope="row" className="as-analytical-table-group">
           <div className="as-analytical-table-group-label">
@@ -355,6 +356,19 @@ export const GroupsTotal = memo(function GroupsTotal(props: GroupsTotalProps) {
     </tfoot>
   );
 });
+
+/** In place of the groups, for a user who may see no field to group by and none to total. */
+export function NothingToTotal() {
+  const { t } = useAsLocale();
+  return (
+    <div className="as-table-empty">
+      <div className="as-vh-empty">
+        <span className="as-vh-empty-icon i-as-grouping" aria-hidden="true" />
+        <p className="as-vh-empty-title">{t("UI_GROUP_NOTHING")}</p>
+      </div>
+    </div>
+  );
+}
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4];
 

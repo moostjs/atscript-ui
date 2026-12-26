@@ -146,7 +146,9 @@ describe("the model `grouping`", () => {
     const { state, load, sent } = await startSales(sales, { def });
     const groups = createTableGroups(state);
     groups.start();
+    expect(groups.hasNothing.value).toBe(false);
     await load();
+    expect(groups.hasNothing.value).toBe(true);
     expect(state.grouping.value).toEqual({ by: [], totals: [] });
     expect([state.dimensions.value, state.measures.value, sent]).toEqual([[], [], []]);
     expect([groups.loading.value, groups.isEmpty.value, groups.rows.value]).toEqual([

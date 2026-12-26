@@ -55,6 +55,7 @@ export interface SalesTable {
 
     @meta.label 'Currency'
     @db.column.dimension
+    @ui.valueHelp.distinct
     @ui.form.grid.colSpan 'half'
     currency: db.currencyCode
 

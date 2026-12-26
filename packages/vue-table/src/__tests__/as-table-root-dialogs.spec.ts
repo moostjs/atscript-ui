@@ -3,11 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import type { Client, TDbActionInfo } from "@atscript/db-client";
+import AsAnalyticalTable from "../components/as-analytical-table.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import AsTable from "../components/as-table.vue";
 import { clearTableCache } from "../composables/use-table";
 import type { ReactiveTableState } from "../types";
 import { createMockClient, createMockMeta } from "./helpers";
+import { mountSales, openSalesClient, settle } from "./totals-helpers";
 
 // A chunk that cannot be fetched: the import of the module gives an error.
 const { net, failing } = vi.hoisted(() => {
@@ -29,6 +31,12 @@ vi.mock("../components/defaults/as-config-dialog.vue", async (load) =>
 );
 vi.mock("../components/defaults/as-action-form-dialog.vue", async (load) =>
   failing("form", await load()),
+);
+vi.mock("../components/defaults/as-group-rows-dialog.vue", async (load) =>
+  failing("rows", await load()),
+);
+vi.mock("../components/internal/as-grouping-config.vue", async (load) =>
+  failing("groups", await load()),
 );
 
 afterEach(() => {
@@ -95,6 +103,33 @@ describe("@error of <AsTableRoot>", () => {
     expect(onError).toHaveBeenCalledWith(new Error("blocked form"), "dialog");
     expect(await run).toBeUndefined();
     expect(state.actionFormDisplay.value).toBeNull();
+  });
+
+  it("tells of the rows of a group and the settings of the groups, which open at the next try", async () => {
+    const onError = vi.fn();
+    const grouping = { by: ["country"], totals: [{ fn: "count", field: "*" }] };
+    const { wrapper, state } = mountSales(await openSalesClient(), { grouping, onError }, () =>
+      h(AsAnalyticalTable),
+    );
+    await settle();
+    const parts = {
+      rows: () => wrapper.get("tbody button").trigger("click"),
+      groups: () => state.showConfigDialog("groups"),
+    };
+    for (const [name, open] of Object.entries(parts)) {
+      onError.mockClear();
+      net.blocked = name;
+      void open();
+      await vi.waitFor(() => expect(onError).toHaveBeenCalled());
+      expect(onError.mock.calls).toEqual([[new Error(`blocked ${name}`), "dialog"]]);
+      await settle();
+      expect(state.configDialogOpen.value).toBe(false);
+      net.blocked = "";
+      void open();
+      await vi.waitFor(() => expect(dialog()).not.toBeNull());
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+    }
   });
 
   it("tells of a failed request, each once", async () => {

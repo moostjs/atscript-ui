@@ -17,6 +17,7 @@ import {
   GroupsHead,
   GroupsSkeleton,
   GroupsTotal,
+  NothingToTotal,
   type AsGroupRowsState,
   type AsGroupState,
   type AsGroupTotalState,
@@ -72,7 +73,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   const notLoaded = useAsNotLoaded();
   const groups = useTableGroups({ pageSize });
   const status = useAsGroupsStatus(groups);
-  const { rows, total, totals, depth, loading, toggle, loadMore, filterOf } = groups;
+  const { rows, total, totals, depth, loading, hasNothing, toggle, loadMore, filterOf } = groups;
   const { groupRowsDialog: OwnDialog } = useAsTableMaps().controls ?? {};
   const [focus] = useState(createGroupFocus);
   const [opened, setOpened] = useState<Pick<AsGroupRowsDialogProps, "open" | "row" | "filter">>();
@@ -113,47 +114,51 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   };
   return (
     <div className={cx("as-analytical-table-wrap", className)}>
-      {bar && (
+      {bar && !hasNothing && (
         <GroupingBar onOpenAll={groups.openAll} onCloseAll={groups.closeAll} note={groups.note} />
       )}
       <div className="as-table-outer-wrap">
         <div className="as-table-scroll-container as-analytical-table-scroll">
-          <table
-            className="as-table as-table-stretch as-table-sticky as-analytical-table"
-            aria-label={label ?? t("UI_TABLE_GROUPS")}
-            aria-busy={loading || undefined}
-          >
-            <GroupsHead
-              totals={totals}
-              groupDirection={groups.groupDirection}
-              sortBy={groups.sortBy}
-              focus={focus}
-            />
-            <tbody>
-              {isFirstLoad && <GroupsSkeleton span={span} />}
-              {rows.map((row) =>
-                row.kind === "group" ? (
-                  <GroupRowView
-                    key={row.key}
-                    row={row}
-                    isTop={row.level === 0 && depth > 1}
-                    totals={infos}
-                    onToggle={toggle}
-                    onOpenRows={openRows}
-                    opens={opens}
-                    focus={focus}
-                    renderGroup={renderGroup}
-                    renderTotal={renderTotal}
-                    renderRows={renderRows}
-                    filterOf={renderRows && filterOf}
-                  />
-                ) : (
-                  <GroupNote key={row.key} row={row} span={span} onLoad={load} />
-                ),
-              )}
-            </tbody>
-            {total && <GroupsTotal total={total} totals={infos} renderTotal={renderTotal} />}
-          </table>
+          {hasNothing ? (
+            <NothingToTotal />
+          ) : (
+            <table
+              className="as-table as-table-stretch as-table-sticky as-analytical-table"
+              aria-label={label ?? t("UI_TABLE_GROUPS")}
+              aria-busy={loading || undefined}
+            >
+              <GroupsHead
+                totals={totals}
+                groupDirection={groups.groupDirection}
+                sortBy={groups.sortBy}
+                focus={focus}
+              />
+              <tbody>
+                {isFirstLoad && <GroupsSkeleton span={span} />}
+                {rows.map((row) =>
+                  row.kind === "group" ? (
+                    <GroupRowView
+                      key={row.key}
+                      row={row}
+                      isTop={row.level === 0 && depth > 1}
+                      totals={infos}
+                      onToggle={toggle}
+                      onOpenRows={openRows}
+                      opens={opens}
+                      focus={focus}
+                      renderGroup={renderGroup}
+                      renderTotal={renderTotal}
+                      renderRows={renderRows}
+                      filterOf={renderRows && filterOf}
+                    />
+                  ) : (
+                    <GroupNote key={row.key} row={row} span={span} onLoad={load} />
+                  ),
+                )}
+              </tbody>
+              {total && <GroupsTotal total={total} totals={infos} renderTotal={renderTotal} />}
+            </table>
+          )}
           <StatusBlock
             status={{ ...status, retry: status.retry && retry }}
             renderEmpty={renderEmpty}

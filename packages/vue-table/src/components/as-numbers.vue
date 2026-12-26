@@ -38,7 +38,7 @@ const { t } = useAsTexts();
     </button>
   </div>
   <dl
-    v-else
+    v-else-if="loading || numbers.length > 0"
     class="as-numbers"
     :class="{ 'as-numbers-busy': outdated }"
     :aria-busy="loading || undefined"

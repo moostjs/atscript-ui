@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { createColumnHandlers } from "@atscript/ui-core/table";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
+import AsNumbers from "../components/as-numbers.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import type { ReactiveTableState, TAsTableControls } from "../types";
 import {
   cleanUp,
+  hideMarks,
   mountSales,
   openSalesClient,
   saleRowsOfTest,
@@ -106,7 +108,7 @@ describe("the groups", () => {
       [[expect.stringContaining("€"), expect.stringContaining("¥")], ["60"]],
       [[expect.stringContaining("€"), expect.stringContaining("$")], ["60"]],
     ]);
-    expect(wrapper.get("tfoot").attributes("data-tall")).toBeUndefined();
+    expect(wrapper.get("tfoot").attributes("data-tall")).toBe("phone");
     expect(wrapper.findAll("tfoot td")[0]!.findAll("span")).toHaveLength(3);
   });
 
@@ -550,5 +552,26 @@ describe('the tab "Groups" of the settings', () => {
     state.showConfigDialog("groups");
     await settle();
     expect(trimmed(dialog().querySelector("em")!)).toBe("2 by");
+  });
+});
+
+describe("a user who may see nothing to group by or to total", () => {
+  it("reads so, and has no bar, no header and no numbers", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    hideMarks(sales);
+    const { wrapper, state } = mountSales(sales, { grouping: byCountry }, () => [
+      h(AsNumbers),
+      h(AsAnalyticalTable),
+    ]);
+    await settle();
+    expect(state.tableDef.value).not.toBeNull();
+    expect(wrapper.text()).toBe("There are no totals to show for you here.");
+    expect(wrapper.find("table, dl, button").exists()).toBe(false);
+  });
+
+  it("one who has taken all away keeps the bar", async () => {
+    const { wrapper } = await setup({ by: [], totals: [] });
+    expect(wrapper.find(".as-grouping-bar").exists()).toBe(true);
+    expect(wrapper.find("table").exists()).toBe(true);
   });
 });

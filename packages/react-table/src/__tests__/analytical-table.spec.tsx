@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsAnalyticalTable,
+  AsNumbers,
   AsTableRoot,
   useTable,
   type AsAnalyticalTableProps,
@@ -804,5 +805,38 @@ describe("the settings", () => {
     const plain = await page(api, { table: { defaultGrouping: undefined, queryRows: true } });
     plain.table.showConfigDialog("columns");
     expect((await dialog()).querySelectorAll("[role=tab]")).toHaveLength(3);
+  });
+});
+
+describe("a user who may see nothing to group by or to total", () => {
+  it("reads so, and has no bar, no header and no numbers", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const api = await salesServer();
+    const meta = JSON.stringify(await api.meta());
+    api.meta.mockResolvedValue(
+      JSON.parse(meta.replaceAll(/"db\.column\.(dimension|measure)":true/gu, '"x":true')),
+    );
+    const { container } = await render(
+      <AsTableRoot
+        url={api.url}
+        clientFactory={api.clientFactory}
+        defaultGrouping={{ by: ["country"], totals: [SUM, COUNT] }}
+        queryRows={false}
+      >
+        <AsNumbers />
+        <AsAnalyticalTable />
+      </AsTableRoot>,
+    );
+    await vi.waitFor(() =>
+      expect(container.textContent).toBe("There are no totals to show for you here."),
+    );
+    expect(container.querySelector("table, dl, button")).toBeNull();
+  });
+
+  it("one who has taken all away keeps the bar", async () => {
+    const api = await salesServer();
+    const { container } = await page(api, { table: { defaultGrouping: { by: [], totals: [] } } });
+    expect(container.querySelector(".as-grouping-bar")).not.toBeNull();
+    expect(container.querySelector("table")).not.toBeNull();
   });
 });

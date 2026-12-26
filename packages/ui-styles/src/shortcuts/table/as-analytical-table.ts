@@ -34,9 +34,10 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     [`${whenCoarse}[&_thead_button]:`]: "min-h-fingertip-s",
   },
 
-  // The first cell of a row.
+  // The first cell of a row. Usual names on three levels fit into its least width, so that the
+  // numbers stay where they are when a group opens. A phone has no room for that.
   "as-analytical-table-group": {
-    "": "!sticky left-0 z-[1] bg-inherit border-r-1",
+    "": "!sticky left-0 z-[1] bg-inherit border-r-1 sm:min-w-[18em]",
     "[:is(tbody,tfoot)_&]:":
       "!p-0 [font-weight:inherit!important] !text-current !tracking-normal !select-auto",
   },
@@ -77,8 +78,9 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
   "as-analytical-table-total": {
     "": "sticky bottom-0 z-[2] layer-1 font-600",
     "[&_:is(th,td)]:": "border-t-1 border-b-0 text-current",
-    // Too many lines would cover the groups.
-    "[&[data-tall]]:": "static",
+    // Too many lines would cover the groups; on a phone (`phone`) three do.
+    "[&[data-tall=always]]:": "static",
+    "[&[data-tall=phone]]:": "max-sm:static",
   },
   "as-analytical-table-head": { "[.as-analytical-table_&]:": "z-[2]" },
 

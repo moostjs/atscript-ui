@@ -28,7 +28,8 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 // Only a table with a grouping needs it.
 const AsGroupingConfig = lazyPart(() => import("../internal/as-grouping-config.vue"));
 
-const { state, controls } = useTableContext();
+const table = useTableContext();
+const { state, controls } = table;
 const { t } = useAsTexts();
 // Static skin-slot resolution — `controls.fieldsSelector` / `controls.sortersConfig`
 // replace the internal defaults without them ever being public exports.
@@ -49,7 +50,7 @@ const {
   cancel,
 } = draft;
 
-const tellNotLoaded = useNotLoaded();
+const tellNotLoaded = useNotLoaded(table);
 /** The next opening asks for the code of the tab again. */
 function onNotLoaded(error: Error) {
   cancel();

@@ -8,7 +8,7 @@ import type {
   TotalCell,
   TotalHeader,
 } from "@atscript/ui-core/table";
-import { createColumnHandlers, nearestGroup, shimmerDelay } from "@atscript/ui-core/table";
+import { createColumnHandlers, nearestGroup, shimmerDelay, tallOf } from "@atscript/ui-core/table";
 import {
   filledFilterCount,
   type GroupingTotal,
@@ -76,10 +76,12 @@ defineSlots<{
   }) => unknown;
 }>();
 
-const { state, controls } = useTableContext();
+const table = useTableContext();
+const { state, controls } = table;
 const { t } = useAsTexts();
 const groups = useTableGroups(() => ({ pageSize: props.pageSize }));
-const { rows, total, totals, depth, groupDirection, loading, outdated, isEmpty, message } = groups;
+const { rows, total, totals, depth, groupDirection, loading, outdated, message } = groups;
+const { isEmpty, hasNothing } = groups;
 const { onClearFilters } = createColumnHandlers(state);
 
 const error = computed(() => groups.error.value ?? state.metadataError.value);
@@ -120,7 +122,7 @@ const dialogProps = computed(
       },
     },
 );
-const tellNotLoaded = useNotLoaded();
+const tellNotLoaded = useNotLoaded(table);
 function onNotLoaded(failure: Error) {
   opened.value = null;
   isOpen.value = false;
@@ -192,10 +194,17 @@ const lineProps = (
 
 <template>
   <div class="as-analytical-table-wrap">
-    <AsGroupingBar v-if="bar" :groups="groups" />
+    <AsGroupingBar v-if="bar && !hasNothing" :groups="groups" />
     <div class="as-table-outer-wrap">
       <div class="as-table-scroll-container as-analytical-table-scroll">
+        <div v-if="hasNothing" class="as-table-empty">
+          <div class="as-vh-empty">
+            <span class="as-vh-empty-icon i-as-grouping" aria-hidden="true" />
+            <p class="as-vh-empty-title">{{ t("UI_GROUP_NOTHING") }}</p>
+          </div>
+        </div>
         <table
+          v-else
           class="as-table as-table-stretch as-table-sticky as-analytical-table"
           :aria-label="label ?? t('UI_TABLE_GROUPS')"
           :aria-busy="loading || undefined"
@@ -326,11 +335,7 @@ const lineProps = (
               </tr>
             </template>
           </tbody>
-          <tfoot
-            v-if="total"
-            class="as-analytical-table-total"
-            :data-tall="total.isTall ? '' : undefined"
-          >
+          <tfoot v-if="total" class="as-analytical-table-total" :data-tall="tallOf(total)">
             <tr>
               <th scope="row" class="as-analytical-table-group">
                 <div class="as-analytical-table-group-label">

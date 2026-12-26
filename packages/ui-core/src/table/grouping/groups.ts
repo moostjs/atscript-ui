@@ -120,6 +120,8 @@ export interface TableGroups extends Unit {
   error: ComputedRef<Error | null>;
   /** Everything is loaded, and no row matches. Not where neither levels nor totals are chosen. */
   isEmpty: ComputedRef<boolean>;
+  /** This user may see no field to group by and none to total: there is nothing to choose either. */
+  hasNothing: ComputedRef<boolean>;
   /** For a screen reader: how many groups the one opened last has, or the `note`. */
   message: ComputedRef<string>;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
@@ -171,7 +173,19 @@ export function nearestGroup(
 }
 
 const MAX_OPENED = 100;
+/** More lines of totals than this would cover the groups if they stayed in view. */
 const TALL = 4;
+const TALL_ON_PHONE = 2;
+
+const linesOf = (cells: readonly TotalCell[]) =>
+  Math.max(0, ...cells.map(({ lines }) => lines.length));
+
+/** Where the line over all rows scrolls with the groups (`data-tall`); `undefined`: it stays in view. */
+export function tallOf({ cells }: { cells: readonly TotalCell[] }): "always" | "phone" | undefined {
+  const lines = linesOf(cells);
+  if (lines > TALL) return "always";
+  return lines > TALL_ON_PHONE ? "phone" : undefined;
+}
 /** Long enough to put answers together, too short to be noticed. */
 const SHOW_EVERY_MS = 100;
 
@@ -621,7 +635,7 @@ export function createTableGroups(
       const isOld = all.outdated.value || grouped.isHeld.value;
       if (isOld && top()?.groups.length === 0) return null;
       const { cells } = whole;
-      return { cells, isTall: cells.some(({ lines }) => lines.length > TALL) };
+      return { cells, isTall: linesOf(cells) > TALL };
     }),
     totals: computed(() =>
       texts.totals(plan.value?.totals ?? []).map((info) => {
@@ -637,6 +651,13 @@ export function createTableGroups(
     outdated,
     error,
     isEmpty,
+    hasNothing: computed(
+      () =>
+        !!state.tableDef.value &&
+        !!state.grouping.value &&
+        state.dimensions.value.length === 0 &&
+        grouped.offered.value.all.length === 0,
+    ),
     message,
     note,
 
