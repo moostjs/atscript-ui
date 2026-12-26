@@ -1,4 +1,5 @@
 import { whenCanHover, whenHover } from "vunor/theme";
+import { whenCoarse } from "../form/_shared";
 import { dialogLevel, overlayLevel } from "../common/levels";
 
 export const dialogOverlay = `fixed inset-0 bg-black/30 ${overlayLevel}`;
@@ -15,6 +16,14 @@ export const dialogBase =
 
 /** The ring of a focused control, for a `focus-visible:` key. */
 export const focusRing = "current-outline-hl outline i8-apply-outline";
+
+/** A button of a switch: one of a few in an `as-sorter-segment`, marked by `aria-pressed`. */
+export const switchBtn = {
+  "": "as-sorter-segment-btn h-fingertip-s",
+  "aria-[pressed=true]:": "layer-2 text-current",
+  "focus-visible:": focusRing,
+  [whenCoarse]: "h-fingertip-m",
+};
 
 export const smallInputBase =
   "scope-primary layer-0 i8-bare flex-1 h-fingertip-s px-$s min-w-[8em]";

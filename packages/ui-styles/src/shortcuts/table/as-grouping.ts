@@ -1,6 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
-import { dialogBase, dialogOverlay, focusRing, popperCapped } from "./_shared";
+import { dialogBase, dialogOverlay, focusRing, popperCapped, switchBtn } from "./_shared";
 
 /** The bar above `<AsAnalyticalTable>`: the chosen groups as chips, the totals, open / close all. */
 const bar = defineShortcuts({
@@ -59,12 +59,7 @@ const bar = defineShortcuts({
 const config = defineShortcuts({
   "as-grouping-config": "flex flex-col flex-1 min-h-0",
   "as-grouping-config-switch": "as-sorter-segment self-start mx-$l mt-$m",
-  "as-grouping-config-switch-btn": {
-    "": "as-sorter-segment-btn h-fingertip-s",
-    "aria-[pressed=true]:": "layer-2 text-current",
-    "focus-visible:": focusRing,
-    [whenCoarse]: "h-fingertip-m",
-  },
+  "as-grouping-config-switch-btn": switchBtn,
   "as-grouping-config-fn": "text-callout text-current/70 whitespace-nowrap shrink-0",
   "as-grouping-config-period": {
     "": "scope-primary layer-0 i8-bare h-fingertip-xs px-$xs text-callout cursor-pointer shrink-0",
