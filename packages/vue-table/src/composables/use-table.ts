@@ -1,10 +1,12 @@
 import { resetMetaCache } from "@atscript/ui";
+import { outsideTaps } from "@atscript/ui-core/form";
 import { createTable, type TableOptions } from "@atscript/ui-core/table";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import type { ClientLike } from "@atscript/db-client";
-import { onScopeDispose, type Component } from "vue";
+import { getCurrentInstance, onScopeDispose, type Component } from "vue";
 import type { ReactiveTableState, TAsCellTypeComponents, TAsTableControls } from "../types";
 import { injectPresetsApp } from "./as-presets-app";
+import { useMountedUnit } from "./use-mounted-unit";
 import { provideTableContext, useTableEnv, type TableContext } from "./use-table-state";
 
 /** Thin alias over `resetMetaCache` — retained so existing test code keeps working. */
@@ -53,6 +55,8 @@ export function provideTable(
     Pick<TableContext, "locale" | "source">,
 ): void {
   if (opts?.provideContext === false) return;
+  // Its menus, lists and dialogs close by a tap beside them, also in WebKit.
+  if (getCurrentInstance()) useMountedUnit(outsideTaps);
   provideTableContext({
     state,
     client,
@@ -86,6 +90,7 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
       displayColumns: opts?.displayColumns,
       alwaysSelected: opts?.alwaysSelected,
       weekStart: opts?.weekStart,
+      resolveHref: opts?.resolveHref,
     },
   });
   return table.state;
