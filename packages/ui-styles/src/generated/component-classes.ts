@@ -2621,6 +2621,7 @@ export const componentCompanions: Readonly<
   ],
   "as-time": ["as-field-shell"],
   "as-tuple": ["as-collapsible", "as-field"],
+  "as-union": ["as-field-shell"],
   "as-value-help-dialog": ["as-config-dialog", "as-filter-dialog", "as-filters", "as-window-table"],
   "as-wf-form": [
     "as-action",
