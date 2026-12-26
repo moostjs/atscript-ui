@@ -245,10 +245,10 @@ With [saved views](./presets) the view of the user replaces these start values.
 
 ## Options that can change later {#which-options-follow-the-last-render}
 
-| Option                                                                                                                                                | A new value                                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `forceFilters`, `forceSorters`, `alwaysSelected`, `rows`, `blockQuery`, `rowActions`, `selectAllMatching`, `timeZone`, `weekStart`, `refreshOnAction` | is used at once                                  |
-| `url`, `limit`, `queryFn`, `preset`, `urlQuerySync`, `displayColumns`, `columns`, `clientFactory` and all others                                      | is ignored: the table read them when it was made |
+| Option                                                                                                                                                             | A new value                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `forceFilters`, `forceSorters`, `alwaysSelected`, `rows`, `blockQuery`, `queryRows`, `rowActions`, `selectAllMatching`, `timeZone`, `weekStart`, `refreshOnAction` | is used at once                                  |
+| `url`, `limit`, `queryFn`, `preset`, `urlQuerySync`, `displayColumns`, `columns`, `clientFactory` and all others                                                   | is ignored: the table read them when it was made |
 
 ::: vue
 

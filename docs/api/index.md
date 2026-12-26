@@ -176,7 +176,6 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asFpillShortcuts`](/api/ui-styles#by-component) ·
 [`AsGrid`](/api/react-table-state#useastablegrid) (React) ·
 [`AsGridOptions`](/api/react-table-state#useastablegrid) (React) ·
-[`AsGroupingChipView`](/api/react-table-state#useasgroupingbar) (React) ·
 [`AsGroupingConfigProps`](/api/react-table#astablecontrols) (React) ·
 [`asGroupingShortcuts`](/api/ui-styles#by-component) ·
 `AsGroupRowsDialog` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
@@ -567,7 +566,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`GridSpanArgs`](/api/ui#grid-layout) ·
 [`GridSpec`](/api/ui#grid-layout) ·
 [`groupFilter`](/api/ui-table#groupfilter) ·
-[`GroupingChip`](/api/react-table-state#useasgroupingbar) (React) ·
+`GroupingChip` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`groupingDimensions`](/api/ui-table#resolvegrouping) ·
 [`GroupingField`](/api/ui-table#tablegrouping) ·
 [`groupingMeasures`](/api/ui-table#resolvegrouping) ·
@@ -703,7 +702,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`parseRowSpan`](/api/ui#grid-layout) ·
 [`parseSearch`](/api/ui-table-url#parsesearch-stringifysearch) ·
 [`parseStaticOptions`](/api/ui-forms#resolveoptions) ·
-[`PeriodChoice`](/api/react-table-state#useasgroupingbar) (React) ·
+`PeriodChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`PeriodClock`](/api/ui-table#groupfilter) ·
 [`PeriodUnit`](/api/ui-tables#tabletotalssupport) ·
 [`pickedConditions`](/api/ui-table#condition-helpers) ·
@@ -905,7 +904,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TOptionalMode`](/api/ui-forms#setdefaultoptionalmode) ·
 [`toSmallestUnit`](/api/ui-values#tomainunit) ·
 `TotalCell` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
-[`TotalChoice`](/api/react-table-state#useasgroupingbar) (React) ·
+`TotalChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`TotalEntry`](/api/ui-table#loadtotals) ·
 [`TotalFn`](/api/ui-tables#tabletotalssupport) ·
 [`totalFnsOf`](/api/ui-table#resolvegrouping) ·
@@ -1102,9 +1101,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsFormPatch`](/api/vue-form#useasformpatch) (Vue) ·
 [`UseAsFormReturn`](/api/vue-form#useasformreturn) (Vue) ·
 [`useAsFormState`](/api/react-form#useasformstate-select-form) (React) ·
-[`useAsGroupingBar`](/api/react-table-state#useasgroupingbar) (React) ·
+`useAsGroupingBar` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`useAsGroupingConfig`](/api/react-table-state#useasgroupingconfig) (React) ·
-[`useAsGroupRowsTable`](/api/react-table-state#useasgrouprowstable) (React) ·
+`useAsGroupRowsTable` ([Vue](/api/vue-table-state#useasgrouprowstable), [React](/api/react-table-state#useasgrouprowstable)) ·
 [`useAsGroupsStatus`](/api/react-table-state#useasgroupingconfig) (React) ·
 `useAsGroupUse` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 `UseAsGroupUseReturn` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·

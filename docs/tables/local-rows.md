@@ -115,7 +115,7 @@ Rows made while rendering, as in `rows={orders.map(toRow)}`, are other rows at e
 
 All that needs no server works as in every table: cells, the settings, the selection, the keyboard, `<AsWindowTable>`, [actions of your app](./row-actions). For the selection, give a [`rowValueFn`](./selection#key): the table does not know the key of these rows.
 
-**Filters do nothing here.** Filter the array before you give it to the table, and leave `filterable` on `false`, so that no filter is offered. Saved views, the address, a `queryFn`, forced filters and forced sorting do nothing either, nor do `alwaysSelected`, `blockQuery`, `refreshOnAction`, `weekStart` and `ignoreSortersWhenSearched`: there is no request that they could change. The console names what you have set in vain during development.
+**Filters do nothing here.** Filter the array before you give it to the table, and leave `filterable` on `false`, so that no filter is offered. Saved views, the address, a `queryFn`, forced filters and forced sorting do nothing either, nor do `alwaysSelected`, `blockQuery`, `queryRows`, `refreshOnAction`, `weekStart` and `ignoreSortersWhenSearched`: there is no request that they could change. The console names what you have set in vain during development.
 
 ## Next steps
 

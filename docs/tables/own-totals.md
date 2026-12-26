@@ -4,17 +4,18 @@ description: Show the totals of a table in your own cards, in a chart where a cl
 
 # Totals in Your Own Design
 
-The numbers of a [table with totals](./totals) do not need our components. `useTableTotals()` and `useTableGroups()` give you the numbers, ready to show, and you write the elements around them. You still get everything that is hard to write: the queries, one amount for each currency, periods in the time zone of the user, loading, errors, and new numbers after each change of a filter.
+Cards, charts and tables of your own, with the numbers of a [table with totals](./totals). You write the elements. `useTableTotals()` and `useTableGroups()` give you the numbers as finished texts, and do the hard part: the queries, one amount for each currency, periods in the time zone of the user, loading, errors, and new numbers after each change of a filter.
 
-| You want                                           | Take                                         |
-| -------------------------------------------------- | -------------------------------------------- |
-| a number in a card of yours                        | [`useTableTotals()`](#cards)                 |
-| a chart                                            | [`useTableTotals({ by })`](#charts)          |
-| groups that open, in your own markup               | [`useTableGroups()`](#groups)                |
-| our table, but another look of a group or a number | [slots, and functions in React](#parts)      |
-| another way to show the rows of a group            | [the control `groupRowsDialog`](#group-rows) |
+| You want                                           | Take                                    |
+| -------------------------------------------------- | --------------------------------------- |
+| a number in a card of yours                        | [`useTableTotals()`](#cards)            |
+| a chart                                            | [`useTableTotals({ by })`](#charts)     |
+| groups that open, in your own markup               | [`useTableGroups()`](#groups)           |
+| a bar of yours to choose the groups                | [`useAsGroupingBar()`](#choose)         |
+| our table, but another look of a group or a number | [slots, and functions in React](#parts) |
+| the rows of a group in a place of yours            | [`useAsGroupRowsTable()`](#group-rows)  |
 
-Both work in a component inside `<AsTableRoot>` with a [`grouping`](./totals#grouping). The empty one, `{}`, is enough. The examples use the type `Sale` of [Totals per Group](./totals#marks).
+They work in a component inside `<AsTableRoot>` with a [`grouping`](./totals#grouping). The empty one, `{}`, is enough. The examples use the type `Sale` of [Totals per Group](./totals#marks).
 
 ## Numbers in your own cards {#cards}
 
@@ -53,7 +54,7 @@ import SalesCards from "./SalesCards.vue";
 </script>
 
 <template>
-  <AsTableRoot url="/api/sales" :grouping="{}" :filter-fields="['country']" block-query>
+  <AsTableRoot url="/api/sales" :grouping="{}" :filter-fields="['country']" :query-rows="false">
     <AsFilters />
     <SalesCards />
   </AsTableRoot>
@@ -69,7 +70,12 @@ import SalesCards from "./SalesCards.vue";
 import { AsFilters, AsTableRoot, useTableTotals } from "@atscript/react-table";
 
 export const SalesPage = () => (
-  <AsTableRoot url="/api/sales" defaultGrouping={{}} defaultFilterFields={["country"]} blockQuery>
+  <AsTableRoot
+    url="/api/sales"
+    defaultGrouping={{}}
+    defaultFilterFields={["country"]}
+    queryRows={false}
+  >
     <AsFilters />
     <SalesCards />
   </AsTableRoot>
@@ -260,40 +266,76 @@ export function CountryChart() {
 
 ### With a chart library {#chart-library}
 
-`rows` is a plain list. Turn it into what your library wants:
+A library draws; you give it a list of points. `rows` is that list, one entry for each month:
 
 ::: vue
 
-```ts fragment
-const { rows } = useTableTotals({ by: { field: "soldAt", period: "month" } });
+```vue
+<!-- src/ParcelsByMonth.vue -->
+<script setup lang="ts">
+import { computed } from "vue";
+import { useTableTotals } from "@atscript/vue-table";
 
-const data = computed(() =>
-  rows.value.map((row) => ({
-    month: row.value, // "2026-03-01"
-    label: row.text, // "March 2026"
-    parcels: Number(row.cells[1]?.lines[0]?.entry?.value ?? 0),
+const { rows } = useTableTotals({
+  by: { field: "soldAt", period: "month" },
+  totals: [{ fn: "sum", field: "parcels" }],
+});
+
+const points = computed(() =>
+  rows.value.map(({ value, text, cells }) => ({
+    date: String(value), // "2026-03-01"
+    label: text, // "March 2026"
+    parcels: Number(cells[0]?.lines[0]?.entry?.value ?? 0),
   })),
 );
+</script>
+
+<template>
+  <!-- Your chart takes the place of this list. -->
+  <ul>
+    <li v-for="point in points" :key="point.date">{{ point.label }}: {{ point.parcels }}</li>
+  </ul>
+</template>
 ```
 
 :::
 
 ::: react
 
-```tsx fragment
-const { rows } = useTableTotals({ by: { field: "soldAt", period: "month" } });
+```tsx
+// src/parcels-by-month.tsx
+import { useTableTotals } from "@atscript/react-table";
 
-const data = rows.map((row) => ({
-  month: row.value, // "2026-03-01"
-  label: row.text, // "March 2026"
-  parcels: Number(row.cells[1]?.lines[0]?.entry?.value ?? 0),
-}));
+export function ParcelsByMonth() {
+  const { rows } = useTableTotals({
+    by: { field: "soldAt", period: "month" },
+    totals: [{ fn: "sum", field: "parcels" }],
+  });
+
+  const points = rows.map(({ value, text, cells }) => ({
+    date: String(value), // "2026-03-01"
+    label: text, // "March 2026"
+    parcels: Number(cells[0]?.lines[0]?.entry?.value ?? 0),
+  }));
+
+  // Your chart takes the place of this list.
+  return (
+    <ul>
+      {points.map((point) => (
+        <li key={point.date}>
+          {point.label}: {point.parcels}
+        </li>
+      ))}
+    </ul>
+  );
+}
 ```
 
 :::
 
-- **`cells` has one entry for each total**, in the order of `totals`. `cells[1]` above is the second one.
-- **Several currencies are several series.** `entry.refs` says which one a line is: `{ currency: "EUR" }`. A line without an `entry` belongs to a currency that this group does not have.
+- **`value` is the first day of the period**, `text` its name in the language of the user.
+- **`cells` has one entry for each total**, in the order of `totals`.
+- **`lines` has one entry for each currency**: in a chart, a line of its own. `entry.refs` says which one it is: `{ currency: "EUR" }`. A line without an `entry` is a currency that this month does not have.
 - **A month without sales is missing.** `bucketSeries()` of Atscript DB gives you all months between two, to [fill the gaps](https://db.atscript.dev/api/calendar-buckets#filling-gaps).
 
 ## Groups in your own table {#groups}
@@ -453,71 +495,106 @@ const Cells = ({ cells }: { cells: TotalCell[] }) =>
 
 ### Choose the groups {#choose}
 
-What the table is grouped by is a part of [its state](./state), as the filters are. Write a new value, and all parts follow:
+`useAsGroupingBar()` is the bar above our table without its elements. This one shows the groups as chips. The mouse can drag them, and a button takes one away or adds one:
 
 ::: vue
 
 ```vue
-<!-- src/GroupBy.vue -->
+<!-- src/GroupsBar.vue -->
 <script setup lang="ts">
-import { useTableContext } from "@atscript/vue-table";
+import { useAsGroupingBar } from "@atscript/vue-table";
 
-const { grouping, dimensions } = useTableContext().state;
-
-function groupBy(event: Event) {
-  if (!grouping.value) return;
-  const field = (event.target as HTMLSelectElement).value;
-  grouping.value = { ...grouping.value, by: [{ field }] };
-}
+const { chips, addable, add, remove, getChipProps } = useAsGroupingBar();
 </script>
 
 <template>
-  <select aria-label="Group by" :value="grouping?.by[0]?.field" @change="groupBy">
-    <option v-for="column in dimensions" :key="column.path" :value="column.path">
-      {{ column.label }}
-    </option>
-  </select>
+  <ol aria-label="Group by">
+    <li v-for="chip in chips" :key="chip.key" v-bind="getChipProps(chip)">
+      {{ chip.label }} {{ chip.periodText }}
+      <button type="button" :aria-label="`Remove ${chip.label}`" @click="remove(chip.key)">
+        ×
+      </button>
+    </li>
+  </ol>
+  <button v-for="column in addable" :key="column.path" type="button" @click="add(column.path)">
+    + {{ column.label }}
+  </button>
 </template>
 ```
-
-`dimensions` has the columns to group by, and `measures` those with a total.
 
 :::
 
 ::: react
 
 ```tsx
-// src/group-by.tsx
-import { useTableContext, useTableState } from "@atscript/react-table";
+// src/groups-bar.tsx
+import { useAsGroupingBar } from "@atscript/react-table";
 
-export function GroupBy() {
-  const table = useTableContext();
-  const grouping = useTableState((state) => state.grouping);
-  const dimensions = useTableState((state) => state.dimensions);
-  if (!grouping) return null;
+export function GroupsBar() {
+  const { chips, addable, add, remove, getChipProps } = useAsGroupingBar();
   return (
-    <select
-      aria-label="Group by"
-      value={grouping.by[0]?.field}
-      onChange={(event) =>
-        table.set({ grouping: { ...grouping, by: [{ field: event.target.value }] } })
-      }
-    >
-      {dimensions.map((column) => (
-        <option key={column.path} value={column.path}>
-          {column.label}
-        </option>
+    <>
+      <ol aria-label="Group by">
+        {chips.map((chip) => (
+          <li key={chip.key} {...getChipProps(chip)}>
+            {chip.label} {chip.periodText}
+            <button aria-label={`Remove ${chip.label}`} onClick={() => remove(chip.key)}>
+              ×
+            </button>
+          </li>
+        ))}
+      </ol>
+      {addable.map((column) => (
+        <button key={column.path} onClick={() => add(column.path)}>
+          + {column.label}
+        </button>
       ))}
-    </select>
+    </>
   );
 }
 ```
 
-`dimensions` has the columns to group by, and `measures` those with a total. [`useAsGroupingBar()`](/api/react-table-state#useasgroupingbar) does all that our bar does, with chips to move and the menu of the totals.
+:::
+
+- **A keyboard cannot drag.** Offer `move(chip.key, -1)` and `move(chip.key, 1)` too, for one level up and down.
+- `chip.periods` are the periods to choose from, for `setPeriod(chip.key, period)`.
+- `totals` and `toggleTotal(key)` are for a menu of the totals.
+- All of it is in the reference for [Vue](/api/vue-table-state#useasgroupingbar) and [React](/api/react-table-state#useasgroupingbar).
+
+The groups are a part of [the state](./state) of the table, as the filters are. Your code can write them too, and all parts follow:
+
+::: vue
+
+```ts fragment
+const { state } = useTableContext();
+
+function byChannel() {
+  if (!state.grouping.value) return; // the table does not know its columns yet
+  state.grouping.value = { ...state.grouping.value, by: [{ field: "channel" }] };
+}
+```
 
 :::
 
-`grouping` is `null` until the table knows its columns.
+::: react
+
+```tsx
+// src/by-channel.tsx
+import { useTableContext, useTableState } from "@atscript/react-table";
+
+export function ByChannel() {
+  const table = useTableContext();
+  const grouping = useTableState((state) => state.grouping);
+  if (!grouping) return null; // the table does not know its columns yet
+  return (
+    <button onClick={() => table.set({ grouping: { ...grouping, by: [{ field: "channel" }] } })}>
+      By channel
+    </button>
+  );
+}
+```
+
+:::
 
 ## Parts of our table {#parts}
 
@@ -613,11 +690,11 @@ A group of the last level opens a dialog with its rows. To show them in another 
 import { shallowRef } from "vue";
 import {
   AsAnalyticalTable,
-  AsTable,
   AsTableRoot,
   type GroupRow,
   type SelectionQuery,
 } from "@atscript/vue-table";
+import GroupRows from "./GroupRows.vue";
 
 const opened = shallowRef<{ row: GroupRow; filter: SelectionQuery }>();
 </script>
@@ -627,25 +704,38 @@ const opened = shallowRef<{ row: GroupRow; filter: SelectionQuery }>();
     url="/api/sales"
     :grouping="{ by: ['country'] }"
     :controls="{ groupRowsDialog: null }"
-    block-query
+    :query-rows="false"
   >
     <AsAnalyticalTable @open-rows="(row, filter) => (opened = { row, filter })" />
+    <GroupRows v-if="opened" :key="opened.row.key" v-bind="opened" />
   </AsTableRoot>
-  <section v-if="opened">
-    <h2>{{ opened.row.pathText }}</h2>
-    <AsTableRoot
-      :key="opened.row.key"
-      url="/api/sales"
-      :force-filters="opened.filter.filter"
-      :search-term="opened.filter.search"
-    >
+</template>
+```
+
+```vue
+<!-- src/GroupRows.vue -->
+<script setup lang="ts">
+import {
+  AsTable,
+  AsTableRoot,
+  useAsGroupRowsTable,
+  type GroupRow,
+  type SelectionQuery,
+} from "@atscript/vue-table";
+
+const props = defineProps<{ row: GroupRow; filter: SelectionQuery }>();
+const table = useAsGroupRowsTable(() => props.filter);
+</script>
+
+<template>
+  <section>
+    <h2>{{ row.pathText }}</h2>
+    <AsTableRoot v-bind="table">
       <AsTable />
     </AsTableRoot>
   </section>
 </template>
 ```
-
-**Take over both, the filter and the search text.** Without the search the rows would not match the numbers.
 
 A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter` and `open`, and it emits `update:open`. Call the function in its prop `onCloseAutoFocus` with the event of your dialog when it closes, if it has one: it puts the focus back on the group.
 
@@ -672,7 +762,7 @@ export function SalesWithRows() {
       url="/api/sales"
       defaultGrouping={{ by: ["country"] }}
       controls={{ groupRowsDialog: null }}
-      blockQuery
+      queryRows={false}
     >
       <AsAnalyticalTable onOpenRows={(row, filter) => setOpened({ row, filter })} />
       {opened && <Rows key={opened.row.key} {...opened} />}
@@ -693,78 +783,30 @@ function Rows({ row, filter }: { row: GroupRow; filter: SelectionQuery }) {
 }
 ```
 
-`useAsGroupRowsTable` makes a table with the rows of the group. It takes the address, the columns and the sorting from the table around it, and the search too, so the rows match the numbers.
-
 A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter`, `open` and `onOpenChange`, and `onCloseAutoFocus` to put the focus back on the group.
 
 :::
+
+`useAsGroupRowsTable()` makes a table with the rows of the group. It takes the address, the columns, the sorting and the search from the table around it, so the rows match the numbers. Give its component the `key` of the group, as above: another group is another table.
 
 In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the same filter, for a group of any level.
 
 ## The tab in the settings {#settings-tab}
 
-`groupingConfig` in `controls` replaces what the tab "Groups" of the [settings](./config-dialog#the-settings) shows. It works on a copy, so that "Cancel" changes nothing. This one has a checkbox for each field:
+`groupingConfig` in `controls` is a component of yours for the tab "Groups" of the [settings](./config-dialog#the-settings). It gets a copy of the `grouping`, so that "Cancel" changes nothing.
 
 ::: vue
 
-```vue
-<!-- src/GroupsTab.vue -->
-<script setup lang="ts">
-import { computed } from "vue";
-import { useTableContext, type TableGrouping } from "@atscript/vue-table";
-
-const model = defineModel<TableGrouping>({ required: true });
-defineModel<"by" | "totals">("part");
-const { dimensions } = useTableContext().state;
-
-const fields = computed({
-  get: () => model.value.by.map(({ field }) => field),
-  set: (paths) => {
-    const before = new Map(model.value.by.map((level) => [level.field, level]));
-    model.value = { ...model.value, by: paths.map((field) => before.get(field) ?? { field }) };
-  },
-});
-</script>
-
-<template>
-  <label v-for="column in dimensions" :key="column.path">
-    <input v-model="fields" type="checkbox" :value="column.path" /> {{ column.label }}
-  </label>
-</template>
-```
-
-`part` is for a tab with two parts, `"by"` and `"totals"`, as ours has: it says which one is shown, and the text below the tabs goes by it. Declare it also if you do not use it, as above, or Vue warns.
+- `v-model` is the copy, a `TableGrouping`.
+- `v-model:part` is `"by"` or `"totals"`, for a tab with two parts as ours: the text below the tabs goes by it. Declare it with `defineModel("part")` also if you do not use it, or Vue warns.
 
 :::
 
 ::: react
 
-```tsx
-// src/groups-tab.tsx
-import { useTableState, type AsGroupingConfigProps } from "@atscript/react-table";
-
-export function GroupsTab({ value, onChange }: AsGroupingConfigProps) {
-  const dimensions = useTableState((state) => state.dimensions);
-
-  function toggle(field: string, isOn: boolean) {
-    const others = value.by.filter((level) => level.field !== field);
-    onChange({ ...value, by: isOn ? [...others, { field }] : others });
-  }
-
-  return dimensions.map(({ path, label }) => (
-    <label key={path}>
-      <input
-        type="checkbox"
-        checked={value.by.some((level) => level.field === path)}
-        onChange={(event) => toggle(path, event.target.checked)}
-      />
-      {label}
-    </label>
-  ));
-}
-```
-
-`part` and `onPartChange` are for a tab with two parts, `"by"` and `"totals"`, as ours has. The text below the tabs goes by it. [`useAsGroupingConfig()`](/api/react-table-state#useasgroupingconfig) gives the two lists of our tab.
+- Its props are of the type `AsGroupingConfigProps`: `value` is the copy, `onChange` writes it.
+- `part` and `onPartChange` are for a tab with two parts, `"by"` and `"totals"`, as ours: the text below the tabs goes by it.
+- [`useAsGroupingConfig()`](/api/react-table-state#useasgroupingconfig) gives the two lists of our tab.
 
 :::
 

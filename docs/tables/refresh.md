@@ -100,7 +100,7 @@ export function LiveRefresh() {
 - **With endless scrolling it costs one request for each loaded block.** If your table loads more rows with `queryNext()`, a silent refresh reads all of them again, so that the user keeps the rows and the place. Ten loaded blocks are ten requests, after each action and each time the timer runs: give such a table a long interval, or none. A [window table](./window-table#how-the-rows-are-loaded) reads only the blocks in view again.
 - It disturbs nobody who is typing: an open filter dialog keeps its input, and a filter that waits to be sent is sent with this request.
 
-On a [table with totals](./totals), `query()` loads the totals again too, also when `blockQuery` holds back the rows.
+On a [table with totals](./totals), `query()` loads the totals again too, also when `queryRows` is `false` and there are no rows.
 
 `queryImmediate()` does the same as `query()`, and returns a promise that is done when the rows are there. It does not fail: look at `queryError` afterwards. A silent request leaves it empty.
 

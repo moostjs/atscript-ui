@@ -148,6 +148,7 @@ The server adds up [totals](/tables/totals) with the rights of the user who is s
 - **Only rows that this user may see count.** If you [limit the rows](https://db.atscript.dev/http/row-access), somebody who sees only Germany gets the total of Germany, in the line "Total" too.
 - **A hidden field makes no groups and has no total.** It is missing in the bar and in the settings. A request that asks for it all the same is refused.
 - If the hidden field holds the [currency](/tables/totals#currencies) of an amount, this amount has no total either.
+- **If a user may see none of the fields to group by or to total**, the table says so in place of the groups: "There are no totals to show for you here."
 
 The `grouping` of your page can name such a field for the users who see it. For the others it is left out, and reported once, with the `source` `"model"`.
 

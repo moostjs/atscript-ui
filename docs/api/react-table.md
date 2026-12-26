@@ -65,7 +65,8 @@ Holds a table and brings its dialogs. It draws nothing around its `children`. Ev
 | `blockSize`             | `100`           | Rows per request of an `<AsWindowTable>`                                                                                                            |
 | `dragReleaseDebounceMs` | `300`           | How long an `<AsWindowTable>` waits after a jump before it loads                                                                                    |
 | `queryOnMount`          | `true`          | `false` loads nothing before the first change or `query()`                                                                                          |
-| `blockQuery`            | `false`         | [Holds back every request for rows](/tables/forced-scope) while it is `true`. Totals are loaded all the same                                        |
+| `blockQuery`            | `false`         | [Holds back every request](/tables/forced-scope), for rows and for totals, while it is `true`                                                       |
+| `queryRows`             | `true`          | `false` never asks for rows, for a page [with totals only](/tables/totals#page). The totals load as ever, also after `query()` and an action        |
 
 **What is loaded.**
 
@@ -122,10 +123,10 @@ Holds a table and brings its dialogs. It draws nothing around its `children`. Ev
 
 `event` is that of React, of the mouse or of a key (type `AsTableEvent`).
 
-Only `rows`, `forceFilters`, `forceSorters`, `alwaysSelected`, `timeZone`, `weekStart`, `blockQuery`, `refreshOnAction`, `rowActions`, `selectAllMatching`, what your page holds, and functions can change later. For another `url`, give the component another `key`. See [Options that can change later](/tables/state#which-options-follow-the-last-render).
+Only `rows`, `forceFilters`, `forceSorters`, `alwaysSelected`, `timeZone`, `weekStart`, `blockQuery`, `queryRows`, `refreshOnAction`, `rowActions`, `selectAllMatching`, what your page holds, and functions can change later. For another `url`, give the component another `key`. See [Options that can change later](/tables/state#which-options-follow-the-last-render).
 
 ::: warning Not everything works with `rows`
-`url`, `preset`, `queryFn`, the filters, `forceFilters`, `forceSorters`, `alwaysSelected`, `blockQuery`, `refreshOnAction`, `weekStart`, `ignoreSortersWhenSearched` and the address do nothing for rows of your own. The console says so in development. Filter the list before you pass it.
+`url`, `preset`, `queryFn`, the filters, `forceFilters`, `forceSorters`, `alwaysSelected`, `blockQuery`, `queryRows`, `refreshOnAction`, `weekStart`, `ignoreSortersWhenSearched` and the address do nothing for rows of your own. The console says so in development. Filter the list before you pass it.
 :::
 
 ### `<AsTable>` {#astable}

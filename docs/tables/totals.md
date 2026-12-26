@@ -4,7 +4,7 @@ description: Show totals per group in a table, such as the revenue by country, c
 
 # Totals per Group
 
-How much did we sell in each country, through which channel, in which month? A table with totals answers it. The server adds up all rows that match the filters, also when there are millions of them. The user opens a country to see its channels, and a month to see its single sales:
+How much did we sell in each country, through which channel, in which month? This table answers it. The user opens a country to see its channels, and a month to see its single sales:
 
 | Group                          |                         Revenue | Parcels | Rows |
 | ------------------------------ | ------------------------------: | ------: | ---: |
@@ -16,7 +16,12 @@ How much did we sell in each country, through which channel, in which month? A t
 | &emsp;&emsp;February&nbsp;2026 |                       €5,500.00 |     160 |  140 |
 | **Total**                      | CHF&nbsp;4,210.00<br>€20,880.50 |     608 |  489 |
 
-You mark the fields in the type and put two components on the page. The user can then choose other groups and other totals.
+You mark the fields in the type and put two components on the page. You get:
+
+- totals over **all** rows that match the filters, added up by the server
+- large numbers on top, and a line "Total" below
+- a bar where the user chooses other groups, periods and totals
+- one line for each currency, never a sum of euros and dollars
 
 ## Mark the fields {#marks}
 
@@ -102,7 +107,7 @@ const grouping: TableGroupingInput = { by: ["country", "channel", "soldAt"] };
     url="/api/sales"
     :grouping="grouping"
     :filter-fields="['soldAt', 'country', 'currency']"
-    block-query
+    :query-rows="false"
   >
     <AsFilters />
     <AsNumbers />
@@ -132,7 +137,7 @@ export const SalesPage = () => (
     url="/api/sales"
     defaultGrouping={GROUPING}
     defaultFilterFields={["soldAt", "country", "currency"]}
-    blockQuery
+    queryRows={false}
   >
     <AsFilters />
     <AsNumbers />
@@ -144,18 +149,20 @@ export const SalesPage = () => (
 :::
 
 - **All parts follow the same filters.** A filter, a search or [a filter of your page](./forced-scope) changes the numbers on top and the groups together.
-- **`blockQuery` is for a page without a table of rows.** The table then does not ask for rows that nobody sees. If `<AsTable>` stands on the page as well, leave it out. It does not hold back the totals. When your page has to [wait for a filter of its own](./forced-scope#wait-until-it-is-known), render the table only when you know it.
+- **`queryRows` is `false` because this page shows no rows.** The table then does not ask for them. If `<AsTable>` stands on the page as well, leave it out.
 - `label` is the name of the table for screen readers.
 
 ### A table that scrolls {#height}
 
-Without a height, the table is as long as its groups. To keep the head and the line "Total" in view, put it into a flex column with a height:
+Without a height, the table is as long as its groups. In a box with a height the groups scroll, and the head and the line "Total" stay in view:
 
 ```html
-<div style="display: flex; flex-direction: column; height: 70vh">
-  <!-- the table with totals -->
+<div style="height: 70vh">
+  <!-- <AsAnalyticalTable> -->
 </div>
 ```
+
+If something else stands in the same box, such as `<AsNumbers>`, make the box a flex column.
 
 ## Groups and totals at the start {#grouping}
 
@@ -229,7 +236,7 @@ What the user has chosen is in the [address](./url-state) and in [saved views](.
 
 :::
 
-It works without `<AsAnalyticalTable>` too, above a normal table of rows: give the table `grouping`, with `{}` as its value, and leave out `blockQuery`.
+It works without `<AsAnalyticalTable>` too, above a normal table of rows. Give the table a `grouping`; `{}` is enough.
 
 ## From a group to its rows {#rows}
 
@@ -252,7 +259,7 @@ More on both: [Amounts and Units](https://db.atscript.dev/api/quantities).
 
 A `number.timestamp` is grouped by hour, day, week, month, quarter or year. A sale at 23:30 can belong to another day in another place. So the periods go by the [time zone and the first day of the week](./date-filters#time-zone) of the table, the same as its filters and its cells.
 
-- A month without sales has no group. For a chart, [fill the gaps](./own-totals#charts).
+- A month without sales has no group. For a chart, [fill the gaps](./own-totals#chart-library).
 - Only a `number.timestamp` has periods. A `string.date` is grouped by day only.
 
 How the database makes them: [Group by Day, Week or Month](https://db.atscript.dev/api/calendar-buckets).

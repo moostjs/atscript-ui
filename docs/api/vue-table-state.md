@@ -70,7 +70,7 @@ Makes a table without `<AsTableRoot>`, for the component that calls it and those
 `UseTableOptions` are the [props of `<AsTableRoot>`](/api/vue-table#astableroot) with these differences:
 
 - What your page holds is a `Ref`: `{ sorters: ref([]) }`.
-- `forceFilters`, `forceSorters`, `alwaysSelected`, `timeZone` and `weekStart` may be a ref or a function, `blockQuery` and `refreshOnAction` a function.
+- `forceFilters`, `forceSorters`, `alwaysSelected`, `timeZone` and `weekStart` may be a ref or a function, `blockQuery`, `queryRows` and `refreshOnAction` a function.
 - The events are functions: `onActionResolved`, `onUnsupportedFilter`, `onFieldsDropped`, `onSelectionReset`. For the address there are `onUrlQueryChange` and `urlQueryReady`, a ref that turns `true` when the address has been read.
 - There is no `rows`: see [`createStaticTableState()`](#createstatictablestate). `rowActions` and `selectAllMatching` are in the state.
 - `provideContext: false` keeps it from the components inside, for a second table in one component. Default `true`.
@@ -603,6 +603,34 @@ interface TotalHeader extends TotalInfo {
   reason: string | undefined;
 }
 ```
+
+### `useAsGroupRowsTable()` {#useasgrouprowstable}
+
+```typescript
+function useAsGroupRowsTable(
+  rows: MaybeRefOrGetter<SelectionQuery>,
+): ComputedRef<GroupRowsTableProps>;
+```
+
+The props for an `<AsTableRoot>` with the rows of a group: `<AsTableRoot v-bind="table">`. Call it inside the table with the groups. `rows` comes from `filterOf(row)`. The new table has the address, the columns, the sorting and the search of the one around it. It has no saved views and is not in the address of the page. Give it the key of the group as `:key`. Example: [The rows of a group](/tables/own-totals#group-rows).
+
+### `useAsGroupingBar()` {#useasgroupingbar}
+
+```typescript
+function useAsGroupingBar(): UseAsGroupingBarReturn;
+```
+
+The bar above `<AsAnalyticalTable>`, without its elements. It writes `state.grouping`. `chips`, `addable`, `totals` and `totalCount` are computed refs. Example: [Choose the groups](/tables/own-totals#choose).
+
+| Member                                                            | What it is                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chips`                                                           | The levels, from the top (type `GroupingChip`): `key`, `field`, `label`, `period`, `periodText`, `periods` (the `{ value, label }` to choose from, type `PeriodChoice`), `canMoveUp`, `canMoveDown`, `hasMenu`; while one is dragged, `dragging`, and `drop` (`"before"` or `"after"`) at its target |
+| `getChipProps(chip)`                                              | For the element of a chip, with `v-bind`: the mouse can drag it                                                                                                                                                                                                                                      |
+| `setPeriod(key, period)`, `move(key, step)`                       | Changes a level. `step` is `-1` for one level up, `1` for down                                                                                                                                                                                                                                       |
+| `reorder(key, target, position)`                                  | Puts a level `"before"` or `"after"` another one                                                                                                                                                                                                                                                     |
+| `remove(key)`                                                     | Takes a level out. Returns the key of the chip for the focus, or `null`                                                                                                                                                                                                                              |
+| `addable`, `add(field)`                                           | The columns that can be the next level                                                                                                                                                                                                                                                               |
+| `totals`, `totalCount`, `toggleTotal(key)`, `setTotalsOpen(open)` | The menu of the totals: each is a `TotalInfo` with `checked` (type `TotalChoice`). Say when it is open, and its entries keep their places                                                                                                                                                            |
 
 ## Selection {#selection}
 

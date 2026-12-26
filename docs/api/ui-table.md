@@ -777,6 +777,8 @@ interface TotalsPage {
   more: boolean;
   /** The currency and unit fields with one value in all rows. */
   settled?: string[];
+  /** The `settled` you gave is out of date, and this page was loaded without it. Leave it out for the other pages of this level. */
+  isUnsettled?: boolean;
 }
 interface TotalsGroup {
   path: GroupStep[];
