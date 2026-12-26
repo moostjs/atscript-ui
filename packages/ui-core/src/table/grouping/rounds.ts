@@ -26,8 +26,8 @@ export interface Round {
 }
 
 export interface RoundsOptions {
-  /** The field whose filter by the user is left out. */
-  without?: () => string | undefined;
+  /** Which rows; by default those of the table. */
+  scope?: () => SelectionQuery;
   /** What else the part loads by, as text. */
   also: () => string;
   /** The user waits for numbers: a silent refresh in between is not silent. */
@@ -52,6 +52,7 @@ export interface Rounds extends Unit {
 export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Rounds {
   const { grouped } = state;
   const share = requestShareOf(state);
+  const scopeOf = opts.scope ?? (() => grouped.scope());
   let isRunning = false;
   /** The scope of the last round. */
   let last: string | undefined;
@@ -60,7 +61,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
     if (grouped.isHeld.value) return HELD;
     return grouped.ready.value
       ? {
-          scope: selectionSignature(grouped.scope(opts.without?.())),
+          scope: selectionSignature(scopeOf()),
           typed: grouped.typed(),
           clock: clockKeyOf(grouped.clock.value),
           refreshes: grouped.refreshes.value,
@@ -72,7 +73,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
   function go(isSilent: boolean): void {
     later.cancel();
     if (!isRunning || grouped.isHeld.value || !grouped.ready.value) return;
-    const scope = grouped.scope(opts.without?.());
+    const scope = scopeOf();
     const clock = grouped.clock.value;
     const name = selectionSignature(scope);
     const epoch = `${grouped.refreshes.value.all}.${share.refreshes}`;
@@ -143,7 +144,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
 
 const HELD = "held";
 
-const clockKeyOf = ({ timeZone, weekStart }: PeriodClock): string =>
+export const clockKeyOf = ({ timeZone, weekStart }: PeriodClock): string =>
   `${timeZone ?? ""} ${weekStart ?? ""}`;
 
 const DEFAULT_GROUPS = 50;

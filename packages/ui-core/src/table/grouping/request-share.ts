@@ -1,6 +1,7 @@
 import { stableValueKey } from "@atscript/ui";
 import type { AggregateQuery } from "@uniqu/core";
 import type { ReactiveTableState } from "../types";
+import type { Round } from "./rounds";
 
 type Row = Record<string, unknown>;
 
@@ -17,6 +18,8 @@ export interface AskOptions {
 
 /** Open groups have a request each; the rows, and the rest of the page, need room as well. */
 const MAX_AT_ONCE = 6;
+/** Each filter has its own. */
+const MAX_KEPT = 50;
 
 /**
  * The requests of the grouped parts of one table: the same one at the same time is sent once, and
@@ -26,6 +29,11 @@ export interface RequestShare {
   /** Refreshes a part has asked for by itself. */
   refreshes: number;
   ask: (query: AggregateQuery, options: AskOptions) => Promise<readonly Row[]>;
+  /** The currencies or units of the rows of a round, by the fields that hold them. */
+  refs: {
+    get: (round: Pick<Round, "signature">, fields: readonly string[]) => Row[] | undefined;
+    set: (round: Pick<Round, "signature">, fields: readonly string[], list: Row[]) => void;
+  };
 }
 
 interface Request {
@@ -56,6 +64,9 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
   const waiting = new Set<Request>();
   let running = 0;
   let hasFailed = false;
+  const refs = new Map<string, Row[]>();
+  const refsKey = ({ signature }: Pick<Round, "signature">, fields: readonly string[]) =>
+    JSON.stringify([signature, fields]);
 
   function sendNext(): void {
     while (running < MAX_AT_ONCE && waiting.size > 0) {
@@ -120,6 +131,13 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
 
   return {
     refreshes: 0,
+    refs: {
+      get: (round, fields) => refs.get(refsKey(round, fields)),
+      set(round, fields, list) {
+        if (refs.size >= MAX_KEPT) refs.clear();
+        refs.set(refsKey(round, fields), list);
+      },
+    },
     async ask(query, { epoch, signal, silent, isInner }) {
       signal.throwIfAborted();
       // The order of `$sort` counts, that of other keys does not.

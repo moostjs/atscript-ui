@@ -9,17 +9,11 @@ import {
   type TableGroupingInput,
   type TotalsPage,
 } from "@atscript/ui-table";
-import {
-  computed,
-  ref,
-  shallowRef,
-  type ComputedRef,
-  type ShallowRef,
-  type Unit,
-} from "../../reactivity";
+import { computed, type ComputedRef, type ShallowRef, type Unit } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
-import { requestShareOf, toError } from "./request-share";
-import { createRounds, pageSizeOf, type Round } from "./rounds";
+import { createLoader, createLoads, type Asked, type Loader } from "./loader";
+import { requestShareOf, type RequestShare } from "./request-share";
+import { pageSizeOf, type Round } from "./rounds";
 import { createGroupingTexts, type TotalCell, type TotalInfo, type TotalLine } from "./texts";
 
 /** What a place on the page shows of a table with totals: without `by` the totals of all its rows. */
@@ -78,59 +72,46 @@ export interface TableTotals extends Unit {
 }
 
 /** {@link TableTotals} without the rounds that tell it when to load. */
-export interface TotalsPart {
+export interface TotalsPart extends Pick<Loader<TotalsPage>, "run" | "drop" | "isComing"> {
   view: Omit<TableTotals, "refresh" | "start">;
   /** Names what is asked; empty: nothing. */
   key: () => string;
-  run: (round: Round | null) => void;
-  /** Cancels what is under way. */
-  drop: () => void;
   /**
    * `TotalsPage.settled` of the numbers there are, or with a round only if they were loaded for it:
    * another filter may let in more currencies.
    */
   settled: (round?: Round) => readonly string[] | undefined;
-  /**
-   * Whether numbers for the round are still to come. `isWanted`: the user waits for them, so that
-   * they are asked for again when a silent refresh has failed, and an error is shown.
-   */
-  isComing: (round: Round, isWanted: boolean) => boolean;
 }
 
 const NO_VALUE: TotalLine = { key: "0", text: "–", entry: undefined };
 
-interface Asked {
+interface AskedTotals extends Asked {
   totals: readonly GroupingTotal[];
   by?: GroupingField;
   sort?: GroupingSort;
   limit?: number;
-  key: string;
 }
 
 export function createTableTotals(
   state: ReactiveTableState,
   options: () => TableTotalsOptions = () => ({}),
 ): TableTotals {
-  const share = requestShareOf(state);
   const { view, key, run, drop } = createTotalsPart(state, options);
-  const rounds = createRounds(state, {
-    without() {
-      const { by, ownFilter } = options();
-      return ownFilter === false && by ? (typeof by === "string" ? by : by.field) : undefined;
+  const loads = createLoads(
+    state,
+    { run, drop, loading: view.loading },
+    {
+      scope() {
+        const { by, ownFilter } = options();
+        const isWithout = ownFilter === false && by;
+        return state.grouped.scope(
+          isWithout ? (typeof by === "string" ? by : by.field) : undefined,
+        );
+      },
+      also: key,
     },
-    also: key,
-    isAwaited: () => view.loading.value,
-    run,
-    drop,
-  });
-  return {
-    ...view,
-    refresh() {
-      share.refreshes++;
-      rounds.now();
-    },
-    start: () => rounds.start(),
-  };
+  );
+  return { ...view, ...loads };
 }
 
 /** `onLanded`: a request has ended, with numbers or without. */
@@ -142,13 +123,6 @@ export function createTotalsPart(
   const { grouped } = state;
   const share = requestShareOf(state);
   const texts = createGroupingTexts(state);
-  const page = shallowRef<TotalsPage | null>(null);
-  const error = shallowRef<Error | null>(null);
-  const busy = ref<false | "silent" | "loud">(false);
-  let load: { signature: string; abort: AbortController } | undefined;
-  let loadedFor: string | undefined;
-  /** The round of `page`: after a silent refresh that failed, an older one than in `loadedFor`. */
-  let pageRound: string | undefined;
 
   /** What the options say, where they say more than the grouping of the table. */
   const input = computed<TableGroupingInput | undefined>(() => {
@@ -161,7 +135,7 @@ export function createTotalsPart(
     };
   });
 
-  const asked = computed<Asked | null>(() => {
+  const asked = computed<AskedTotals | null>(() => {
     const grouping = state.grouping.value;
     if (!grouping) return null;
     const isByField = !!input.value?.by?.length;
@@ -175,70 +149,24 @@ export function createTotalsPart(
       limit: by && pageSizeOf(options().limit),
     };
     const names = own.totals.map(totalKey).toSorted();
-    return { ...out, key: JSON.stringify({ ...out, totals: names }) };
+    return {
+      ...out,
+      hasPeriods: by?.period !== undefined,
+      key: JSON.stringify({ ...out, totals: names }),
+    };
   });
 
-  function clear(): void {
-    drop();
-    page.value = null;
-    error.value = null;
-    loadedFor = undefined;
-  }
-
-  function drop(): void {
-    load?.abort.abort();
-    load = undefined;
-    busy.value = false;
-  }
-
-  const signatureOf = (round: Round, what: Asked) =>
-    [round.signature, what.by?.period && round.clockKey, what.key].join(" ");
-
-  function run(round: Round | null): void {
-    const what = asked.value;
-    if (round && input.value) grouped.report(input.value);
-    if (!round || !what) return clear();
-    const signature = signatureOf(round, what);
-    if (load?.signature === signature) return;
-    // What is under way is for a filter or for totals that were taken back.
-    if (loadedFor === signature) drop();
-    else void ask(what, round, signature);
-  }
-
-  async function ask(what: Asked, round: Round, signature: string): Promise<void> {
-    drop();
-    const silent = round.silent && page.value !== null;
-    const mine = { signature, abort: new AbortController() };
-    load = mine;
-    busy.value = silent ? "silent" : "loud";
-    const { totals, by, sort, limit } = what;
-    const { scope, clock, epoch } = round;
-    let next: TotalsPage | null = null;
-    let failure: Error | null = null;
-    try {
-      next = await loadTotals(
-        state.tableDef.value!,
-        { scope, totals, by, sort, limit, clock },
-        (query) => share.ask(query, { epoch, silent, isInner: false, signal: mine.abort.signal }),
-      );
-    } catch (err) {
-      failure = toError(err);
-    }
-    if (load !== mine) return;
-    load = undefined;
-    loadedFor = signature;
-    // After a silent refresh that failed the numbers stay.
-    if (next || busy.value === "loud") {
-      page.value = next;
-      pageRound = round.signature;
-      error.value = failure;
-    }
-    if (next && by) texts.load(by, next.groups);
-    busy.value = false;
-    onLanded?.();
-  }
-
-  const loading = computed(() => grouped.waiting.value || busy.value === "loud");
+  const loader = createLoader<AskedTotals, TotalsPage>(state, {
+    asked: () => asked.value,
+    load: ({ totals, by, sort, limit }, { scope, clock }, ask) =>
+      loadTotals(state.tableDef.value!, { scope, totals, by, sort, limit, clock }, ask),
+    onLoaded(next, { by }, round) {
+      if (by) texts.load(by, next.groups);
+      else rememberRefs(share.refs, round, next);
+    },
+    onLanded,
+  });
+  const { page, loading, outdated, error } = loader;
 
   const totals = computed(() => (asked.value ? texts.totals(asked.value.totals) : []));
   const rows = computed<TotalsRow[]>(() => {
@@ -268,25 +196,30 @@ export function createTotalsPart(
     totals,
     rows,
     loading,
-    outdated: computed(() => loading.value && page.value !== null),
+    outdated,
     error,
     more: computed(() => page.value?.more ?? false),
   };
   return {
     view,
     key: () => asked.value?.key ?? "",
-    run,
-    drop,
-    settled: (round) => (round && round.signature !== pageRound ? undefined : page.value?.settled),
-    isComing(round, isWanted) {
-      if (load) {
-        if (isWanted) busy.value = "loud";
-        return true;
-      }
-      const what = asked.value;
-      if (!isWanted || !what || !page.value || pageRound === round.signature) return false;
-      void ask(what, { ...round, silent: false }, signatureOf(round, what));
-      return true;
+    run(round) {
+      if (round && input.value) grouped.report(input.value);
+      loader.run(round);
     },
+    drop: loader.drop,
+    isComing: loader.isComing,
+    settled: (round) => (round && !loader.isOf(round) ? undefined : page.value?.settled),
   };
+}
+
+/** Tells the charts of the same rows the currency and the unit of all of them. */
+function rememberRefs(known: RequestShare["refs"], round: Round, page: TotalsPage): void {
+  for (const entries of Object.values(page.groups[0]!.totals)) {
+    const refs = entries.length === 1 ? entries[0]!.refs : undefined;
+    const fields = Object.keys(refs ?? {});
+    if (fields.length > 0 && fields.every((field) => page.settled?.includes(field))) {
+      known.set(round, fields, [refs!]);
+    }
+  }
 }
