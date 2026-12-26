@@ -38,6 +38,12 @@ export interface UseTableOptions extends TableOptions {
   formComponents?: Record<string, Component>;
   /** Whether to provide table context to the subtree (default: true). */
   provideContext?: boolean;
+  /**
+   * Hears of a dialog whose code could not be loaded: `<AsTableRoot>` tells of it as `@error`.
+   *
+   * @internal
+   */
+  onNotLoaded?: (error: Error) => void;
 }
 
 /**
@@ -52,7 +58,7 @@ export function provideTable(
     UseTableOptions,
     "provideContext" | "controls" | "types" | "components" | "formTypes" | "formComponents"
   > &
-    Pick<TableContext, "locale" | "source">,
+    Pick<TableContext, "locale" | "source" | "onNotLoaded">,
 ): void {
   if (opts?.provideContext === false) return;
   // Its menus, lists and dialogs close by a tap beside them, also in WebKit.
@@ -67,6 +73,7 @@ export function provideTable(
     components: opts?.components,
     formTypes: opts?.formTypes,
     formComponents: opts?.formComponents,
+    onNotLoaded: opts?.onNotLoaded,
   });
 }
 

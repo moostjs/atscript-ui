@@ -71,6 +71,12 @@ export interface TableContext {
   formTypes?: TAsTypeComponents;
   /** Named form-component overrides for the action-form dialog. */
   formComponents?: Record<string, Component>;
+  /**
+   * Hears of a dialog whose code could not be loaded.
+   *
+   * @internal
+   */
+  onNotLoaded?: (error: Error) => void;
 }
 
 export interface CreateTableStateOptions extends Omit<TableCoreOptions, "client"> {

@@ -404,12 +404,21 @@ function createLocalState(): ReactiveTableState {
     components: props.components,
     formTypes: props.formTypes,
     formComponents: props.formComponents,
+    onNotLoaded: tellNotLoaded,
   });
   return localState;
 }
 
 const hasUnsupportedFilterListener = useHasEmitListener("onUnsupportedFilter");
 const hasFieldsDroppedListener = useHasEmitListener("onFieldsDropped");
+
+const hasErrorListener = useHasEmitListener("onError");
+const tellApp = useNotLoaded();
+/** Also for the dialogs of the components in this table. */
+function tellNotLoaded(error: Error): void {
+  if (hasErrorListener.value) emit("error", error, "dialog");
+  else tellApp(error);
+}
 
 const state = localMode
   ? createLocalState()
@@ -440,6 +449,7 @@ const state = localMode
       components: props.components,
       formTypes: props.formTypes,
       formComponents: props.formComponents,
+      onNotLoaded: tellNotLoaded,
       refreshOnAction: () => props.refreshOnAction,
       resolveHref: props.resolveHref,
       onActionResolved: (action, ids, result, event) => {
@@ -634,14 +644,11 @@ const everOpenedForm = latchOpened(
 // The confirm dialog of an app may be loaded later than the first question.
 if (props.controls?.confirmDialog !== null) void state.confirmRequest.value;
 
-const hasErrorListener = useHasEmitListener("onError");
-const tellNotLoaded = useNotLoaded();
 /** Closes a dialog that could not be loaded, for the next try to load it, and tells why. */
 function onNotLoaded(everOpened: Ref<boolean>, close: () => void, error: Error): void {
   close();
   everOpened.value = false;
-  if (hasErrorListener.value) emit("error", error, "dialog");
-  else tellNotLoaded(error);
+  tellNotLoaded(error);
 }
 const failedDialog = {
   filter: (error: Error) => onNotLoaded(everOpenedFilter, state.closeFilterDialog, error),
