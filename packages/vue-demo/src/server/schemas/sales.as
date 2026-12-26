@@ -93,4 +93,11 @@ export interface SalesTable {
     @db.column.measure
     @ui.form.grid.colSpan 'half'
     parcels: number.int
+
+    @meta.label 'Shipping cost'
+    @db.amount.currency.ref 'currency'
+    @db.column.precision 10, 2
+    @db.column.measure
+    @ui.form.grid.colSpan 'half'
+    shippingCost: decimal
 }
