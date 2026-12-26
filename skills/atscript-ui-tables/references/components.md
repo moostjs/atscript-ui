@@ -22,7 +22,8 @@ Holds the table and brings its dialogs (settings, filter, question, form of an a
 | `limit`                                         | `25`            | rows on a page at the start                                                                            |
 | `blockSize`, `dragReleaseDebounceMs`            | `100`, `300`    | rows per request, and the wait after a jump, of `<AsWindowTable>`                                      |
 | `queryOnMount`                                  | `true`          | `false`: no rows before the first change or `query()`                                                  |
-| `blockQuery` ●                                  | `false`         | `true` holds every request for rows back, but not [totals](totals.md)                                  |
+| `blockQuery` ●                                  | `false`         | `true` holds back every request, for rows and for [totals](totals.md)                                  |
+| `queryRows` ●                                   | `true`          | `false`: never asks for rows, for a page with totals only                                              |
 | `forceFilters` ●, `forceSorters` ●              |                 | [data.md](data.md#filters-the-user-cannot-remove)                                                      |
 | `alwaysSelected` ●                              |                 | fields to load without a visible column                                                                |
 | `timeZone` ●, `weekStart` ●                     | of the cells    | where "today" begins; `1` Monday to `7` Sunday                                                         |

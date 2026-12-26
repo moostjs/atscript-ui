@@ -55,7 +55,7 @@ import { AsAnalyticalTable, AsFilters, AsNumbers, AsTableRoot } from "@atscript/
     url="/api/sales"
     :grouping="{ by: ['country', 'soldAt'] }"
     :filter-fields="['soldAt', 'country', 'currency']"
-    block-query
+    :query-rows="false"
   >
     <AsFilters />
     <AsNumbers />
@@ -75,7 +75,7 @@ export const SalesPage = () => (
     url="/api/sales"
     defaultGrouping={GROUPING}
     defaultFilterFields={["soldAt", "country", "currency"]}
-    blockQuery
+    queryRows={false}
   >
     <AsFilters />
     <AsNumbers />
@@ -95,9 +95,9 @@ export const SalesPage = () => (
 | #   | Rule                                                                                                                                                                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | **Give `grouping` from the start, at least `{}`.** Without it `<AsAnalyticalTable>`, `<AsNumbers>` and the functions below stay empty.                                                                  |
-| 2   | **`blockQuery` only when no `<AsTable>` is there**: it saves the request for rows. It does **not** hold the totals back: to wait for a customer id, render the table only when you have it.             |
+| 2   | **`queryRows` = `false` when no `<AsTable>` is there**: no request for rows, the totals load as ever. To wait, for example for a customer id: `blockQuery`, which holds back rows and totals.           |
 | 3   | **Several currencies are several lines, never one sum.** The table sorts by an amount only when one currency is left: by a filter, or as a level further up. The header says so itself. Units the same. |
-| 4   | The head and the line "Total" stay in view only in a **flex column** with a height: `display: flex; flex-direction: column; height: 70vh`. A height alone does nothing.                                 |
+| 4   | The head and the line "Total" stay in view when `<AsAnalyticalTable>` stands in a box with a height, `height: 70vh`. With something else in the same box: a flex column.                                |
 | 5   | Filters, search and `forceFilters` count. Periods go by `timeZone` and `weekStart` of the table. Rows without a value are a group of their own, "empty". A month without rows has no group.             |
 | 6   | `query()` and actions load the totals again too.                                                                                                                                                        |
 | 7   | Rights are those of the server: only rows and fields this user may read. A hidden field in `grouping` is left out and reported by `@fields-dropped` with `source: "model"`.                             |
@@ -153,7 +153,9 @@ React: the same options and names, `table.setFieldFilter(…)`. For a library: `
 
 `useTableGroups({ pageSize })`: `rows` is a flat list of what can be seen. By `kind`: `"group"` (`level`, `text`, `cells`, `canOpen`, `open`, `loading`, `isEmpty`, `pathText`), `"more"` and `"failed"` (a button that calls `loadMore(row)`). Also `total` (`cells`, or `null`), `totals` (heads: `text`, `direction`, `issue` + `reason` when it cannot be sorted), `toggle(row)`, `openAll()`, `closeAll()`, `sortBy(total | "group")`, `filterOf(row)`, `refresh()`, `error`, `isEmpty`, `message` for `role="status"`.
 
-Other groups from code: Vue `state.grouping.value = { ...state.grouping.value!, by: [{ field: "channel" }] }`, React `table.set({ grouping: { … } })`. `state.dimensions` and `state.measures` are the columns to offer. React also: `useAsGroupingBar()`, `useAsGroupingConfig()`.
+Other groups from code: Vue `state.grouping.value = { ...state.grouping.value!, by: [{ field: "channel" }] }`, React `table.set({ grouping: { … } })`. `state.dimensions` and `state.measures` are the columns to offer.
+
+A bar of your own: `useAsGroupingBar()`, in both. `chips` (`key`, `label`, `period`, `periodText`, `periods`, `canMoveUp`, `canMoveDown`, `dragging`, `drop`), `getChipProps(chip)` for the drag, `move(key, -1 | 1)` for the keyboard, `setPeriod(key, period)`, `remove(key)`, `addable` + `add(path)`, `totals` + `toggleTotal(key)`. React also: `useAsGroupingConfig()` for the tab in the settings.
 
 ## Change ours
 
@@ -164,7 +166,7 @@ Other groups from code: Vue `state.grouping.value = { ...state.grouping.value!, 
 | `#rows`: first cell at the last level      | `renderRows`             | `row`, `text`, `filter`, `open()`                                      |
 | default slot of `<AsNumbers>`, in a `<dl>` | `children` as a function | `label`, `fn`, `lines`, `loading`                                      |
 
-- **The rows of a group elsewhere**: `controls: { groupRowsDialog: null }` and `@open-rows="(row, filter) => …"` / `onOpenRows`. Then a second `<AsTableRoot>` with `:force-filters="filter.filter"` **and** `:search-term="filter.search"`, or the rows do not match the numbers. React: `useAsGroupRowsTable(filter)` gives that table.
+- **The rows of a group elsewhere**: `controls: { groupRowsDialog: null }` and `@open-rows="(row, filter) => …"` / `onOpenRows`. Then, in a component **inside** the same root, with `:key` / `key` = `row.key`: `const table = useAsGroupRowsTable(() => props.filter)` and `<AsTableRoot v-bind="table">` in Vue, `useAsGroupRowsTable(filter)` and `<AsTableRoot table={table}>` in React. Filter, search, columns and sorting are in it.
 - `controls.groupRowsDialog` as a component gets props, unlike the other dialogs: `row`, `filter`, `open` (`update:open` / `onOpenChange`), `onCloseAutoFocus`.
 - `controls.groupingConfig`: the tab in the settings. Vue `v-model` and `v-model:part`, React `value`, `onChange`, `part`, `onPartChange`.
 

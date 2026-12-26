@@ -114,7 +114,7 @@ React: the same options, `<AsTableRoot<Line> rows={lines} columns={columns} sear
 - Give another array when the rows change; a `push` is not seen. More rows than `limit` need a pager.
 - `localSort={false}` keeps the order of the array. Prices that are texts need `valueKind: "decimal"` in the column, else they sort as texts.
 - Set `rowValueFn` for a selection.
-- **Filters do nothing here**: filter the array yourself. Nor do `preset`, the address, `queryFn`, `forceFilters`, `forceSorters`, `alwaysSelected`, `blockQuery`, `refreshOnAction`, `weekStart`, `ignoreSortersWhenSearched`. Actions: only `extra` ones ([actions.md](actions.md#actions-of-one-page)).
+- **Filters do nothing here**: filter the array yourself. Nor do `preset`, the address, `queryFn`, `forceFilters`, `forceSorters`, `alwaysSelected`, `blockQuery`, `queryRows`, `refreshOnAction`, `weekStart`, `ignoreSortersWhenSearched`. Actions: only `extra` ones ([actions.md](actions.md#actions-of-one-page)).
 
 ## Filters the user cannot remove
 
@@ -131,7 +131,7 @@ React: the same options, `<AsTableRoot<Line> rows={lines} columns={columns} sear
 ```
 
 - React: `forceFilters={{ customerId: customerId ?? 0 }} blockQuery={customerId === undefined}`.
-- **`blockQuery` holds the rows back while the value is unknown** ([totals](totals.md) not: render the table only when you know it); without a filter the table shows the orders of all.
+- **`blockQuery` holds the rows back while the value is unknown**, and [totals](totals.md) too; without a filter the table shows the orders of all.
 - Another value loads the rows again from page 1 and keeps what the user has set. An equal new object is no change, so write it into the template.
 - It is written as a filter of Atscript DB, `{ status: { $in: ["open", "paid"] }, total: { $gte: "100" } }`, with values as the column stores them: `decimal` as text, amounts in cents as `1999`, timestamps in milliseconds. `"today"` does not work here.
 - The user sees no sign of it: say it in the title of the page.

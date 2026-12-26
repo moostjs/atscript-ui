@@ -150,7 +150,7 @@ Changes made together are one request. Order and width of columns and the select
 
 ## Load again
 
-- `query()`: the data on the server have changed, for example a form next to the table has saved. It loads [totals](totals.md) again too, also with `blockQuery`. A window table goes to the top.
+- `query()`: the data on the server have changed, for example a form next to the table has saved. It loads [totals](totals.md) again too, also with `queryRows` = `false`. A window table goes to the top.
 - `query({ silent: true })`: the user sees only the new values, no sign of loading; page and place stay. For a timer, `if (!document.hidden)`, cleared when the component goes. So does the selection ([rows without a key](selection.md) need `rowValueFn`). If it fails, the old rows stay, `queryError` stays empty, and the listener below gets the kind `"refresh"`: say there that the numbers are old. The table does the same after each action and Delete. **With endless scrolling (`queryNext()`) it reads all loaded rows again, one request for each block**: ten blocks are ten requests, also at each tick of a timer. A window table reads only the blocks in view.
 - `queryImmediate()`: also ends the wait of 500 ms (search on Enter), and its promise ends when the rows are there. It never rejects: look at `queryError`.
 
