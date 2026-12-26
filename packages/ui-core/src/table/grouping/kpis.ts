@@ -131,15 +131,16 @@ export interface KpiLine {
   end: KpiLinePoint;
 }
 
-/** A tile as finished texts. */
+/** A tile as finished texts. Until the table knows its fields only what the page has written. */
 export interface Kpi {
+  /** The same before and after that: by what the page has written as `total`. */
   key: string;
   /** The `total` of the tile as the page has written it: what a click on it gives back. */
   asked: string | GroupingTotal;
   total: GroupingTotal;
   /** `undefined` for the number of rows. */
   column: ColumnDef | undefined;
-  /** "Revenue", "Average price" */
+  /** "Revenue", "Average price". Empty while the fields are not known, unless the page has one. */
   label: string;
   /** Beside the label: `EUR`, `all currencies`. Empty while the table has a single one. */
   refText: string;
@@ -196,7 +197,7 @@ export interface KpiSwitch {
 
 /** All of the tiles but their elements. */
 export interface TableKpis extends Unit {
-  /** Without those whose field this user may not see. */
+  /** Without those whose field this user may not see, once the table knows its fields. */
   tiles: ComputedRef<Kpi[]>;
   /** `undefined` before the first numbers, and without a timestamp. */
   period: ComputedRef<KpiPeriod | undefined>;
@@ -211,7 +212,7 @@ export interface TableKpis extends Unit {
   loading: ComputedRef<boolean>;
   /** The numbers there are will be replaced: newer ones are on their way. */
   outdated: ComputedRef<boolean>;
-  /** Why there are no numbers; `refresh` asks again. */
+  /** Why there are no numbers; `refresh` asks again, but not for the fields (`metadataError`). */
   error: ComputedRef<Error | null>;
   /** There is nothing to show: this user may not see any of the totals. */
   hasNothing: ComputedRef<boolean>;
@@ -284,12 +285,24 @@ export function createTableKpis(
 
   // ── What is asked ───────────────────────────────────────────
 
-  /** The tiles this user can have. */
+  /** The table has not told its fields yet, or could not. */
+  const isUnknown = computed(() => grouped.isOn.value && !state.grouping.value);
+
+  /** All tiles of the page. A key says what the page has written: the fields do not change it. */
+  const written = computed(() => {
+    const keys = new Set<string>();
+    return options().tiles.map((tile, i) => {
+      const id = typeof tile.total === "string" ? tile.total : totalKey(tile.total);
+      const key = keys.has(id) ? `${id} ${i}` : id;
+      keys.add(key);
+      return { key, tile, total: totalOf(state, tile.total) };
+    });
+  });
+  /** Those this user can have. */
   const tilesAsked = computed(() =>
-    options().tiles.flatMap((tile) => {
-      const wanted = totalOf(state, tile.total);
-      const [total] = grouped.resolve({ by: [], totals: [wanted] }).totals;
-      return total ? [{ tile, total }] : [];
+    written.value.flatMap((one) => {
+      const [total] = grouped.resolve({ by: [], totals: [one.total] }).totals;
+      return total ? [{ ...one, total }] : [];
     }),
   );
   const refFieldsOf = ({ field }: GroupingTotal): string[] => {
@@ -317,7 +330,7 @@ export function createTableKpis(
 
   const input = computed<TableGroupingInput>(() => ({
     by: [],
-    totals: options().tiles.map(({ total }) => totalOf(state, total)),
+    totals: written.value.map(({ total }) => total),
   }));
 
   const asked = computed<AskedKpis | null>(() => {
@@ -478,7 +491,11 @@ export function createTableKpis(
     return { isLate };
   }
 
-  const error = computed(() => parts.find((part) => part.error.value)?.error.value ?? null);
+  const error = computed(
+    () =>
+      parts.find((part) => part.error.value)?.error.value ??
+      (isUnknown.value ? state.metadataError.value : null),
+  );
   const isAnyLoading = computed(() => parts.some((part) => part.loading.value));
 
   /**
@@ -644,11 +661,17 @@ export function createTableKpis(
     const chosen = wanted === undefined ? undefined : totalKey(totalOf(state, wanted));
     const several = asked.value?.choices.filter(hasSeveral) ?? [];
     const isCurrency = several.some(({ fields }) => isCurrencyField(fields[0]!));
-    const keys = new Set<string>();
-    return tilesAsked.value.map(({ tile, total }, i) => {
-      const id = totalKey(total);
-      const key = keys.has(id) ? `${id} ${i}` : id;
-      keys.add(key);
+    if (isUnknown.value) {
+      return written.value.map(({ key, tile, total }) => ({
+        ...EMPTY,
+        key,
+        asked: tile.total,
+        total,
+        label: tile.label ?? "",
+        isChosen: totalKey(total) === chosen,
+      }));
+    }
+    return tilesAsked.value.map(({ key, tile, total }) => {
       const column = columnOf(total.field);
       const choice = choiceOf(total);
       const ref = choice?.shown();
@@ -658,8 +681,8 @@ export function createTableKpis(
 
       const found = now ? entryOf(now.now, total, ref) : undefined;
       // Without any row nobody knows the currency.
-      const isUnknown = found === undefined || (choice && !ref);
-      const entry = found ?? (isUnknown ? null : noneOf(total, ref));
+      const isNoAmount = found === undefined || (choice && !ref);
+      const entry = found ?? (isNoAmount ? null : noneOf(total, ref));
       const value = entry && numberOf(entry);
       const isThere = found !== undefined;
       const { isKnown, why } = comparison.value;
@@ -690,7 +713,7 @@ export function createTableKpis(
         exact: isThere ? (entry && totalText(total, column, entry, textOptions)) || "–" : "",
         change: hasChange ? changeOf(tile, kpi, total, ref, measure?.minorDigits) : undefined,
         line: isThere && measure ? lineOf(total, ref, largeOf, numberOf) : undefined,
-        isChosen: id === chosen,
+        isChosen: totalKey(total) === chosen,
         loading: {
           number: !isThere,
           change: isThere && !hasChange && !!now!.plan.before && then === undefined,
@@ -786,7 +809,7 @@ export function createTableKpis(
     tiles,
     period,
     switches,
-    hasLines: computed(() => asked.value?.hasLine ?? false),
+    hasLines: computed(() => asked.value?.hasLine ?? isUnknown.value),
     loading,
     outdated: computed(() => loading.value && view.value !== null),
     error,
@@ -795,6 +818,20 @@ export function createTableKpis(
     start: () => startUnits([leading(asked), loads]),
   };
 }
+
+/** A tile before the table knows its fields. */
+const EMPTY = {
+  column: undefined,
+  refText: "",
+  text: "",
+  exact: "",
+  value: null,
+  before: null,
+  target: undefined,
+  change: undefined,
+  line: undefined,
+  loading: { number: true, change: true, line: true },
+} satisfies Partial<Kpi>;
 
 /** Tells the charts that the switch for these currencies is here. */
 const leading = (asked: ComputedRef<AskedKpis | null>): Unit => ({

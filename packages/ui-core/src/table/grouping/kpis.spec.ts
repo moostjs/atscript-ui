@@ -795,6 +795,79 @@ describe("one currency for the whole page", () => {
   });
 });
 
+describe("before the table knows its fields", () => {
+  it("the tiles the page has written, all of them loading; with the fields the same ones go on", async () => {
+    const tiles: KpiTile[] = [
+      ...TILES,
+      { total: "secret" },
+      // The same total once more, for its target.
+      { total: "revenue", label: "Plan", target: () => 1 },
+    ];
+    const { kpis, load, sent } = await setup({ tiles, total: "fee" });
+    const early = kpis.tiles.value;
+    expect(
+      early.map(({ label, asked, column, isChosen }) => [label, asked, column, isChosen]),
+    ).toEqual([
+      ["", "revenue", undefined, false],
+      ["Sales", COUNT, undefined, false],
+      ["", TILES[2]!.total, undefined, false],
+      ["", "fee", undefined, true],
+      ["", "secret", undefined, false],
+      ["Plan", "revenue", undefined, false],
+    ]);
+    for (const { text, exact, refText, change, line, value, loading } of early) {
+      expect([text, exact, refText, change, line, value]).toEqual([
+        "",
+        "",
+        "",
+        undefined,
+        undefined,
+        null,
+      ]);
+      expect(loading).toEqual({ number: true, change: true, line: true });
+    }
+    expect([kpis.hasLines.value, kpis.hasNothing.value, kpis.loading.value]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect([kpis.period.value, kpis.switches.value, kpis.error.value, sent]).toEqual([
+      undefined,
+      [],
+      null,
+      [],
+    ]);
+    const keys = early.map((one) => one.key);
+    expect(new Set(keys).size).toBe(tiles.length);
+
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await load();
+    // The one this user may not see goes, and no other changes its key.
+    expect(kpis.tiles.value.map((one) => one.key)).toEqual(keys.filter((_, i) => i !== 4));
+    expect(kpis.tiles.value.map((one) => one.loading.number)).toEqual(Array(5).fill(false));
+  });
+
+  it("a definition that does not load is an error, in the place of all tiles", async () => {
+    const { kpis, state } = await setup();
+    state.metadataError.value = new Error("no access");
+    await settle();
+    expect([kpis.error.value?.message, kpis.loading.value, kpis.hasNothing.value]).toEqual([
+      "no access",
+      false,
+      false,
+    ]);
+    expect([kpis.tiles.value.length, kpis.hasLines.value]).toEqual([TILES.length, true]);
+  });
+
+  it("a table without a grouping has no tiles", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { kpis, load } = await setup({}, { grouping: null });
+    expect([kpis.tiles.value, kpis.hasLines.value]).toEqual([[], false]);
+    await load();
+    expect([kpis.tiles.value, kpis.loading.value]).toEqual([[], false]);
+  });
+});
+
 describe("answers that come late or fail", () => {
   it("the number first; what is compared and the line keep their places", async () => {
     const { kpis, load, gate, sent, tile } = await setup();
@@ -912,7 +985,7 @@ describe("answers that come late or fail", () => {
     });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await load();
-    expect(kpis.tiles.value.map((one) => one.key)).toEqual(["sum(revenue)"]);
+    expect(kpis.tiles.value.map((one) => one.key)).toEqual(["revenue"]);
     live.value = { ...live.value, tiles: [{ total: "secret" }] };
     await settle();
     expect([kpis.hasNothing.value, kpis.tiles.value]).toEqual([true, []]);

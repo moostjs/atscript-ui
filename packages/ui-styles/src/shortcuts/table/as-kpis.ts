@@ -75,6 +75,8 @@ export const asKpisShortcuts = defineShortcuts({
   // In the place of what has not come yet.
   "as-kpi-bone": {
     "": "as-window-skeleton-row block rounded-base",
+    // Instead of a name: as high as its line.
+    "[.as-kpi-name>&]:": "w-[6em] max-w-full h-[1lh]",
     "[.as-kpi-amount>&]:": "w-[7em] max-w-full h-[2em]",
     "[.as-kpi-change>&]:": "w-[9em] max-w-full h-[1.3em]",
     "[.as-kpi-line>&]:": "size-full",
