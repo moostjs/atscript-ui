@@ -8,13 +8,14 @@ description: >-
   filters, date ranges, refresh; cells and columns (`@ui.table.*`,
   `createDefaultCellTypes`, `displayColumns`); row and bulk actions
   (`@DbAction`, `rowActions`, `@action`), "select all matching"; totals per
-  group, dashboard numbers (`<AsAnalyticalTable>`, `<AsNumbers>`, `useTableTotals`),
-  charts, also with Chart.js (`<AsChart>`, `useTableChart`); CSV export; the table in the URL (`useTableUrlQuery`);
-  saved views (`preset`), `useAppPrefs`; `queryFn`, `forceFilters`, local
-  `rows`; own design: cards on a phone, own `<table>` (headless), dialogs (`controls`); editing a row in a
-  form. Out of scope: set-up and annotations (`atscript-ui`), forms
-  (`atscript-ui-forms`), colors and classes (`atscript-ui-styles`), the server
-  behind `/meta` and `@DbAction` (`atscript-db`).
+  group, dashboards (`<AsAnalyticalTable>`, `<AsNumbers>`), charts, own
+  ones too (`<AsChart>`, `useTableChart`); CSV export; the table in the URL
+  (`useTableUrlQuery`); saved views (`preset`), `useAppPrefs`; `queryFn`,
+  `forceFilters`, local `rows`; own design: cards on a phone, own `<table>`
+  (headless), dialogs (`controls`); editing a row in a form. Out of scope:
+  set-up and annotations (`atscript-ui`), forms (`atscript-ui-forms`), colors
+  and classes (`atscript-ui-styles`), the server behind `/meta` and
+  `@DbAction` (`atscript-db`).
 ---
 
 # atscript-ui-tables
