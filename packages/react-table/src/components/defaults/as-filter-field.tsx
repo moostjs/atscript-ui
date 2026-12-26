@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import {
   AsPickerPopup,
   focusQuietly,
@@ -24,32 +24,66 @@ export function AsFilterField({ column }: AsFilterFieldProps) {
   const { loadingMetadata, hasPicker } = field;
   const inputId = useId();
   return (
-    <div className="as-filter-field" aria-disabled={loadingMetadata || undefined}>
-      <label htmlFor={inputId} className="as-filter-field-label">
-        {column.label}
-      </label>
-      <div className="as-filter-field-body">
-        {loadingMetadata ? (
-          <div className="as-filter-field-loading">
-            <span className="as-filter-field-loading-icon" aria-hidden="true" />
-          </div>
-        ) : hasPicker ? (
-          <WithDropdown column={column} field={field} inputId={inputId} />
-        ) : (
-          <Typed column={column} field={field} inputId={inputId} />
-        )}
-        <button
-          type="button"
-          className="as-filter-field-f4"
-          // F4 is its key: Tab goes from field to field.
-          tabIndex={-1}
-          aria-label={t("UI_FILTER_OPEN_DIALOG")}
-          title={t("UI_FILTER_OPEN_DIALOG")}
-          onClick={field.openDialog}
-        >
-          <span className="i-as-value-help" aria-hidden="true" />
-        </button>
+    <div className="as-filter-field-box">
+      <div className="as-filter-field" aria-disabled={loadingMetadata || undefined}>
+        <label htmlFor={inputId} className="as-filter-field-label">
+          {column.label}
+        </label>
+        <div className="as-filter-field-body">
+          {loadingMetadata ? (
+            <div className="as-filter-field-loading">
+              <span className="as-filter-field-loading-icon" aria-hidden="true" />
+            </div>
+          ) : hasPicker ? (
+            <WithDropdown column={column} field={field} inputId={inputId} />
+          ) : (
+            <Typed column={column} field={field} inputId={inputId} />
+          )}
+          <button
+            type="button"
+            className="as-filter-field-f4"
+            // F4 is its key: Tab goes from field to field.
+            tabIndex={-1}
+            aria-label={t("UI_FILTER_OPEN_DIALOG")}
+            title={t("UI_FILTER_OPEN_DIALOG")}
+            onClick={field.openDialog}
+          >
+            <span className="i-as-value-help" aria-hidden="true" />
+          </button>
+        </div>
       </div>
+      <Note field={field} inputId={inputId} />
+    </div>
+  );
+}
+
+/** What a paste did, with its undo, and why a link lacks the filter. */
+function Note({ field, inputId }: Omit<ControlProps, "column">) {
+  const { t } = useAsLocale();
+  const { pasteResult, linkNote } = field;
+  /** The buttons go with the message: the focus goes to the input, whose list stays closed. */
+  const act = (action: () => void) => () => {
+    focusQuietly(document.querySelector<HTMLInputElement>(`#${CSS.escape(inputId)}`));
+    action();
+  };
+  return (
+    <div className="as-filter-field-note">
+      <span role="status" className="as-filter-note">
+        {pasteResult?.message}
+      </span>
+      {pasteResult?.canUndo && (
+        <button type="button" className="as-filter-note-btn" onClick={act(field.undoPaste)}>
+          {t("UI_PASTE_UNDO")}
+        </button>
+      )}
+      {pasteResult?.canUseAsOne && (
+        <button type="button" className="as-filter-note-btn" onClick={act(field.pasteAsOne)}>
+          {t("UI_PASTE_WHOLE")}
+        </button>
+      )}
+      <span role="status" className="as-filter-note">
+        {linkNote}
+      </span>
     </div>
   );
 }
@@ -71,7 +105,11 @@ function useChips(field: UseAsFilterFieldReturn) {
   return {
     chipsRef: ref,
     scrollToEnd,
+    onPaste: (event: ClipboardEvent) => {
+      if (field.paste(event.clipboardData.getData("text"))) event.preventDefault();
+    },
     onKey: (event: KeyboardEvent) => {
+      if (field.onPasteKey(event)) return;
       const all = event.ctrlKey || event.metaKey;
       // Held down to delete the typed words, it leaves the chips.
       if (event.key === "Backspace" && !(all && event.repeat)) field.removeLast(all);
@@ -85,7 +123,7 @@ function useChips(field: UseAsFilterFieldReturn) {
 /** A field with a text input alone. */
 function Typed({ column, field, inputId }: ControlProps) {
   const { t } = useAsLocale();
-  const { chipsRef, scrollToEnd, onKey } = useChips(field);
+  const { chipsRef, scrollToEnd, onKey, onPaste } = useChips(field);
   const text = useAsTextInput(field.search, field.setSearch);
   return (
     <div className="as-filter-field-input">
@@ -108,6 +146,7 @@ function Typed({ column, field, inputId }: ControlProps) {
           event.preventDefault();
           field.commitTyped();
         }}
+        onPaste={onPaste}
         onFocus={scrollToEnd}
       />
     </div>
@@ -116,7 +155,7 @@ function Typed({ column, field, inputId }: ControlProps) {
 
 /** A field with the column's values below it. */
 function WithDropdown({ column, field, inputId }: ControlProps) {
-  const { chipsRef, scrollToEnd, onKey } = useChips(field);
+  const { chipsRef, scrollToEnd, onKey, onPaste } = useChips(field);
   const input = useRef<HTMLInputElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
   const { isOpen, openPicker, rowValueFn, shown } = field;
@@ -162,6 +201,7 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
           if (event.key !== "Enter" || event.defaultPrevented || isComposing(event)) return;
           if (field.commitTyped()) event.preventDefault();
         }}
+        onPaste={onPaste}
         onFocus={() => {
           openPicker();
           scrollToEnd();
@@ -194,7 +234,21 @@ function Chips(props: {
     <div ref={chipsRef} className="as-filter-field-chips">
       {field.chips.map((chip) => (
         <span key={chip.key} className="as-filter-field-chip">
-          {chip.label}
+          {chip.count ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              className="as-filter-field-chip-open"
+              onClick={(event) => {
+                event.stopPropagation();
+                field.openDialog();
+              }}
+            >
+              {chip.label}
+            </button>
+          ) : (
+            chip.label
+          )}
           <span
             className="as-filter-field-chip-remove"
             role="button"

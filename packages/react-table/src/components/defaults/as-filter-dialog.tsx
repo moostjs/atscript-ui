@@ -147,9 +147,13 @@ function Editor({ draftRef }: EditorProps) {
               </span>
             ))}
             {hiddenChipCount > 0 && (
-              <span className="as-filter-dialog-chips-more">
+              <button
+                type="button"
+                className="as-filter-dialog-chips-more"
+                onClick={draft.showMoreChips}
+              >
                 {t("UI_MORE", { count: hiddenChipCount })}
-              </span>
+              </button>
             )}
           </div>
         </div>

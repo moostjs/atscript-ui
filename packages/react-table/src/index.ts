@@ -94,6 +94,7 @@ export type {
   ExportResultBase,
   FailedGroupsRow,
   FilterChip,
+  FilterPasteResult,
   FilterDialogChip,
   FilterDialogTab,
   GroupingChip,

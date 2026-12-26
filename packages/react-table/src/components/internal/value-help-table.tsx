@@ -19,6 +19,10 @@ export interface ValueHelpTableProps {
   select: "multi" | "none";
   /** It can be filtered by its columns, and its settings opened. */
   isDictionary: boolean;
+  /** Picks the values of a text pasted into the search box; `false`: a text to search for. */
+  paste?: ((text: string) => boolean) | undefined;
+  /** What the last paste did. */
+  note?: string | undefined;
 }
 
 /** It opens its own filter dialog and settings; there is nothing to ask or to save. */
@@ -37,7 +41,7 @@ export function ValueHelpTable({ table, ...props }: ValueHelpTableProps) {
   );
 }
 
-function Picker({ select, isDictionary }: Omit<ValueHelpTableProps, "table">) {
+function Picker({ select, isDictionary, paste, note }: Omit<ValueHelpTableProps, "table">) {
   const { t } = useAsLocale();
   const table = useTableContext();
   const toolbar = useAsValueHelpToolbar();
@@ -58,6 +62,9 @@ function Picker({ select, isDictionary }: Omit<ValueHelpTableProps, "table">) {
               placeholder={t("UI_SEARCH_PLACEHOLDER")}
               autoComplete="off"
               onKeyDown={bridge.onKeyDown}
+              onPaste={(event) => {
+                if (paste?.(event.clipboardData.getData("text"))) event.preventDefault();
+              }}
             />
           </div>
         )}
@@ -78,6 +85,11 @@ function Picker({ select, isDictionary }: Omit<ValueHelpTableProps, "table">) {
           {recordCount === undefined ? "" : t("UI_TABLE_RECORDS", { count: recordCount })}
         </span>
       </div>
+      {paste && (
+        <p role="status" className="as-filter-value-help-note">
+          {note}
+        </p>
+      )}
       {isDictionary && showFilters && (
         <div className="as-filter-value-help-filters">
           <AsFilters />

@@ -4,6 +4,6 @@ import { ValueHelpTable } from "./value-help-table";
 
 /** The values tab of the filter dialog. */
 export function FilterValueHelp(props: AsFilterValueHelpProps) {
-  const { table, isDictionary } = useAsFilterValues(props);
-  return <ValueHelpTable table={table} isDictionary={isDictionary} select="multi" />;
+  const { pasteNote, ...values } = useAsFilterValues(props);
+  return <ValueHelpTable {...values} note={pasteNote} select="multi" />;
 }

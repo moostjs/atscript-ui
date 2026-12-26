@@ -112,6 +112,13 @@ export interface UseAsFilterValuesReturn {
   table: AsTableHandle;
   /** They are the rows of a dictionary, with its columns. */
   isDictionary: boolean;
+  /**
+   * Picks each value of a text pasted into the search box, and empties the box; `false`: it is one
+   * value, to search for.
+   */
+  paste: (text: string) => boolean;
+  /** What the last paste did, in words. */
+  pasteNote: string | undefined;
 }
 
 /**
@@ -135,9 +142,15 @@ export function useAsFilterValues(
     return {
       isDictionary: !!info,
       table: createTableHandle({ ...own, unit: together(picker, own.unit) }),
+      note: picker.pasteNote,
+      paste: (text: string) =>
+        picker.paste(text, (search) => {
+          own.state.searchTerm.value = search;
+        }),
     };
   });
-  return values;
+  const { note, ...view } = values;
+  return { ...view, pasteNote: useTracked(note) };
 }
 
 export interface UseAsValueHelpToolbarReturn {
