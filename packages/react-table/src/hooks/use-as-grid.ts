@@ -891,26 +891,37 @@ export interface UseAsTableStatusReturn {
 
 /** What a table without rows says: that loading failed, or that nothing matches. */
 export function useAsTableStatus(grid: AsGrid): UseAsTableStatusReturn {
-  const { t } = useAsLocale();
   const { state, rows, columns } = gridOf(grid);
-  const [handlers] = useState(() => createColumnHandlers(state));
   const error = useTracked(() => state.queryError.value ?? state.metadataError.value);
   const canRetry = useTracked(() => !state.metadataError.value);
-  const empty = useTracked(
+  const isEmpty = useTracked(
     () => rows.value.length === 0 && !state.loading.value && columns.value.length > 0,
   );
+  return useStatusOf(state, {
+    error,
+    isEmpty,
+    retry: canRetry ? () => void state.query() : undefined,
+  });
+}
+
+/** What to say in place of rows, or of groups. */
+export function useStatusOf(
+  state: ReactiveTableState,
+  shown: Pick<UseAsTableStatusReturn, "error" | "retry"> & { isEmpty: boolean },
+): UseAsTableStatusReturn {
+  const { t } = useAsLocale();
+  const { error, isEmpty, retry } = shown;
+  const [handlers] = useState(() => createColumnHandlers(state));
   // Nothing renders for a letter typed into the search while there are rows.
-  const searchTerm = useTracked(() =>
-    rows.value.length === 0 && !state.loading.value ? state.searchTerm.value : "",
-  );
+  const searchTerm = useTracked(() => (isEmpty ? state.searchTerm.value : ""));
   const hasActiveFilters = useTracked(() => filledFilterCount(state.filters.value) > 0);
   const noMatchText = textAround(t, "UI_TABLE_NO_MATCH_SEARCH", "term", {
     term: searchTerm,
   });
   return {
-    kind: error ? "error" : empty ? "empty" : undefined,
+    kind: error ? "error" : isEmpty ? "empty" : undefined,
     error,
-    retry: canRetry ? () => void state.query() : undefined,
+    retry,
     searchTerm,
     noMatchText,
     hasActiveFilters,

@@ -27,6 +27,7 @@ import type {
   QueryOptions,
   SelectionMode,
   SystemPreset,
+  TableGrouping,
   TTableActionInfo,
 } from "@atscript/ui-table";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
@@ -131,6 +132,12 @@ export interface AsTableState {
   /** Conditions no filter of a column can hold. */
   readonly residualFilters: FilterExpr[];
   readonly sorters: SortControl[];
+  /** The groups and totals, whole; `null` for a table without them, and before it is loaded. */
+  readonly grouping: TableGrouping | null;
+  /** The columns it can be grouped by; none without a `grouping`. */
+  readonly dimensions: ColumnDef[];
+  /** The columns that can have a total; none without a `grouping`. */
+  readonly measures: ColumnDef[];
   readonly searchTerm: string;
   /** While a text is searched for, the user's sorters are left out. */
   readonly ignoreSortersWhenSearched: boolean;
@@ -214,6 +221,7 @@ export interface AsTableModels extends OrUndefined<
       | "residualFilters"
       | "filterFields"
       | "sorters"
+      | "grouping"
       | "columnNames"
       | "columnWidths"
       | "pagination"

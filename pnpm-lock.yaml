@@ -701,6 +701,9 @@ importers:
       '@atscript/db-client':
         specifier: 'catalog:'
         version: 0.1.257(@atscript/db@0.1.257)(@atscript/typescript@0.2.61)
+      '@atscript/db-sqlite':
+        specifier: 'catalog:'
+        version: 0.1.257(@atscript/core@0.2.61)(@atscript/db@0.1.257)(@atscript/typescript@0.2.61)(@uniqu/core@0.6.2)(better-sqlite3@12.11.1)
       '@atscript/react-form':
         specifier: workspace:*
         version: link:../react-form

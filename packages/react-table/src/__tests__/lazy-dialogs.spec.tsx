@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/react-form";
-import { AsRefPicker, AsTable, AsTableRoot, useTable, type AsTableHandle } from "../index";
+import {
+  AsAnalyticalTable,
+  AsRefPicker,
+  AsTable,
+  AsTableRoot,
+  useTable,
+  type AsTableHandle,
+} from "../index";
 import { CityForm } from "./fixtures/products.as";
 import { click, render, settle } from "./helpers";
+import { salesServer } from "./sales";
 import { server } from "./server";
 
 // A chunk that cannot be fetched: the import of the module gives an error.
@@ -23,6 +31,7 @@ const { net, failing } = vi.hoisted(() => {
 });
 vi.mock("../components/defaults/as-config-dialog", async (load) => failing(await load()));
 vi.mock("../components/defaults/as-value-help-dialog", async (load) => failing(await load()));
+vi.mock("../components/defaults/as-group-rows-dialog", async (load) => failing(await load()));
 
 afterEach(() => {
   net.blocked = false;
@@ -78,6 +87,32 @@ describe("a dialog that cannot be loaded", () => {
     table.showConfigDialog();
     await vi.waitFor(() => expect(settings()).not.toBeNull());
     expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  it("of the rows of a group is told to the app, and opens at the next try", async () => {
+    const onError = vi.fn();
+    const api = await salesServer();
+    const { container } = await render(
+      <AsTableRoot
+        url={api.url}
+        clientFactory={api.clientFactory}
+        defaultGrouping={{ by: ["country"] }}
+        blockQuery
+        onError={onError}
+      >
+        <AsAnalyticalTable />
+      </AsTableRoot>,
+    );
+    await settle();
+    const group = container.querySelector("tbody button");
+    net.blocked = true;
+    await click(group);
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(onError).toHaveBeenCalledWith(new Error("blocked AsGroupRowsDialog"), "dialog");
+    expect(settings()).toBeNull();
+    net.blocked = false;
+    await click(group);
+    await vi.waitFor(() => expect(settings()).not.toBeNull());
   });
 
   it("leaves the form of a reference picker, which opens at the next try", async () => {

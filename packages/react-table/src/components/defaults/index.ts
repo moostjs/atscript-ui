@@ -10,6 +10,7 @@ export { AsConfirmDialog } from "./as-confirm-dialog";
 export { AsFilterDialog } from "./as-filter-dialog";
 export { AsFilterField } from "./as-filter-field";
 export { AsFilterInput } from "./as-filter-input";
+export { AsGroupRowsDialog } from "./as-group-rows-dialog";
 export { AsPresetDialog } from "./as-preset-dialog";
 export { AsRefPicker, type AsRefPickerProps } from "./as-ref-picker";
 export { AsResidualFilter } from "./as-residual-filter";

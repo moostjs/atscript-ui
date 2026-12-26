@@ -1,0 +1,186 @@
+import { useState, type ReactNode } from "react";
+import { useLatest } from "@atscript/react-form/internal";
+import { useAsLocale } from "@atscript/react-form/locale";
+import type { GroupRow, TableGroupsRow } from "@atscript/ui-core/table";
+import type { SelectionQuery } from "@atscript/ui-table";
+import { cx } from "../class-names";
+import {
+  useAsGroupsStatus,
+  useAsNotLoaded,
+  useAsTableMaps,
+  useTableGroups,
+  type UseTableGroupsOptions,
+} from "../hooks";
+import {
+  GroupNote,
+  GroupRowView,
+  GroupsHead,
+  GroupsSkeleton,
+  GroupsTotal,
+  type AsGroupRowsState,
+  type AsGroupState,
+  type AsGroupTotalState,
+} from "./internal/analytical-parts";
+import { createGroupFocus } from "./internal/group-focus";
+import { GroupingBar } from "./internal/grouping-bar";
+import { lazyPart } from "./internal/lazy-part";
+import { QueryOverlay, StatusBlock, type AsTableEmptyState } from "./internal/table-parts";
+import type { AsGroupRowsDialogProps } from "./types";
+
+const GroupRowsDialog = lazyPart(
+  async () => (await import("./defaults/as-group-rows-dialog")).AsGroupRowsDialog,
+);
+
+export interface AsAnalyticalTableProps extends UseTableGroupsOptions {
+  /** What the table is called for a screen reader. Default: "Groups". */
+  label?: string | undefined;
+  /** The bar above it, where the user changes groups and totals. Default `true`. */
+  bar?: boolean | undefined;
+  /**
+   * The rows of a group of the last level are asked for. The dialog opens too, unless
+   * `controls.groupRowsDialog` is `null`.
+   */
+  onOpenRows?: ((row: GroupRow, filter: SelectionQuery) => void) | undefined;
+  /** In place of the name of a group. */
+  renderGroup?: ((group: AsGroupState) => ReactNode) | undefined;
+  /** In place of one number: a cell has one for each currency. */
+  renderTotal?: ((line: AsGroupTotalState) => ReactNode) | undefined;
+  /** In place of the button that opens the rows of a group of the last level. */
+  renderRows?: ((group: AsGroupRowsState) => ReactNode) | undefined;
+  /** When nothing matches. */
+  renderEmpty?: ((empty: AsTableEmptyState) => ReactNode) | undefined;
+  /** For its outer element, next to our class. */
+  className?: string | undefined;
+}
+
+/**
+ * The totals of a table by groups that open level by level, down to the single rows. Inside
+ * `<AsTableRoot>` with a `grouping`:
+ *
+ * ```tsx
+ * <AsTableRoot url="/db/tables/sales" defaultGrouping={{ by: ["country", "channel"] }} blockQuery>
+ *   <AsAnalyticalTable />
+ * </AsTableRoot>
+ * ```
+ *
+ * `blockQuery` is for a page that shows no rows beside it.
+ */
+export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
+  const { label, bar = true, pageSize, className } = props;
+  const { renderGroup, renderTotal, renderRows, renderEmpty } = props;
+  const { t } = useAsLocale();
+  const notLoaded = useAsNotLoaded();
+  const groups = useTableGroups({ pageSize });
+  const status = useAsGroupsStatus(groups);
+  const { rows, total, totals, depth, loading, toggle, loadMore, filterOf } = groups;
+  const { groupRowsDialog: OwnDialog } = useAsTableMaps().controls ?? {};
+  const [focus] = useState(createGroupFocus);
+  const [opened, setOpened] = useState<Pick<AsGroupRowsDialogProps, "open" | "row" | "filter">>();
+
+  const latest = useLatest({ onOpenRows: props.onOpenRows, filterOf });
+  const [openRows] = useState(() => (row: GroupRow) => {
+    const filter = latest.current.filterOf(row);
+    latest.current.onOpenRows?.(row, filter);
+    setOpened({ open: true, row, filter });
+  });
+  const opens = OwnDialog !== null ? "dialog" : props.onOpenRows && "app";
+
+  function load(row: TableGroupsRow) {
+    const from = document.activeElement;
+    const parent = row.kind === "failed" ? row.parentKey : undefined;
+    if (parent) focus.focus(parent, from);
+    void loadMore(row).then((key) => parent || focus.focus(key, from));
+  }
+  function retry() {
+    const from = document.activeElement;
+    void groups.refresh().then((key) => focus.focus(key, from));
+  }
+
+  const span = 1 + totals.length;
+  const { error } = status;
+  const isFirstLoad = loading && !error && (depth > 0 || !total) && rows.length === 0;
+  // On the first load the groups may come before the total: they are not old then.
+  const isOld =
+    groups.outdated &&
+    !isFirstLoad &&
+    (!!total || rows.some((row) => row.kind === "group" && row.outdated));
+  const isRetry = loading && !!error;
+  const infos = renderTotal && totals;
+  const dialog: AsGroupRowsDialogProps | undefined = opened && {
+    ...opened,
+    onOpenChange: (open) => setOpened({ ...opened, open }),
+    // Safari does not focus a button that is clicked, so the dialog does not know where from.
+    onCloseAutoFocus(event) {
+      const button = focus.buttonOf(opened.row.key);
+      if (!button) return;
+      event.preventDefault();
+      button.focus();
+    },
+  };
+  return (
+    <div className={cx("as-analytical-table-wrap", className)}>
+      {bar && (
+        <GroupingBar onOpenAll={groups.openAll} onCloseAll={groups.closeAll} note={groups.note} />
+      )}
+      <div className="as-table-outer-wrap">
+        <div className="as-table-scroll-container as-analytical-table-scroll">
+          <table
+            className="as-table as-table-stretch as-table-sticky as-analytical-table"
+            aria-label={label ?? t("UI_TABLE_GROUPS")}
+            aria-busy={loading || undefined}
+          >
+            <GroupsHead
+              totals={totals}
+              groupDirection={groups.groupDirection}
+              sortBy={groups.sortBy}
+            />
+            <tbody>
+              {isFirstLoad && <GroupsSkeleton span={span} />}
+              {rows.map((row) =>
+                row.kind === "group" ? (
+                  <GroupRowView
+                    key={row.key}
+                    row={row}
+                    isTop={row.level === 0 && depth > 1}
+                    totals={infos}
+                    onToggle={toggle}
+                    onOpenRows={openRows}
+                    opens={opens}
+                    focus={focus}
+                    renderGroup={renderGroup}
+                    renderTotal={renderTotal}
+                    renderRows={renderRows}
+                    filterOf={renderRows && filterOf}
+                  />
+                ) : (
+                  <GroupNote key={row.key} row={row} span={span} onLoad={load} />
+                ),
+              )}
+            </tbody>
+            {total && !isFirstLoad && (
+              <GroupsTotal total={total} totals={infos} renderTotal={renderTotal} />
+            )}
+          </table>
+          <StatusBlock
+            status={{ ...status, retry: status.retry && retry }}
+            renderEmpty={renderEmpty}
+          />
+        </div>
+        {(isOld || isRetry) && <QueryOverlay />}
+      </div>
+      <span className="as-sr-only" role="status">
+        {groups.message}
+      </span>
+      {dialog && OwnDialog && <OwnDialog {...dialog} />}
+      {dialog && OwnDialog === undefined && (
+        <GroupRowsDialog
+          {...dialog}
+          onFailed={(error) => {
+            setOpened(undefined);
+            notLoaded(error);
+          }}
+        />
+      )}
+    </div>
+  );
+}

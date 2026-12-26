@@ -1,27 +1,37 @@
 import { type ReactNode } from "react";
 import { Dialog, Tabs } from "radix-ui";
 import { useAsLocale } from "@atscript/react-form/locale";
-import { textAround, type ConfigTab } from "@atscript/ui-table";
+import { textAround, type ConfigTab, type TableGrouping } from "@atscript/ui-table";
 import { cx } from "../../class-names";
 import {
-  CONFIG_TABS,
   goToTab,
   useAsConfigDialog,
+  useAsConfigTabs,
   useAsControls,
+  useAsNotLoaded,
+  useAsTableMaps,
   useTableContext,
   useTableState,
+  type UseAsConfigDialogReturn,
 } from "../../hooks";
 import { AsDialog, CloseButton, focusSoon } from "../internal/as-dialog";
 import { FieldsSelector } from "../internal/fields-selector";
+import { lazyPart } from "../internal/lazy-part";
 import { SortersConfig } from "../internal/sorters-config";
+import type { AsGroupingConfigProps } from "../types";
+
+const GroupingConfig = lazyPart(
+  async () => (await import("../internal/grouping-config")).GroupingConfig,
+);
 
 const findSearch = (content: HTMLElement) =>
   content.querySelector<HTMLElement>("[role='tabpanel']:not([hidden]) .as-orderable-list-search");
 
-/** The settings of the table: its columns, its filter fields, how it is sorted. */
+/** The settings of the table: its groups, its columns, its filter fields, how it is sorted. */
 export function AsConfigDialog() {
   const open = useTableState((state) => state.configDialogOpen);
   const table = useTableContext();
+  const tabs = useAsConfigTabs();
   return (
     <AsDialog
       open={open}
@@ -30,7 +40,7 @@ export function AsConfigDialog() {
       className="as-config-dialog-content"
       firstFocus={findSearch}
       onKeyDown={(event) => {
-        const went = goToTab(event, CONFIG_TABS, (configTab) => table.set({ configTab }));
+        const went = goToTab(event, tabs, (configTab) => table.set({ configTab }));
         if (went) focusSoon(event.currentTarget, findSearch);
       }}
     >
@@ -42,7 +52,7 @@ export function AsConfigDialog() {
 function Settings() {
   const { t } = useAsLocale();
   const draft = useAsConfigDialog();
-  const { tab, columns, filters, sorters, summary, localPaths } = draft;
+  const { tab, columns, filters, sorters, grouping, summary, localPaths } = draft;
   const { fieldsSelector: Fields, sortersConfig: Sorters } = useAsControls({
     fieldsSelector: FieldsSelector,
     sortersConfig: SortersConfig,
@@ -70,6 +80,11 @@ function Settings() {
         className="as-config-dialog-tabs"
       >
         <Tabs.List className="as-config-tabs-list">
+          {grouping && (
+            <Tab value="groups" active={tab} icon="i-as-grouping" count={grouping.by.length}>
+              {t("UI_TABLE_GROUPS")}
+            </Tab>
+          )}
           <Tab value="columns" active={tab} icon="i-as-columns" count={columns.length}>
             {t("UI_TABLE_COLUMNS")}
           </Tab>
@@ -80,6 +95,11 @@ function Settings() {
             {t("UI_TABLE_SORTERS")}
           </Tab>
         </Tabs.List>
+        {grouping && (
+          <Tabs.Content value="groups" className="as-config-tab-content">
+            <Groups draft={draft} grouping={grouping} />
+          </Tabs.Content>
+        )}
         <Tabs.Content value="columns" className="as-config-tab-content">
           <Fields
             columns={allColumns}
@@ -148,6 +168,32 @@ function Settings() {
         </div>
       </div>
     </>
+  );
+}
+
+interface GroupsProps {
+  draft: UseAsConfigDialogReturn;
+  grouping: TableGrouping;
+}
+
+function Groups({ draft, grouping }: GroupsProps) {
+  const notLoaded = useAsNotLoaded();
+  const { groupingConfig: Own } = useAsTableMaps().controls ?? {};
+  const props: AsGroupingConfigProps = {
+    value: grouping,
+    onChange: (next) => draft.set({ grouping: next }),
+    part: draft.groupingPart,
+    onPartChange: (part) => draft.set({ groupingPart: part }),
+  };
+  if (Own) return <Own {...props} />;
+  return (
+    <GroupingConfig
+      {...props}
+      onFailed={(error) => {
+        draft.cancel();
+        notLoaded(error);
+      }}
+    />
   );
 }
 

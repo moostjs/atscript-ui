@@ -3,6 +3,13 @@ export { AsTableRoot, type AsTableRootProps } from "./components/as-table-root";
 export { AsTable, type AsTableProps, type AsTableRenderProps } from "./components/as-table";
 export type { AsTableEmptyState, AsTableErrorState } from "./components/internal/table-parts";
 export { AsWindowTable, type AsWindowTableProps } from "./components/as-window-table";
+export { AsAnalyticalTable, type AsAnalyticalTableProps } from "./components/as-analytical-table";
+export type {
+  AsGroupRowsState,
+  AsGroupState,
+  AsGroupTotalState,
+} from "./components/internal/analytical-parts";
+export { AsNumbers, type AsNumbersProps } from "./components/as-numbers";
 export {
   AsFilters,
   type AsFiltersOverflowState,
@@ -78,11 +85,17 @@ export type {
   DroppedFieldsReport,
   EnterAction,
   ExportResultBase,
+  FailedGroupsRow,
   FilterChip,
   FilterDialogChip,
   FilterDialogTab,
+  GroupingChip,
+  GroupRow,
+  LevelItem,
+  MoreGroupsRow,
   NavKeyOptions,
   OrderableItem,
+  PeriodChoice,
   PresetManagerRow,
   PresetManagerSection,
   PresetPickerItem,
@@ -98,7 +111,16 @@ export type {
   RowSelectableVerdict,
   SelectAllState,
   SelectionResetEvent,
+  TableGroupsRow,
   TableSelection,
+  TotalCell,
+  TotalChoice,
+  TotalHeader,
+  TotalInfo,
+  TotalItem,
+  TotalLine,
+  TotalNumber,
+  TotalsRow,
 } from "@atscript/ui-core/table";
 export type {
   ActionGate,
@@ -107,6 +129,7 @@ export type {
   AsPresetEntryData,
   AsPresetEntryRow,
   ColumnFilterType,
+  ColumnReorderPosition,
   ColumnWidthEntry,
   ColumnWidthsMap,
   DisplayColumnDef,
@@ -118,6 +141,7 @@ export type {
   GroupingField,
   GroupingSort,
   GroupingTotal,
+  GroupStep,
   LocalRowAction,
   PresetCapabilities,
   PresetColumnWidthEntry,
@@ -129,8 +153,11 @@ export type {
   RowActionsConfig,
   SelectionMode,
   SelectionQuery,
+  TableGrouping,
   TableGroupingInput,
   TemporalShortcut,
+  TotalEntry,
+  TotalSortIssue,
   TTableActionInfo,
   UnsupportedFilter,
   UnsupportedFilterReason,

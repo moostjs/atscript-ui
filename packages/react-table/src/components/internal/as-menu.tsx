@@ -115,7 +115,7 @@ export function AsMenu(props: AsMenuProps) {
                 onOpenAutoFocus(event: Event) {
                   if (!openedByKey.current) return;
                   const first = content.current?.querySelector<HTMLElement>(
-                    '[role="menuitem"]:not([data-disabled])',
+                    '[role^="menuitem"]:not([data-disabled])',
                   );
                   if (!first) return;
                   event.preventDefault();

@@ -2,24 +2,9 @@ import type { MouseEvent } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { cx } from "../../class-names";
 import { actionTriggerProps, useAsRowActions } from "../../hooks";
-import { ActionItems, type ActionClasses } from "../internal/action-items";
+import { ActionItems, ROW_ACTION_CLASSES } from "../internal/action-items";
 import { AsMenu } from "../internal/as-menu";
 import type { AsRowActionsProps } from "../types";
-
-const CLASSES: ActionClasses = {
-  item: "as-row-actions-menu-item",
-  icon: "as-row-actions-menu-item-icon",
-  label: "as-row-actions-menu-item-label",
-  reason: "as-row-actions-menu-item-reason",
-  separator: "as-row-actions-menu-separator",
-  intents: {
-    positive: "as-row-actions-intent-positive",
-    negative: "as-row-actions-intent-negative",
-    warning: "as-row-actions-intent-warning",
-    primary: "as-row-actions-intent-primary",
-    secondary: "as-row-actions-intent-secondary",
-  },
-};
 
 /** The click is the button's, not the row's. */
 const only = (run: (event: MouseEvent) => void) => (event: MouseEvent) => {
@@ -56,7 +41,7 @@ export function AsRowActions({ row, pk, actions, cellProps }: AsRowActionsProps)
         className={cx(
           "as-row-actions-btn",
           !single.icon && "as-row-actions-btn-labelled",
-          single.intent && CLASSES.intents[single.intent],
+          single.intent && ROW_ACTION_CLASSES.intents[single.intent],
         )}
         data-default={single === view.default || undefined}
         onClick={only(onClick)}
@@ -84,7 +69,7 @@ export function AsRowActions({ row, pk, actions, cellProps }: AsRowActionsProps)
         <ActionItems
           groups={view.menuGroups}
           defaultAction={single ? undefined : view.default}
-          classes={CLASSES}
+          classes={ROW_ACTION_CLASSES}
           menuItems={own.menuItems}
           onSelect={(action, event) => void own.trigger(action, event)}
           onNewTab={own.openNewTab}

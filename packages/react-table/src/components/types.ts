@@ -3,11 +3,13 @@ import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typesc
 import type { ColumnDef, FieldPathOf, FieldValueAt, SortControl } from "@atscript/ui";
 import type { AsFieldComponents, AsTypeComponents } from "@atscript/react-form";
 import type { OrUndefined } from "@atscript/react-form/internal";
-import type { ColumnMenuConfig, SelectAllState } from "@atscript/ui-core/table";
+import type { ColumnMenuConfig, GroupRow, SelectAllState } from "@atscript/ui-core/table";
 import type {
   ColumnFilterType,
   ColumnWidthEntry,
   FilterCondition,
+  SelectionQuery,
+  TableGrouping,
   TTableActionInfo,
 } from "@atscript/ui-table";
 import type { FilterExpr } from "@uniqu/core";
@@ -140,6 +142,26 @@ export interface AsSortersConfigProps {
   onChange: (sorters: SortControl[]) => void;
 }
 
+/** The tab "Groups" of the settings gets these. */
+export interface AsGroupingConfigProps {
+  value: TableGrouping;
+  onChange: (grouping: TableGrouping) => void;
+  /** Which list it shows: the levels, or the totals. The text below the tab goes by it. */
+  part: "by" | "totals";
+  onPartChange: (part: "by" | "totals") => void;
+}
+
+/** The dialog with the single rows of a group gets these. */
+export interface AsGroupRowsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  row: GroupRow;
+  /** Which rows: for `useAsGroupRowsTable`. */
+  filter: SelectionQuery;
+  /** It closed: gives the focus back to the group. */
+  onCloseAutoFocus?: ((event: Event) => void) | undefined;
+}
+
 /**
  * The parts of a table to replace. What is left out is ours. `null` for a dialog leaves it out:
  * for a table that never opens it, or an app that shows its own elsewhere.
@@ -160,11 +182,15 @@ export interface AsTableControls {
   /** The lists of columns and of filter fields in the settings. */
   fieldsSelector?: ComponentType<AsFieldsSelectorProps> | undefined;
   sortersConfig?: ComponentType<AsSortersConfigProps> | undefined;
+  /** The groups and totals in the settings. */
+  groupingConfig?: ComponentType<AsGroupingConfigProps> | undefined;
   filterDialog?: ComponentType | null | undefined;
   configDialog?: ComponentType | null | undefined;
   confirmDialog?: ComponentType | null | undefined;
   actionFormDialog?: ComponentType | null | undefined;
   presetDialog?: ComponentType | null | undefined;
+  /** The single rows of a group of `<AsAnalyticalTable>`. */
+  groupRowsDialog?: ComponentType<AsGroupRowsDialogProps> | null | undefined;
 }
 
 /** The components a table and what is inside it use. */

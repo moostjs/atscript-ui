@@ -1,5 +1,6 @@
 export {
   button,
+  choose,
   click,
   input,
   press,

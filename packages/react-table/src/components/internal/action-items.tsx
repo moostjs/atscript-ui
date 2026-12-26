@@ -14,6 +14,22 @@ export interface ActionClasses {
   intents: Readonly<Record<string, string>>;
 }
 
+/** The menu of a row, and of what looks like it. */
+export const ROW_ACTION_CLASSES: ActionClasses = {
+  item: "as-row-actions-menu-item",
+  icon: "as-row-actions-menu-item-icon",
+  label: "as-row-actions-menu-item-label",
+  reason: "as-row-actions-menu-item-reason",
+  separator: "as-row-actions-menu-separator",
+  intents: {
+    positive: "as-row-actions-intent-positive",
+    negative: "as-row-actions-intent-negative",
+    warning: "as-row-actions-intent-warning",
+    primary: "as-row-actions-intent-primary",
+    secondary: "as-row-actions-intent-secondary",
+  },
+};
+
 export interface ActionItemsProps {
   groups: TTableActionInfo[][];
   /** Marked as the default one. */

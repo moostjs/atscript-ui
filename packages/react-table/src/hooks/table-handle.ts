@@ -5,6 +5,7 @@ import type { ReactiveTableState } from "@atscript/ui-core/table";
 import { computed, type ComputedRef, type Unit } from "@atscript/ui-core/reactivity";
 import { forReact } from "../events";
 import type { OwnRows, RenderedRows } from "./own-rows";
+import type { UseTableOptions } from "./use-table";
 import { createRowFunctions, type RowFunctions, type TableRowFunctions } from "./row-functions";
 import { pick, plainView, setModels } from "./plain";
 import {
@@ -29,6 +30,11 @@ export interface AsTableCore {
   unit: Unit;
   /** None before the first start. */
   client: () => ClientLike | undefined;
+  /**
+   * The options of another table over the same endpoint, with the columns and sorters this one has
+   * now; none without an endpoint.
+   */
+  rowsTable?: () => UseTableOptions;
   /** Of a table over rows of the app. */
   own?: OwnRows;
   /** Those of its options. */
@@ -75,6 +81,9 @@ const STATE: Names<Omit<AsTableState, "actions" | "preset">> = {
   filters: true,
   residualFilters: true,
   sorters: true,
+  grouping: true,
+  dimensions: true,
+  measures: true,
   searchTerm: true,
   ignoreSortersWhenSearched: true,
   results: true,
@@ -194,7 +203,7 @@ const PRESET: Names<AsTablePresetHandle> = {
 
 let lastId = 0;
 
-type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own"> &
+type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own" | "rowsTable"> &
   Partial<Pick<AsTableCore, "functions">>;
 
 /** Tells the console that the code of a dialog did not come. */

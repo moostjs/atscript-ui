@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import type { ColumnDef, ValueHelpInfo } from "@atscript/ui";
 import * as table from "../index";
 import {
+  AsAnalyticalTable,
   AsFilters,
+  AsNumbers,
   AsPresetsAppProvider,
   AsTable,
   AsTableActions,
@@ -17,10 +19,12 @@ import {
   type UseTableOptions,
 } from "../index";
 import { sweep, type Counter } from "../../../react-form/src/__tests__/render-counts";
+import { salesServer } from "./sales";
 import { products, server } from "./server";
 
 const DATA = products(4);
 const API = server();
+const SALES = await salesServer();
 
 const column = (path: string, type = "text"): ColumnDef =>
   ({ path, label: path, type, sortable: true, filterable: true }) as unknown as ColumnDef;
@@ -75,6 +79,16 @@ const remote = (): UseTableOptions => ({
   clientFactory: API.clientFactory,
   queryFn: undefined,
 });
+
+const grouped = (): UseTableOptions => ({
+  url: SALES.url,
+  clientFactory: SALES.clientFactory,
+  blockQuery: true,
+  grouping: { by: ["country", { field: "soldAt", period: "month" }] },
+  onGroupingChange: () => {},
+  filters: { channel: [{ type: "eq", value: ["web"] }] },
+});
+const TOTALS = () => [{ fn: "sum" as const, field: "revenue" }];
 
 const gridOptions = (): UseAsTableGridOptions => ({
   select: "multi",
@@ -373,6 +387,58 @@ sweep(
     useAsChipRow: beside(() => table.useAsChipRow(["a", "b"])),
     ...both("useAsConfigDialog", (t) => table.useAsConfigDialog(t)),
     ...both("useAsConfirm", (t) => table.useAsConfirm(t)),
+    ...both("useAsNotLoaded", (t) => table.useAsNotLoaded(t)),
+    ...both("useAsConfigTabs", (t) => table.useAsConfigTabs(t)),
+    useTableTotals: beside(
+      (t) =>
+        table.useTableTotals(
+          {
+            by: { field: "country" },
+            totals: TOTALS(),
+            limit: 5,
+            sort: { direction: "desc" },
+            ownFilter: false,
+          },
+          t,
+        ),
+      grouped,
+    ),
+    "useTableTotals: below": below(() => table.useTableTotals({ totals: TOTALS() }), grouped, null),
+    "useTableTotals: without a grouping": beside((t) => table.useTableTotals({}, t), remote),
+    useTableGroups: beside((t) => {
+      const groups = table.useTableGroups({ pageSize: 2 }, t);
+      table.useAsGroupsStatus(groups, t);
+    }, grouped),
+    useAsGroupsStatus: beside(
+      (t) =>
+        table.useAsGroupsStatus({ error: null, isEmpty: true, refresh: async () => undefined }, t),
+      grouped,
+    ),
+    useAsGroupRowsTable: beside((t) => {
+      const rows = table.useAsGroupRowsTable({ filter: { country: "DE" }, search: "a" }, t);
+      table.useTableState(undefined, rows);
+    }, grouped),
+    useAsGroupingBar: beside((t) => {
+      const bar = table.useAsGroupingBar(t);
+      for (const chip of bar.chips) bar.getChipProps(chip);
+    }, grouped),
+    useAsGroupingConfig: beside((t) => {
+      const lists = table.useAsGroupingConfig(
+        {
+          value: { by: [{ field: "country" }], totals: TOTALS() },
+          onChange: () => {},
+        },
+        t,
+      );
+      table.useAsOrderableList({
+        items: lists.levels,
+        getValue: (item) => item.value,
+        getLabel: (item) => item.label,
+        value: lists.selectedLevels,
+        onChange: () => {},
+        keepOrder: true,
+      });
+    }, grouped),
     useAsOrderableList: beside(() =>
       table.useAsOrderableList({
         items: [{ id: "a" }, { id: "b" }],
@@ -421,6 +487,14 @@ sweep(
       <AsTable {...gridOptions()} rows={rowsOfPage()} columns={columns()} />
     )),
     ...component("AsWindowTable", () => <AsWindowTable {...gridOptions()} rows={3} />),
+    AsAnalyticalTable: below(
+      () => {},
+      grouped,
+      <>
+        <AsNumbers totals={TOTALS()}>{({ label }) => label}</AsNumbers>
+        <AsAnalyticalTable renderGroup={({ text }) => text} onOpenRows={() => {}} />
+      </>,
+    ),
     ...component("AsFilters", () => <AsFilters maxVisible={1} />),
     ...component("AsTableActions", () => <AsTableActions />),
   },

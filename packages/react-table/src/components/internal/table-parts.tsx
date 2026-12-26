@@ -16,6 +16,7 @@ import {
   type AsMeasuredProps,
   type UseAsSelectionBannerReturn,
   type UseAsTableHeaderReturn,
+  type UseAsTableStatusReturn,
 } from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsHeaders, AsSelectHeaderState } from "../types";
@@ -167,15 +168,22 @@ export interface AsTableEmptyState {
   clearFilters: () => void;
 }
 
-export interface TableStatusProps {
-  grid: AsGrid;
-  renderError: ((failure: AsTableErrorState) => ReactNode) | undefined;
+interface StatusRenders {
+  renderError?: ((failure: AsTableErrorState) => ReactNode) | undefined;
   renderEmpty: ((empty: AsTableEmptyState) => ReactNode) | undefined;
 }
 
-export function TableStatus({ grid, renderError, renderEmpty }: TableStatusProps) {
+export const TableStatus = ({ grid, ...renders }: StatusRenders & { grid: AsGrid }) => (
+  <StatusBlock {...renders} status={useAsTableStatus(grid)} />
+);
+
+/** In place of the rows, or of the groups: loading failed, or nothing matches. */
+export function StatusBlock({
+  status,
+  renderError,
+  renderEmpty,
+}: StatusRenders & { status: UseAsTableStatusReturn }) {
   const { t } = useAsLocale();
-  const status = useAsTableStatus(grid);
   const { error, retry, searchTerm, hasActiveFilters, clearFilters, noMatchText } = status;
   if (error) {
     return (
@@ -234,13 +242,14 @@ export function TableStatus({ grid, renderError, renderEmpty }: TableStatusProps
 /** Over the table while its rows are asked for. */
 export function TableOverlay({ children }: { children: ReactNode | undefined }) {
   const loading = useTableState((state) => state.loading);
-  if (!loading) return null;
-  return (
-    <div className="as-table-query-overlay">
-      {children ?? <span className="as-table-query-overlay-icon" aria-hidden="true" />}
-    </div>
-  );
+  return loading && <QueryOverlay>{children}</QueryOverlay>;
 }
+
+export const QueryOverlay = ({ children }: { children?: ReactNode }) => (
+  <div className="as-table-query-overlay">
+    {children ?? <span className="as-table-query-overlay-icon" aria-hidden="true" />}
+  </div>
+);
 
 export interface SelectionBannerProps {
   scope: "page" | "loaded";

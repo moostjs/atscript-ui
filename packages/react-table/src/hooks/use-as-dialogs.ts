@@ -1,4 +1,4 @@
-import { useMemo, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useMemo, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import { useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
@@ -13,9 +13,9 @@ import {
   type OrderableItem,
 } from "@atscript/ui-core/table";
 import { computed, type Ref } from "@atscript/ui-core/reactivity";
-import { tabOfKey, type ConfigTab } from "@atscript/ui-table";
+import { tabOfKey, type ConfigTab, type TableGrouping } from "@atscript/ui-table";
 import { forReact, isInside } from "../events";
-import { useCoreState } from "./context";
+import { useCore, useCoreState } from "./context";
 import { setModels, useView } from "./plain";
 import type { AsTableHandle } from "./table-types";
 import { useElement } from "./use-element";
@@ -97,8 +97,24 @@ export function useAsChipRow(texts: readonly string[]): UseAsChipRowReturn {
   return { ...useView(chips), rowRef: row.ref, measureRef: measure.ref };
 }
 
-/** The tabs of the table's settings, in order. */
+/**
+ * Tells the app that the code of a dialog did not load: `onError` of the table, with the kind
+ * `"dialog"`; without it, the console. For one of your own that is loaded when it is needed first.
+ */
+export function useAsNotLoaded(table?: AsTableHandle): (error: Error) => void {
+  const core = useCore("useAsNotLoaded", table);
+  return useCallback((error) => core.reportError(error, "dialog"), [core]);
+}
+
+/** The tabs of the table's settings, in order, but for the one of a table with groups. */
 export const CONFIG_TABS: readonly ConfigTab[] = ["columns", "filters", "sorters"];
+const GROUPED_TABS: readonly ConfigTab[] = ["groups", ...CONFIG_TABS];
+
+/** The tabs of the settings of this table, in order: with a `grouping` the first one is `"groups"`. */
+export function useAsConfigTabs(table?: AsTableHandle): readonly ConfigTab[] {
+  const state = useCoreState("useAsConfigTabs", table);
+  return useTracked(() => (state.grouping.value ? GROUPED_TABS : CONFIG_TABS));
+}
 
 export interface UseAsConfigDialogReturn {
   tab: ConfigTab;
@@ -108,6 +124,10 @@ export interface UseAsConfigDialogReturn {
   /** The paths of the columns with an input in the filter bar. */
   filters: string[];
   sorters: SortControl[];
+  /** The groups and totals; `null` for a table without them. For `useAsGroupingConfig`. */
+  grouping: TableGrouping | null;
+  /** Which of its two lists the tab "groups" shows; `summary` goes by it. */
+  groupingPart: "by" | "totals";
   /** The columns a filter can be for. */
   filterableColumns: ColumnDef[];
   /** Paths of the app's own columns, which are sorted on the page and not by the server. */
@@ -121,11 +141,13 @@ export interface UseAsConfigDialogReturn {
     columns?: string[] | undefined;
     filters?: string[] | undefined;
     sorters?: SortControl[] | undefined;
+    grouping?: TableGrouping | undefined;
+    groupingPart?: "by" | "totals" | undefined;
   }) => void;
 }
 
 /**
- * The settings of the table being edited: columns, filter fields and sorters. A copy, taken when
+ * The settings of the table being edited: columns, filter fields, sorters and groups. A copy, taken when
  * the component is mounted, so render it while the dialog is open. `apply` writes it.
  */
 export function useAsConfigDialog(table?: AsTableHandle): UseAsConfigDialogReturn {
@@ -167,6 +189,8 @@ export interface UseAsOrderableListOptions<T> {
   onChange: (value: string[]) => void;
   /** Values that can neither be moved by dragging nor deselected. */
   disabled?: readonly string[] | undefined;
+  /** Those not selected stand as `items` has them. Default: by their labels. */
+  keepOrder?: boolean | undefined;
 }
 
 export interface UseAsOrderableListReturn<T> {
@@ -219,6 +243,7 @@ export function useAsOrderableList<T>(
         labelOf: (item) => live.getLabel(item),
         model: modelOf(live),
         disabled: () => live.disabled,
+        keepOrder: () => live.keepOrder,
       }),
       disabled: computed(() => live.disabled ?? []),
     }),

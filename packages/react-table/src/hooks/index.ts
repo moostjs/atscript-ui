@@ -101,6 +101,26 @@ export {
   type UseTableSearchReturn,
 } from "./use-table-tools";
 
+// Groups and totals
+export {
+  useAsGroupRowsTable,
+  useAsGroupsStatus,
+  useTableGroups,
+  useTableTotals,
+  type UseTableGroupsOptions,
+  type UseTableGroupsReturn,
+  type UseTableTotalsOptions,
+  type UseTableTotalsReturn,
+} from "./use-table-totals";
+export {
+  useAsGroupingBar,
+  useAsGroupingConfig,
+  type AsGroupingChipView,
+  type UseAsGroupingBarReturn,
+  type UseAsGroupingConfigOptions,
+  type UseAsGroupingConfigReturn,
+} from "./use-as-grouping";
+
 // Actions
 export {
   actionTriggerProps,
@@ -155,7 +175,9 @@ export {
   useAsActionForm,
   useAsChipRow,
   useAsConfigDialog,
+  useAsConfigTabs,
   useAsConfirm,
+  useAsNotLoaded,
   useAsOrderableList,
   useAsSorterList,
   type AsSorterEntry,

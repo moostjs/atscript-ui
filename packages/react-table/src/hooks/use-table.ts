@@ -23,6 +23,8 @@ import {
   type ColumnWidthsMap,
   type FieldFilters,
   type RowActionsConfig,
+  type TableGrouping,
+  type TableGroupingInput,
   type TTableActionInfo,
 } from "@atscript/ui-table";
 import type { SortControl } from "@atscript/ui";
@@ -72,6 +74,18 @@ export interface AsTableModelProps {
   defaultSorters?: SortControl[] | undefined;
   /** The sorters changed, already: ignoring it undoes nothing. */
   onSortersChange?: ((sorters: SortControl[]) => void) | undefined;
+  /**
+   * The groups and totals of a table with totals, for `<AsAnalyticalTable>`, `<AsNumbers>` and the
+   * hooks `useTableGroups` and `useTableTotals`: `{ by: ["country", "channel"] }`. What is left out
+   * comes from the model of the table; `{}` is a table that starts without groups. Left out: it has
+   * none, and no part of it asks for totals. Whether it has one at the start decides if its presets
+   * hold it. Needs a `url`. Not strictly controlled, see {@link AsTableModelProps}.
+   */
+  grouping?: TableGroupingInput | null | undefined;
+  /** The groups and totals to start with. */
+  defaultGrouping?: TableGroupingInput | null | undefined;
+  /** The groups or totals changed, already: always whole. Ignoring it undoes nothing. */
+  onGroupingChange?: ((grouping: TableGrouping) => void) | undefined;
   /** The paths of the visible columns, in order. Not strictly controlled, see {@link AsTableModelProps}. */
   columnNames?: string[] | undefined;
   /** The columns to start with. Left out, or empty: every column of the table. */
@@ -263,6 +277,12 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
       deepEqual,
     ),
     sorters: useModel(options.sorters, initial.sorters, options.onSortersChange, deepEqual),
+    grouping: useModel(
+      options.grouping,
+      initial.grouping,
+      options.onGroupingChange as ((grouping: TableGroupingInput | null) => void) | undefined,
+      deepEqual,
+    ),
     columnNames: useModel(
       options.columnNames,
       initial.columnNames,
@@ -406,7 +426,21 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
       const { state } = remote;
       const units = [remote, policies(state, live, handlers, functions)];
       if (syncsUrl) units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
-      return { state, unit: together(...units), client: remote.client, functions };
+      const rowsTable = (): UseTableOptions => ({
+        url,
+        clientFactory: options.clientFactory,
+        metaKey: options.metaKey,
+        displayColumns: options.displayColumns,
+        resolveHref: following.resolveHref,
+        alwaysSelected: live.alwaysSelected,
+        forceSorters: live.forceSorters,
+        timeZone: live.timeZone,
+        weekStart: live.weekStart,
+        defaultColumnNames: state.columnNames.value,
+        defaultColumnWidths: state.columnWidths.value,
+        defaultSorters: state.sorters.value,
+      });
+      return { state, unit: together(...units), client: remote.client, functions, rowsTable };
     };
 
     if (!rows && !url) {
@@ -443,6 +477,7 @@ function initialModels(options: UseTableOptions) {
     filters: options.filters ?? options.defaultFilters ?? {},
     filterFields: options.filterFields ?? options.defaultFilterFields ?? [],
     sorters: options.sorters ?? options.defaultSorters ?? [],
+    grouping: options.grouping ?? options.defaultGrouping ?? null,
     columnNames: options.columnNames ?? options.defaultColumnNames ?? [],
     columnWidths: options.columnWidths ?? options.defaultColumnWidths ?? {},
     pagination: options.pagination ?? options.defaultPagination ?? { page: 1, itemsPerPage: limit },
