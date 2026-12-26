@@ -31,7 +31,7 @@ npm install @atscript/react-table
 
 :::
 
-`better-sqlite3` is the SQLite driver. npm may warn that its install script did not run; that is fine, as the package brings ready-made binaries. pnpm needs `pnpm approve-builds` once. For PostgreSQL, MySQL or MongoDB take [their adapter](https://db.atscript.dev/adapters/): only `db.ts` below changes.
+`better-sqlite3` is the SQLite driver. npm may warn that its install script did not run; that is fine, as the package brings ready-made binaries. pnpm needs `pnpm approve-builds` once. For PostgreSQL, MySQL, SQL Server or MongoDB take [their adapter](https://db.atscript.dev/adapters/): only `db.ts` below changes.
 
 ## 2. Configure
 

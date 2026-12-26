@@ -7,7 +7,7 @@ npm install moost @moostjs/event-http @atscript/db @atscript/db-client @atscript
 npm install -D @moostjs/vite
 ```
 
-pnpm needs `pnpm approve-builds` once for `better-sqlite3`. PostgreSQL, MySQL and MongoDB: another adapter, only `db.ts` changes.
+pnpm needs `pnpm approve-builds` once for `better-sqlite3`. PostgreSQL, MySQL, SQL Server and MongoDB: another adapter, only `db.ts` changes.
 
 **Config.** `dbPlugin()` in `atscript.config.js` ([getting-started.md](getting-started.md#compiler)), `experimentalDecorators` and `emitDecoratorMetadata` in the `tsconfig` that covers `src`, and in `vite.config.ts` next to the other plugins:
 
