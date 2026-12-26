@@ -606,6 +606,7 @@ It returns:
 | `loading`, `outdated` | The first level or the line over all rows is on its way; the same, and old numbers are there meanwhile |
 | `error`               | Why the first level or the line did not load. A deeper level has a row `"failed"`                      |
 | `isEmpty`             | Nothing matches                                                                                        |
+| `hasNothing`          | This user may see no field to group by and none to total                                               |
 | `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                         |
 | `note`                | `openAll()` has stopped at 100 groups, in words. Empty after the next change                           |
 
@@ -635,6 +636,7 @@ interface GroupRow {
   text: string;
   /** The rows without a value, or with an empty text. */
   isEmpty: boolean;
+  hasNothing: boolean;
   /** The groups around it: `"DE / Web shop"`. */
   parents: string;
   /** The same with itself. */

@@ -169,6 +169,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_GROUP_FAILED`            | `These groups could not be loaded.`                                  |
 | `UI_GROUP_TOTALS_FAILED`     | `The totals could not be loaded.`                                    |
 | `UI_GROUP_TRY_AGAIN`         | `Try again`                                                          |
+| `UI_GROUP_NOTHING`           | `There are no totals to show for you here.`                          |
 | `UI_GROUP_SORT_BY`           | `Sort by {field}`                                                    |
 | `UI_GROUP_ONE_UNIT`          | `Filter by one unit first`                                           |
 | `UI_GROUP_EMPTY_TEXT`        | `(empty text)`                                                       |
