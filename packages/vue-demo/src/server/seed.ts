@@ -304,6 +304,89 @@ export const seedOrders = () => {
   return rows;
 };
 
+/** Random numbers from 0 to 1 that are the same on every start (mulberry32). */
+function randomFrom(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+/** One of `items`, each as often as its `weight` says. */
+function pickWeighted<T extends { weight: number }>(items: readonly T[], random: number): T {
+  let left = random * items.reduce((sum, item) => sum + item.weight, 0);
+  return items.find((item) => (left -= item.weight) < 0) ?? items.at(-1)!;
+}
+
+/** `home`: the currency most sales of the country are in; the others are in dollars. */
+const SALES_COUNTRIES = [
+  { country: "DE", home: "EUR", weight: 30 },
+  { country: "FR", home: "EUR", weight: 18 },
+  { country: "NL", home: "EUR", weight: 12 },
+  { country: "GB", home: "GBP", weight: 16 },
+  { country: "CH", home: "CHF", weight: 8 },
+  { country: "US", home: "USD", weight: 12 },
+  { country: undefined, home: "EUR", weight: 4 },
+];
+const SALES_CHANNELS = [
+  { channel: "web", weight: 50 },
+  { channel: "store", weight: 35 },
+  { channel: "partner", weight: 15 },
+];
+/** `price`: the lowest and the highest in cents, for one `unit`. `most`: the largest quantity. */
+const SALES_LINES = [
+  { productLine: "Coffee", unit: "kg", price: [1400, 4200], most: 25, weight: 40 },
+  { productLine: "Tea", unit: "kg", price: [2500, 9000], most: 8, weight: 18 },
+  { productLine: "Accessories", unit: "pcs", price: [490, 5900], most: 12, weight: 28 },
+  { productLine: "Machines", unit: "pcs", price: [19900, 149900], most: 3, weight: 14 },
+];
+/** Everyone who sells: the users 2 to 5. Eve (user 6) stays without references. */
+const SALES_PEOPLE = [2, 3, 4, 5];
+const SALES_MONTHS = 24;
+
+/**
+ * 3000 sales from January 2025 to December 2026 (UTC), always the same ones: more of them from
+ * year to year and before Christmas. Money and quantities are counted in whole cents and tenths.
+ */
+export const seedSales = () => {
+  const random = randomFrom(20250101);
+  const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+  const months = Array.from({ length: SALES_MONTHS }, (_, month) => ({
+    month,
+    weight: 100 + month * 3 + (month % 12 >= 10 ? 60 : 0),
+  }));
+  const rows: Record<string, unknown>[] = [];
+  for (let i = 0; i < 3000; i++) {
+    const { month } = pickWeighted(months, random());
+    const start = Date.UTC(2025, month, 1);
+    const minutes = (Date.UTC(2025, month + 1, 1) - start) / 60_000;
+    const { country, home } = pickWeighted(SALES_COUNTRIES, random());
+    const { channel } = pickWeighted(SALES_CHANNELS, random());
+    const { productLine, unit, price, most } = pickWeighted(SALES_LINES, random());
+    const cents = between(price[0]!, price[1]!);
+    // tenths: whole pieces, kilograms in steps of a half
+    const tenths = unit === "kg" ? between(1, most * 2) * 5 : between(1, most) * 10;
+    rows.push({
+      soldAt: start + between(0, minutes - 1) * 60_000,
+      country,
+      channel,
+      productLine,
+      sellerId: channel === "web" ? undefined : SALES_PEOPLE[between(0, SALES_PEOPLE.length - 1)],
+      customerId: between(1, 10),
+      currency: random() < 0.12 ? "USD" : home,
+      revenue: (Math.round((cents * tenths) / 10) / 100).toFixed(2),
+      price: (cents / 100).toFixed(2),
+      unit,
+      quantity: (tenths / 10).toFixed(1),
+      parcels: Math.ceil(tenths / 100),
+    });
+  }
+  return rows.toSorted((a, b) => (a.soldAt as number) - (b.soldAt as number));
+};
+
 // 12-step status cycle: 3 open, 3 in-progress, 4 done, 2 archived → over 60
 // tasks that is 15 / 15 / 20 / 10. Interleaved so every page mixes statuses.
 const TASK_STATUS_CYCLE = [

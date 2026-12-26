@@ -9,6 +9,7 @@ import {
   citiesTable,
   officesTable,
   paymentsTable,
+  salesTable,
   productsTable,
   customersTable,
   ordersTable,
@@ -32,6 +33,7 @@ import {
   seedCities,
   seedOffices,
   seedPayments,
+  seedSales,
 } from "../seed";
 
 /**
@@ -62,10 +64,10 @@ export class TestController {
    *
    * FK-safe delete order (children before parents):
    *   audit_log, presets   — no FK refs in/out
-   *   orders, tasks        — FK → customers, users / users
+   *   orders, sales, tasks — FK → customers, users / users
    *   products             — FK → categories, users
-   *   customers            — referenced only by orders (now gone)
-   *   users                — FK → roles, referenced by orders/products (now gone)
+   *   customers            — referenced by orders, sales (now gone)
+   *   users                — FK → roles, referenced by orders/sales/products (now gone)
    *   categories           — self-ref (parentId), referenced by products (now gone)
    *   roles                — referenced only by users (now gone)
    */
@@ -92,6 +94,7 @@ export class TestController {
       await auditLogTable.deleteMany({});
       await presetsTable.deleteMany({});
       await ordersTable.deleteMany({});
+      await salesTable.deleteMany({});
       await tasksTable.deleteMany({});
       await productsTable.deleteMany({});
       await customersTable.deleteMany({});
@@ -123,6 +126,7 @@ export class TestController {
       await citiesTable.insertMany(seedCities() as Record<string, unknown>[]);
       await officesTable.insertMany(seedOffices() as Record<string, unknown>[]);
       await paymentsTable.insertMany(seedPayments() as Record<string, unknown>[]);
+      await salesTable.insertMany(seedSales() as Record<string, unknown>[]);
     });
 
     return { ok: true, ms: Date.now() - started };
