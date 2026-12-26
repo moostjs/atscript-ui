@@ -10,6 +10,7 @@ export type {
   AsGroupTotalState,
 } from "./components/internal/analytical-parts";
 export { AsNumbers, type AsNumbersProps } from "./components/as-numbers";
+export { AsChart, type AsChartHeadState, type AsChartProps } from "./components/as-chart";
 export {
   AsFilters,
   type AsFiltersOverflowState,
@@ -29,9 +30,11 @@ export * from "./hooks";
 
 // What an app's own cells, actions and exports use
 export {
+  chartNames,
   downloadExport,
   ROW_ACTIONS_PATH,
   ROW_ACTIONS_TYPE,
+  type ChartName,
   type ExportCellFormatter,
   type ExportProgress,
   type ExportResult,
@@ -78,6 +81,10 @@ export type {
   ActionSelectionTarget,
   ActionsLevel,
   ApplyUrlQueryOptions,
+  ChartPoint,
+  ChartRef,
+  ChartTick,
+  ChartType,
   ColumnMenuConfig,
   ConfigSummary,
   ConfirmOptions,
@@ -111,6 +118,7 @@ export type {
   RowSelectableVerdict,
   SelectAllState,
   SelectionResetEvent,
+  TableChartOptions,
   TableGroupsRow,
   TableSelection,
   TotalCell,
