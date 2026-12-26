@@ -51,6 +51,16 @@
         "default": "./dist/csv.cjs"
       }
     },
+    "./xlsx": {
+      "import": {
+        "types": "./dist/xlsx.d.mts",
+        "default": "./dist/xlsx.mjs"
+      },
+      "require": {
+        "types": "./dist/xlsx.d.cts",
+        "default": "./dist/xlsx.cjs"
+      }
+    },
     "./grouping": {
       "import": {
         "types": "./dist/grouping.d.mts",
