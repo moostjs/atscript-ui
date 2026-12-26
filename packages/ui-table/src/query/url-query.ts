@@ -10,6 +10,9 @@ import {
   type UnknownFilter,
   type UnsupportedFilter,
 } from "../filters/uniquery-to-filters";
+import type { GroupingUrl, GroupingUrlReader } from "../grouping/grouping-url";
+import type { TableGrouping } from "../grouping/types";
+import { groupingToUrl } from "../grouping/grouping-to-url";
 import { buildTableQuery } from "./build-table-query";
 
 /** State subset that round-trips through the URL bridge. */
@@ -38,6 +41,11 @@ export interface UrlQueryStateLike {
    * the sharer saw.
    */
   ignoreSorters?: boolean;
+  /**
+   * The grouping of a table with totals, written as `$group`, `$totals` (also when they are empty)
+   * and `$groupSort`. Leave it out for any other table.
+   */
+  grouping?: TableGrouping;
 }
 
 /**
@@ -104,6 +112,13 @@ export interface UrlQueryStateSnapshot {
    * carries no explicit value — the recipient keeps their configured default).
    */
   ignoreSorters?: boolean;
+  /**
+   * What the URL says about the groups; lay it over the current ones with `applyGroupingUrl`.
+   * Omitted when it says nothing, which changes nothing, also with {@link snapshot}. Its fields are
+   * not checked against `knownFields`: `resolveGrouping` does that. Read only with
+   * `UrlQueryParseOptions.readGrouping`.
+   */
+  grouping?: GroupingUrl;
 }
 
 /**
@@ -126,6 +141,8 @@ export interface UrlQuerySync {
   sorters?: boolean | string[];
   /** Whether `searchTerm` syncs as `$search`. Default true. */
   search?: boolean;
+  /** Whether the groups and totals sync, as `$group`, `$totals`, `$groupSort`. Default true. */
+  grouping?: boolean;
   /**
    * Whether the page syncs, as `$skip`. The page size (`$limit`) is neither written nor read: that
    * of the one who opens the address counts.
@@ -279,20 +296,30 @@ export function stateToUrlQueryString(
     if (page > 1) query.controls!.$skip = (page - 1) * itemsPerPage;
   }
 
-  // Meaningless when the URL carries neither filters nor sorters. Empty value
-  // → the builder writes the bare key; set last, so it trails the URL.
+  const parts = [buildUrl(query)];
+  if (state.grouping && defaults.sync?.grouping !== false)
+    parts.push(groupingToUrl(state.grouping));
+  // Meaningless when the URL carries neither filters nor sorters.
   if (defaults.sync?.snapshot !== false && (filtersGate !== "none" || sortersGate !== "none")) {
-    query.controls![URL_SNAPSHOT_KEY] = "";
+    parts.push(URL_SNAPSHOT_KEY);
   }
-
-  return buildUrl(query);
+  return parts.filter(Boolean).join("&");
 }
 
 /**
  * The `$`-controls {@link urlQueryStringToState} actually reads. Any other
  * `$key` is ignored by the parser, so it is NOT the table's to remove.
  */
-const CONSUMED_CONTROLS = new Set(["$sort", "$search", "$relevance", "$skip", URL_SNAPSHOT_KEY]);
+const CONSUMED_CONTROLS = new Set([
+  "$sort",
+  "$search",
+  "$relevance",
+  "$skip",
+  "$group",
+  "$totals",
+  "$groupSort",
+  URL_SNAPSHOT_KEY,
+]);
 
 function toSet(paths: Iterable<string> | undefined): ReadonlySet<string> | null {
   if (!paths) return null;
@@ -384,6 +411,8 @@ export interface UrlQueryParseOptions {
   localFields?: Iterable<string>;
   /** Per-aspect sync gates — must match the encoder's config to keep the round-trip symmetric. */
   sync?: UrlQuerySync;
+  /** Reads the groups and totals: `readGroupingUrl`, on a table with a grouping. */
+  readGrouping?: GroupingUrlReader;
 }
 
 /**
@@ -398,6 +427,8 @@ export interface UrlQueryParseOptions {
  *   approximated (the parser does not warn — the caller decides). Unless
  *   `sync.residual` is `false`, those whose fields are all known come back
  *   in `residual` instead
+ * - broken values of `$group`, `$totals` and `$groupSort` → left out and listed in `unsupported`
+ *   with reason `"syntax"`
  * - unknown controls (e.g. `$weird=42`) → silently ignored
  * - a segment the `@uniqu/url` parser rejects → left out and listed in
  *   `unsupported` with reason `"syntax"` and the segment in `raw`; the other
@@ -471,6 +502,11 @@ export function urlQueryStringToState(
 
   const out: UrlQueryStateSnapshot = { filters, sorters, searchTerm };
   const unsupported = [...rejected, ...(decomposed?.unsupported ?? [])];
+  if (opts.readGrouping && opts.sync?.grouping !== false) {
+    const read = opts.readGrouping(parsed.controls ?? {});
+    if (read.grouping) out.grouping = read.grouping;
+    unsupported.push(...read.unsupported);
+  }
   const unknown: UnknownFilter[] = [];
   for (const piece of decomposed?.unknown ?? []) {
     const hidden = piece.fields.filter(isHidden);

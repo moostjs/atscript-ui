@@ -69,6 +69,8 @@ export function isDirtyAgainst(active: PresetSnapshot, current: PresetSnapshot):
     const a = (active as Record<string, unknown>)[aspect];
     if (a === undefined) continue;
     const c = (current as Record<string, unknown>)[aspect];
+    // A view of the table with totals, on a table that has no groups to compare.
+    if (aspect === "grouping" && c === undefined) continue;
     if (!deepEqual(a, c)) return true;
   }
   return false;

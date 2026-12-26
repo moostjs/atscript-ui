@@ -3,6 +3,7 @@ import type { FilterExpr } from "@uniqu/core";
 import { compactFieldFilters } from "../filters/filter-conditions";
 import type { FieldFilters } from "../filters/filter-types";
 import { filterExprFields } from "../filters/uniquery-to-filters";
+import type { DroppedGrouping, TableGrouping, TableGroupingInput } from "../grouping/types";
 import type { PresetSnapshot } from "./preset-types";
 
 /**
@@ -22,6 +23,14 @@ export interface KnownFields {
    * and residual filter conditions.
    */
   server: ReadonlySet<string>;
+  /**
+   * Makes a grouping whole and prunes it: `(g) => resolveGrouping(g, tableDef)`, on a table with a
+   * grouping. Without it the `grouping` aspect passes through.
+   */
+  resolveGrouping?: (grouping: TableGroupingInput) => {
+    grouping: TableGrouping;
+    dropped: DroppedGrouping | null;
+  };
 }
 
 /**
@@ -41,6 +50,8 @@ export interface DroppedFields {
   residual: FilterExpr[];
   /** Dropped sorters. */
   sorters: SortControl[];
+  /** Dropped levels and totals: hidden fields, and what the database cannot do. */
+  grouping?: DroppedGrouping;
 }
 
 /** `[kept, dropped]` in one pass. */
@@ -73,6 +84,7 @@ function columnsAspect(
  *   dropping one only broadens the result.
  * - `sorters` — unknown entries go, the rest keep their priority.
  * - `itemsPerPage` — untouched.
+ * - `grouping` — in full, without the levels, totals and sort the table does not have.
  *
  * `dropped` is `null` when nothing user-visible went (a width-only drop is
  * hygiene). The input is never mutated.
@@ -114,13 +126,21 @@ export function prunePresetSnapshot(
   if (snapshot.sorters) {
     [out.sorters, dropped.sorters] = partition(snapshot.sorters, (s) => isColumn(s.field));
   }
+  if (snapshot.grouping && known.resolveGrouping) {
+    const resolved = known.resolveGrouping(snapshot.grouping);
+    out.grouping = resolved.grouping;
+    if (resolved.dropped) dropped.grouping = resolved.dropped;
+  }
 
+  const { by = [], totals = [], sort } = dropped.grouping ?? {};
+  const grouped = [...by, ...totals, ...(sort?.total ? [sort.total] : [])];
   dropped.fields = [
     ...new Set([
       ...dropped.columns,
       ...dropped.filterFields,
       ...Object.keys(dropped.filters),
       ...dropped.sorters.map((s) => s.field),
+      ...grouped.map((g) => g.field),
     ]),
   ];
   return { snapshot: out, dropped: dropped.fields.length > 0 ? dropped : null };
@@ -135,6 +155,7 @@ export function prunePresetSnapshot(
  *   omitted. Capture writes overrides only.
  * - `filterOps` — a field with no filled condition goes
  *   (`compactFieldFilters`). Table state never holds one.
+ * - `grouping` — `prunePresetSnapshot` has written it in full already.
  *
  * `defaultWidths` maps each column path to its default width — the `d` of
  * its `ColumnWidthsMap` entry. Other aspects pass through. Returns `snapshot`
@@ -222,5 +243,13 @@ export function restoreDroppedEntries(
   if (captured.filters) out.filters = [...captured.filters, ...dropped.filterFields];
   if (captured.filterOps) out.filterOps = { ...captured.filterOps, ...dropped.filters };
   if (captured.sorters) out.sorters = [...captured.sorters, ...dropped.sorters];
+  if (captured.grouping && dropped.grouping) {
+    const { by = [], totals = [], sort = dropped.grouping.sort } = captured.grouping;
+    out.grouping = {
+      by: [...by, ...dropped.grouping.by],
+      totals: [...totals, ...dropped.grouping.totals],
+      ...(sort && { sort }),
+    };
+  }
   return out;
 }

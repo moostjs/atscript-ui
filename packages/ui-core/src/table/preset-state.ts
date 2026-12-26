@@ -375,6 +375,8 @@ export function createPresetState(opts: CreatePresetStateOptions): {
         o.pagination.value = { page: 1, itemsPerPage: value as number };
       },
     },
+    // A table without groups has nothing to hold it.
+    grouping: { capture: () => undefined, apply: () => {} },
   };
 
   function maskAllows(aspect: PresetAspect, mask?: AspectMask): boolean {

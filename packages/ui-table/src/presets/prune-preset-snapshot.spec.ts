@@ -1,5 +1,7 @@
 import type { FilterExpr } from "@uniqu/core";
 import { describe, expect, it } from "vitest";
+import { mockColumn } from "../__tests__/helpers";
+import { resolveGrouping } from "../grouping/normalize";
 import {
   type KnownFields,
   canonicalPresetSnapshot,
@@ -7,6 +9,7 @@ import {
   pruneResidualFilters,
   restoreDroppedEntries,
 } from "./prune-preset-snapshot";
+import { isDirtyAgainst } from "./preset-dirty";
 import type { PresetSnapshot } from "./preset-types";
 
 // `score` is a client-owned (display) column: a column, but not server-backed.
@@ -246,5 +249,63 @@ describe("canonicalPresetSnapshot", () => {
     };
     canonicalPresetSnapshot(withDefault, defaults);
     expect(withDefault.columns?.columnWidths).toEqual({ name: "10em" });
+  });
+});
+
+describe("the grouping of a view", () => {
+  const source = {
+    columns: [
+      mockColumn("country", { dimension: true }),
+      mockColumn("price", { valueKind: "number", measure: true, total: "avg" }),
+    ],
+    totals: { fns: ["avg" as const, "count" as const], periods: [] },
+  };
+  const withGroups: KnownFields = { ...known, resolveGrouping: (g) => resolveGrouping(g, source) };
+  const totals = [
+    { fn: "avg" as const, field: "price" },
+    { fn: "count" as const, field: "*" },
+  ];
+
+  it("comes in full, so that the short form of a system view is not dirty", () => {
+    const { snapshot, dropped } = prunePresetSnapshot(
+      { grouping: { by: ["country"] } },
+      withGroups,
+    );
+    expect(snapshot.grouping).toEqual({ by: [{ field: "country" }], totals });
+    expect(dropped).toBeNull();
+    const active = canonicalPresetSnapshot(snapshot, {});
+    expect(isDirtyAgainst(active, { grouping: { by: [{ field: "country" }], totals } })).toBe(
+      false,
+    );
+    expect(isDirtyAgainst(active, { grouping: { by: [], totals } })).toBe(true);
+  });
+
+  it("drops hidden fields and puts them back when the view is saved", () => {
+    const cost = { fn: "sum" as const, field: "cost" };
+    const stored: PresetSnapshot = {
+      grouping: {
+        by: [{ field: "email" }, { field: "country" }],
+        totals: [...totals, cost],
+        sort: { total: cost, direction: "desc" },
+      },
+    };
+    const { snapshot, dropped } = prunePresetSnapshot(stored, withGroups);
+    expect(snapshot).toEqual({ grouping: { by: [{ field: "country" }], totals } });
+    expect(dropped!.fields).toEqual(["email", "cost"]);
+    expect(restoreDroppedEntries(snapshot, dropped!)).toEqual({
+      grouping: {
+        by: [{ field: "country" }, { field: "email" }],
+        totals: [...totals, cost],
+        sort: { total: cost, direction: "desc" },
+      },
+    });
+  });
+
+  it("on a table without groups it stays as it is and is no change", () => {
+    const stored: PresetSnapshot = { sorters: [], grouping: { by: ["email"] } };
+    const { snapshot, dropped } = prunePresetSnapshot(stored, known);
+    expect(snapshot).toEqual(stored);
+    expect(dropped).toBeNull();
+    expect(isDirtyAgainst(snapshot, { sorters: [] })).toBe(false);
   });
 });

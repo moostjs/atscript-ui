@@ -1,4 +1,5 @@
 import type { FilterCondition } from "../filters/filter-types";
+import type { GroupingField, GroupingSort, GroupingTotal } from "../grouping/types";
 
 export interface PresetColumnWidthEntry {
   field: string;
@@ -13,6 +14,13 @@ export interface PresetFilterOpEntry {
 export interface PresetSorterEntry {
   field: string;
   direction: "asc" | "desc";
+}
+
+export interface PresetGrouping {
+  by: GroupingField[];
+  /** Missing: the totals the table has by itself. */
+  totals?: GroupingTotal[];
+  sort?: GroupingSort;
 }
 
 /**
@@ -33,4 +41,5 @@ export interface PresetSnapshotWire {
   filterOps?: PresetFilterOpEntry[];
   sorters?: PresetSorterEntry[];
   itemsPerPage?: number;
+  grouping?: PresetGrouping;
 }

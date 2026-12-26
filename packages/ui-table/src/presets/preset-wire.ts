@@ -40,6 +40,14 @@ export function toWireSnapshot(snapshot: PresetSnapshot): PresetSnapshotWire {
   }
   if (snapshot.sorters) wire.sorters = snapshot.sorters;
   if (snapshot.itemsPerPage !== undefined) wire.itemsPerPage = snapshot.itemsPerPage;
+  if (snapshot.grouping) {
+    const { by = [], totals, sort } = snapshot.grouping;
+    wire.grouping = {
+      by: by.map((entry) => (typeof entry === "string" ? { field: entry } : entry)),
+      ...(totals && { totals: [...totals] }),
+      ...(sort && { sort }),
+    };
+  }
   return wire;
 }
 
@@ -63,5 +71,6 @@ export function fromWireSnapshot(wire: PresetSnapshotWire): PresetSnapshot {
   }
   if (wire.sorters) snapshot.sorters = wire.sorters;
   if (wire.itemsPerPage !== undefined) snapshot.itemsPerPage = wire.itemsPerPage;
+  if (wire.grouping) snapshot.grouping = wire.grouping;
   return snapshot;
 }
