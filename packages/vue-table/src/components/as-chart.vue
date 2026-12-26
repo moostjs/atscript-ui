@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ChartPoint, ChartRef, ChartType } from "@atscript/ui-core/table";
+import type { ChartPoint, ChartRef, ChartTrend, ChartType } from "@atscript/ui-core/table";
 import type { GroupingField, GroupingTotal } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, useId, useTemplateRef, type Component } from "vue";
 import { useAsChartShown } from "../composables/use-as-chart-shown";
 import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableChart } from "../composables/use-table-chart";
@@ -10,26 +10,33 @@ import { useTableContext } from "../composables/use-table-state";
 import type { AsChartDrawingProps } from "../types";
 import AsChartBars from "./defaults/as-chart-bars.vue";
 import AsChartColumns from "./defaults/as-chart-columns.vue";
+import AsChartLine from "./defaults/as-chart-line.vue";
+import AsChartPie from "./defaults/as-chart-pie.vue";
 
 /**
  * One total by one field, over the rows of the table around it (`<AsTableRoot>` with a `grouping`):
- * columns for periods, bars for values. A click filters the table by a point, a second one takes
- * that back. The drawing can be another one: the default slot, or for all charts `controls.chart`.
+ * columns or a line for periods, bars, a donut or a pie for values. A click filters the table by a
+ * point, a second one takes that back. The drawing can be another one: the default slot, or for all charts `controls.chart`.
  */
 const props = defineProps<{
   /** The field with a point per value; `{ field, period }` for a timestamp. */
   by: string | GroupingField;
   /** Default: the first total of the table's `grouping`. */
   total?: string | GroupingTotal;
-  /** Default: columns for a period, else bars. */
+  /**
+   * Default: columns for a period, else bars. What cannot be drawn truly is drawn as one of these: a
+   * line needs periods, a donut and a pie values with a sum or a number of rows, none below zero.
+   */
   type?: ChartType;
-  /** How many values before "Others": 10 by default. */
+  /** With columns or a line: the straight line nearest to them, and its change per period in words. */
+  trend?: boolean;
+  /** How many values before "Others": 10 by default, in a donut and a pie 5, and there 8 at most. */
   limit?: number;
   /** In place of the title. */
   label?: string;
 }>();
 
-defineSlots<{
+const slots = defineSlots<{
   /** Replaces the drawing. Title, currencies, loading, errors and "no data" stay. */
   default?: (props: AsChartDrawingProps) => unknown;
   /** Replaces the content of the head. The title in it needs `id`: it names the chart. */
@@ -42,24 +49,43 @@ defineSlots<{
     ref: string | undefined;
     setRef: (value: string) => void;
     id: string;
+    /** Its `label` needs `trendId`: it describes the chart. */
+    trend: ChartTrend | undefined;
+    trendId: string | undefined;
   }) => unknown;
   /** No rows match. */
   empty?: () => unknown;
 }>();
 
-const { controls } = useTableContext();
+const { controls, state } = useTableContext();
 const chart = useTableChart(() => props);
-const { points, title, refs, ref: currentRef, refLabel } = chart;
+const { type, points, title, trend, refs, ref: currentRef, refLabel } = chart;
 const { loading, outdated, error, isEmpty, hasNothing } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
 const id = useId();
 useKeptFocus(useTemplateRef<HTMLElement>("root"));
 
+const DRAWINGS: Record<ChartType, Component> = {
+  bars: AsChartBars,
+  columns: AsChartColumns,
+  line: AsChartLine,
+  donut: AsChartPie,
+  pie: AsChartPie,
+};
+/** The point under the pointer: the others are not rendered again for each one. */
+const usesShown = computed(() => DRAWINGS[type.value] === AsChartPie);
+/** Before the table knows its fields the one asked for: the chart is as high as it will be. */
+const drawnType = computed(() => (!state.grouping.value && props.type) || type.value);
+/** Our donut has the value in its hole. */
+const hasValue = computed(() => drawnType.value !== "donut" || !!slots.default || !!controls.chart);
+const trendId = computed(() => (trend.value ? `${id}-trend` : undefined));
+
 const drawing = computed<AsChartDrawingProps>(() => ({
   chart,
-  type: chart.type.value,
+  type: type.value,
   labelledby: id,
+  trendId: trendId.value,
   shown: shown.value,
   show,
 }));
@@ -74,9 +100,15 @@ const drawing = computed<AsChartDrawingProps>(() => ({
     :aria-busy="(loading && !outdated) || undefined"
   >
     <figcaption class="as-chart-head">
-      <slot name="head" v-bind="{ id, title, shown, refs, ref: currentRef, setRef: chart.setRef }">
+      <slot
+        name="head"
+        v-bind="{ id, title, trend, trendId, shown, refs, ref: currentRef, setRef: chart.setRef }"
+      >
         <span :id="id" class="as-chart-title">{{ title }}</span>
-        <span class="as-chart-value" aria-hidden="true">
+        <span v-if="trend" :id="trendId" class="as-chart-trend">
+          <span class="as-chart-trend-key" aria-hidden="true" />{{ trend.label }}
+        </span>
+        <span v-if="hasValue" class="as-chart-value" aria-hidden="true">
           <template v-if="shown">
             <span class="as-chart-value-name">{{ shown.text }}:</span>
             <span class="as-chart-value-amount">{{ shown.label }}</span>
@@ -96,7 +128,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
         </span>
       </slot>
     </figcaption>
-    <div class="as-chart-body" :class="{ 'as-chart-busy': outdated }">
+    <div class="as-chart-body" :class="{ 'as-chart-busy': outdated }" :data-type="drawnType">
       <div v-if="error" class="as-chart-note" role="alert">
         <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
         <span class="as-analytical-table-note-text" :title="error.message">{{
@@ -108,13 +140,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
       </div>
       <slot v-else-if="points.length > 0" v-bind="drawing">
         <component :is="controls.chart" v-if="controls.chart" v-bind="drawing" />
-        <!-- Ours do not use `shown`, and are not rendered again for each point. -->
-        <component
-          :is="drawing.type === 'columns' ? AsChartColumns : AsChartBars"
-          v-else
-          v-bind="drawing"
-          :shown="null"
-        />
+        <component :is="DRAWINGS[type]" v-else v-bind="drawing" :shown="usesShown ? shown : null" />
       </slot>
       <div v-else-if="loading" class="as-chart-loading" aria-hidden="true" />
       <slot v-else-if="isEmpty" name="empty">

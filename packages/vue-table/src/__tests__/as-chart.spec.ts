@@ -314,6 +314,145 @@ describe("<AsChart>", () => {
     expect(months.list().attributes("aria-orientation")).toBe("vertical");
   });
 
+  it("a line with its trend: SVG behind the same buttons, a dot for each value", async () => {
+    const { wrapper, list, options, names } = await open({ ...MONTHS, type: "line", trend: true });
+    expect(list().classes()).toEqual(["as-chart-points"]);
+    expect(list().attributes("aria-orientation")).toBe("horizontal");
+    expect(names()[0]).toMatch(/^January 2026: \d+$/u);
+    const text = wrapper.get(".as-chart-head > .as-chart-trend");
+    expect(text.text()).toMatch(/^Trend: [-+]?[\d.]+ per month$/u);
+    expect(list().attributes("aria-describedby")).toBe(text.attributes("id"));
+    const svg = wrapper.get("svg.as-chart-lines");
+    expect(svg.element.nextElementSibling).toBe(list().element);
+    expect(svg.attributes()).toMatchObject({ viewBox: "0 0 100 100", "aria-hidden": "true" });
+    expect(svg.findAll("path").map((path) => path.classes())).toEqual([
+      ["as-chart-trend-line"],
+      ["as-chart-line"],
+    ]);
+    expect(svg.get(".as-chart-line").attributes("d")).toMatch(/^M[\d.]+ [\d.]+L/u);
+    expect(options().every((option) => option.find(".as-chart-dot").exists())).toBe(true);
+    expect(wrapper.find(".as-chart-dot[data-hidden]").exists()).toBe(false);
+    await options()[1]!.trigger("click");
+    expect(svg.get(".as-chart-line").attributes("data-pale")).toBe("");
+    expect(wrapper.get(".as-chart-trend").text()).toBe(text.text());
+  });
+
+  it("a trend over columns lies on top of them; without the prop there is none", async () => {
+    const { wrapper, list } = await open({ ...MONTHS, trend: true });
+    const svg = wrapper.get("svg.as-chart-lines");
+    expect(svg.element.previousElementSibling).toBe(list().element);
+    const [edge, line] = svg.findAll("path");
+    expect([edge!.classes(), line!.classes()]).toEqual([
+      ["as-chart-trend-edge"],
+      ["as-chart-trend-line"],
+    ]);
+    expect(edge!.attributes("d")).toBe(line!.attributes("d"));
+    const plain = await open(MONTHS);
+    expect(plain.wrapper.find("svg, .as-chart-trend").exists()).toBe(false);
+    expect(plain.list().attributes("aria-describedby")).toBeUndefined();
+  });
+
+  it("a donut: a ring, the whole in its hole, and the legend as the list box", async () => {
+    const { wrapper, list, options, names, state, load } = await open({
+      ...COUNTRIES,
+      type: "donut",
+      limit: 3,
+    });
+    expect(list().classes()).toEqual(["as-chart-legend"]);
+    expect(list().attributes("aria-orientation")).toBe("vertical");
+    expect(names()).toContain("Others: 48, 40%");
+    const slices = () => wrapper.findAll("path.as-chart-slice");
+    const colors = (all: ReturnType<typeof slices>) =>
+      all.map((el) => el.attributes("data-slot") ?? "rest");
+    expect(colors(slices())).toEqual(["1", "2", "3", "rest"]);
+    expect(colors(wrapper.findAll(".as-chart-swatch"))).toEqual(["1", "2", "3", "rest"]);
+    expect(slices()[3]!.attributes("data-fixed")).toBe("");
+    const hole = () => wrapper.get(".as-chart-hole").element;
+    const inHole = () => [...hole().children].map((el) => el.textContent);
+    expect(inHole()).toEqual(["Total", "120"]);
+    expect(hole().getAttribute("style")).toBe("--as-chart-chars: 3;");
+    // The hole has the value: the head does not say it once more.
+    expect(wrapper.find(".as-chart-value").exists()).toBe(false);
+
+    // Slice and row are one: under the pointer, and by a click.
+    const name = options()[1]!.get(".as-chart-legend-name").text();
+    await slices()[1]!.trigger("pointermove", { pointerType: "mouse" });
+    expect(inHole()).toEqual([name, "24"]);
+    expect(options()[1]!.attributes("data-on")).toBe("");
+    expect(slices().map((slice) => slice.attributes("data-on"))).toEqual([
+      undefined,
+      "",
+      undefined,
+      undefined,
+    ]);
+    await wrapper.get("svg").trigger("pointerleave");
+    expect(inHole()[0]).toBe("Total");
+    await slices()[1]!.trigger("click");
+    expect(Object.keys(state.filters.value)).toEqual(["country"]);
+    await load();
+    expect(options()).toHaveLength(4);
+    expect(options()[1]!.attributes("aria-selected")).toBe("true");
+    expect(options()[1]!.attributes("data-on")).toBeUndefined();
+    expect(slices()[1]!.attributes("data-on")).toBe("");
+    expect(wrapper.get(".as-chart-pie").attributes("data-chosen")).toBe("");
+    expect(inHole()).toEqual([name, "24"]);
+    await options()[1]!.trigger("click");
+    expect(state.filters.value.country ?? []).toEqual([]);
+  });
+
+  it("a pie has no hole, its value is in the head; more than 5 slices take other colours", async () => {
+    const { wrapper } = await open({ ...COUNTRIES, type: "pie" });
+    expect(wrapper.find(".as-chart-hole").exists()).toBe(false);
+    expect(wrapper.find(".as-chart-value").exists()).toBe(true);
+    expect(wrapper.get(".as-chart-pie").attributes("data-many")).toBeUndefined();
+    const many = await open({ by: "customerId", total: COUNT, type: "pie", limit: 7 });
+    expect(many.wrapper.get(".as-chart-pie").attributes("data-many")).toBe("");
+    const single = await open(
+      { ...COUNTRIES, type: "pie" },
+      {},
+      { forceFilters: { country: "FR" } },
+    );
+    expect(single.wrapper.get(".as-chart-slice").attributes("data-only")).toBe("");
+    expect(single.names()).toEqual(["FR: 24, 100%"]);
+  });
+
+  it("an average has no parts: its donut is drawn as bars, with the value in the head", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const total = { fn: "avg", field: "score" };
+    const { wrapper, list } = await open({ by: "country", total, type: "donut" });
+    expect(list().classes()).toEqual(["as-chart-bars"]);
+    expect(wrapper.get(".as-chart-body").attributes("data-type")).toBe("bars");
+    expect(wrapper.find(".as-chart-value").exists()).toBe(true);
+    expect(warn.mock.calls.join()).toContain("donut");
+    warn.mockRestore();
+  });
+
+  it("is as high as its type from the start on, before the table knows its fields", async () => {
+    sales.meta.mockImplementationOnce(() => new Promise(() => {}));
+    const { wrapper } = await open({ ...COUNTRIES, type: "donut" });
+    expect(wrapper.find(".as-chart-loading").exists()).toBe(true);
+    expect(wrapper.get(".as-chart-body").attributes("data-type")).toBe("donut");
+    expect(wrapper.find(".as-chart-value").exists()).toBe(false);
+  });
+
+  it("a drawing and a head of one's own get the trend; a donut of one's own keeps the value", async () => {
+    let given!: AsChartDrawingProps;
+    const { wrapper } = await open(
+      { ...MONTHS, trend: true },
+      {
+        default: (props: AsChartDrawingProps) => ((given = props), h("p")),
+        head: ({ id, title, trend, trendId }) => [
+          h("h3", { id }, title),
+          h("small", { id: trendId }, trend?.label),
+        ],
+      },
+    );
+    expect(given.trendId).toBe(wrapper.get("small").attributes("id"));
+    expect(wrapper.get("small").text()).toBe(given.chart.trend.value!.label);
+    const donut = await open({ ...COUNTRIES, type: "donut" }, { default: () => h("p") });
+    expect(donut.wrapper.find(".as-chart-value").exists()).toBe(true);
+  });
+
   it("the slot `head` replaces title, value and switch", async () => {
     const head = vi.fn(({ id, title, ref: current }) => h("h3", { id }, `${title} (${current})`));
     const { wrapper } = await open({ by: "country", total: "revenue", label: "Sales" }, { head });

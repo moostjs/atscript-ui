@@ -90,7 +90,8 @@ export {
   useAsGroupRowsTable,
   type GroupRowsTableProps,
 } from "./composables/use-as-group-rows-table";
-// A chart: what it shows, the pointer and the keys on it, the point its head names, its names below
+// A chart: what it shows, the pointer and the keys on it, the point its head names, its names below,
+// and the shapes of a line, a trend and a ring
 export { useTableChart, type UseTableChartReturn } from "./composables/use-table-chart";
 export {
   useAsChartList,
@@ -99,13 +100,23 @@ export {
 } from "./composables/use-as-chart-list";
 export { useAsChartShown } from "./composables/use-as-chart-shown";
 export { chartNames } from "@atscript/ui-core/table";
+export { chartLine, chartSlices, chartTrend } from "@atscript/ui-table";
+export type {
+  ChartLine,
+  ChartNode,
+  ChartShapePoint,
+  ChartSlice,
+  ChartTrendLine,
+} from "@atscript/ui-table";
 export type {
   ChartName,
   ChartPoint,
   ChartRef,
   ChartShown,
   ChartTick,
+  ChartTrend,
   ChartType,
+  ChartWhole,
   FailedGroupsRow,
   GroupingChip,
   GroupRow,
@@ -230,6 +241,8 @@ export {
   AsCellUnion,
   AsChartBars,
   AsChartColumns,
+  AsChartLine,
+  AsChartPie,
   AsColumnMenu,
   AsConfigDialog,
   AsConfirmDialog,

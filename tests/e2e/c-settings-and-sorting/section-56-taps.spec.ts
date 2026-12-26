@@ -19,6 +19,15 @@ test.use({ hasTouch: true, viewport: MOBILE_VIEWPORT });
 const isSelected = (option: Locator, selected: boolean) =>
   expect(option).toHaveAttribute("aria-selected", String(selected));
 
+/**
+ * The popup is on the screen, not only in the page: nobody taps beside it before. `touchscreen.tap`
+ * does not wait for that, and Reka and Radix listen from a timer on that starts with the popup.
+ */
+const painted = (popup: Locator) =>
+  popup.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(() => done()))),
+  );
+
 test("56.1 the settings: a tap checks a column, and moves it by its buttons", async ({ page }) => {
   await gotoTable(page, "users");
   const dialog = await openConfigDialog(page, "columns");
@@ -101,6 +110,7 @@ test("56.4b a tap on the empty page closes a menu, the reason at a header and a 
   await expect(table.locator("tfoot")).toBeVisible();
   const closes = async (popup: Locator) => {
     await expect(popup).toBeVisible();
+    await painted(popup);
     await page.touchscreen.tap(300, 5);
     await expect(popup).toHaveCount(0);
   };
