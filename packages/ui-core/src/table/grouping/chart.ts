@@ -3,8 +3,11 @@ import {
   ALL_TIME,
   chartNumber,
   chartScale,
+  chartTrend,
+  changeText,
   chosenValues,
   commonRanges,
+  DEV,
   groupFilter,
   groupKey,
   hasRanges,
@@ -15,16 +18,21 @@ import {
   loadTopGroups,
   measureRefs,
   onlyValueOf,
+  partText,
   periodRange,
+  periodWeekStart,
+  periodZone,
   rangeConditions,
   rangesOfConditions,
   sameConditions,
   selectionSignature,
+  sumOfValues,
   tickText,
   totalKey,
   totalMeasure,
   totalText,
   valueConditions,
+  type ChartTrendLine,
   type FilterCondition,
   type GroupingField,
   type GroupingTotal,
@@ -33,6 +41,7 @@ import {
   type TotalEntry,
   type TotalsGroup,
 } from "@atscript/ui-table";
+import { bucketLabel } from "@uniqu/core";
 import {
   computed,
   shallowRef,
@@ -49,7 +58,7 @@ import { requestShareOf } from "./request-share";
 import { clockKeyOf, pageSizeOf, roundOf, type Round } from "./rounds";
 import { createGroupingTexts } from "./texts";
 
-export type ChartType = "bars" | "columns";
+export type ChartType = "bars" | "columns" | "line" | "donut" | "pie";
 
 export interface TableChartOptions {
   /** One point per value of this field; a timestamp alone takes the period of its column. */
@@ -58,10 +67,16 @@ export interface TableChartOptions {
   total?: string | GroupingTotal;
   /**
    * How it is drawn: columns for a period, else bars. The field alone decides which points there are:
-   * periods in the order of time, values with the largest first.
+   * periods in the order of time, values with the largest first. A line needs a period; a donut and a
+   * pie need values, and a total whose parts add up. Else it is drawn as one of the first two.
    */
   type?: ChartType;
-  /** How many values before "Others": 10 by default. A chart by a period shows 60 periods at most. */
+  /** With periods as columns or as a line: the straight line nearest to them. */
+  trend?: boolean;
+  /**
+   * How many values before "Others": 10 by default, in a donut and a pie 5, and there 8 at most. A
+   * chart by a period shows 60 periods at most.
+   */
   limit?: number;
   /** In place of the title. */
   label?: string;
@@ -87,6 +102,10 @@ export interface ChartPoint {
   /** The rows without a value, or with an empty text. */
   isEmptyGroup: boolean;
   canChoose: boolean;
+  /** In percent of all points together, not rounded; `null` where they are no parts of a whole. */
+  part: number | null;
+  /** `44%`, `<1%` */
+  partText: string;
   /** The value as the server gave it, 0 for a period without rows; missing when there is none. */
   entry: TotalEntry | undefined;
 }
@@ -99,6 +118,19 @@ export interface ChartTick {
   place: number;
 }
 
+/** The straight line nearest to the periods. The one that is not over yet does not count in it. */
+export interface ChartTrend extends ChartTrendLine {
+  /** "Trend: +€1,234.00 per month" */
+  label: string;
+}
+
+/** All points together. */
+export interface ChartWhole {
+  value: number;
+  /** In full, as the label of a point. */
+  label: string;
+}
+
 /** A currency or a unit, or both, that the chart can show. */
 export interface ChartRef {
   value: string;
@@ -107,9 +139,13 @@ export interface ChartRef {
 
 /** All of a chart but its elements. */
 export interface TableChart extends Unit {
+  /** What is drawn, which can be another one than asked for. It changes together with the points. */
   type: ComputedRef<ChartType>;
   points: ComputedRef<ChartPoint[]>;
-  /** Round numbers, zero among them. Bars have none: their axis ends at the longest bar. */
+  trend: ComputedRef<ChartTrend | undefined>;
+  /** Missing where the points are no parts of a whole: averages, amounts below zero. */
+  whole: ComputedRef<ChartWhole | undefined>;
+  /** Round numbers, zero among them, for columns and a line. The axis of bars ends at the longest. */
   ticks: ComputedRef<ChartTick[]>;
   /** The place of zero in percent of the axis. */
   zero: ComputedRef<number>;
@@ -144,6 +180,9 @@ export interface TableChart extends Unit {
 }
 
 const DEFAULT_LIMIT = 10;
+/** More slices nobody tells apart. */
+const DEFAULT_SLICES = 5;
+const MAX_SLICES = 8;
 const MAX_PERIODS = 60;
 /** Periods found for other filters. */
 const MAX_KEPT = 50;
@@ -151,6 +190,7 @@ const MAX_KEPT = 50;
 interface AskedChart extends Asked {
   by: GroupingField;
   total: GroupingTotal;
+  /** Without what only the numbers can rule out. */
   type: ChartType;
   limit: number;
   /** The fields with the currency and the unit of the total. */
@@ -168,6 +208,9 @@ interface ChartPage {
   period?: PeriodUnit;
   /** With a period: all from the first to the last one. */
   labels?: readonly string[];
+  hasGaps?: boolean;
+  /** When it was loaded. */
+  now: number;
   more: boolean;
   refs: RefChoice[];
   ref?: RefChoice;
@@ -236,22 +279,44 @@ export function createTableChart(
 
   const asked = computed<AskedChart | null>(() => {
     if (!state.grouping.value || !input.value) return null;
-    const { type, limit = DEFAULT_LIMIT } = options();
     const own = grouped.resolve(input.value);
     const [by] = own.by;
     const [total] = own.totals;
     if (!by || !total) return null;
     const column = columnOf(total.field);
+    const { type } = typeOf(options().type, by, total);
+    const isRound = isRing(type);
+    const limit = pageSizeOf(options().limit ?? (isRound ? DEFAULT_SLICES : DEFAULT_LIMIT));
     const out = {
       by,
       total,
-      type: type ?? (by.period ? "columns" : "bars"),
-      limit: pageSizeOf(limit),
+      limit: isRound ? Math.min(limit, MAX_SLICES) : limit,
       refFields: column ? measureRefs(column) : [],
     };
     const ref = out.refFields.length > 0 ? askedRef.value : undefined;
-    return { ...out, hasPeriods: by.period !== undefined, key: JSON.stringify([out, ref]) };
+    const key = JSON.stringify([out, ref]);
+    return { ...out, type, hasPeriods: by.period !== undefined, key };
   });
+
+  const told = new Set<string>();
+  /** Tells a developer, once, that the chart is not as asked for. */
+  function explain(): void {
+    const what = asked.value;
+    if (!DEV || !what) return;
+    const { type, limit = 0 } = options();
+    const { type: drawn, why } = typeOf(type, what.by, what.total);
+    const messages = [
+      why && `A chart ${why}. It is drawn as ${drawn}.`,
+      isRing(drawn) &&
+        limit > MAX_SLICES &&
+        `A ${drawn} shows ${MAX_SLICES} values at most, not ${limit}: the others are in "Others".`,
+    ];
+    for (const message of messages) {
+      if (!message || told.has(message)) continue;
+      told.add(message);
+      console.warn(`[atscript-ui] ${message}`);
+    }
+  }
 
   // ── The filter of its field ─────────────────────────────────
 
@@ -293,7 +358,7 @@ export function createTableChart(
         isStart ? refsOf(what, roundOf(grouped.scope(), round.epoch), ask) : [],
       ]);
       const ref = pickRef(refs, ofChosen[0]?.value);
-      const page = { what, refs, ref, groups: [], more: false };
+      const page = { what, refs, ref, groups: [], more: false, now: Date.now() };
       currentRef.value = ref?.value;
       if (refFields.length > 0 && !ref) return page;
 
@@ -374,6 +439,7 @@ export function createTableChart(
       ...loader,
       run(round) {
         if (round && input.value) grouped.report(input.value);
+        if (round) explain();
         loader.run(round);
       },
     },
@@ -385,6 +451,12 @@ export function createTableChart(
 
   // ── What it shows ───────────────────────────────────────────
 
+  /** What the points are of. Another way to draw the same ones needs no request. */
+  const shown = computed(() => {
+    const what = page.value?.what;
+    return what && asked.value?.key === what.key ? asked.value : what;
+  });
+
   const measure = computed(() => {
     const what = page.value?.what;
     const { locale } = state.textOptions.value;
@@ -393,7 +465,7 @@ export function createTableChart(
     );
   });
 
-  type Drawn = Omit<ChartPoint, "isChosen" | "canChoose" | "start" | "share">;
+  type Drawn = Omit<ChartPoint, "isChosen" | "canChoose" | "start" | "share" | "part" | "partText">;
 
   const drawn = computed<Drawn[]>(() => {
     const now = page.value;
@@ -443,10 +515,33 @@ export function createTableChart(
     return points;
   });
 
+  const whole = computed<ChartWhole | undefined>(() => {
+    const now = page.value;
+    if (!now || !measure.value || now.more || !addsUp(now.what.total)) return undefined;
+    const known = drawn.value.filter((point) => point.size !== null);
+    if (known.some((point) => point.size! < 0)) return undefined;
+    const all = sumOfValues(known.map((point) => point.entry!.value as number | string));
+    const value = chartNumber(all, measure.value);
+    if (!value) return undefined;
+    const { total } = now.what;
+    const entry = { value: all, refs: now.ref?.refs };
+    const label = totalText(total, columnOf(total.field), entry, state.textOptions.value);
+    return { value, label };
+  });
+
+  const type = computed<ChartType>(() => {
+    const what = shown.value ?? asked.value;
+    if (!what) return "bars";
+    // The numbers of the moment, not a mistake: nobody is told.
+    if (page.value && isRing(what.type) && !whole.value) return "bars";
+    return what.type === "line" && page.value?.hasGaps ? "columns" : what.type;
+  });
+  const isInTime = () => type.value === "columns" || type.value === "line";
+
   const scale = computed(() =>
     chartScale(
       drawn.value.map((point) => point.size),
-      { isExact: page.value?.what.type === "bars", isWhole: measure.value?.isWhole },
+      { isExact: !isInTime(), isWhole: measure.value?.isWhole },
     ),
   );
 
@@ -491,12 +586,36 @@ export function createTableChart(
       const target = targets.value.get(key);
       return !!times && !!target?.times && hasRanges(times, target.times);
     };
+    const all = whole.value?.value;
+    const { locale } = state.textOptions.value;
+    const partOf = (size: number | null) => {
+      const part = all === undefined || size === null ? null : (size / all) * 100;
+      return { part, partText: part === null ? "" : partText(part, locale) };
+    };
     return drawn.value.map((point) => ({
       ...point,
       ...scale.value.barOf(point.size),
+      ...partOf(point.size),
       isChosen: isChosen(point),
       canChoose: targets.value.get(point.key)?.conditions !== undefined,
     }));
+  });
+
+  const trend = computed<ChartTrend | undefined>(() => {
+    const now = page.value;
+    const { period } = now ?? {};
+    if (!options().trend || !now || !period || now.hasGaps || !isInTime()) return undefined;
+    // It is not over: what it has so far would always pull the line down.
+    const clock = grouped.clock.value;
+    const present = bucketLabel(now.now, period, periodZone(clock), periodWeekStart(clock));
+    const bars = drawn.value.map((point) => ({ ...point, ...scale.value.barOf(point.size) }));
+    const line = chartTrend(bars, (point) => point.value === present);
+    if (!line) return undefined;
+    const { total } = now.what;
+    const value = line.perStep * 10 ** (measure.value?.minorDigits ?? 0);
+    const entry = { value, refs: now.ref?.refs };
+    const change = changeText(total, columnOf(total.field), entry, state.textOptions.value);
+    return { ...line, label: texts.t(PERIOD_TEXTS[period].trend, { change }) };
   });
 
   // ── Choosing ────────────────────────────────────────────────
@@ -534,7 +653,7 @@ export function createTableChart(
     if (label !== undefined || !what) return label ?? "";
     const total = texts.totals([what.total])[0]!.text;
     const period = page.value?.period ?? what.by.period;
-    if (period) return texts.t(PERIOD_TITLES[period], { total });
+    if (period) return texts.t(PERIOD_TEXTS[period].title, { total });
     const field = texts.label(what.by.field);
     const { locale } = state.textOptions.value;
     return texts.t("UI_CHART_BY_FIELD", {
@@ -545,8 +664,10 @@ export function createTableChart(
   });
 
   return {
-    type: computed(() => page.value?.what.type ?? asked.value?.type ?? "bars"),
+    type,
     points,
+    trend,
+    whole,
     ticks: computed(() => {
       const { locale } = state.textOptions.value;
       return scale.value.ticks.map((value) => ({
@@ -604,14 +725,39 @@ export function createTableChart(
   };
 }
 
-const PERIOD_TITLES: Record<PeriodUnit, string> = {
-  hour: "UI_CHART_BY_HOUR",
-  day: "UI_CHART_BY_DAY",
-  week: "UI_CHART_BY_WEEK",
-  month: "UI_CHART_BY_MONTH",
-  quarter: "UI_CHART_BY_QUARTER",
-  year: "UI_CHART_BY_YEAR",
+const PERIOD_TEXTS: Record<PeriodUnit, { title: string; trend: string }> = {
+  hour: { title: "UI_CHART_BY_HOUR", trend: "UI_CHART_TREND_HOUR" },
+  day: { title: "UI_CHART_BY_DAY", trend: "UI_CHART_TREND_DAY" },
+  week: { title: "UI_CHART_BY_WEEK", trend: "UI_CHART_TREND_WEEK" },
+  month: { title: "UI_CHART_BY_MONTH", trend: "UI_CHART_TREND_MONTH" },
+  quarter: { title: "UI_CHART_BY_QUARTER", trend: "UI_CHART_TREND_QUARTER" },
+  year: { title: "UI_CHART_BY_YEAR", trend: "UI_CHART_TREND_YEAR" },
 };
+
+const isRing = (type: ChartType | undefined): boolean => type === "donut" || type === "pie";
+/** An average, a least value or a number of different ones is no part of that of all rows. */
+const addsUp = ({ fn }: GroupingTotal): boolean => fn === "sum" || fn === "count";
+
+/** How a chart can be drawn by its field and its total, and why not as asked for. */
+function typeOf(
+  wish: ChartType | undefined,
+  by: GroupingField,
+  total: GroupingTotal,
+): { type: ChartType; why?: string } {
+  const type = by.period ? "columns" : "bars";
+  if (!wish) return { type };
+  if (wish === "line" && !by.period) {
+    return { type, why: `by "${by.field}" is no line: nothing is between two of its values` };
+  }
+  if (isRing(wish) && by.period) {
+    return { type, why: `by "${by.field}" is no ${wish}: periods are no parts of a whole` };
+  }
+  if (isRing(wish) && !addsUp(total)) {
+    const why = `of ${totalKey(total)} is no ${wish}: only a sum or a number of rows has parts`;
+    return { type, why };
+  }
+  return { type: wish };
+}
 
 /**
  * A label in the middle of an English sentence: `Sold at` is `sold at`. The name of the field has to

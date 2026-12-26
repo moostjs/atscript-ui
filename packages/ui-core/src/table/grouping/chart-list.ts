@@ -53,6 +53,10 @@ export interface ChartList extends Unit {
   onPointerup: (event: PointerLike) => void;
   onPointercancel: () => void;
   onPointerleave: () => void;
+  /** For the slices of a ring, each with the key of its point in `data-key`: they act as the points. */
+  onSliceClick: (event: Pick<MouseEvent, "target">) => void;
+  onSlicePointermove: (event: Pick<PointerEvent, "target" | "pointerType">) => void;
+  onSlicePointerleave: () => void;
 }
 
 type KeyLike = Pick<
@@ -82,13 +86,19 @@ export function createChartList(opts: ChartListOptions): ChartList {
   /** The click after a finger that has chosen. */
   let isClickDone = false;
 
-  const isColumns = () => opts.type() === "columns";
+  /** Side by side over the whole width; else one below the other. */
+  const isColumns = () => opts.type() === "columns" || opts.type() === "line";
   const elements = () => [...(opts.list.value?.querySelectorAll<HTMLElement>(OPTION) ?? [])];
   const show = () => opts.show(pointed ?? (isFocusVisible ? focused : null));
 
   function pointAt(target: EventTarget | null): ChartPoint | null {
     const option = (target as Element | null)?.closest<HTMLElement>(OPTION);
     return (option && opts.points()[elements().indexOf(option)]) || null;
+  }
+
+  function sliceAt(target: EventTarget | null): ChartPoint | null {
+    const key = (target as Element | null)?.closest("[data-key]")?.getAttribute("data-key");
+    return opts.points().find((point) => point.key === key) ?? null;
   }
 
   /** The column at a place of the window, also beside its bar. */
@@ -135,6 +145,11 @@ export function createChartList(opts: ChartListOptions): ChartList {
     };
   }
 
+  function pick(point: ChartPoint): void {
+    hold(point);
+    if (point.canChoose) opts.choose(point);
+  }
+
   function endOfFinger(): void {
     finger = undefined;
     pointed = null;
@@ -147,9 +162,7 @@ export function createChartList(opts: ChartListOptions): ChartList {
       const isDone = isClickDone && detail > 0;
       isClickDone = false;
       const point = pointAt(target);
-      if (isDone || !point) return;
-      hold(point);
-      if (point.canChoose) opts.choose(point);
+      if (!isDone && point) pick(point);
     },
     onKeydown(event) {
       isClickDone = false;
@@ -204,15 +217,23 @@ export function createChartList(opts: ChartListOptions): ChartList {
       const point = columnAt(clientX);
       isClickDone = true;
       endOfFinger();
-      if (!point) return;
-      hold(point);
-      if (point.canChoose) opts.choose(point);
+      if (point) pick(point);
     },
     onPointercancel: endOfFinger,
     onPointerleave() {
       // A finger stays with its column until it lifts.
       if (finger === undefined) endOfFinger();
     },
+    onSliceClick({ target }) {
+      const point = sliceAt(target);
+      if (point) pick(point);
+    },
+    onSlicePointermove({ target, pointerType }) {
+      if (pointerType === "touch") return;
+      pointed = sliceAt(target);
+      show();
+    },
+    onSlicePointerleave: endOfFinger,
     start: () => startUnits([createAttachment(opts.list, keepFocus)]),
   };
 }

@@ -262,6 +262,164 @@ describe("columns", () => {
   });
 });
 
+describe("a line and its trend", () => {
+  const months = (values: number[], from = 0, more: Partial<Row> = {}): Row[] =>
+    values.map((score, i) => ({
+      ...rows[0]!,
+      id: i + 1,
+      soldAt: Date.UTC(2026, from + i, 15),
+      score,
+      ...more,
+    }));
+  const by = { field: "soldAt", period: "month" } as const;
+
+  it("the points of columns, drawn as a line; another drawing asks nothing", async () => {
+    const { chart, load, live, sent } = await setup({ by, total: "revenue", type: "line" });
+    await load();
+    const ticks = chart.ticks.value;
+    expect([chart.type.value, ticks[0]!.value, chart.trend.value]).toEqual(["line", 0, undefined]);
+    const points = chart.points.value;
+    sent.length = 0;
+    live.value = { by, total: "revenue", trend: true };
+    await settle();
+    expect([chart.type.value, chart.points.value, chart.ticks.value]).toEqual([
+      "columns",
+      points,
+      ticks,
+    ]);
+    expect([chart.trend.value === undefined, sent.length]).toEqual([false, 0]);
+    live.value = { by, total: "revenue", trend: true, type: "bars" };
+    await settle();
+    expect(chart.trend.value).toBeUndefined();
+  });
+
+  it("the change per period in words, without the month that is not over", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 3, 30, 22, 30) });
+    // In Berlin it is May already, which has little so far.
+    const other = await openSales(months([10, 20, 30, 40, 1]));
+    const options = { by, total: "score", type: "line", trend: true } as const;
+    const { chart, load } = await setup(options, {}, other);
+    await load();
+    const { from, to, perStep, label } = chart.trend.value!;
+    expect([perStep, label]).toEqual([10, "Trend: +10 per month"]);
+    // It would say 50 for May, and the axis ends at 40.
+    expect([from.x, to]).toEqual([10, { x: 70, y: 0 }]);
+    // A choice in the chart changes nothing in it.
+    chart.choose(chart.points.value[0]!);
+    expect(chart.trend.value!.perStep).toBe(10);
+  });
+
+  it("cents in the main unit, a fall with its sign, and too few periods", async () => {
+    const list = [500, 400, 300].map((fee, i) => ({ ...months([1], i)[0]!, id: i + 1, fee }));
+    const other = await openSales(list);
+    const { chart, load, filter } = await setup({ by, total: "fee", trend: true }, {}, other);
+    await load();
+    expect([chart.trend.value!.perStep, chart.trend.value!.label]).toEqual([
+      -1,
+      "Trend: -€1.00 per month",
+    ]);
+    await filter({ id: is("lte", 2) });
+    expect([chart.points.value.length, chart.trend.value]).toEqual([2, undefined]);
+  });
+});
+
+describe("a donut and a pie", () => {
+  it("the parts of a whole, with the rest: 5 and no more than 8 of them", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const options = { by: "customerId", total: "revenue", type: "donut" } as const;
+    const { chart, load, live, state } = await setup(options);
+    const line = createTableTotals(state, () => ({ totals: [REVENUE] }));
+    line.start();
+    await load();
+    const { points, whole, type } = chart;
+    expect([type.value, points.value.length, points.value.at(-1)!.isRest]).toEqual([
+      "donut",
+      6,
+      true,
+    ]);
+    // The whole is the total of the table, to the last digit.
+    const all = line.rows.value[0]!.cells[0]!.lines.find((l) => l.entry?.refs?.currency === "EUR")!;
+    expect([whole.value!.label, whole.value!.value]).toEqual([all.text, Number(all.entry!.value)]);
+    const parts = points.value.map((p) => p.part!);
+    expect(parts.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 9);
+    expect(points.value[0]!.partText).toBe(`${Math.round(parts[0]!)}%`);
+    expect(chart.ticks.value).toEqual([]);
+
+    live.value = { ...options, type: "pie", limit: 12 };
+    await settle();
+    expect([type.value, points.value.length]).toEqual(["pie", 9]);
+    expect(warn.mock.calls).toEqual([
+      ['[atscript-ui] A pie shows 8 values at most, not 12: the others are in "Others".'],
+    ]);
+  });
+
+  it("an amount below zero, or nothing at all: bars, without a word and without a jump", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const scores = [5, 3, -1, 0];
+    const other = await openSales(
+      scores.map((score, i) => ({ ...rows[0]!, id: i + 1, country: "ABCD"[i], score })),
+    );
+    const { chart, load, filter, gate, state } = await setup(
+      { by: "country", total: "score", type: "donut" },
+      {},
+      other,
+    );
+    /** What was drawn with which points, one after the other. */
+    const seen: string[] = [];
+    watch(
+      [chart.type, chart.points],
+      ([type, points]) => seen.push(`${type} ${points.map((p) => p.value).join("")}`),
+      { flush: "sync" },
+    );
+    await load();
+    expect([chart.type.value, chart.whole.value, chart.points.value[0]!.part]).toEqual([
+      "bars",
+      undefined,
+      null,
+    ]);
+    gate.close();
+    await filter({ id: is("lte", 2) });
+    expect([chart.type.value, chart.outdated.value]).toEqual(["bars", true]);
+    gate.open();
+    await settle();
+    expect([chart.type.value, chart.points.value.map((p) => p.part)]).toEqual([
+      "donut",
+      [62.5, 37.5],
+    ]);
+    await filter({ id: is("eq", 4) });
+    expect(chart.type.value).toBe("bars");
+    state.filters.value = {};
+    expect(new Set(seen)).toEqual(new Set(["donut ", "bars ABDC", "donut AB", "bars D"]));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      { by: "soldAt", type: "pie" },
+      "columns",
+      'by "soldAt" is no pie: periods are no parts of a whole',
+    ],
+    [
+      { by: "country", type: "line" },
+      "bars",
+      'by "country" is no line: nothing is between two of its values',
+    ],
+    [
+      { by: "country", type: "donut", total: total("avg", "score") },
+      "bars",
+      "of avg(score) is no donut: only a sum or a number of rows has parts",
+    ],
+  ] as const)("%o falls back, and says why once", async (options, drawn, why) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { chart, load } = await setup({ total: COUNT, ...options });
+    await load();
+    chart.refresh();
+    await settle();
+    expect(chart.type.value).toBe(drawn);
+    expect(warn.mock.calls).toEqual([[`[atscript-ui] A chart ${why}. It is drawn as ${drawn}.`]]);
+  });
+});
+
 describe("currencies", () => {
   it("one at a time, that of the most rows first; the switch changes no filter", async () => {
     const { chart, load, sent, state, live } = await setup({ by: "country", total: "revenue" });

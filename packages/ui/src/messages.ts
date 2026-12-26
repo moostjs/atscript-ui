@@ -202,6 +202,13 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_CHART_BY_MONTH: "{total} by month",
   UI_CHART_BY_QUARTER: "{total} by quarter",
   UI_CHART_BY_YEAR: "{total} by year",
+  /** `{change}` has a sign: `+€1,234.00`. */
+  UI_CHART_TREND_HOUR: "Trend: {change} per hour",
+  UI_CHART_TREND_DAY: "Trend: {change} per day",
+  UI_CHART_TREND_WEEK: "Trend: {change} per week",
+  UI_CHART_TREND_MONTH: "Trend: {change} per month",
+  UI_CHART_TREND_QUARTER: "Trend: {change} per quarter",
+  UI_CHART_TREND_YEAR: "Trend: {change} per year",
   /** The bar for all values behind the last one. */
   UI_CHART_OTHERS: "Others",
   /** In place of the amount: an average over no rows is not zero. */

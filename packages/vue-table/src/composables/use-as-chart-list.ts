@@ -28,7 +28,10 @@ export interface UseAsChartListReturn {
       role: "listbox";
       "aria-orientation": "horizontal" | "vertical";
       "aria-multiselectable": true | undefined;
-    } & Omit<ChartList, "start" | "tabStop">
+    } & Omit<
+      ChartList,
+      "start" | "tabStop" | "onSliceClick" | "onSlicePointermove" | "onSlicePointerleave"
+    >
   >;
   /** For the `<button>` of a point, with `v-bind`. The buttons are in the order of the points. */
   getOptionProps: (point: ChartPoint) => {
@@ -75,7 +78,8 @@ export function useAsChartList({
   return {
     listProps: computed(() => ({
       role: "listbox",
-      "aria-orientation": type.value === "columns" ? "horizontal" : "vertical",
+      "aria-orientation":
+        type.value === "columns" || type.value === "line" ? "horizontal" : "vertical",
       "aria-multiselectable":
         points.value.filter((point) => point.isChosen).length > 1 || undefined,
       ...handlers,
