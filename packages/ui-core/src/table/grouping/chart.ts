@@ -445,7 +445,8 @@ export function createTableChart(
     },
     {
       scope: () => grouped.scope(asked.value?.by.field, asked.value ? own.value.limits : undefined),
-      also: () => asked.value?.key ?? "",
+      // Also a wrong name in place of another one, to be told of.
+      also: () => asked.value?.key ?? JSON.stringify(input.value ?? null),
     },
   );
 

@@ -807,6 +807,20 @@ describe("answers that come late or fail", () => {
     ]);
     expect(onFieldsDropped).toHaveBeenCalledTimes(1);
   });
+
+  it("without a listener the console says which name it is, once", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { chart, load, live } = await setup({ by: "contry", total: COUNT });
+    await load();
+    chart.refresh();
+    await settle();
+    live.value = { by: "country", total: "revenu" };
+    await settle();
+    expect(warn.mock.calls.map(([text]) => text)).toEqual([
+      expect.stringMatching(/^\[atscript-ui\] Left out .*\(model\): contry\. .*misspelled/),
+      expect.stringMatching(/\(model\): revenu\. /),
+    ]);
+  });
 });
 
 it("a label in a sentence: small only when the field shows that it is a plain word", () => {
