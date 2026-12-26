@@ -672,3 +672,13 @@ test("57.26 a code has its name in the groups and in their rows, a currency come
     /USD/u,
   ]);
 });
+
+test("57.27 on a phone the totals in four currencies scroll with the groups", async ({ page }) => {
+  await gotoSales(page);
+  const total = page.locator("tfoot.as-analytical-table-total");
+  await expect(total).toHaveCSS("position", "sticky");
+  await page.setViewportSize(MOBILE_VIEWPORT);
+  await expect(total).toHaveCSS("position", "static");
+  await commitPillInput(pillByLabel(page, "Currency"), "EUR");
+  await expect(total).toHaveCSS("position", "sticky");
+});

@@ -2,6 +2,7 @@ import { memo, useState, type CSSProperties, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
   shimmerDelay,
+  tallOf,
   type FailedGroupsRow,
   type GroupRow,
   type MoreGroupsRow,
@@ -342,7 +343,7 @@ export const GroupsTotal = memo(function GroupsTotal(props: GroupsTotalProps) {
   const { total, totals, renderTotal } = props;
   const { t } = useAsLocale();
   return (
-    <tfoot className="as-analytical-table-total" data-tall={total.isTall ? "" : undefined}>
+    <tfoot className="as-analytical-table-total" data-tall={tallOf(total)}>
       <tr>
         <th scope="row" className="as-analytical-table-group">
           <div className="as-analytical-table-group-label">

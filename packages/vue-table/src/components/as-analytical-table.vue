@@ -8,7 +8,7 @@ import type {
   TotalCell,
   TotalHeader,
 } from "@atscript/ui-core/table";
-import { createColumnHandlers, nearestGroup, shimmerDelay } from "@atscript/ui-core/table";
+import { createColumnHandlers, nearestGroup, shimmerDelay, tallOf } from "@atscript/ui-core/table";
 import {
   filledFilterCount,
   type GroupingTotal,
@@ -335,11 +335,7 @@ const lineProps = (
               </tr>
             </template>
           </tbody>
-          <tfoot
-            v-if="total"
-            class="as-analytical-table-total"
-            :data-tall="total.isTall ? '' : undefined"
-          >
+          <tfoot v-if="total" class="as-analytical-table-total" :data-tall="tallOf(total)">
             <tr>
               <th scope="row" class="as-analytical-table-group">
                 <div class="as-analytical-table-group-label">

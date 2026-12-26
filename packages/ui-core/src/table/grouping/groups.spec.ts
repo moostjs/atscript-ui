@@ -13,7 +13,7 @@ import {
 } from "../../__tests__/sales-helpers";
 import { createMockMeta, stubClient } from "../../__tests__/table-helpers";
 import type { ReactiveTableState } from "../types";
-import { createTableGroups, nearestGroup, type GroupRow, type TableGroups } from "./groups";
+import { createTableGroups, nearestGroup, tallOf, type GroupRow, type TableGroups } from "./groups";
 import { createTableTotals } from "./totals";
 
 // Against a real database, whose answers the test can hold back.
@@ -1058,4 +1058,21 @@ describe("the texts", () => {
     ]);
     expect(query).toHaveBeenCalledTimes(1);
   });
+});
+
+it("the line over all rows stays in view with up to 4 lines, on a phone with 2", () => {
+  const tall = (...counts: number[]) =>
+    tallOf({
+      cells: counts.map((length, i) => ({
+        key: String(i),
+        lines: Array.from({ length }, (_, n) => ({ key: String(n), text: "", entry: undefined })),
+      })),
+    });
+  expect([tall(), tall(1, 2), tall(1, 3), tall(4), tall(5, 1)]).toEqual([
+    undefined,
+    undefined,
+    "phone",
+    "phone",
+    "always",
+  ]);
 });

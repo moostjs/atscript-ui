@@ -108,7 +108,7 @@ describe("the groups", () => {
       [[expect.stringContaining("€"), expect.stringContaining("¥")], ["60"]],
       [[expect.stringContaining("€"), expect.stringContaining("$")], ["60"]],
     ]);
-    expect(wrapper.get("tfoot").attributes("data-tall")).toBeUndefined();
+    expect(wrapper.get("tfoot").attributes("data-tall")).toBe("phone");
     expect(wrapper.findAll("tfoot td")[0]!.findAll("span")).toHaveLength(3);
   });
 

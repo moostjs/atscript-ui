@@ -78,8 +78,9 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
   "as-analytical-table-total": {
     "": "sticky bottom-0 z-[2] layer-1 font-600",
     "[&_:is(th,td)]:": "border-t-1 border-b-0 text-current",
-    // Too many lines would cover the groups.
-    "[&[data-tall]]:": "static",
+    // Too many lines would cover the groups; on a phone (`phone`) three do.
+    "[&[data-tall=always]]:": "static",
+    "[&[data-tall=phone]]:": "max-sm:static",
   },
   "as-analytical-table-head": { "[.as-analytical-table_&]:": "z-[2]" },
 
