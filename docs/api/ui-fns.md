@@ -187,7 +187,7 @@ function buildFieldEntry(
 ): TFnScope;
 
 type TBuildFieldEntryOpts = Partial<Pick<TFieldEvaluated, "disabled" | "hidden" | "readonly">> & {
-  /** Translates the labels of options in the type. Leave it out for a type that a server has translated. */
+  /** Translates the labels and descriptions of options in the type. Leave it out for a type that a server has translated. */
   modelT?: UserTextT;
 };
 ```

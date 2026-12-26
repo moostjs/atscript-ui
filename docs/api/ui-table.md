@@ -669,6 +669,23 @@ A table has them ready, in `textOptions` of its state.
 | `t`         | the language of the app | The texts for Yes and No                                                                                      |
 | `valueText` | none                    | `(column, value) => ValueText \| undefined`: the text for a code, from [its dictionary](/tables/value-labels) |
 
+### `formatFieldValue()` {#formatfieldvalue}
+
+```typescript
+function formatFieldValue(
+  type: TAtscriptAnnotatedType,
+  path: string,
+  row: object,
+  options?: CellTextOptions,
+): string;
+```
+
+The text that a table shows for a field, without a table, a column or a request: `formatFieldValue(Invoice, "amount", row, { locale: "nl-NL" })` is `"€ 1.234,56"`. It works on a server. `type` is the type that you import from the `.as` file, `row` the whole row. Guide: [The same text in a mail](/tables/cells#without-a-table).
+
+- `path` can lead into objects, related rows and lists: `"address.city"`, `"lines.0.amount"`, `"tags.0"`.
+- `t` words the labels of the type too. A type that [a server has translated](/api/ui-values#deserializeservedtype) keeps its labels.
+- It throws for a path that the type does not have. A missing value is `""`.
+
 ## Groups and totals {#groups}
 
 The functions behind a [table with totals](/tables/totals). In a page, `useTableTotals()` and `useTableGroups()` do all of it: for [Vue](/api/vue-table-state#totals) and [React](/api/react-table-state#totals).

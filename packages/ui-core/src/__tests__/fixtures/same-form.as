@@ -14,7 +14,7 @@ export interface LoginForm {
 
     @meta.label 'Role'
     @ui.form.hint 'What one may do'
-    @ui.literalLabel 'admin', 'Boss'
+    @ui.literalLabel 'admin', 'Boss', 'May do everything.'
     @ui.literalLabel 'user', 'User'
     role: 'admin' | 'user'
 

@@ -15,8 +15,11 @@ export interface ServedTexts {
     @ui.form.options 'Dark blue', 'blue'
     color: string
 
-    @ui.literalLabel 'open', 'Open'
+    @ui.literalLabel 'open', 'Open', 'Not paid yet.'
     status: 'open' | 'closed'
+
+    @ui.form.fn.options '(v, data, ctx) => [{ key: "open", label: "Open", description: "Not paid yet." }, { key: "x", label: "X", group: "Closed" }]'
+    computed: string
 
     @ui.form.prefix 'EUR'
     @ui.form.suffix 'per month'

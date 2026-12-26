@@ -4,6 +4,8 @@ import { OptionsForm } from "../__tests__/fixtures/choices.as";
 import { UI_FORM_OPTIONS } from "../shared/annotation-keys";
 import { optionValue } from "../table/value-kind";
 import {
+  groupOptions,
+  optDescription,
   optKey,
   optLabel,
   optionLabel,
@@ -36,6 +38,46 @@ describe("optLabel", () => {
 
   it("returns .label from object", () => {
     expect(optLabel({ key: "k", label: "L" })).toBe("L");
+  });
+});
+
+describe("optDescription", () => {
+  it("returns .description from object, undefined without one", () => {
+    expect(optDescription({ key: "k", label: "L", description: "D" })).toBe("D");
+    expect(optDescription({ key: "k", label: "L", description: "" })).toBeUndefined();
+    expect(optDescription({ key: "k", label: "L" })).toBeUndefined();
+    expect(optDescription("foo")).toBeUndefined();
+  });
+});
+
+describe("groupOptions", () => {
+  const option = (key: string, group?: string) => ({ key, label: key, ...(group && { group }) });
+
+  it("is one part without a group, none for an empty list", () => {
+    const options = ["a", option("b"), { key: "c", label: "c", group: "" }];
+    expect(groupOptions(options)).toEqual([{ options }]);
+    expect(groupOptions([])).toEqual([]);
+    expect(groupOptions(undefined)).toEqual([]);
+  });
+
+  it("brings a group together where its first option stands, the others stay in place", () => {
+    const options = [
+      "first",
+      option("1", "B"),
+      option("2", "A"),
+      "between",
+      option("3", "B"),
+      option("last"),
+      option("4", "A"),
+    ];
+    expect(groupOptions(options)).toEqual([
+      { options: ["first"] },
+      { group: "B", options: [options[1], options[4]] },
+      { group: "A", options: [options[2], options[6]] },
+      { options: ["between", options[5]] },
+    ]);
+    // The options themselves, not copies.
+    expect(groupOptions(options)[1]!.options[0]).toBe(options[1]);
   });
 });
 

@@ -609,7 +609,15 @@ describe("editor hover content", () => {
     // labels accumulate across a ref (the referenced type's, then the prop's own)
     expect(doc.resolveAnnotation("ui.literalLabel")!.config.mergeStrategy).toBe("append");
     expect(doc.resolveAnnotation("ui.valueHelp")!.arguments).toHaveLength(3);
-    expect(doc.resolveAnnotation("ui.literalLabel")!.arguments).toHaveLength(2);
+    expect(
+      doc
+        .resolveAnnotation("ui.literalLabel")!
+        .arguments.map((a) => [a.name, !!a.optional, a.userText]),
+    ).toEqual([
+      ["value", false, undefined],
+      ["label", false, true],
+      ["description", true, true],
+    ]);
     // fills and columns: repeatable, a referring prop's list replaces; fills stay home
     const fill = doc.resolveAnnotation("ui.valueHelp.fill")!;
     expect(fill.arguments.map((a) => a.name)).toEqual(["local", "targetField"]);

@@ -70,7 +70,7 @@
     "build": "vp pack",
     "dev": "vp pack --watch",
     "test": "vp test",
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "asc -f dts && vue-tsc --noEmit",
     "check": "vp check"
   },
   "dependencies": {
@@ -78,7 +78,10 @@
     "@uniqu/url": "catalog:"
   },
   "devDependencies": {
+    "@atscript/core": "catalog:",
+    "@atscript/db": "catalog:",
     "@atscript/db-client": "catalog:",
+    "@atscript/typescript": "catalog:",
     "@uniqu/core": "catalog:",
     "vitest": "catalog:"
   },

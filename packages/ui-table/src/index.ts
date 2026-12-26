@@ -402,6 +402,8 @@ export {
   formatCellText,
   getCellValue,
 } from "./cells/cell-text";
+// The same text from the type alone: a mail, a list of changes, a PDF
+export { formatFieldValue } from "./cells/field-value";
 
 // ── Export (CSV writer + paging iterator) ──────────────────
 export type { CsvOptions, ExportScalar } from "./export/csv";

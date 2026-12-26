@@ -103,7 +103,7 @@ declare global {
     "ui.valueHelp.column": (string)[]
     "ui.valueHelp.label": { field: string, arrangement?: string }
     "ui.valueHelp.distinct": boolean
-    "ui.literalLabel": ({ value: string, label: string })[]
+    "ui.literalLabel": ({ value: string, label: string, description?: string })[]
     "ui.valueLabel": { field: string, arrangement?: string }
     "ui.dict.label": string | true
     "ui.dict.descr": boolean

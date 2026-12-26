@@ -78,9 +78,15 @@ describe("two tables in one address", () => {
     const [a, b] = container.querySelectorAll("input");
     input(a!, "one");
     input(b!, "two");
+    const address = () => container.querySelector("#address")!.textContent;
+    await vi.waitFor(() => {
+      expect(address()).toContain("a.$search=one");
+      expect(address()).toContain("b.$search=two");
+    });
+    const both = address();
+    // Nothing that comes later takes one of them back.
     await wait(ms * 2 + 40);
-    expect(container.querySelector("#address")!.textContent).toContain("a.$search=one");
-    expect(container.querySelector("#address")!.textContent).toContain("b.$search=two");
+    expect(address()).toBe(both);
     expect([a!.value, b!.value]).toEqual(["one", "two"]);
   });
 
