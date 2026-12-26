@@ -70,7 +70,7 @@
     "build": "vp pack",
     "dev": "vp pack --watch",
     "test": "vp test",
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "asc -f dts && vue-tsc --noEmit",
     "check": "vp check"
   },
   "dependencies": {
