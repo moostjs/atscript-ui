@@ -9,8 +9,8 @@ description: >-
   selects, tags, amounts, lists, objects, unions, tuples, related rows
   (`@db.rel.*`), dependent fields (`@ui.form.fn.*`), form actions; foreign keys
   and pickers (`@db.rel.FK`, `@ui.valueHelp`, `AsRef`, `AsRefPicker`); edit
-  pages: `trackChanges`, `isDirty`, `getPatch`, `$cas`, `VersionMismatchError`,
-  `rebase`, `rebaseOnto`; own inputs, sections, tabs and layouts (`types`,
+  pages: `trackChanges`, `getPatch`, `$cas`, `rebase`; own design, design system,
+  phone layout, one question at a time; own inputs, sections, tabs (`types`,
   `components`, `AsFieldShell`, `AsCollapsible`, `useAsField`, `useAsArray`,
   `useAsUnion`); sign-in fields and passkeys (`vue-aooth`, `react-aooth`, `AsPasskey`). Not here: set-up,
   all annotations (`atscript-ui`), tables (`atscript-ui-tables`), forms led by a
@@ -20,6 +20,8 @@ description: >-
 # atscript-ui-forms
 
 `<AsForm>` renders a whole form from a type: inputs, sections, lists, rules, messages, submit button. You write annotations, and replace a part only where you need another one.
+
+**The form is logic first; the look is yours.** Fields, labels, checks, errors, options and unsaved changes come from the type, and live in public composables and hooks. `<AsForm>` is one look on top of them. Keep it, replace one field, or write all the markup yourself: the logic stays the same. A design of your own, or a phone layout, is no reason to write a form by hand. Own layout, one question at a time, only your markup: [own-ui.md](references/own-ui.md).
 
 The app's `package.json` decides: `@atscript/react-*` or `react` → read [react.md](references/react.md) too; `@atscript/vue-*` or `vue` → skip every `react*.md`. Packages, compiler, Vite: [getting-started.md](../atscript-ui/references/getting-started.md) of `atscript-ui`. Every annotation: [annotations.md](../atscript-ui/references/annotations.md) there.
 
