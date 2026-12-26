@@ -310,6 +310,8 @@ test("57.10 the rows of a group: as many as the group has, and the focus goes ba
   await expect(dialog).toHaveCount(0);
   await expect(group(page, "DE / Store")).toBeFocused();
   expect(await groupsAt(page, 0)).toEqual(order);
+  await group(page, "DE / Store").click();
+  await expect(dialog.locator("thead .as-th-sort.i-as-arrow-down")).toHaveCount(1);
 });
 
 test("57.11 the link brings back the groups, the totals, their order and the filters", async ({
@@ -581,6 +583,7 @@ test("57.20 a user who may see nothing to group by or to total reads so, without
     page.locator(".as-grouping-bar, .as-numbers, .as-chart, .as-analytical-table"),
   ).toHaveCount(0);
   const dialog = await openConfigDialog(page, "groups");
+  await expect(dialog.getByRole("tab")).toHaveCount(2);
   await expect(dialog.locator(".as-chosen-list-empty")).toHaveCount(2);
   await expect(dialog.locator(".as-add-list-title")).toHaveCount(0);
   expect(errors).toEqual([]);

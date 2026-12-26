@@ -62,6 +62,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`actionTriggerProps`](/api/react-table-state#action-props) (React) ·
 [`ActionVerdict`](/api/react-table-state) (React) ·
 `ActivePresetView` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`AddableField` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`addTag`](/api/ui-forms#list-keys) ·
 [`allShortcuts`](/api/ui-styles#shortcuts) ·
 [`amountErrors`](/api/ui-forms#amounterrors) ·
@@ -187,7 +188,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsGrid`](/api/react-table-state#useastablegrid) (React) ·
 [`AsGridOptions`](/api/react-table-state#useastablegrid) (React) ·
 [`AsGroupingConfigProps`](/api/react-table#astablecontrols) (React) ·
+[`AsGroupingList`](/api/react-table-state#useasgroupingbar) (React) ·
 [`asGroupingShortcuts`](/api/ui-styles#by-component) ·
+[`AsGroupingSort`](/api/react-table-state#useasgroupingbar) (React) ·
 `AsGroupRowsDialog` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
 [`AsGroupRowsDialogProps`](/api/react-table#astablecontrols) (React) ·
 [`AsGroupRowsState`](/api/react-table#asanalyticaltable) (React) ·
@@ -198,6 +201,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsHeaders`](/api/react-table#definecells) (React) ·
 `AsInput` ([Vue](/api/vue-form#fields), [React](/api/react-form-controls#useastextinput)) ·
 `AsIterator` ([Vue](/api/vue-form#asiterator), [React](/api/react-form#asiterator)) ·
+[`AsLevelList`](/api/react-table-state#useasgroupingbar) (React) ·
 [`AsLocaleProvider`](/api/react-form#aslocaleprovider) (React) ·
 [`AsMeasuredProps`](/api/react-table-state) (React) ·
 `AsMultiSelect` ([Vue](/api/vue-form#fields), [React](/api/react-form#asmultiselect)) ·
@@ -296,6 +300,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsTableUrlQueryAdapter`](/api/react-table-state#usetableurlquery) (React) ·
 [`AsTextInputProps`](/api/react-form-controls#useastextinput) (React) ·
 `AsTime` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
+[`AsTotalList`](/api/react-table-state#useasgroupingbar) (React) ·
 `AsTuple` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`AsTuplePosition`](/api/react-form#useastuple) (React) ·
 [`AsTypeComponents`](/api/react-form#astypecomponents) (React) ·
@@ -535,6 +540,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`filterTokenLabel`](/api/ui-table#condition-helpers) ·
 [`finishWf`](/api/moost-wf#finishwf) ·
 [`FinishWfOpts`](/api/moost-wf#finishwf) ·
+`FnChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`focusFirstAfter`](/api/vue-form-controls#useasfocusfirstafter) (Vue) ·
 `focusFirstField` ([Vue](/api/vue-form-controls#focus), [React](/api/react-form-controls#focus)) ·
 `focusNewFocusableAfter` ([Vue](/api/vue-form-controls#useasfocusfirstafter), [React](/api/react-form-controls#focus)) ·
@@ -597,11 +603,14 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`GridSpanArgs`](/api/ui#grid-layout) ·
 [`GridSpec`](/api/ui#grid-layout) ·
 [`groupFilter`](/api/ui-table#groupfilter) ·
-`GroupingChip` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`groupingDimensions`](/api/ui-table#resolvegrouping) ·
 [`GroupingField`](/api/ui-table#tablegrouping) ·
+[`GroupingList`](/api/vue-table-state#useasgroupingbar) (Vue) ·
+`GroupingListRow` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`groupingMeasures`](/api/ui-table#resolvegrouping) ·
+[`GroupingRowProps`](/api/vue-table-state#useasgroupingbar) (Vue) ·
 [`GroupingSort`](/api/ui-table#tablegrouping) ·
+[`GroupingSortPart`](/api/vue-table-state#useasgroupingbar) (Vue) ·
 [`GroupingSource`](/api/ui-table#resolvegrouping) ·
 [`GroupingTotal`](/api/ui-table#tablegrouping) ·
 [`GroupingUrl`](/api/ui-table-url#readgroupingurl) ·
@@ -669,7 +678,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 ### L
 
-[`LevelItem`](/api/react-table-state#useasgroupingconfig) (React) ·
+[`LevelList`](/api/vue-table-state#useasgroupingbar) (Vue) ·
+`LevelRow` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`listsDictionary`](/api/ui-value-help#listsdictionary) ·
 [`loadTotals`](/api/ui-table#loadtotals) ·
 [`loadValueHelpTexts`](/api/ui-value-help#loadvaluehelptexts) ·
@@ -862,6 +872,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`setUiLocale`](/api/ui-values#setuilocale) ·
 [`setValueHelpCacheTtl`](/api/ui-value-help#invalidatevaluehelpcache) ·
 [`ShadowFieldSpec`](/api/moost-wf#subclassing) ·
+`SortChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`SortControl`](/api/ui-tables#tablequerystate) ·
 [`sortersEqual`](/api/ui-table#utilities) ·
 [`sortRowsLocally`](/api/ui-table#utilities) ·
@@ -941,17 +952,18 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TOptionalMode`](/api/ui-forms#setdefaultoptionalmode) ·
 [`toSmallestUnit`](/api/ui-values#tomainunit) ·
 `TotalCell` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
-`TotalChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`TotalEntry`](/api/ui-table#loadtotals) ·
 [`TotalFn`](/api/ui-tables#tabletotalssupport) ·
+[`TotalFnProps`](/api/vue-table-state#useasgroupingbar) (Vue) ·
 [`totalFnsOf`](/api/ui-table#resolvegrouping) ·
 `TotalHeader` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 `TotalInfo` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
-[`TotalItem`](/api/react-table-state#useasgroupingconfig) (React) ·
 [`totalKey`](/api/ui-table#resolvegrouping) ·
 `TotalLine` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+[`TotalList`](/api/vue-table-state#useasgroupingbar) (Vue) ·
 [`TotalMeasure`](/api/ui-table#chartscale) ·
 `TotalNumber` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`TotalRow` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`TotalsGroup`](/api/ui-table#loadtotals) ·
 [`TotalsInput`](/api/ui-table#loadtotals) ·
 [`totalSortIssue`](/api/ui-table#loadtotals) ·
@@ -1145,10 +1157,11 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsFormPatch`](/api/vue-form#useasformpatch) (Vue) ·
 [`UseAsFormReturn`](/api/vue-form#useasformreturn) (Vue) ·
 [`useAsFormState`](/api/react-form#useasformstate-select-form) (React) ·
+`useAsFullNames` ([Vue](/api/vue-table-state#useasfullnames), [React](/api/react-table-state#useasfullnames)) ·
 `useAsGroupingBar` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
-[`useAsGroupingConfig`](/api/react-table-state#useasgroupingconfig) (React) ·
+`useAsGroupingConfig` ([Vue](/api/vue-table-state#useasgroupingconfig), [React](/api/react-table-state#useasgroupingconfig)) ·
 `useAsGroupRowsTable` ([Vue](/api/vue-table-state#useasgrouprowstable), [React](/api/react-table-state#useasgrouprowstable)) ·
-[`useAsGroupsStatus`](/api/react-table-state#useasgroupingconfig) (React) ·
+[`useAsGroupsStatus`](/api/react-table-state#useasfullnames) (React) ·
 `useAsGroupUse` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 `UseAsGroupUseReturn` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 [`useAsHeaderLabel`](/api/react-table-state#useastablegrid) (React) ·
@@ -1171,7 +1184,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `UseAsOptionalAddFlowReturn` ([Vue](/api/vue-form-controls#useasfocusfirstafter), [React](/api/react-form-controls#focus)) ·
 `useAsOptionalField` ([Vue](/api/vue-form#useasoptionalfield-field), [React](/api/react-form#useasoptionalfield-field)) ·
 `UseAsOptionalFieldReturn` ([Vue](/api/vue-form#useasoptionalfield-field), [React](/api/react-form#useasoptionalfield-field)) ·
-[`useAsOrderableList`](/api/react-table-state#useasgroupingconfig) (React) ·
+[`useAsOrderableList`](/api/react-table-state#dialog-hooks) (React) ·
 [`useAsOutsidePress`](/api/react-form-controls#helpers-for-controls) (React) ·
 `useAsPasskey` ([Vue](/api/vue-aooth#useaspasskey), [React](/api/react-aooth#useaspasskey)) ·
 [`UseAsPasskeyProps`](/api/vue-aooth#useaspasskey) (Vue) ·
