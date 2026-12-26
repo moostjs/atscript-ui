@@ -80,3 +80,19 @@ export async function openMenu(page: Page, button: Locator): Promise<Locator> {
 }
 
 export const amount = (text: string): number => Number(text.replace(/[^\d.-]/gu, ""));
+
+// ── The charts ───────────────────────────────────────────────
+
+export const chartOf = (page: Page, by: "month" | "country"): Locator =>
+  page.getByTestId(`sales-chart-${by}`);
+export const point = (chart: Locator, name: string): Locator =>
+  chart.getByRole("option", { name: new RegExp(`^${name}:`, "u") });
+/** The points as they are read: `FR: €240,777.32`. */
+export const bars = (chart: Locator): Promise<string[]> =>
+  chart
+    .getByRole("option")
+    .evaluateAll((options) => options.map((option) => option.getAttribute("aria-label")!));
+export const sumOf = async (chart: Locator): Promise<number> =>
+  (await bars(chart)).reduce((all, name) => all + amount(name.split(":")[1]!), 0);
+/** The point that the head names. */
+export const shownIn = (chart: Locator): Locator => chart.locator(".as-chart-value");

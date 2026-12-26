@@ -1,0 +1,355 @@
+// @vitest-environment happy-dom
+import type { PeriodUnit } from "@atscript/ui";
+import { enableAutoUnmount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, ref, useTemplateRef, type VNode } from "vue";
+import AsChart from "../components/as-chart.vue";
+import { AsChartBars } from "../components/defaults";
+import { useAsChartList } from "../composables/use-as-chart-list";
+import { useAsChartShown } from "../composables/use-as-chart-shown";
+import { useTableChart } from "../composables/use-table-chart";
+import type { AsChartDrawingProps } from "../types";
+import {
+  cleanUp,
+  mountSales,
+  openSalesClient,
+  saleRowsOfTest,
+  settle,
+  type SalesClient,
+} from "./totals-helpers";
+
+afterEach(cleanUp);
+enableAutoUnmount(afterEach);
+let sales: SalesClient;
+beforeEach(async () => {
+  sales = await openSalesClient();
+});
+
+const COUNT = { fn: "count" as const, field: "*" };
+const COUNTRIES = { by: "country", total: COUNT };
+const MONTHS = { by: { field: "soldAt", period: "month" as PeriodUnit }, total: COUNT };
+const eq = (...values: string[]) =>
+  values.map((value) => ({ type: "eq" as const, value: [value] }));
+const amount = (value: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" }).format(value);
+
+async function open(
+  props: Record<string, unknown>,
+  slots: Record<string, (props: any) => VNode | VNode[] | string> = {},
+  root: Record<string, unknown> = {},
+) {
+  const shown = ref(true);
+  const out = mountSales(sales, { grouping: {}, ...root }, () =>
+    shown.value ? [h(AsChart, props as never, slots)] : [],
+  );
+  await settle();
+  const { wrapper, state } = out;
+  const options = () => wrapper.findAll("[role=option]");
+  const names = () => options().map((option) => option.attributes("aria-label"));
+  /** The other parts of a page wait for more letters; here it is asked at once. */
+  const load = async () => {
+    state.query();
+    await settle();
+  };
+  return { ...out, options, names, load, shown, list: () => wrapper.get("[role=listbox]") };
+}
+
+describe("<AsChart>", () => {
+  it("bars: a list box with a button per value, the largest first", async () => {
+    const { wrapper, list, options } = await open({ by: "country", total: "revenue", limit: 3 });
+    const figure = wrapper.get("figure.as-chart");
+    const id = figure.attributes("aria-labelledby")!;
+    expect(wrapper.get(`[id="${id}"]`).text()).toBe("Revenue by country");
+    expect(figure.attributes("aria-busy")).toBeUndefined();
+    expect(list().attributes()).toEqual({
+      class: "as-chart-bars",
+      role: "listbox",
+      "aria-orientation": "vertical",
+      "aria-labelledby": id,
+      style: "--as-chart-zero: 0%;",
+    });
+    const euros = saleRowsOfTest.filter((row) => row.currency === "EUR");
+    const sumOf = (country: string) =>
+      euros.reduce((all, row) => all + (row.country === country ? +row.revenue : 0), 0);
+    const labels = options().map((option) => option.attributes("aria-label")!);
+    expect(labels).toHaveLength(4);
+    expect(labels).toContain(`NL: ${amount(sumOf("NL"))}`);
+    expect(options().map((option) => option.attributes("tabindex"))).toEqual([
+      "0",
+      "-1",
+      "-1",
+      "-1",
+    ]);
+
+    const [first] = options();
+    expect(first!.element.tagName).toBe("BUTTON");
+    expect(first!.attributes("aria-selected")).toBe("false");
+    expect(first!.attributes("aria-disabled")).toBeUndefined();
+    const rest = options().at(-1)!;
+    const fill = rest.get(".as-chart-bar-track > .as-chart-bar-fill").attributes("style");
+    expect(fill).toBe("--as-chart-start: 0%; --as-chart-share: 100%;");
+    expect(rest.get(".as-chart-bar-name").text()).toBe("Others");
+    expect([rest.attributes("aria-disabled"), rest.attributes("data-rest")]).toEqual(["true", ""]);
+  });
+
+  it("columns: ticks, a column per period also without rows, and names below", async () => {
+    const { wrapper, list, names } = await open(MONTHS);
+    expect(wrapper.get(".as-chart-title").text()).toBe("Rows by month");
+    expect([list().classes(), list().attributes("aria-orientation")]).toEqual([
+      ["as-chart-points"],
+      "horizontal",
+    ]);
+    expect(names()[0]).toMatch(/^January 2026: \d+$/u);
+    expect(names()).toContain("May 2026: 0");
+    const may = wrapper.get('[aria-label="May 2026: 0"]');
+    expect(may.element.children).toHaveLength(0);
+    const ticks = wrapper.findAll(".as-chart-tick-text");
+    expect(ticks.map((tick) => tick.text())[0]).toBe("0");
+    expect(wrapper.findAll(".as-chart-tick-line")).toHaveLength(ticks.length);
+    expect(wrapper.findAll("[data-zero]")).toHaveLength(1);
+    const below = wrapper.findAll(".as-chart-name");
+    expect(below[0]!.attributes()).toMatchObject({ "data-rank": "1", "data-edge": "start" });
+    expect(below.at(-1)!.attributes("data-edge")).toBe("end");
+
+    const values = await open({ ...COUNTRIES, type: "columns", limit: 2 });
+    expect(values.options().map((o) => o.attributes("data-rest"))).toEqual([
+      undefined,
+      undefined,
+      "",
+    ]);
+  });
+
+  it("a click filters the table, and the chart keeps its bars; the second one takes it back", async () => {
+    const { wrapper, state, options, names, load, list } = await open(COUNTRIES);
+    const all = names();
+    const at = all.findIndex((name) => name!.startsWith("FR"));
+    await options()[at]!.trigger("click");
+    expect(state.filters.value).toEqual({ country: eq("FR") });
+    await load();
+    expect(names()).toEqual(all);
+    expect(options()[at]!.attributes("aria-selected")).toBe("true");
+    expect(list().attributes()).toHaveProperty("data-chosen", "");
+    expect(list().attributes("aria-multiselectable")).toBeUndefined();
+    expect(wrapper.get(".as-chart-value-name").text()).toBe("FR:");
+    expect(wrapper.get(".as-chart-value-amount").text()).toBe("24");
+    await options()[at]!.trigger("click");
+    expect(state.filters.value.country ?? []).toEqual([]);
+    expect(list().attributes("data-chosen")).toBeUndefined();
+  });
+
+  it("several values of the filter bar are marked, and the list box says that it can be so", async () => {
+    const { state, options, list, wrapper } = await open(COUNTRIES);
+    state.filters.value = { country: eq("DE", "FR") };
+    await settle();
+    expect(options().filter((o) => o.attributes("aria-selected") === "true")).toHaveLength(2);
+    expect(list().attributes("aria-multiselectable")).toBe("true");
+    expect(wrapper.get(".as-chart-value").element.children).toHaveLength(0);
+  });
+
+  it("the pointer names a point, the arrow keys go through them", async () => {
+    const { wrapper, options, names } = await open(COUNTRIES);
+    const value = () => wrapper.get(".as-chart-value").text();
+    await options()[1]!.trigger("pointermove", { pointerType: "mouse" });
+    expect(value().replace(/\s+/gu, " ").replace(/: ?/u, ": ")).toBe(names()[1]);
+    await wrapper.get("[role=listbox]").trigger("pointerleave");
+    expect(value()).toBe("");
+    (options()[0]!.element as HTMLElement).focus();
+    await options()[0]!.trigger("keydown", { key: "ArrowDown" });
+    expect(document.activeElement).toBe(options()[1]!.element);
+    expect(options()[1]!.attributes("tabindex")).toBe("0");
+    await options()[1]!.trigger("keydown", { key: "End" });
+    expect(document.activeElement).toBe(options().at(-1)!.element);
+  });
+
+  it("the switch shows another currency, and filters nothing", async () => {
+    const { wrapper, state, names } = await open({ by: "country", total: "revenue" });
+    const group = wrapper.get(".as-chart-refs");
+    expect([group.attributes("role"), group.attributes("aria-label")]).toEqual([
+      "group",
+      "Currency",
+    ]);
+    const buttons = () => group.findAll("button.as-chart-ref");
+    const pressed = () => buttons().map((b) => [b.text(), b.attributes("aria-pressed")]);
+    expect(pressed()).toEqual([
+      ["EUR", "true"],
+      ["JPY", "false"],
+      ["USD", "false"],
+    ]);
+    await buttons()[2]!.trigger("click");
+    await settle();
+    expect(pressed()[2]).toEqual(["USD", "true"]);
+    expect(names().every((name) => name!.includes("$"))).toBe(true);
+    expect(state.filters.value).toEqual({});
+  });
+
+  it("loading, then old bars while new ones come", async () => {
+    sales.gate.close();
+    const { wrapper, state, options } = await open(COUNTRIES);
+    expect(wrapper.get("figure").attributes("aria-busy")).toBe("true");
+    expect(wrapper.find(".as-chart-loading").exists()).toBe(true);
+    expect(wrapper.get(".as-chart-title").text()).toBe("Rows by country");
+    sales.gate.open();
+    await settle();
+    expect(wrapper.find(".as-chart-loading").exists()).toBe(false);
+    sales.gate.close();
+    state.filters.value = { channel: eq("web") };
+    state.query();
+    await settle();
+    expect(wrapper.get(".as-chart-body").classes()).toContain("as-chart-busy");
+    expect(wrapper.get("figure").attributes("aria-busy")).toBeUndefined();
+    expect(options()).toHaveLength(5);
+    sales.gate.open();
+    await settle();
+    expect(wrapper.find(".as-chart-busy").exists()).toBe(false);
+  });
+
+  it("a failure says so, and is asked again", async () => {
+    sales.gate.fail(new Error("no totals today"));
+    const { wrapper, options } = await open(COUNTRIES);
+    const alert = wrapper.get(".as-chart-note[role=alert]");
+    expect(alert.get("[title]").attributes("title")).toBe("no totals today");
+    expect(options()).toHaveLength(0);
+    sales.gate.fail(null);
+    await alert.get("button").trigger("click");
+    await settle();
+    expect(wrapper.find("[role=alert]").exists()).toBe(false);
+    expect(options()).toHaveLength(5);
+  });
+
+  it("the focus of “Try again” goes to the bars, and to the button when they go", async () => {
+    sales.gate.fail(new Error("no totals today"));
+    const { wrapper, state, props, options } = await open(COUNTRIES);
+    const button = () => wrapper.get<HTMLElement>("[role=alert] button");
+    const press = async () => {
+      button().element.focus();
+      await button().trigger("click");
+      await settle();
+    };
+    await press();
+    expect(document.activeElement).toBe(button().element);
+    sales.gate.fail(null);
+    await press();
+    expect(document.activeElement).toBe(options()[0]!.element);
+    sales.gate.fail(new Error("no totals today"));
+    state.query();
+    await settle();
+    expect(document.activeElement).toBe(button().element);
+    // Nothing to draw: the chart itself has it, until it goes on.
+    sales.gate.fail(null);
+    button().element.focus();
+    props.forceFilters = { country: "XX" };
+    await settle();
+    const figure = wrapper.get("figure").element;
+    expect(document.activeElement).toBe(figure);
+    expect(figure.getAttribute("tabindex")).toBe("-1");
+    figure.blur();
+    expect(figure.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("requests held back: an empty body, no word on missing rows", async () => {
+    const { wrapper } = await open(COUNTRIES, {}, { blockQuery: true });
+    expect(sales.aggregate).not.toHaveBeenCalled();
+    expect(wrapper.get(".as-chart-body").text()).toBe("");
+    expect(wrapper.find(".as-chart-note").exists()).toBe(false);
+  });
+
+  it("no rows: a note, or the slot `empty`", async () => {
+    const none = { forceFilters: { country: "XX" } };
+    const own = await open(COUNTRIES, {}, none);
+    expect(own.wrapper.get(".as-chart-note").text()).toMatch(/^No .*match/iu);
+    const slot = await open(COUNTRIES, { empty: () => h("b", "nothing") }, none);
+    expect(slot.wrapper.get(".as-chart-body").element.innerHTML).toContain("<b>nothing</b>");
+    expect(slot.wrapper.find(".as-chart-note").exists()).toBe(false);
+  });
+
+  it("the default slot and `controls.chart` replace the drawing, and can take ours", async () => {
+    let given!: AsChartDrawingProps;
+    const slot = (props: AsChartDrawingProps) => {
+      given = props;
+      return h("p", props.chart.points.value.map((point) => point.text).join());
+    };
+    const own = await open(COUNTRIES, { default: slot });
+    expect(own.wrapper.get(".as-chart-body p").text()).toContain("FR");
+    expect(own.wrapper.get(".as-chart-title").attributes("id")).toBe(given.labelledby);
+    expect([given.type, given.shown]).toEqual(["bars", null]);
+    given.show(given.chart.points.value[0]!);
+    await settle();
+    expect(given.shown).toBe(given.chart.points.value[0]);
+    expect(own.wrapper.get(".as-chart-value-name").text()).toBe(`${given.shown!.text}:`);
+
+    const control = defineComponent({
+      inheritAttrs: false,
+      setup:
+        (_, { attrs }) =>
+        () =>
+          h("section", h(AsChartBars, attrs as unknown as AsChartDrawingProps)),
+    });
+    const all = await open(COUNTRIES, {}, { controls: { chart: control } });
+    expect(all.wrapper.findAll("section > .as-chart-bars [role=option]")).toHaveLength(5);
+    // Bars for months: the keys are those of the drawing.
+    const months = await open(MONTHS, {}, { controls: { chart: control } });
+    expect(months.list().attributes("aria-orientation")).toBe("vertical");
+  });
+
+  it("the slot `head` replaces title, value and switch", async () => {
+    const head = vi.fn(({ id, title, ref: current }) => h("h3", { id }, `${title} (${current})`));
+    const { wrapper } = await open({ by: "country", total: "revenue", label: "Sales" }, { head });
+    expect(wrapper.get("figcaption").element.innerHTML).toContain("Sales (EUR)</h3>");
+    expect(wrapper.find(".as-chart-title, .as-chart-refs").exists()).toBe(false);
+    const props = head.mock.lastCall![0] as unknown as { setRef: (ref: string) => void };
+    props.setRef("USD");
+    await settle();
+    expect(wrapper.get("h3").text()).toBe("Sales (USD)");
+  });
+
+  it("asks for nothing without a grouping, and after it has gone", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const none = await open(COUNTRIES, {}, { grouping: undefined });
+    expect(sales.aggregate).not.toHaveBeenCalled();
+    expect(none.wrapper.get(".as-chart-body").element.children).toHaveLength(0);
+    warn.mockRestore();
+
+    const { state, shown, options, load } = await open(COUNTRIES);
+    shown.value = false;
+    await settle();
+    sales.aggregate.mockClear();
+    state.filters.value = { channel: eq("web") };
+    await load();
+    expect(sales.aggregate).not.toHaveBeenCalled();
+    shown.value = true;
+    await settle();
+    expect(options()).toHaveLength(5);
+  });
+});
+
+it("a chart of one's own: useTableChart, useAsChartList and useAsChartShown", async () => {
+  const by = ref("country");
+  const Own = defineComponent({
+    setup() {
+      const chart = useTableChart(() => ({ by: by.value, total: COUNT }));
+      const { shown, show } = useAsChartShown(chart.points);
+      const list = useTemplateRef<HTMLElement>("list");
+      const { listProps, getOptionProps } = useAsChartList({ list, chart, show });
+      return () => [
+        h("output", shown.value?.text),
+        h(
+          "div",
+          { ref: "list", ...listProps.value },
+          chart.points.value.map((point) =>
+            h("button", { key: point.key, ...getOptionProps(point) }, point.text),
+          ),
+        ),
+      ];
+    },
+  });
+  const { wrapper, state } = mountSales(sales, { grouping: {} }, () => h(Own));
+  await settle();
+  const option = (name: string) => wrapper.get(`[role=option][aria-label^="${name}:"]`);
+  await option("NL").trigger("pointermove", { pointerType: "mouse" });
+  expect(wrapper.get("output").text()).toBe("NL");
+  await option("NL").trigger("click");
+  expect(state.filters.value).toEqual({ country: eq("NL") });
+  by.value = "channel";
+  await settle();
+  expect(wrapper.findAll("[role=option]").map((o) => o.text())).toEqual(["web", "shop"]);
+});

@@ -2,6 +2,7 @@
 export type {
   ApplyUrlQueryOptions,
   DroppedFieldsReport,
+  AsChartDrawingProps,
   TAsTableControls,
   TAsCellTypeComponents,
   ReactiveTableState,
@@ -89,13 +90,29 @@ export {
   useAsGroupRowsTable,
   type GroupRowsTableProps,
 } from "./composables/use-as-group-rows-table";
+// A chart: what it shows, the pointer and the keys on it, the point its head names, its names below
+export { useTableChart, type UseTableChartReturn } from "./composables/use-table-chart";
+export {
+  useAsChartList,
+  type UseAsChartListOptions,
+  type UseAsChartListReturn,
+} from "./composables/use-as-chart-list";
+export { useAsChartShown } from "./composables/use-as-chart-shown";
+export { chartNames } from "@atscript/ui-core/table";
 export type {
+  ChartName,
+  ChartPoint,
+  ChartRef,
+  ChartShown,
+  ChartTick,
+  ChartType,
   FailedGroupsRow,
   GroupingChip,
   GroupRow,
   MoreGroupsRow,
   PeriodChoice,
   TableGroupsOptions,
+  TableChartOptions,
   TableGroupsRow,
   TableTotalsOptions,
   TotalCell,
@@ -197,6 +214,7 @@ export { default as AsTable } from "./components/as-table.vue";
 export { default as AsWindowTable } from "./components/as-window-table.vue";
 export { default as AsAnalyticalTable } from "./components/as-analytical-table.vue";
 export { default as AsNumbers } from "./components/as-numbers.vue";
+export { default as AsChart } from "./components/as-chart.vue";
 export { default as AsTableActions } from "./components/as-table-actions.vue";
 export { default as AsFilters } from "./components/as-filters.vue";
 export { default as AsPresetPicker } from "./components/as-preset-picker.vue";
@@ -210,6 +228,8 @@ export {
   AsCellJson,
   AsCellNumber,
   AsCellUnion,
+  AsChartBars,
+  AsChartColumns,
   AsColumnMenu,
   AsConfigDialog,
   AsConfirmDialog,

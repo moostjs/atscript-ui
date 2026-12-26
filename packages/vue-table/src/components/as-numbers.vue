@@ -2,6 +2,8 @@
 import type { TotalNumber } from "@atscript/ui-core/table";
 import type { GroupingTotal } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { useTemplateRef } from "vue";
+import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableTotals } from "../composables/use-table-totals";
 import AsTotalLabel from "./internal/as-total-label.vue";
 
@@ -17,7 +19,10 @@ const props = defineProps<{
 defineSlots<{
   /** Replaces the content of one number: its label and its lines. */
   default?: (
-    props: Pick<TotalNumber, "total" | "column" | "label" | "fn" | "lines" | "loading">,
+    props: Pick<
+      TotalNumber,
+      "total" | "column" | "label" | "fn" | "lines" | "lineCount" | "loading"
+    >,
   ) => unknown;
 }>();
 
@@ -25,10 +30,11 @@ const { numbers, loading, outdated, error, refresh } = useTableTotals(() => ({
   totals: props.totals,
 }));
 const { t } = useAsTexts();
+useKeptFocus(useTemplateRef<HTMLElement>("root"));
 </script>
 
 <template>
-  <div v-if="error" class="as-numbers-error" role="alert">
+  <div v-if="error" ref="root" class="as-numbers-error" role="alert">
     <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
     <span class="as-analytical-table-note-text" :title="error.message">{{
       t("UI_GROUP_TOTALS_FAILED")
@@ -39,6 +45,7 @@ const { t } = useAsTexts();
   </div>
   <dl
     v-else-if="loading || numbers.length > 0"
+    ref="root"
     class="as-numbers"
     :class="{ 'as-numbers-busy': outdated }"
     :aria-busy="loading || undefined"
@@ -50,10 +57,11 @@ const { t } = useAsTexts();
         :label="number.label"
         :fn="number.fn"
         :lines="number.lines"
+        :line-count="number.lineCount"
         :loading="number.loading"
       >
         <dt class="as-numbers-label"><AsTotalLabel :total="number" /></dt>
-        <dd class="as-numbers-value">
+        <dd class="as-numbers-value" :style="{ '--as-numbers-lines': number.lineCount }">
           <span
             v-if="number.loading"
             class="as-numbers-line as-numbers-line-loading"
