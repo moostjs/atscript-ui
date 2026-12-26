@@ -44,7 +44,15 @@ import { infoOf, statusWords, type UiStatusAnswer, type UiStatusInfo } from "../
 import type { ReactiveTableState } from "../types";
 import { filterOn } from "./choices";
 import { createLoader, createLoads, type Asked } from "./loader";
-import { tableRefOf, type Ask, type ChartRef, type RefChoice, type TableRef } from "./refs";
+import {
+  pickRef,
+  tableRefOf,
+  type Ask,
+  type ChartRef,
+  type FoundRefs,
+  type RefChoice,
+  type TableRef,
+} from "./refs";
 import { roundOf, type Round } from "./rounds";
 import { createGroupingTexts, totalOf } from "./texts";
 
@@ -256,6 +264,14 @@ interface Plan {
   line?: Round;
 }
 
+type FoundByChoice = ReadonlyMap<TableRef, FoundRefs>;
+
+/** The numbers, and the currencies found for the same rows. */
+interface NowPage {
+  totals: TotalsPage;
+  found: FoundByChoice;
+}
+
 interface BeforePage {
   totals: TotalsPage;
   /** The data begin when a good part of this period is over already. */
@@ -372,6 +388,15 @@ export function createTableKpis(
 
   const plan = shallowRef<Plan | null>(null);
   const view = shallowRef<View | null>(null);
+  /**
+   * The currencies of `view`: they change with its numbers, never before. After an error they stay,
+   * and so does the switch.
+   */
+  const known = shallowRef<FoundByChoice>(new Map());
+  const refOf = (choice: TableRef): RefChoice | undefined => {
+    const found = known.value.get(choice);
+    return found && pickRef(found, choice.asked.value);
+  };
 
   /** One clock reading for the same rows: time goes on, and nothing loads for that. */
   let read: { key: string; now: number } | undefined;
@@ -423,14 +448,14 @@ export function createTableKpis(
     };
   }
 
-  const nowPart = createLoader<AskedKpis, TotalsPage>(state, {
+  const nowPart = createLoader<AskedKpis, NowPage>(state, {
     asked: () => asked.value,
     async load({ totals, choices }, { scope, clock, epoch }, ask) {
-      const [page] = await Promise.all([
+      const [page, ...found] = await Promise.all([
         loadTotals(state.tableDef.value!, { scope, totals, clock }, ask),
-        ...choices.map((choice) => choice.find(epoch, ask)),
+        ...choices.map(async (choice) => [choice, await choice.find(epoch, ask)] as const),
       ]);
-      return page;
+      return { totals: page, found: new Map(found) };
     },
     onLanded: publish,
   });
@@ -521,10 +546,11 @@ export function createTableKpis(
     if (silent && ((before && !hasBefore) || (line && !hasLine))) return;
     view.value = {
       plan: next,
-      now: nowPart.page.value,
+      now: nowPart.page.value.totals,
       before: (hasBefore && beforePart.page.value) || undefined,
       line: (hasLine && linePart.page.value) || undefined,
     };
+    known.value = nowPart.page.value.found;
   }
 
   function run(round: Round | null): void {
@@ -534,6 +560,7 @@ export function createTableKpis(
       explain();
     }
     plan.value = round && what ? planOf(what, round) : null;
+    if (round) for (const choice of what?.choices ?? []) choice.recall(round.epoch);
     nowPart.run(plan.value?.now ?? null);
     beforePart.run(plan.value?.before ?? null);
     linePart.run(plan.value?.line ?? null);
@@ -674,7 +701,7 @@ export function createTableKpis(
     return tilesAsked.value.map(({ key, tile, total }) => {
       const column = columnOf(total.field);
       const choice = choiceOf(total);
-      const ref = choice?.shown();
+      const ref = choice && refOf(choice);
       const measure = totalMeasure(total, column, ref?.refs, locale);
       const numberOf = (entry: TotalEntry) => chartNumber(entry.value, measure);
       const largeOf = (entry: TotalEntry) => largeText(total, column, entry, textOptions);
@@ -738,7 +765,7 @@ export function createTableKpis(
 
   const isCurrencyField = (field: string): boolean =>
     !!state.tableDef.value?.columns.some((c) => c.currencyRefField === field);
-  const hasSeveral = ({ known }: TableRef): boolean => (known.value?.all.length ?? 0) > 1;
+  const hasSeveral = (choice: TableRef): boolean => (known.value.get(choice)?.all.length ?? 0) > 1;
 
   const period = computed<KpiPeriod | undefined>(() => {
     const now = view.value;
@@ -786,8 +813,8 @@ export function createTableKpis(
 
   const switches = computed<KpiSwitch[]>(() =>
     (asked.value?.choices ?? []).filter(hasSeveral).map((choice) => {
-      const { all, there } = choice.known.value!;
-      const ref = choice.shown()?.value;
+      const { all, there } = known.value.get(choice)!;
+      const ref = refOf(choice)?.value;
       const isDisabled = (value: string) => value !== ref && !there.has(value);
       return {
         key: choice.key,

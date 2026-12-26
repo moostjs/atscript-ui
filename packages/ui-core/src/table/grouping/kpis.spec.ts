@@ -13,7 +13,13 @@ import {
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
 import { createTableChart } from "./chart";
-import { createTableKpis, type Kpi, type KpiTile, type TableKpisOptions } from "./kpis";
+import {
+  createTableKpis,
+  type Kpi,
+  type KpiSwitch,
+  type KpiTile,
+  type TableKpisOptions,
+} from "./kpis";
 
 const at = (iso: string) => Date.parse(iso);
 /** 9 October 2026, 14:40 and a half minute in Berlin. */
@@ -115,6 +121,7 @@ const money = (value: number, digits = 0) =>
     maximumFractionDigits: digits,
   }).format(value);
 
+const str = (value: unknown) => JSON.stringify(value);
 const groupsOf = ({ controls }: AggregateQuery) => (controls.$groupBy ?? []).join();
 const says = ({ change }: Kpi) => change && [change.text, change.status?.status, change.note];
 
@@ -747,6 +754,65 @@ describe("one currency for the whole page", () => {
     chart.clear();
     await settle();
     expect([kpis.switches.value[0]!.ref, revenue.ref.value]).toEqual(["EUR", "EUR"]);
+  });
+
+  it.each([
+    ["alone", undefined],
+    ["beside a chart of an amount", "revenue"],
+    ["beside a chart of a count", COUNT],
+  ] as const)("changes together with the numbers, tiles %s", async (_, total) => {
+    const { kpis, load, state, sent, gate, filter, tile } = await setup();
+    const chart = total && createTableChart(state, () => ({ by: "country", total }));
+    chart?.start();
+    await load();
+    const shown = () => {
+      const [{ ref, refs }] = kpis.switches.value as [KpiSwitch];
+      return {
+        refs: refs.map((one) => `${one.value}${one.isDisabled ? "-" : ""}`),
+        ref,
+        tiles: kpis.tiles.value.map((one) => [one.refText, one.text, one.change?.text]),
+        chart: chart?.ref.value,
+      };
+    };
+    const before = shown();
+    expect([before.ref, before.refs]).toEqual(["EUR", ["EUR", "USD", "JPY", "GBP-"]]);
+
+    /** Asks for the US alone: the currencies are answered, the numbers are not. */
+    async function begin(): Promise<void> {
+      gate.close();
+      sent.length = 0;
+      await filter({ ...YEAR, country: is("eq", "US") });
+      const isRefs = ({ controls }: AggregateQuery) =>
+        controls.$groupBy?.join() === "currency" && !/revenue|fee/.test(str(controls.$select));
+      const held = sent.map(({ query }) => isRefs(query));
+      for (let i = held.length - 1; i >= 0; i--) if (held[i]) gate.answer(i);
+      await settle();
+    }
+    // The old numbers fade, in their own currency.
+    await begin();
+    expect(gate.held()).toBeLessThan(sent.length);
+    expect([shown(), kpis.outdated.value]).toEqual([before, true]);
+    // Taken back before the new ones are there.
+    await filter(YEAR);
+    expect([shown(), kpis.loading.value]).toEqual([before, false]);
+    expect(chart?.loading.value ?? false).toBe(false);
+    gate.open();
+    await settle();
+    expect([shown(), kpis.loading.value]).toEqual([before, false]);
+
+    // Now it stays. What was found is known by now, the numbers are not.
+    await begin();
+    expect([shown(), kpis.outdated.value]).toEqual([before, true]);
+    gate.open();
+    await settle();
+    expect([shown().ref, tile(0).text[0], shown().chart]).toEqual([
+      "USD",
+      "$",
+      total === "revenue" ? "USD" : undefined,
+    ]);
+    expect(shown().refs).toEqual(["EUR-", "USD", "JPY-", "GBP-"]);
+    await filter(YEAR);
+    expect([shown(), kpis.loading.value]).toEqual([before, false]);
   });
 
   it("tiles that come later, twice, and go: the charts follow, and one currency holds for all", async () => {
