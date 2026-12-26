@@ -1,5 +1,6 @@
 import { mergeVunorShortcuts } from "vunor/theme";
 import { asActionFormShortcuts } from "./as-action-form";
+import { asAnalyticalTableShortcuts } from "./as-analytical-table";
 import { asCellShortcuts } from "./as-cell";
 import { asColumnMenuShortcuts } from "./as-column-menu";
 import { asConfigDialogShortcuts } from "./as-config-dialog";
@@ -9,6 +10,8 @@ import { asFilterDialogShortcuts } from "./as-filter-dialog";
 import { asFilterFieldShortcuts } from "./as-filter-field";
 import { asFiltersShortcuts } from "./as-filters";
 import { asFpillShortcuts } from "./as-fpill";
+import { asGroupingShortcuts } from "./as-grouping";
+import { asNumbersShortcuts } from "./as-numbers";
 import { asOrderableListShortcuts } from "./as-orderable-list";
 import { asPageShortcuts } from "./as-page";
 import { asPresetDialogShortcuts } from "./as-preset-dialog";
@@ -27,6 +30,7 @@ import { asValueHelpDialogShortcuts } from "./as-value-help-dialog";
 
 export {
   asActionFormShortcuts,
+  asAnalyticalTableShortcuts,
   asCellShortcuts,
   asColumnMenuShortcuts,
   asConfigDialogShortcuts,
@@ -36,6 +40,8 @@ export {
   asFilterFieldShortcuts,
   asFiltersShortcuts,
   asFpillShortcuts,
+  asGroupingShortcuts,
+  asNumbersShortcuts,
   asOrderableListShortcuts,
   asPageShortcuts,
   asPresetDialogShortcuts,
@@ -79,4 +85,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asWindowScrollbarShortcuts,
   asValueHelpDialogShortcuts,
   asRefPickerShortcuts,
+  asAnalyticalTableShortcuts,
+  asGroupingShortcuts,
+  asNumbersShortcuts,
 ]);

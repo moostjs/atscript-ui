@@ -162,7 +162,7 @@ const bakedIcons: Record<string, string>;
 
 All built-in icons as SVG texts, by name. The class is `i-as-` with the name:
 
-`arrow-down`, `arrow-up`, `check`, `check-circle`, `check-square`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clock`, `close`, `columns`, `copy`, `ellipsis`, `eye`, `eye-off`, `eye-slash`, `field-empty`, `field-fill`, `filter`, `filter-ops`, `grip`, `loading`, `menu`, `moon`, `pin`, `pin-filled`, `plus`, `refresh`, `search`, `settings`, `sort-asc`, `sorters`, `star`, `star-filled`, `sun`, `trash`, `value-help`, `warning`
+`arrow-down`, `arrow-up`, `check`, `check-circle`, `check-square`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clock`, `close`, `collapse-all`, `columns`, `copy`, `ellipsis`, `expand-all`, `eye`, `eye-off`, `eye-slash`, `field-empty`, `field-fill`, `filter`, `filter-ops`, `grip`, `grouping`, `loading`, `menu`, `moon`, `pin`, `pin-filled`, `plus`, `refresh`, `rows`, `search`, `settings`, `sort`, `sort-asc`, `sorters`, `star`, `star-filled`, `sun`, `trash`, `value-help`, `warning`
 
 `eye` and `eye-off` are drawn as people: they stand for a view that others can see. Guide: [Icons](/styling/icons).
 

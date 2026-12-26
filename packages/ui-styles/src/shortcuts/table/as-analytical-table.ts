@@ -1,0 +1,92 @@
+import { defineShortcuts, whenHover } from "vunor/theme";
+import { whenCoarse } from "../form/_shared";
+import { focusRing } from "./_shared";
+
+/**
+ * `<AsAnalyticalTable>`: an `as-table` with groups in levels and a line of totals.
+ *
+ * - The columns take the width of their content (`table-auto`): an amount is never cut.
+ * - The first column, the header and the totals are sticky, so each has a background of its own.
+ * - Each row has its level in `--as-group-level` (0 = top), for the indent.
+ */
+export const asAnalyticalTableShortcuts = defineShortcuts({
+  "as-analytical-table-wrap": "flex flex-col flex-1 min-h-0 min-w-0 gap-$s",
+  // What gets the focus scrolls out from under the sticky cells.
+  "as-analytical-table-scroll":
+    "scroll-pt-[3em] scroll-pb-[5em] scroll-pl-[12em] sm:scroll-pl-[20em]",
+
+  "as-analytical-table": {
+    // Collapsed borders do not move with sticky cells.
+    "[&.as-table]:":
+      "table-auto border-separate border-spacing-0 [--as-group-indent:1.6em] max-sm:[--as-group-indent:0.9em]",
+    // The focus ring of a button is as large as its cell.
+    "[&_:is(th,td)]:": "align-top !overflow-visible",
+    // The sticky first cell takes the color of its row.
+    "[&_:is(thead,tfoot)_tr]:": "bg-inherit",
+    // The color of the page, which the primary scope of the table would tint in dark mode.
+    "[&_tbody_tr]:": "scope-neutral layer-0",
+    "[&_tbody_tr:last-child>*]:": "border-b-0",
+    "[&_button:focus-visible]:": focusRing,
+    [`${whenCoarse}[&_thead_button]:`]: "min-h-fingertip-s",
+  },
+
+  // The first cell of a row.
+  "as-analytical-table-group": {
+    "": "!sticky left-0 z-[1] bg-inherit border-r-1",
+    "[:is(tbody,tfoot)_&]:":
+      "!p-0 [font-weight:inherit!important] !text-current !tracking-normal !select-auto",
+  },
+  // Its content: a button, or a plain box where there is nothing to open.
+  "as-analytical-table-group-label": {
+    "": "relative flex items-start gap-$xs w-full min-h-fingertip-xs m-0 py-$s pr-$m pl-[calc(1em_+_var(--as-group-level,0)*var(--as-group-indent))] border-0 bg-transparent [font:inherit] text-inherit text-left",
+    "[button&]:": "scope-primary cursor-pointer outline-none",
+    [`${whenHover}[button&]:`]: "text-current-hl",
+    // It fills its cell, whose edges the sticky cells and the scroll box cover: a ring inside.
+    "[button&]:focus-visible:": "text-current-hl [outline-offset:-0.2em]",
+    [whenCoarse]: "min-h-fingertip-m",
+  },
+  // Wraps instead of cutting a long name.
+  "as-analytical-table-group-text":
+    "min-w-[4em] max-w-[24em] max-sm:max-w-[9.5em] whitespace-normal break-words",
+  "as-analytical-table-group-empty": "italic text-current/70",
+  // As high as a line, so it stands beside the first line of a long name.
+  "as-analytical-table-toggle":
+    "inline-flex shrink-0 items-center justify-center w-[1.25em] h-[1lh] text-current/65",
+  // The top level, where there are more levels.
+  "as-analytical-table-row-top": "font-600",
+
+  // One value; with several currencies one below the other. An empty one keeps its line.
+  "as-analytical-table-line": "block min-h-[1lh]",
+
+  "as-analytical-table-head-number": "!text-right",
+  "as-th-btn-number": { "[&.as-th-btn]:": "flex-row-reverse justify-start" },
+  "as-th-btn-disabled": {
+    "[&.as-th-btn]:": "cursor-not-allowed",
+    [`${whenHover}[&.as-th-btn]:`]: "text-current/80",
+  },
+  "as-th-label-fn": "font-400 text-current/70",
+  "as-th-sort-idle": {
+    "": "inline-flex text-body text-current/50",
+    "[[aria-disabled]_&]:": "opacity-50",
+  },
+
+  "as-analytical-table-total": {
+    "": "sticky bottom-0 z-[2] layer-1 font-600",
+    "[&_:is(th,td)]:": "border-t-1 border-b-0 text-current",
+    // Too many lines would cover the groups.
+    "[&[data-tall]]:": "static",
+  },
+  "as-analytical-table-head": { "[.as-analytical-table_&]:": "z-[2]" },
+
+  // A row about a level: more groups, or why they are missing. It stays in view when the table
+  // is scrolled sideways.
+  "as-analytical-table-note-cell": "!p-0",
+  "as-analytical-table-note":
+    "sticky left-0 flex flex-wrap items-center gap-x-$s gap-y-$xs w-fit max-w-[85vw] min-h-fingertip-s py-$xs pr-$m pl-[calc(1em_+_var(--as-group-level,0)*var(--as-group-indent))] whitespace-normal font-400",
+  "as-analytical-table-note-icon": "scope-error text-current-hl text-[1.25em] shrink-0",
+  "as-analytical-table-note-text": "min-w-0 break-words",
+  "as-analytical-table-note-btn": {
+    "": "scope-primary c8-flat btn h-fingertip-xs px-$xs -ml-$xs font-500 tracking-normal text-current-hl shrink-0 cursor-pointer",
+    [whenCoarse]: "h-fingertip-m",
+  },
+});

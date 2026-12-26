@@ -41,6 +41,12 @@ export const defaultAsIconAliases: Record<string, string> = {
   sorters: "tabler:sort-ascending",
   refresh: "ph:arrows-clockwise",
   columns: "tabler:columns-3",
+  grouping: "tabler:list-tree",
+  // The way from a group to its rows.
+  rows: "ph:list-magnifying-glass",
+  sort: "ph:arrows-down-up",
+  "expand-all": "ph:arrows-out-line-vertical",
+  "collapse-all": "ph:arrows-in-line-vertical",
   "eye-slash": "iconamoon:eye-off-light",
   // `eye` reads as "public/shared with people" — the bxs:group glyph is
   // a clearer signifier than an actual eye for the public-preset toggle.
