@@ -104,9 +104,7 @@ function Sales() {
         <div className="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
           <AsFilters />
         </div>
-        <div data-testid="sales-numbers">
-          <AsNumbers />
-        </div>
+        <AsNumbers data-testid="sales-numbers" />
         <div className="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
           <AsAnalyticalTable label="Sales by group" />
         </div>
