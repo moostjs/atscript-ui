@@ -1,10 +1,11 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import { useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { TotalNumber } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
 import { useTableTotals, type UseTableTotalsOptions } from "../hooks";
 import { FailedText, TotalLabel } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
+import { useRetryFocus } from "./internal/retry-focus";
 
 export interface AsNumbersProps
   extends Pick<UseTableTotalsOptions, "totals">, Omit<HTMLAttributes<HTMLElement>, "children"> {
@@ -19,17 +20,21 @@ export interface AsNumbersProps
  */
 export function AsNumbers({ totals, children, className, ...attributes }: AsNumbersProps) {
   const { t } = useAsLocale();
-  const { numbers, loading, outdated, error, refresh } = useTableTotals({ totals });
+  const loaded = useTableTotals({ totals });
+  const { numbers, loading, outdated, error } = loaded;
+  const list = useRef<HTMLDListElement>(null);
+  const retry = useRetryFocus(loaded, () => list.current);
   if (error) {
     return (
       <div {...attributes} className={cx("as-numbers-error", className)} role="alert">
-        <FailedText error={error} text={t("UI_GROUP_TOTALS_FAILED")} onRetry={refresh} />
+        <FailedText error={error} text={t("UI_GROUP_TOTALS_FAILED")} onRetry={retry} />
       </div>
     );
   }
   if (!loading && numbers.length === 0) return null;
   return (
     <dl
+      ref={list}
       {...attributes}
       className={cx("as-numbers", outdated && "as-numbers-busy", className)}
       aria-busy={loading || undefined}
@@ -43,12 +48,13 @@ export function AsNumbers({ totals, children, className, ...attributes }: AsNumb
   );
 }
 
-const Item = ({ number: { label, fn, lines, loading } }: { number: TotalNumber }) => (
+const Item = ({ number: { label, fn, lines, lineCount, loading } }: { number: TotalNumber }) => (
   <>
     <dt className="as-numbers-label">
       <TotalLabel label={label} fn={fn} />
     </dt>
-    <dd className="as-numbers-value">
+    {/* It keeps its height when a filter leaves fewer currencies. */}
+    <dd className="as-numbers-value" style={{ "--as-numbers-lines": lineCount } as CSSProperties}>
       {loading && <span className="as-numbers-line as-numbers-line-loading" aria-hidden="true" />}
       {lines.map(({ key, text }) => (
         <span key={key} className="as-numbers-line">

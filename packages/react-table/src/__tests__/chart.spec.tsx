@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsChart,
   AsChartBars,
+  AsChartColumns,
   AsNumbers,
   AsTableRoot,
   useAsChartList,
@@ -12,6 +13,7 @@ import {
   useTable,
   useTableChart,
   type AsChartDrawingProps,
+  type AsChartProps,
   type AsTableControls,
   type AsTableHandle,
   type UseTableOptions,
@@ -184,6 +186,34 @@ describe("columns", () => {
     ]);
     expect(below[0]!.style.getPropertyValue("--as-chart-at")).toBe("12.5%");
   });
+});
+
+it("a drawing uses the keys of its own direction, and marks the rest in both", async () => {
+  const drawings: [string, AsChartProps["children"]][] = [
+    ["ArrowDown", (drawing) => <AsChartBars {...drawing} />],
+    ["ArrowRight", (drawing) => <AsChartColumns {...drawing} />],
+  ];
+  for (const type of ["bars", "columns"] as const) {
+    for (const [key, drawing] of drawings) {
+      const { container, unmount } = await page(
+        await salesServer(),
+        <AsChart by="country" total={COUNT} type={type} limit={1}>
+          {drawing}
+        </AsChart>,
+      );
+      const [first, rest] = points(container);
+      first!.focus();
+      press(first!, key === "ArrowDown" ? "ArrowRight" : "ArrowDown");
+      expect(document.activeElement).toBe(first);
+      press(first!, key);
+      expect(document.activeElement).toBe(rest);
+      expect([first!.dataset.rest, rest!.dataset.rest]).toEqual([undefined, ""]);
+      expect(list(container).getAttribute("aria-orientation")).toBe(
+        key === "ArrowDown" ? "vertical" : "horizontal",
+      );
+      unmount();
+    }
+  }
 });
 
 describe("the switch of the currencies", () => {
@@ -405,10 +435,55 @@ describe("the states", () => {
       "Too slow",
     );
     expect(alert.textContent).toContain("The chart could not be loaded.");
+    const again = button(container, "Try again");
+    again.focus();
+    // It fails once more: the button is still there, with the focus.
+    await click(again);
+    expect(document.activeElement).toBe(again);
     api.gate.fail(null);
-    await click(button(container, "Try again"));
+    await click(again);
     await settle();
     expect(points(container)).toHaveLength(3);
+    expect(document.activeElement).toBe(point(container, stops(container)[0]!));
+  });
+
+  it("after Try again the focus stays where the user has put it meanwhile", async () => {
+    const api = await salesServer();
+    api.gate.fail(new Error("Too slow"));
+    const { container } = await page(
+      api,
+      <>
+        <AsChart by="country" total="revenue" />
+        <input />
+      </>,
+    );
+    api.gate.fail(null);
+    api.gate.close();
+    await click(button(container, "Try again"));
+    const input = container.querySelector("input")!;
+    input.focus();
+    api.gate.open();
+    await settle();
+    expect(points(container)).toHaveLength(3);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("after Try again without a point the chart itself has the focus, for as long as it has it", async () => {
+    const api = await salesServer();
+    api.gate.fail(new Error("Too slow"));
+    const { container } = await page(api, <AsChart by="country" total={COUNT} />, {
+      defaultFilters: { country: eq("DE"), channel: eq("none") },
+    });
+    api.gate.fail(null);
+    const again = button(container, "Try again");
+    again.focus();
+    await click(again);
+    await settle();
+    const figure = container.querySelector("figure")!;
+    expect(container.querySelector(".as-chart-note")!.textContent).toBe("No matching values");
+    expect(document.activeElement).toBe(figure);
+    figure.blur();
+    expect(figure.hasAttribute("tabindex")).toBe(false);
   });
 });
 
@@ -564,6 +639,9 @@ describe("the requests", () => {
     });
     expect(asked(api)).toBe(0);
     expect(container.querySelector(".as-chart-body")!.innerHTML).toBe("");
+    const held = await page(api, <AsChart by="country" total="revenue" />, { blockQuery: true });
+    expect(asked(api)).toBe(0);
+    expect(held.container.querySelector(".as-chart-body")!.innerHTML).toBe("");
     table.set({ grouping: { by: [], totals: [] } });
     await settle();
     expect(points(container)).toHaveLength(3);

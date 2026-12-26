@@ -102,9 +102,30 @@ describe("AsNumbers", () => {
     expect(alert.textContent).toBe("The totals could not be loaded.Try again");
     expect(alert.querySelector("[title]")!.getAttribute("title")).toBe("Too slow");
     api.gate.fail(null);
+    button(alert, "Try again").focus();
     await click(button(alert, "Try again"));
     await settle();
     expect(lines(container)[1]).toEqual(["Rows", "8"]);
+    // The button is gone, its focus is not. The list takes none after that.
+    expect(document.activeElement).toBe(list());
+    list()!.blur();
+    expect(list()!.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("keep room for the lines they had, until the user filters by another currency", async () => {
+    const { container, table } = await page(await salesServer(), <AsNumbers />);
+    const room = () =>
+      [...container.querySelectorAll<HTMLElement>("dd")].map((value) =>
+        value.style.getPropertyValue("--as-numbers-lines"),
+      );
+    expect(room()).toEqual(["2", "1"]);
+    table.setFieldFilter("country", eq("FR"));
+    await typed();
+    expect(lines(container)[0]).toEqual(["Revenue", "€892.00"]);
+    expect(room()).toEqual(["2", "1"]);
+    table.setFieldFilter("currency", eq("EUR"));
+    await typed();
+    expect(room()).toEqual(["1", "1"]);
   });
 
   it("has totals of its own, and shows them as the app does", async () => {
