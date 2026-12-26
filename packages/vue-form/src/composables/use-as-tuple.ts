@@ -1,9 +1,12 @@
-import type { FormTupleFieldDef } from "@atscript/ui";
+import { isTupleField, type FormFieldDef } from "@atscript/ui";
 import { createTupleField, type UseAsTupleReturn } from "@atscript/ui-core/form";
-import { onMounted } from "vue";
-import { followField, useFormContext } from "./use-form-context";
+import { onMounted, type MaybeRefOrGetter } from "vue";
+import type { PositionOption } from "./field-position";
+import { useInsideField } from "./use-inside-field";
 
 export type { UseAsTupleReturn } from "@atscript/ui-core/form";
+
+export interface UseAsTupleOptions extends PositionOption {}
 
 /**
  * Composable for managing tuple field state. Fixed-length, position-typed; auto-fills missing
@@ -11,9 +14,12 @@ export type { UseAsTupleReturn } from "@atscript/ui-core/form";
  * parent's (as `useAsArray`) — is neither filled nor cleared: `clear` / `fillMissing` do nothing;
  * a required one is filled when its lock lifts.
  */
-export function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn {
-  const { form, scope } = useFormContext("useAsTuple");
-  const tuple = createTupleField(form, scope, followField(field));
+export function useAsTuple(
+  field: MaybeRefOrGetter<FormFieldDef>,
+  options?: UseAsTupleOptions,
+): UseAsTupleReturn {
+  const inside = useInsideField("useAsTuple", field, isTupleField, options);
+  const tuple = createTupleField(inside.form, inside.scope, inside.field);
   onMounted(() => {
     tuple.start();
   });

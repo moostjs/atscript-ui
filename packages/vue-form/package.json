@@ -124,6 +124,16 @@
         "default": "./dist/as-field.cjs"
       }
     },
+    "./as-field-scope": {
+      "import": {
+        "types": "./dist/as-field-scope.d.mts",
+        "default": "./dist/as-field-scope.mjs"
+      },
+      "require": {
+        "types": "./dist/as-field-scope.d.cts",
+        "default": "./dist/as-field-scope.cjs"
+      }
+    },
     "./as-field-shell": {
       "import": {
         "types": "./dist/as-field-shell.d.mts",

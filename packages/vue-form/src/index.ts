@@ -1,6 +1,7 @@
 // Public components
 export { default as AsForm } from "./components/as-form.vue";
 export { default as AsField } from "./components/as-field.vue";
+export { default as AsFieldScope } from "./components/as-field-scope.vue";
 export { default as AsIterator } from "./components/as-iterator.vue";
 export { default as AsCollapsible } from "./components/as-collapsible.vue";
 
@@ -46,7 +47,13 @@ export { createDefaultTypes } from "./composables/create-default-types";
 
 // Composables — field-level
 export { useAsField } from "./composables/use-as-field";
-export type { UseAsFieldOptions, UseAsFieldReturn } from "./composables/use-as-field";
+export type {
+  UseAsFieldOptions,
+  UseAsFieldReturn,
+  UseAsFormFieldOptions,
+  UseAsFormFieldReturn,
+} from "./composables/use-as-field";
+export type { AsFieldPosition, AsFieldScopeProps } from "./composables/field-position";
 
 // Composables — form/state-level
 export { useAsState } from "./composables/use-as-state";
@@ -68,11 +75,11 @@ export type {
 
 // Composables — structured fields
 export { useAsArray } from "./composables/use-as-array";
-export type { UseAsArrayReturn } from "./composables/use-as-array";
+export type { UseAsArrayOptions, UseAsArrayReturn } from "./composables/use-as-array";
 export { useAsTuple } from "./composables/use-as-tuple";
-export type { UseAsTupleReturn } from "./composables/use-as-tuple";
+export type { UseAsTupleOptions, UseAsTupleReturn } from "./composables/use-as-tuple";
 export { useAsUnion } from "./composables/use-as-union";
-export type { UseAsUnionReturn } from "./composables/use-as-union";
+export type { UseAsUnionOptions, UseAsUnionReturn } from "./composables/use-as-union";
 export { useAsUnionVariant } from "./composables/use-form-context";
 
 // Composables — value help / dropdown

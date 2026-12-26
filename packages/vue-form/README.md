@@ -14,9 +14,9 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Buil
 
 ## What it provides
 
-- `<AsForm>`, `<AsField>`, `<AsIterator>` — tier-1 components users tag in templates
+- `<AsForm>`, `<AsField>`, `<AsFieldScope>`, `<AsIterator>` — tier-1 components users tag in templates
 - Default input renderers (`AsInput`, `AsSelect`, `AsCheckbox`, `AsDate`, …) under `@atscript/vue-form/as-*` subpaths — swappable via the `:types` / `:components` prop map
-- Composables: `useAsForm`, `createDefaultTypes`, …
+- Composables: `useAsForm`, `useAsField`, `useAsArray`, … — enough for a form without any component of ours
 - Headless: zero design-system assumptions. Styling lives in [`@atscript/ui-styles`](../ui-styles) (UnoCSS) or your own layer.
 
 ## Install

@@ -1,9 +1,15 @@
-import type { FormArrayFieldDef } from "@atscript/ui";
-import { createArrayField, type UseAsArrayReturn } from "@atscript/ui-core/form";
-import type { ComputedRef } from "vue";
-import { followField, useFormContext } from "./use-form-context";
+import { isArrayField, type FormFieldDef } from "@atscript/ui";
+import { createArrayField, isLocked, type UseAsArrayReturn } from "@atscript/ui-core/form";
+import { computed, isRef, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
+import type { PositionOption } from "./field-position";
+import { useInsideField } from "./use-inside-field";
 
 export type { UseAsArrayReturn } from "@atscript/ui-core/form";
+
+export interface UseAsArrayOptions extends PositionOption {
+  /** Whether rows can be added and removed. Default: what the form and the field say. */
+  locked?: MaybeRefOrGetter<boolean | undefined>;
+}
 
 /**
  * Composable for managing array field state.
@@ -16,13 +22,27 @@ export type { UseAsArrayReturn } from "@atscript/ui-core/form";
  * `<AsField>` hands to the fields inside it) — has `canAdd` / `canRemove`
  * `false`, and `addItem` / `removeItem` / `clear` do nothing. `locked`
  * overrides that state.
+ *
+ * In the component that calls `useAsField(field)` itself, hand on where the rows are:
+ *
+ * ```ts
+ * const { position, singularLabel } = useAsField(() => props.field);
+ * const { itemKeys, getItemField, addItem } = useAsArray(() => props.field, { position });
+ * ```
  */
 export function useAsArray(
-  field: FormArrayFieldDef,
-  locked?: ComputedRef<boolean>,
+  field: MaybeRefOrGetter<FormFieldDef>,
+  options: UseAsArrayOptions | ComputedRef<boolean> = {},
 ): UseAsArrayReturn {
-  const { form, scope } = useFormContext("useAsArray");
-  const array = createArrayField(form, scope, followField(field), locked);
+  const { position, locked } = isRef(options) ? { locked: options } : options;
+  const inside = useInsideField("useAsArray", field, isArrayField, { position });
+  const inherited = isLocked(inside.scope);
+  const array = createArrayField(
+    inside.form,
+    inside.scope,
+    inside.field,
+    locked === undefined ? inherited : computed(() => toValue(locked) ?? inherited.value),
+  );
   array.start();
   return array;
 }

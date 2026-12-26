@@ -1,38 +1,17 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
 import { resolveComponent, type FormFieldDef } from "@atscript/ui";
-import {
-  createFieldModel,
-  isListInput,
-  isSameField,
-  type FieldModelState,
-} from "@atscript/ui-core/form";
-import {
-  computed,
-  inject,
-  onBeforeUpdate,
-  onScopeDispose,
-  provide,
-  shallowRef,
-  useId,
-  type Component,
-} from "vue";
+import { isListInput, isSameField } from "@atscript/ui-core/form";
+import { computed, inject, onBeforeUpdate, provide, type Component } from "vue";
 import {
   ACTION_HANDLER_KEY,
   COMPONENTS_KEY,
-  DISMISS_EXTERNAL_AT_KEY,
-  ERRORS_KEY,
-  FORM_NORMALIZED_DATA_KEY,
   HIDDEN_KEY,
-  HIDE_ROOT_TITLE_KEY,
   LEVEL_KEY,
   LOCK_KEY,
   PATH_PREFIX_KEY,
   TYPES_KEY,
 } from "../composables/internal-keys";
-import { useFormContext } from "../composables/use-form-context";
-import { ROOT_LEVEL } from "../composables/use-as-level";
-import { useLocaleOr } from "../composables/use-as-locale";
-import { useValueHelpEnvironment } from "../composables/use-as-value-help";
+import { useFieldModel } from "../composables/_field-model";
 
 const props = defineProps<{
   field: FormFieldDef;
@@ -47,25 +26,7 @@ const types = inject(TYPES_KEY);
 const components = inject(COMPONENTS_KEY);
 const handleAction = inject(ACTION_HANDLER_KEY, () => {});
 
-const { form, scope: position } = useFormContext("AsField");
-const handle = {
-  ...form,
-  normalizedData: inject(FORM_NORMALIZED_DATA_KEY, undefined),
-  errors: inject(ERRORS_KEY, undefined),
-  dismissError: inject(DISMISS_EXTERNAL_AT_KEY, undefined),
-};
-const env = {
-  ...useValueHelpEnvironment(),
-  id: `as-field-${useId()}`,
-  level: inject(LEVEL_KEY, ROOT_LEVEL).value,
-  locale: useLocaleOr(),
-  hideRootTitle: inject(HIDE_ROOT_TITLE_KEY, false),
-};
-const create = (before?: FieldModelState) => createFieldModel(handle, position, props, env, before);
-
-const model = shallowRef(create());
-let stop = model.value.start();
-onScopeDispose(() => stop());
+const { model, around, replace } = useFieldModel(props, "AsField");
 const { scope } = model.value;
 
 // For what the field renders. A leaf field stays at its own position.
@@ -78,7 +39,7 @@ if (level !== undefined) {
   );
   provide(LOCK_KEY, scope.lock!);
 }
-if (scope.hidden !== position.hidden) provide(HIDDEN_KEY, scope.hidden!);
+if (scope.hidden !== around.hidden) provide(HIDDEN_KEY, scope.hidden!);
 
 // The form's type was read again, and the input is another one there (its dictionary, its unit):
 // it gets a model and a control of its own. A field that holds others does not get here: it differs
@@ -89,10 +50,7 @@ onBeforeUpdate(() => {
   const last = field;
   field = props.field;
   if ((level !== undefined && !isListInput(field)) || isSameField(last, field)) return;
-  const next = create(model.value.state());
-  stop();
-  model.value = next;
-  stop = next.start();
+  replace(model.value.state());
   changes++;
 });
 

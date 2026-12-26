@@ -13,6 +13,7 @@ import {
   FORM_PATCH_KEY,
   FORM_SECTIONS_KEY,
   FORM_STATE_KEY,
+  GONE_KEY,
   HIDE_ROOT_TITLE_KEY,
   LEVEL_KEY,
   LOCK_KEY,
@@ -133,6 +134,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   if (enclosing) provide(LEVEL_KEY, ROOT_LEVEL);
   // A form nested in a locked field's custom component starts unlocked.
   provide(LOCK_KEY, { disabled: false, readonly: false });
+  provide(GONE_KEY, undefined);
   provide(
     TYPES_KEY,
     computed(() => options.types?.() ?? {}),

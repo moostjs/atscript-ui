@@ -5,13 +5,22 @@ import {
   type FormHandle,
   type MaybeFormHandle,
 } from "@atscript/ui-core/form";
-import { computed, getCurrentInstance, inject, provide } from "vue";
+import {
+  computed,
+  getCurrentInstance,
+  inject,
+  isRef,
+  provide,
+  toValue,
+  type MaybeRefOrGetter,
+} from "vue";
 import {
   CHANGE_HANDLER_KEY,
   FORM_CONTEXT_KEY,
   FORM_OPTIONAL_KEY,
   FORM_PATCH_KEY,
   FORM_STATE_KEY,
+  GONE_KEY,
   HIDDEN_KEY,
   LOCK_KEY,
   PATH_PREFIX_KEY,
@@ -64,6 +73,7 @@ export function useFieldScope(): FieldScope {
     path: inject(PATH_PREFIX_KEY, EMPTY_PREFIX),
     lock: inject(LOCK_KEY, undefined),
     hidden: inject(HIDDEN_KEY, undefined),
+    gone: inject(GONE_KEY, undefined),
   };
 }
 
@@ -82,12 +92,21 @@ export function useFormContext(componentName: string): { form: FormHandle; scope
 }
 
 /**
- * `field` as the component gets it now, when it is the component's own `field` prop: that is another
- * object once the form's type was read again.
+ * `field` as it is now. Given as the component's own `field` prop, that is the prop: another object
+ * once the form's type was read again.
  */
-export function followField<F extends FormFieldDef>(field: F): () => F {
+export function followField<F extends FormFieldDef>(field: MaybeRefOrGetter<F>): () => F {
+  if (typeof field === "function" || isRef(field)) return () => toValue(field);
   const props = getCurrentInstance()?.props;
   return props?.field === field ? () => props.field as F : () => field;
+}
+
+/** Throws a clear error for a field looked up by a name the form does not have. */
+export function givenField<F extends FormFieldDef>(field: F, caller: string): F {
+  if (field) return field;
+  throw new Error(
+    `[atscript-ui] ${caller} got no field. \`fieldOf(def, "name")\` finds one, and says so when there is none.`,
+  );
 }
 
 /**
