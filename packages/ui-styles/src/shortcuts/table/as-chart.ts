@@ -142,7 +142,7 @@ export const asChartShortcuts = defineShortcuts({
     "aria-[disabled=true]:": "cursor-default",
     // A long tap shows the whole name.
     [whenCoarse]: holdable,
-    [`${whenHover}`]: "bg-current-hl/10",
+    [whenHover]: "bg-current-hl/10",
     "aria-[selected=true]:": `bg-current-hl/10 ${chosenStrip}`,
     "focus-visible:": `z-[1] ${focusRing}`,
   },
@@ -198,7 +198,7 @@ export const asChartShortcuts = defineShortcuts({
     "[&[data-negative]]:": "rounded-t-0 rounded-b-[min(0.3em,35%)]",
   },
   // First and last always, the others where the chart is wide enough for their texts. Each has its
-  // share of the width.
+  // share of the width: of three less than a third, as the middle one can stand a little to the right.
   "as-chart-names": "col-start-2 relative h-[1lh] text-callout text-current/70 whitespace-nowrap",
   "as-chart-name": {
     "": "absolute top-0 left-[var(--as-chart-at)] -translate-x-1/2 max-w-1/2 truncate",
@@ -213,8 +213,8 @@ export const asChartShortcuts = defineShortcuts({
     [`${wider(30)}[[data-long]>&[data-rank='2']]:`]: "block",
     [`${wider(44)}[:not([data-long])>&[data-rank='3']]:`]: "block",
     [`${wider(56)}[[data-long]>&[data-rank='3']]:`]: "block",
-    [`${wider(25)}${narrower(44)}[:not([data-long])>&]:`]: "max-w-1/3",
-    [`${wider(30)}${narrower(56)}[[data-long]>&]:`]: "max-w-1/3",
+    [`${wider(25)}${narrower(44)}[:not([data-long])>&]:`]: "max-w-[32%]",
+    [`${wider(30)}${narrower(56)}[[data-long]>&]:`]: "max-w-[32%]",
     [`${wider(44)}[:not([data-long])>&]:`]: "max-w-1/5",
     [`${wider(56)}[[data-long]>&]:`]: "max-w-1/5",
   },
