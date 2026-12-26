@@ -66,6 +66,8 @@ function follow(): () => void {
   let hovered: Element | undefined;
   let finger: { id: number; x: number; y: number } | undefined;
   let mouseAt = "";
+  /** Where the mouse was pressed last. */
+  let pressedAt = "";
 
   function place(name: Element): void {
     const rect = name.getBoundingClientRect();
@@ -102,7 +104,8 @@ function follow(): () => void {
     // The page moving under a mouse that rests is no hover.
     const rests = at === mouseAt;
     mouseAt = at;
-    if (event.buttons || (rests && shown?.byKey)) return;
+    // Nor is a button that is another element since the press on it.
+    if (event.buttons || at === pressedAt || (rests && shown?.byKey)) return;
     const name = nameAt(event.target, "mouse");
     if (name === hovered && (name || shown?.byKey)) return;
     hide();
@@ -131,6 +134,7 @@ function follow(): () => void {
   listen("pointerdown", (event) => {
     hide();
     finger = undefined;
+    pressedAt = event.pointerType === "mouse" ? `${event.clientX},${event.clientY}` : "";
     if (event.pointerType === "mouse" || !event.isPrimary) return;
     const name = nameAt(event.target, "finger");
     if (!name) return;

@@ -254,6 +254,16 @@ test("62.8 a name that is cut off: under the mouse and at the focus", async ({ p
   // It lies on nothing and takes no clicks.
   await page.mouse.move(2, 2);
   await expect(bubble).toHaveCount(0);
+  // The menu of the header says it too.
+  await totalHeader(page, "Price").locator(".as-th-label-name").hover();
+  await expect(bubble).toHaveText("Price");
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator(".as-grouping-menu")).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(bubble).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(2, 2);
   await totalHeader(page, "Rows").getByRole("button").focus();
   await page.keyboard.press("Shift+Tab");
   if (

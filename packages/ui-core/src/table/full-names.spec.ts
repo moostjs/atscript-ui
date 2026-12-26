@@ -58,6 +58,10 @@ describe("a name that is cut off", () => {
     expect(bubble()).toBe("All of it");
     send("pointerdown", "chip", "mouse");
     expect(bubble()).toBeNull();
+    // The button may be another element since the press, below a mouse that rests.
+    send("pointerover", "icon", "mouse");
+    vi.advanceTimersByTime(250);
+    expect(bubble()).toBeNull();
     hover("fits");
     vi.advanceTimersByTime(250);
     expect(bubble()).toBeNull();
