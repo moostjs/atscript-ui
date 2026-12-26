@@ -211,7 +211,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `AsNumber` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`AsNumberInputProps`](/api/react-form-controls#useasnumberinput) (React) ·
 `AsNumbers` ([Vue](/api/vue-table#asnumbers), [React](/api/react-table#asnumbers)) ·
-[`asNumbersShortcuts`](/api/ui-styles#by-component) ·
+[`asKpisShortcuts`](/api/ui-styles#by-component) ·
 `AsObject` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`asObjectShortcuts`](/api/ui-styles#by-component) ·
 [`asOrderableListShortcuts`](/api/ui-styles#by-component) ·

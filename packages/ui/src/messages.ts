@@ -297,6 +297,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** In place of the currency, for a number of rows. */
   UI_KPI_ALL_CURRENCIES: "all currencies",
   UI_KPI_ALL_UNITS: "all units",
+  /** Why a currency cannot be chosen now. */
+  UI_KPI_NO_ROWS: "No rows with these filters",
   UI_KPI_FAILED: "The key figures could not be loaded.",
 
   // ── Filters ───────────────────────────────────────────────

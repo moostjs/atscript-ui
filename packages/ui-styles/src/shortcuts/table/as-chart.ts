@@ -1,11 +1,6 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
-import { whenCoarse } from "../form/_shared";
-import { focusRing } from "./_shared";
-
-const whenForcedColors = "[@media(forced-colors:active)]:";
-/** By the width of the chart, not of the screen: two of them may stand side by side. */
-const wider = (em: number) => `[@container(min-width:${em}em)]:`;
-const narrower = (em: number) => `[@container(max-width:${em - 0.01}em)]:`;
+import { whenCoarse, whenForcedColors } from "../form/_shared";
+import { chosenStrip, focusRing, narrower, pageColor, wider } from "./_shared";
 
 /** From this width on the text about a point is one line, below it the name stands above the amount. */
 const HEAD_WIDE = 30;
@@ -49,15 +44,6 @@ function sliceColors(): Record<string, string> {
   }
   return rules;
 }
-
-/** The colour behind a chart: of its layer, and without one that of the page in vunor's theme. */
-const pageColor = {
-  "": "[--as-chart-page:var(--current-bg,var(--scope-light-0))]",
-  "dark:": "[--as-chart-page:var(--current-bg,var(--scope-dark-0))]",
-};
-
-/** The strip that marks a chosen point also without its colour; each drawing says at which edge. */
-const chosenStrip = `after:content-[''] after:absolute after:bg-current-hl ${whenForcedColors}after:bg-[Highlight] ${whenForcedColors}after:[forced-color-adjust:none] after:[print-color-adjust:exact]`;
 
 /**
  * `<AsChart>` with `<AsChartBars>`, `<AsChartColumns>`, `<AsChartLine>` and `<AsChartPie>`. All of it

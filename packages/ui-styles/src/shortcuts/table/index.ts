@@ -14,8 +14,8 @@ import { asFilterFieldShortcuts } from "./as-filter-field";
 import { asFiltersShortcuts } from "./as-filters";
 import { asFpillShortcuts } from "./as-fpill";
 import { asGroupingShortcuts } from "./as-grouping";
+import { asKpisShortcuts } from "./as-kpis";
 import { asNameBubbleShortcuts } from "./as-name-bubble";
-import { asNumbersShortcuts } from "./as-numbers";
 import { asOrderableListShortcuts } from "./as-orderable-list";
 import { asPageShortcuts } from "./as-page";
 import { asPresetDialogShortcuts } from "./as-preset-dialog";
@@ -50,8 +50,8 @@ export {
   asFiltersShortcuts,
   asFpillShortcuts,
   asGroupingShortcuts,
+  asKpisShortcuts,
   asNameBubbleShortcuts,
-  asNumbersShortcuts,
   asOrderableListShortcuts,
   asPageShortcuts,
   asPresetDialogShortcuts,
@@ -103,7 +103,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asAddListShortcuts,
   asAnalyticalTableShortcuts,
   asGroupingShortcuts,
+  asKpisShortcuts,
   asNameBubbleShortcuts,
-  asNumbersShortcuts,
   asChartShortcuts,
 ]);
