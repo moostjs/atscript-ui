@@ -113,5 +113,16 @@ it("a change has its sign, and none when it is nothing in the digits shown", () 
   expect(change(10 / 3)).toBe("+3.33");
   expect(change(-2)).toBe("-2");
   expect(change(0)).toBe("0");
-  expect(change(1e-9)).toBe("+0.000000001");
+  for (const value of [-0.00105, 0.004, 1e-9, -1e-30]) {
+    expect(change(value)).toBe("0");
+    expect(change(value, {})).toBe("0");
+    expect(change(value, { unitRefField: "unit" }, { unit: "kg" })).toBe("0 kg");
+    expect(change(value, money, { currency: "EUR" })).toBe("€0.00");
+    expect(change(value, { ...money, minor: true }, { currency: "EUR" })).toBe("€0.00");
+    expect(change(value, { ...money, minor: true }, { currency: "JPY" })).toBe("¥0");
+    expect(change(value, { ...money, minor: true }, { currency: null })).toBe("0");
+  }
+  expect(change(-0.005)).toBe("-0.01");
+  expect(change(0.00105, { precisionScale: 4 })).toBe("+0.0011");
+  expect(change(0.00001, { precisionScale: 4 })).toBe("0.0000");
 });

@@ -98,7 +98,9 @@ export function chartTrend<T extends ChartShapePoint>(
   /** The step at which the line is at an edge, for an end beyond it. */
   const cut = (step: number, place: number): { x: number; y: number } => {
     const edge = Math.min(100, Math.max(0, place));
-    const at = edge === place ? step : (edge - places.start) / places.perStep;
+    // Equal values at the edge can be past it by a rounding error, and their line never crosses it.
+    const isAtEnd = Math.abs(edge - place) < 1e-6;
+    const at = isAtEnd ? step : (edge - places.start) / places.perStep;
     return { x: xOf(at, points.length), y: round(100 - edge) };
   };
   return { from: cut(0, first), to: cut(last, end), perStep: sizes.perStep };
