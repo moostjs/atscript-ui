@@ -73,6 +73,8 @@ const FILTERS: FieldFilters[] = [
   { country: contains("B") },
   { soldAt: [{ type: "bw", value: ["2026-02", "2026-12"] }], country: eq("AB") },
 ];
+/** `2026-01` to `2026-09` */
+const MONTHS = Array.from({ length: 9 }, (_, i) => `2026-0${i + 1}`);
 const monthOf = (row: Row) => new Date(row.soldAt).toISOString().slice(0, 7);
 /** Which rows a condition means. */
 function fits(row: Row, field: string, { type, value: [a, b] }: FilterCondition): boolean {
@@ -152,7 +154,11 @@ const isShown = (unit: TableTotals | TableGroups | TableChart) =>
 async function play(seed: number): Promise<void> {
   const random = createRandom(seed);
   const { below, pick } = random;
-  const rows = Array.from({ length: 8 + below(40) }, () => createRow(random));
+  // Now and then the same in every month: a level trend at the edge of the axis.
+  const rows: Row[] =
+    seed % 8 === 0
+      ? MONTHS.map((_, i) => ({ ...createRow(random), soldAt: Date.UTC(2026, i, 15), score: 10 }))
+      : Array.from({ length: 8 + below(40) }, () => createRow(random));
   const sales: Sales = await openSales(rows);
   const pageSize = 1 + below(4);
   const chartOptions = { by: "country", ownFilter: false, limit: 3, totals: [REVENUE] };
@@ -326,18 +332,18 @@ async function play(seed: number): Promise<void> {
     if (!isShown(columns) || columns.loading.value) return;
     const scope = inChart("soldAt");
     const months = scope.map(monthOf).toSorted();
-    const all = ["2026-01", "2026-02", "2026-03", "2026-04"];
     const chosen = state.filters.value.soldAt ?? [];
-    const expected = all
-      .slice(all.indexOf(months[0]!), all.indexOf(months.at(-1)!) + 1)
-      .map((month) => [
-        `${month}-01`,
-        totalOf(
-          scope.filter((r) => monthOf(r) === month),
-          SCORE,
-        ) ?? 0,
-        chosen.some(({ type, value }) => type === "eq" && value[0] === month),
-      ]);
+    const expected = MONTHS.slice(
+      MONTHS.indexOf(months[0]!),
+      MONTHS.indexOf(months.at(-1)!) + 1,
+    ).map((month) => [
+      `${month}-01`,
+      totalOf(
+        scope.filter((r) => monthOf(r) === month),
+        SCORE,
+      ) ?? 0,
+      chosen.some(({ type, value }) => type === "eq" && value[0] === month),
+    ]);
     const points = columns.points.value.map((p) => [p.value, p.size, p.isChosen]);
     expect(points, tell("columns")).toEqual(months.length > 0 ? expected : []);
     const sizes = expected.map(([, size]) => size as number);
@@ -349,7 +355,16 @@ async function play(seed: number): Promise<void> {
     const y = sizes.reduce((a, b) => a + b, 0) / sizes.length;
     const up = sizes.reduce((all, size, i) => all + (i - x) * (size - y), 0);
     const across = sizes.reduce((all, _, i) => all + (i - x) ** 2, 0);
-    expect(trend.value!.perStep, tell("trend")).toBeCloseTo(up / across, 9);
+    const { from, to, perStep } = trend.value!;
+    expect(perStep, tell("trend")).toBeCloseTo(up / across, 9);
+    for (const place of [from.x, from.y, to.x, to.y]) {
+      expect(place >= 0 && place <= 100, tell(`an end of the trend at ${place}`)).toBe(true);
+    }
+    if (new Set(sizes).size === 1) {
+      const middle = 50 / sizes.length;
+      expect(from.x, tell("a level trend")).toBeCloseTo(middle, 3);
+      expect(to, tell("a level trend")).toEqual({ x: expect.closeTo(100 - middle, 3), y: from.y });
+    }
   }
 
   function checkDonut(): void {

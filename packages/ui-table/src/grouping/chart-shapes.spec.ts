@@ -106,6 +106,26 @@ describe("a trend", () => {
     expect(to.x).toBe(90);
   });
 
+  it("of equal values is level from end to end, also at an edge", () => {
+    for (const size of [10, 0.1, 33.33, 1e15, -5]) {
+      const y = size < 0 ? 100 : 0;
+      for (let count = 4; count <= 60; count++) {
+        const points = Array.from({ length: count }, (_, i) => ({
+          key: `${i}`,
+          size,
+          start: 0,
+          share: 100,
+        }));
+        const { from, to, perStep } = chartTrend(points, ({ key }) => key === "1")!;
+        expect(perStep / size).toBeCloseTo(0, 12);
+        expect([from, to]).toEqual([
+          { x: expect.closeTo(50 / count, 3), y },
+          { x: expect.closeTo(100 - 50 / count, 3), y },
+        ]);
+      }
+    }
+  });
+
   it("needs three values that count; the rows without a period are none", () => {
     expect(chartTrend(pointsOf([1, 2]))).toBeUndefined();
     expect(chartTrend(pointsOf([1, 2, null]))).toBeUndefined();
