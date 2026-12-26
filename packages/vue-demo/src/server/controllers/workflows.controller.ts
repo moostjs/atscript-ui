@@ -118,7 +118,7 @@ export class WorkflowsController {
         // `default` selector only runs on a fresh start when `wfid` is set.
         state: { strategies, default: pickDefault },
         outlets: [createAsHttpOutlet(), createEmailOutlet(consoleEmailSender)],
-        token: { read: ["body", "query", "cookie"], write: "body", name: "wfs" },
+        token: { read: ["body", "query"], write: "body", name: "wfs" },
       },
       deps,
     );
