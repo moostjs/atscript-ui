@@ -450,7 +450,7 @@ describe("the currencies", () => {
     expect(wrapper.findAll(".as-kpi-ref").map((one) => one.text())).toEqual(["JPY", "JPY"]);
     const [first, second] = wrapper.findAll(".as-kpis-period").map((one) => one.text());
     expect(first).toMatch(/compared with .*2025\. Lines/u);
-    expect(second).toMatch(/2026\.\s+Lines/u);
+    expect(second).toMatch(/2026\. Lines/u);
   });
 });
 
