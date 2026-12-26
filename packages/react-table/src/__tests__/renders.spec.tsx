@@ -458,26 +458,20 @@ sweep(
       table.useTableState(undefined, rows);
     }, grouped),
     useAsGroupingBar: beside((t) => {
-      const bar = table.useAsGroupingBar(t);
-      for (const chip of bar.chips) bar.getChipProps(chip);
+      const { levels, totals } = table.useAsGroupingBar(t);
+      for (const row of levels.rows) levels.getDragProps(row);
+      for (const row of totals.rows) totals.getWordProps(row);
     }, grouped),
     useAsGroupingConfig: beside((t) => {
-      const lists = table.useAsGroupingConfig(
+      table.useAsGroupingConfig(
         {
           value: { by: [{ field: "country" }], totals: TOTALS() },
           onChange: () => {},
         },
         t,
       );
-      table.useAsOrderableList({
-        items: lists.levels,
-        getValue: (item) => item.value,
-        getLabel: (item) => item.label,
-        value: lists.selectedLevels,
-        onChange: () => {},
-        keepOrder: true,
-      });
     }, grouped),
+    useAsFullNames: beside(() => table.useAsFullNames()),
     useAsOrderableList: beside(() =>
       table.useAsOrderableList({
         items: [{ id: "a" }, { id: "b" }],

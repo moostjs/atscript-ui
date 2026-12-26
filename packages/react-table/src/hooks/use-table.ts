@@ -442,9 +442,6 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
         forceSorters: live.forceSorters,
         timeZone: live.timeZone,
         weekStart: live.weekStart,
-        defaultColumnNames: state.columnNames.value,
-        defaultColumnWidths: state.columnWidths.value,
-        defaultSorters: state.sorters.value,
       });
       return { state, unit: together(...units), client: remote.client, functions, rowsTable };
     };

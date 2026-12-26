@@ -1,10 +1,15 @@
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import { DropdownMenu } from "radix-ui";
-import type { ColumnDef, PeriodUnit } from "@atscript/ui";
+import type { PeriodUnit } from "@atscript/ui";
 import { useAsLocale } from "@atscript/react-form/locale";
-import type { GroupingChip } from "@atscript/ui-core/table";
+import type { AddableField, LevelRow } from "@atscript/ui-core/table";
 import { cx } from "../../class-names";
-import { useAsGroupingBar, useTableContext, type UseAsGroupingBarReturn } from "../../hooks";
+import {
+  useAsGroupingBar,
+  useTableContext,
+  type AsGroupingLists,
+  type AsLevelList,
+} from "../../hooks";
 import { TotalLabel } from "./analytical-parts";
 import { AsMenu } from "./as-menu";
 
@@ -20,8 +25,8 @@ export const GroupingBar = memo(function GroupingBar(props: GroupingBarProps) {
   const { onOpenAll, onCloseAll, note } = props;
   const { t } = useAsLocale();
   const id = useId();
-  const bar = useAsGroupingBar();
-  const { chips, addable } = bar;
+  const { levels, totals } = useAsGroupingBar();
+  const { rows: chips, addable } = levels;
   const list = useRef<HTMLUListElement>(null);
   /** The place in the list that takes the focus: the button that had it goes away. */
   const next = useRef<number>(undefined);
@@ -31,14 +36,14 @@ export const GroupingBar = memo(function GroupingBar(props: GroupingBarProps) {
     next.current = undefined;
   }, [chips]);
   function add(field: string) {
-    bar.add(field);
+    levels.add(field);
     if (addable.length === 1) next.current = chips.length;
   }
-  function remove(key: string) {
-    const kept = chips.filter((chip) => chip.key !== key);
-    const taker = bar.remove(key);
+  function remove(id: string) {
+    const kept = chips.filter((chip) => chip.id !== id);
+    const taker = levels.remove(id);
     // "Add group" stands behind the chips.
-    next.current = taker === null ? kept.length : kept.findIndex((chip) => chip.key === taker);
+    next.current = taker === null ? kept.length : kept.findIndex((chip) => chip.id === taker);
   }
   return (
     <div className="as-grouping-bar" role="group" aria-label={t("UI_TABLE_GROUPS")}>
@@ -51,8 +56,8 @@ export const GroupingBar = memo(function GroupingBar(props: GroupingBarProps) {
         <ul ref={list} className="as-grouping-chips" role="list" aria-labelledby={id}>
           {chips.map((chip) => (
             <li
-              key={chip.key}
-              {...bar.getChipProps(chip)}
+              key={chip.id}
+              {...levels.getDragProps(chip)}
               className={cx(
                 "as-grouping-chip as-th-reorderable",
                 chip.dragging && "as-th-dragging",
@@ -60,12 +65,17 @@ export const GroupingBar = memo(function GroupingBar(props: GroupingBarProps) {
                 chip.drop === "after" && "as-th-drop-indicator-after",
               )}
             >
-              <Chip chip={chip} setPeriod={bar.setPeriod} move={bar.move} />
+              <Chip
+                chip={chip}
+                count={chips.length}
+                setPeriod={levels.setPeriod}
+                move={levels.move}
+              />
               <button
                 type="button"
                 className="as-grouping-chip-remove"
                 aria-label={`${t("UI_REMOVE")} ${chip.label}`}
-                onClick={() => remove(chip.key)}
+                onClick={() => remove(chip.id)}
               >
                 <span className="i-as-close" aria-hidden="true" />
               </button>
@@ -78,7 +88,7 @@ export const GroupingBar = memo(function GroupingBar(props: GroupingBarProps) {
           )}
         </ul>
       </div>
-      <Totals bar={bar} />
+      <Totals list={totals} />
       {chips.length > 1 && (
         <div className="as-grouping-bar-end">
           <All icon="i-as-expand-all" text={t("UI_GROUP_OPEN_ALL")} onPress={onOpenAll} />
@@ -108,21 +118,22 @@ const All = ({ icon, text, onPress }: { icon: string; text: string; onPress: () 
   </button>
 );
 
-interface ChipProps extends Pick<UseAsGroupingBarReturn, "setPeriod" | "move"> {
-  chip: GroupingChip;
+interface ChipProps extends Pick<AsLevelList, "setPeriod" | "move"> {
+  chip: LevelRow;
+  count: number;
 }
 
-function Chip({ chip, setPeriod, move }: ChipProps) {
+function Chip({ chip, count, setPeriod, move }: ChipProps) {
   const { t } = useAsLocale();
   const [isOpen, setOpen] = useState(false);
-  const { key, label, period, periodText, periods, canMoveUp, canMoveDown, hasMenu } = chip;
+  const { id, label, period, periodText, periods, canMoveUp, canMoveDown } = chip;
   const text = (
     <>
       <span className="as-grouping-chip-text">{label}</span>
       {periodText && <span className="as-grouping-chip-period">{periodText}</span>}
     </>
   );
-  if (!hasMenu) return <span className="as-grouping-chip-btn">{text}</span>;
+  if (!period && count < 2) return <span className="as-grouping-chip-btn">{text}</span>;
   return (
     <AsMenu
       open={isOpen}
@@ -142,7 +153,7 @@ function Chip({ chip, setPeriod, move }: ChipProps) {
           <DropdownMenu.RadioGroup
             aria-label={t("UI_GROUP_PERIOD")}
             value={period}
-            onValueChange={(value) => setPeriod(key, value as PeriodUnit)}
+            onValueChange={(value) => setPeriod(id, value as PeriodUnit)}
           >
             {periods.map((one) => (
               <DropdownMenu.RadioItem
@@ -159,24 +170,20 @@ function Chip({ chip, setPeriod, move }: ChipProps) {
         </>
       )}
       {canMoveUp && (
-        <Item
-          icon="i-as-chevron-up"
-          label={t("UI_GROUP_LEVEL_UP")}
-          onSelect={() => move(key, -1)}
-        />
+        <Item icon="i-as-chevron-up" label={t("UI_GROUP_LEVEL_UP")} onSelect={() => move(id, -1)} />
       )}
       {canMoveDown && (
         <Item
           icon="i-as-chevron-down"
           label={t("UI_GROUP_LEVEL_DOWN")}
-          onSelect={() => move(key, 1)}
+          onSelect={() => move(id, 1)}
         />
       )}
     </AsMenu>
   );
 }
 
-function AddGroup({ addable, onAdd }: { addable: ColumnDef[]; onAdd: (field: string) => void }) {
+function AddGroup({ addable, onAdd }: { addable: AddableField[]; onAdd: (field: string) => void }) {
   const { t } = useAsLocale();
   const [isOpen, setOpen] = useState(false);
   return (
@@ -196,42 +203,41 @@ function AddGroup({ addable, onAdd }: { addable: ColumnDef[]; onAdd: (field: str
         </button>
       }
     >
-      {addable.map((column) => (
-        <Item key={column.path} label={column.label} onSelect={() => onAdd(column.path)} />
+      {addable.map(({ field, label }) => (
+        <Item key={field} label={label} onSelect={() => onAdd(field)} />
       ))}
     </AsMenu>
   );
 }
 
-function Totals({ bar }: { bar: UseAsGroupingBarReturn }) {
+function Totals({ list }: { list: AsGroupingLists["totals"] }) {
   const { t } = useAsLocale();
   const table = useTableContext();
   const [isOpen, setOpen] = useState(false);
   return (
     <AsMenu
       open={isOpen}
-      onOpenChange={(open) => {
-        setOpen(open);
-        bar.setTotalsOpen(open);
-      }}
+      onOpenChange={setOpen}
       className="as-grouping-menu"
       align="start"
       trigger={
         <button type="button" className="as-grouping-btn">
           <span className="as-grouping-btn-label">{t("UI_GROUP_TOTALS")}</span>
-          <span className="as-config-tab-count">{bar.totalCount}</span>
+          <span className="as-config-tab-count">{list.rows.length}</span>
           <Chevron />
         </button>
       }
     >
-      {bar.totals.map(({ key, label, fn, checked }) => (
+      {list.rows.map(({ id, label, fn }) => (
         <DropdownMenu.CheckboxItem
-          key={key}
+          key={id}
           className="as-column-menu-item"
-          checked={checked}
-          onCheckedChange={() => bar.toggleTotal(key)}
+          checked
           // The menu stays open for the next one.
-          onSelect={(event) => event.preventDefault()}
+          onSelect={(event) => {
+            event.preventDefault();
+            list.remove(id);
+          }}
         >
           <Check />
           <span className="as-column-menu-item-label">
@@ -239,7 +245,22 @@ function Totals({ bar }: { bar: UseAsGroupingBarReturn }) {
           </span>
         </DropdownMenu.CheckboxItem>
       ))}
-      {bar.totals.length > 0 && <Separator />}
+      {list.addable.map(({ field, label, again }) => (
+        <DropdownMenu.Item
+          key={field}
+          className="as-column-menu-item"
+          onSelect={(event) => {
+            event.preventDefault();
+            list.add(field);
+          }}
+        >
+          <span className="as-column-menu-item-icon i-as-plus" aria-hidden="true" />
+          <span className="as-column-menu-item-label">
+            {again ? `${label} ${t("UI_GROUP_AGAIN")}` : label}
+          </span>
+        </DropdownMenu.Item>
+      ))}
+      <Separator />
       <Item
         icon="i-as-settings"
         label={t("UI_TABLE_SETTINGS")}

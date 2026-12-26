@@ -1,136 +1,99 @@
-import { useEffect, useRef, type SyntheticEvent } from "react";
-import type { PeriodUnit } from "@atscript/ui";
-import type { LevelItem, TotalItem } from "@atscript/ui-core/table";
+import type { PeriodUnit, TotalFn } from "@atscript/ui";
 import { useAsLocale } from "@atscript/react-form/locale";
-import { cx } from "../../class-names";
-import { useAsGroupingConfig, type UseAsGroupingConfigReturn } from "../../hooks";
+import { useAsGroupingConfig, type AsLevelList, type AsTotalList } from "../../hooks";
 import type { AsGroupingConfigProps } from "../types";
-import { OrderableList } from "./orderable-list";
 
-const valueOf = (item: LevelItem | TotalItem) => item.value;
-const labelOf = (item: LevelItem) => item.label;
-/** Searched by its function too. */
-const totalLabel = (item: TotalItem) => `${item.label} ${item.fnName}`.trim();
-
-/** The levels of the groups and the totals, to choose and to order: one list at a time. */
-export function GroupingConfig({ value, onChange, part, onPartChange }: AsGroupingConfigProps) {
+/** The levels of the groups and the totals, to choose. */
+export function GroupingConfig({ value, onChange }: AsGroupingConfigProps) {
   const { t } = useAsLocale();
-  const lists = useAsGroupingConfig({ value, onChange });
-  const { levels, selectedLevels, totals, selectedTotals } = lists;
-  const box = useRef<HTMLDivElement>(null);
-  // Loaded after the dialog was opened: that has the focus until there is something to give it to.
-  useEffect(() => {
-    if (document.activeElement !== box.current?.closest("[role=dialog]")) return;
-    box.current?.querySelector<HTMLElement>(".as-orderable-list-search")?.focus();
-  }, []);
-  const parts = [
-    { name: "by", label: t("UI_GROUP_BY"), count: selectedLevels.length },
-    { name: "totals", label: t("UI_GROUP_TOTALS"), count: selectedTotals.length },
-  ] as const;
+  const { levels, totals, message } = useAsGroupingConfig({ value, onChange });
   return (
-    <div ref={box} className="as-grouping-config">
-      <div className="as-grouping-config-switch" role="group" aria-label={t("UI_TABLE_GROUPS")}>
-        {parts.map(({ name, label, count }) => (
-          <button
-            key={name}
-            type="button"
-            className="as-grouping-config-switch-btn"
-            aria-pressed={part === name}
-            onClick={() => onPartChange(name)}
-          >
-            {label}{" "}
-            <span
-              className={cx("as-config-tab-count", part === name && "as-config-tab-count-active")}
-            >
-              {count}
-            </span>
-          </button>
-        ))}
-      </div>
-      {part === "by" ? (
-        <OrderableList
-          key="by"
-          label={t("UI_GROUP_BY")}
-          items={levels}
-          getValue={valueOf}
-          getLabel={labelOf}
-          value={selectedLevels}
-          onChange={(next) => lists.set({ selectedLevels: next })}
-          renderLabel={(item) => <Level {...item} lists={lists} />}
-        />
-      ) : (
-        <OrderableList
-          key="totals"
-          label={t("UI_GROUP_TOTALS")}
-          items={totals}
-          getValue={valueOf}
-          getLabel={totalLabel}
-          keepOrder
-          value={selectedTotals}
-          onChange={(next) => lists.set({ selectedTotals: next })}
-          renderLabel={(item) => (
-            <Total {...item} total={totals.find((one) => one.value === item.value)} />
-          )}
-        />
-      )}
+    <div className="as-grouping-config">
+      <section aria-label={t("UI_GROUP_BY")}>
+        <ol aria-label={t("UI_GROUP_BY")}>
+          {levels.rows.map(({ id, label, period, periods }) => (
+            <li key={id} data-as-row={id}>
+              <span>{label}</span>
+              {period && (
+                <select
+                  className="as-grouping-config-period"
+                  aria-label={`${t("UI_GROUP_PERIOD")}: ${label}`}
+                  value={period}
+                  onChange={(event) => levels.setPeriod(id, event.target.value as PeriodUnit)}
+                >
+                  {periods.map((one) => (
+                    <option key={one.value} value={one.value}>
+                      {one.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <Remove label={label} onRemove={() => levels.remove(id)} />
+            </li>
+          ))}
+        </ol>
+        <Add label={t("UI_GROUP_ADD_LEVEL")} list={levels} />
+      </section>
+      <section aria-label={t("UI_GROUP_TOTALS")}>
+        <ol aria-label={t("UI_GROUP_TOTALS")}>
+          {totals.rows.map(({ id, label, total, fns, next }) => (
+            <li key={id} data-as-row={id}>
+              <span>{label}</span>
+              {next && (
+                <select
+                  className="as-grouping-config-period"
+                  aria-label={label}
+                  value={total.fn}
+                  onChange={(event) => totals.setFn(id, event.target.value as TotalFn)}
+                >
+                  {fns.map((fn) => (
+                    <option key={fn.value} value={fn.value} disabled={fn.taken}>
+                      {fn.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <Remove label={label} onRemove={() => totals.remove(id)} />
+            </li>
+          ))}
+        </ol>
+        <Add label={t("UI_GROUP_ADD_TOTAL")} list={totals} />
+      </section>
+      <span className="as-sr-only" role="status">
+        {message}
+      </span>
     </div>
   );
 }
 
-interface TotalProps {
-  label: string;
-  total: TotalItem | undefined;
-}
-
-const Total = ({ label, total }: TotalProps) => (
-  <div className="as-sorter-label">
-    <span className="as-orderable-list-item-label" title={label}>
-      {total?.label}
-    </span>
-    {total?.fnName && <span className="as-grouping-config-fn">{total.fnName}</span>}
-  </div>
-);
-
-/** The item around it would be toggled, or moved. */
-const stay = (event: SyntheticEvent) => event.stopPropagation();
-
-interface LevelProps {
-  label: string;
-  value: string;
-  lists: Pick<UseAsGroupingConfigReturn, "levelOf" | "periodsOf" | "periodOf" | "setPeriod">;
-}
-
-function Level({ label, value, lists }: LevelProps) {
+function Remove({ label, onRemove }: { label: string; onRemove: () => void }) {
   const { t } = useAsLocale();
-  const level = lists.levelOf(value);
-  const periods = lists.periodsOf(value);
   return (
-    <div className="as-sorter-label">
-      {level !== null && (
-        <span className="as-sorter-index" title={t("UI_GROUP_LEVEL", { n: level })}>
-          {level}
-        </span>
-      )}
-      <span className="as-orderable-list-item-label" title={label}>
-        {label}
-      </span>
-      {periods.length > 0 && (
-        <select
-          className="as-grouping-config-period"
-          aria-label={`${t("UI_GROUP_PERIOD")}: ${label}`}
-          value={lists.periodOf(value)}
-          onChange={(event) => lists.setPeriod(value, event.target.value as PeriodUnit)}
-          onClick={stay}
-          onPointerDown={stay}
-          onKeyDown={stay}
+    <button
+      type="button"
+      className="as-grouping-btn"
+      aria-label={`${t("UI_REMOVE")} ${label}`}
+      onClick={onRemove}
+    >
+      <span className="i-as-close" aria-hidden="true" />
+    </button>
+  );
+}
+
+function Add({ label: name, list }: { label: string; list: AsLevelList | AsTotalList }) {
+  const { t } = useAsLocale();
+  return (
+    <div role="group" aria-label={name}>
+      {list.addable.map(({ field, label, again }) => (
+        <button
+          key={field}
+          type="button"
+          className="as-grouping-btn"
+          onClick={() => list.add(field)}
         >
-          {periods.map((period) => (
-            <option key={period.value} value={period.value}>
-              {period.label}
-            </option>
-          ))}
-        </select>
-      )}
+          {again ? `${label} ${t("UI_GROUP_AGAIN")}` : label}
+        </button>
+      ))}
     </div>
   );
 }

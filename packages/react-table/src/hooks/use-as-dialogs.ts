@@ -3,6 +3,7 @@ import type { ColumnDef, SortControl } from "@atscript/ui";
 import { useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
+  CONFIG_TABS,
   createChipRow,
   createConfigDraft,
   createOrderableList,
@@ -106,18 +107,19 @@ export function useAsNotLoaded(table?: AsTableHandle): (error: Error) => void {
   return useCallback((error) => core.reportError(error, "dialog"), [core]);
 }
 
-/** The tabs of the table's settings, in order, but for the one of a table with groups. */
-export const CONFIG_TABS: readonly ConfigTab[] = ["columns", "filters", "sorters"];
-const GROUPED_TABS: readonly ConfigTab[] = ["groups", ...CONFIG_TABS];
+/** The tabs of the settings for the rows of a table, in order. */
+export { CONFIG_TABS };
 
-/** The tabs of the settings of this table, in order: with a `grouping` the first one is `"groups"`. */
+/** The tabs the settings have where they were opened, in order: see `showConfigDialog`. */
 export function useAsConfigTabs(table?: AsTableHandle): readonly ConfigTab[] {
   const state = useCoreState("useAsConfigTabs", table);
-  return useTracked(() => (state.grouping.value ? GROUPED_TABS : CONFIG_TABS));
+  return useTracked(state.configTabs);
 }
 
 export interface UseAsConfigDialogReturn {
   tab: ConfigTab;
+  /** The tabs there are, in order. */
+  tabs: readonly ConfigTab[];
   setTab: (tab: ConfigTab) => void;
   /** The paths of the columns to show, in order. */
   columns: string[];
@@ -126,14 +128,12 @@ export interface UseAsConfigDialogReturn {
   sorters: SortControl[];
   /** The groups and totals; `null` for a table without them. For `useAsGroupingConfig`. */
   grouping: TableGrouping | null;
-  /** Which of its two lists the tab "groups" shows; `summary` goes by it. */
-  groupingPart: "by" | "totals";
   /** The columns a filter can be for. */
   filterableColumns: ColumnDef[];
   /** Paths of the app's own columns, which are sorted on the page and not by the server. */
   localPaths: ReadonlySet<string>;
-  /** What the open tab says below its list. */
-  summary: ConfigSummary;
+  /** What the open tab says below its list; `undefined` for "groups". */
+  summary: ConfigSummary | undefined;
   /** Writes the copy and closes the dialog. */
   apply: () => void;
   cancel: () => void;
@@ -142,7 +142,6 @@ export interface UseAsConfigDialogReturn {
     filters?: string[] | undefined;
     sorters?: SortControl[] | undefined;
     grouping?: TableGrouping | undefined;
-    groupingPart?: "by" | "totals" | undefined;
   }) => void;
 }
 
@@ -157,6 +156,7 @@ export function useAsConfigDialog(table?: AsTableHandle): UseAsConfigDialogRetur
   return {
     ...draft,
     tab,
+    tabs: useTracked(state.configTabs),
     localPaths: useTracked(state.localColumnPaths),
     setTab: (configTab: ConfigTab) => setModels(state, { configTab }),
   };
