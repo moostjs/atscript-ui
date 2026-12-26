@@ -285,7 +285,9 @@ export function planTotals(source: TotalsSource, input: TotalsInput): TotalsPlan
     rest(groups) {
       if (groups.length === 0) return [];
       const values = groups.map((g) => g.path.at(-1)?.value);
-      const filter = by ? mergeFilters(rows, groupsFilter(by, values, clock)) : rows;
+      const own = by && groupsFilter(by, values, clock);
+      // All months of a year in a filter for that year: once is enough.
+      const filter = own && !hasClause(rows, own) ? mergeFilters(rows, own) : rows;
       return others.map((part) => query(part, filter));
     },
     addRest(groups, answers) {
@@ -324,6 +326,13 @@ export function planTotals(source: TotalsSource, input: TotalsInput): TotalsPlan
       return [...seen].filter(([, values]) => values.size === 1).map(([field]) => field);
     },
   };
+}
+
+/** Whether `filter` says `clause` already, word for word, as one of what has to hold. */
+function hasClause(filter: FilterExpr | undefined, clause: FilterExpr): boolean {
+  const { $and = [], ...rest } = (filter ?? {}) as { $and?: FilterExpr[] };
+  const key = stableValueKey(clause);
+  return [...$and, rest].some((one) => stableValueKey(one) === key);
 }
 
 /** The order of a level: by the total if it can be, and always by the group, or pages overlap. */

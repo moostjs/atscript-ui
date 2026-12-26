@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@atscript/ui";
-import type { AggregateQuery } from "@uniqu/core";
+import type { AggregateQuery, FilterExpr } from "@uniqu/core";
 import { describe, expect, it } from "vitest";
 import { mockColumn } from "../__tests__/helpers";
 import {
@@ -103,6 +103,36 @@ describe("the queries", () => {
       $or: [{ city: { $in: ["Bonn", "Ulm"] } }, { city: { $exists: false } }],
     });
     expect(rest[0]!.controls.$sort).toEqual({ city: 1, currency: 1 });
+  });
+});
+
+describe("the amounts of periods", () => {
+  const from = Date.parse("2026-01-01T00:00:00Z");
+  const [february, march] = ["2026-02-01", "2026-03-01"].map((day) => Date.parse(day));
+  const year = { soldAt: { $gte: from, $lt: march } };
+  const filterOf = (filter: FilterExpr | undefined, months: string[]) => {
+    const by = { field: "soldAt", period: "month" } as const;
+    const plan = planTotals(
+      source,
+      input({ scope: { filter }, totals: [REVENUE], by, clock: { timeZone: "UTC" } }),
+    );
+    const groups = months.map((value) => ({ path: [{ ...by, value }], totals: {} }));
+    return plan.rest(groups)[0]!.filter;
+  };
+
+  it("the range of the filter does not stand there twice", () => {
+    const all = ["2026-01-01", "2026-02-01"];
+    expect(filterOf(year, all)).toEqual(year);
+    const both = { $and: [{ city: "Rome" }, year] } as FilterExpr;
+    expect(filterOf(both, all)).toEqual(both);
+  });
+  it("another one does: only the groups of the page are asked for", () => {
+    const late = { soldAt: { $gte: february, $lt: march } };
+    expect(filterOf(year, ["2026-02-01"])).toEqual({ $and: [year, late] });
+    expect(filterOf(undefined, ["2026-02-01"])).toEqual(late);
+    // One of several that may hold is no condition for all rows.
+    const either = { $or: [late, { city: "Rome" }] } as FilterExpr;
+    expect(filterOf(either, ["2026-02-01"])).toEqual({ $and: [either, late] });
   });
 });
 
