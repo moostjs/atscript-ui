@@ -496,6 +496,33 @@ describe("<AsChart>", () => {
     expect(columns.wrapper.get(".as-chart-body").attributes("style")).toBeUndefined();
   });
 
+  it.each([
+    ["bars", ".as-chart-bar-name"],
+    ["donut", ".as-chart-legend-name"],
+    ["columns", ".as-chart-name"],
+  ])("a name that is cut off in %s shows in full under the mouse", async (type, name) => {
+    const { wrapper, options, shown } = await open({ ...COUNTRIES, type });
+    const { element } = wrapper.findAll(name)[0]!;
+    const text = element.textContent!.trim();
+    // A screen reader has it from the button.
+    expect(options()[0]!.attributes("aria-label")).toMatch(new RegExp(`^${text}: `, "u"));
+    const bubble = () => document.querySelector(".as-name-bubble")?.textContent ?? null;
+    const rest = async () => {
+      const at = { bubbles: true, pointerType: "mouse" };
+      document.body.dispatchEvent(new PointerEvent("pointerover", { ...at, clientX: 1 }));
+      element.dispatchEvent(new PointerEvent("pointerover", { ...at, clientX: 9 }));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    };
+    await rest();
+    expect(bubble()).toBeNull();
+    Object.defineProperty(element, "scrollWidth", { value: 200 });
+    await rest();
+    expect(bubble()).toBe(text);
+    shown.value = false;
+    await settle();
+    expect(bubble()).toBeNull();
+  });
+
   it("the slot `head` replaces title, value and switch", async () => {
     const head = vi.fn(({ id, title, ref: current }) => h("h3", { id }, `${title} (${current})`));
     const { wrapper } = await open({ by: "country", total: "revenue", label: "Sales" }, { head });

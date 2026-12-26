@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { shallowRef, useTemplateRef } from "vue";
 import { useAsChartList } from "../../composables/use-as-chart-list";
+import { useAsFullNames } from "../../composables/use-as-full-names";
 import type { AsChartDrawingProps } from "../../types";
 
 /** A chart of horizontal bars, each with its name and amount beside it. */
@@ -14,6 +15,7 @@ const { listProps, getOptionProps } = useAsChartList({
   chart: { ...chart, type: shallowRef("bars") },
   show,
 });
+useAsFullNames();
 </script>
 
 <template>
@@ -32,9 +34,12 @@ const { listProps, getOptionProps } = useAsChartList({
       v-bind="getOptionProps(point)"
       :data-rest="point.isRest ? '' : undefined"
     >
-      <span class="as-chart-bar-name" :class="{ 'as-chart-bar-name-empty': point.isEmptyGroup }">{{
-        point.text
-      }}</span>
+      <span
+        class="as-chart-bar-name"
+        :class="{ 'as-chart-bar-name-empty': point.isEmptyGroup }"
+        data-as-name
+        >{{ point.text }}</span
+      >
       <span class="as-chart-bar-track">
         <span
           v-if="point.size"

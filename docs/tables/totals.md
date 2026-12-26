@@ -265,6 +265,7 @@ A `number.timestamp` is grouped by hour, day, week, month, quarter or year. A sa
 
 - A month without sales has no group. A [chart](./charts#periods) shows it as zero.
 - Only a `number.timestamp` has periods. A `string.day` or `string.date` is grouped by day only.
+- **A time without periods makes no groups:** each moment would be a group of its own. So a `string.isoDate` is not offered, nor a `number.timestamp` when the server has no periods, as with most OData services. Group by a field with the day or the month then. During development the console names a field that your page asks for.
 
 How the database makes them: [Group by Day, Week or Month](https://db.atscript.dev/api/calendar-buckets).
 

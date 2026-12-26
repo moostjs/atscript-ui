@@ -1,6 +1,6 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse, whenForcedColors } from "../form/_shared";
-import { chosenStrip, focusRing, narrower, pageColor, wider } from "./_shared";
+import { chosenStrip, focusRing, holdable, narrower, pageColor, wider } from "./_shared";
 
 /** From this width on the text about a point is one line, below it the name stands above the amount. */
 const HEAD_WIDE = 30;
@@ -140,23 +140,28 @@ export const asChartShortcuts = defineShortcuts({
     // Not `outline-none`: it leaves a transparent outline, which forced colours draw at each point.
     "": "scope-primary relative m-0 p-0 border-0 bg-transparent [font:inherit] text-inherit text-left [outline-style:none] cursor-pointer",
     "aria-[disabled=true]:": "cursor-default",
-    [`${whenHover}`]: "bg-current-hl/10",
+    // A long tap shows the whole name.
+    [whenCoarse]: holdable,
+    [whenHover]: "bg-current-hl/10",
     "aria-[selected=true]:": `bg-current-hl/10 ${chosenStrip}`,
     "focus-visible:": `z-[1] ${focusRing}`,
   },
 
   // ── Bars ──────────────────────────────────────────────────
-  // A row is as high as a fingertip where there is room. All rows share the three columns.
+  // A row is as high as a fingertip where there is room. All rows share the three columns. The names
+  // take what they need, up to their `max-w`, and leave the bars a quarter of the chart.
   "as-chart-bars": {
-    "": "grid min-h-0 overflow-y-auto content-start grid-cols-[fit-content(38%)_minmax(4em,1fr)_auto] auto-rows-[minmax(var(--v-fingertip-xs),var(--v-fingertip-m))]",
+    "": "grid min-h-0 overflow-y-auto content-start grid-cols-[minmax(0,max-content)_minmax(25%,1fr)_auto] auto-rows-[minmax(var(--v-fingertip-xs),var(--v-fingertip-m))]",
     [whenCoarse]: "auto-rows-[minmax(var(--v-fingertip-s),var(--v-fingertip-m))]",
   },
   "as-chart-bar": {
     "": "grid col-span-3 grid-cols-subgrid items-center min-h-0 focus-visible:[outline-offset:-0.2em]",
     "aria-[selected=true]:": "font-600 after:left-0 after:inset-y-0 after:w-[0.2em]",
   },
-  // One long name takes two lines; in full it stands in the head.
-  "as-chart-bar-name": "pl-$s pr-$s line-clamp-2 break-words [hyphens:auto] leading-tight",
+  "as-chart-bar-name": {
+    "": "px-$s truncate",
+    "[.as-chart-bar>&]:": "max-w-[44cqw]",
+  },
   "as-chart-bar-name-empty": "italic text-current/70",
   "as-chart-bar-track": {
     "": "relative self-stretch",
@@ -192,21 +197,26 @@ export const asChartShortcuts = defineShortcuts({
     "": "left-1/2 -translate-x-1/2 w-[76%] max-w-[3em] bottom-[var(--as-chart-start)] h-[var(--as-chart-share)] min-h-[0.15em] rounded-t-[min(0.3em,35%)]",
     "[&[data-negative]]:": "rounded-t-0 rounded-b-[min(0.3em,35%)]",
   },
-  // First and last always, the others where the chart is wide enough for their texts.
+  // First and last always, the others where the chart is wide enough for their texts. Each has its
+  // share of the width: of three less than a third, as the middle one can stand a little to the right.
   "as-chart-names": "col-start-2 relative h-[1lh] text-callout text-current/70 whitespace-nowrap",
   "as-chart-name": {
-    "": "absolute top-0 left-[var(--as-chart-at)] -translate-x-1/2",
+    "": "absolute top-0 left-[var(--as-chart-at)] -translate-x-1/2 max-w-1/2 truncate",
     // Below its column, but never past the edge of the chart.
     "[&[data-edge=start]]:":
-      "left-0 translate-x-0 text-center min-w-max w-[calc(2*var(--as-chart-at))]",
+      "left-0 translate-x-0 text-center w-max min-w-[calc(2*var(--as-chart-at))]",
     "[&[data-edge=end]]:":
-      "left-auto right-0 translate-x-0 text-center min-w-max w-[calc(2*(100%-var(--as-chart-at)))]",
+      "left-auto right-0 translate-x-0 text-center w-max min-w-[calc(2*(100%-var(--as-chart-at)))]",
     "[&[data-rank='2']]:": "hidden",
     "[&[data-rank='3']]:": "hidden",
     [`${wider(25)}[:not([data-long])>&[data-rank='2']]:`]: "block",
     [`${wider(30)}[[data-long]>&[data-rank='2']]:`]: "block",
     [`${wider(44)}[:not([data-long])>&[data-rank='3']]:`]: "block",
     [`${wider(56)}[[data-long]>&[data-rank='3']]:`]: "block",
+    [`${wider(25)}${narrower(44)}[:not([data-long])>&]:`]: "max-w-[32%]",
+    [`${wider(30)}${narrower(56)}[[data-long]>&]:`]: "max-w-[32%]",
+    [`${wider(44)}[:not([data-long])>&]:`]: "max-w-1/5",
+    [`${wider(56)}[[data-long]>&]:`]: "max-w-1/5",
   },
 
   // ── Line, in the plot of the columns ──────────────────────

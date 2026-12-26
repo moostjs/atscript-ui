@@ -1058,6 +1058,26 @@ describe("the texts", () => {
     ]);
     expect(query).toHaveBeenCalledTimes(1);
   });
+
+  it("a code with a `@ui.valueLabel` takes its text from the dictionary, arranged as in the lists", async () => {
+    const label = { field: "name", arrangement: "keyText" as const };
+    const valueHelpInfo = { url: "/customers", targetField: "id", label };
+    const valueLabel = { path: "customerName", arrangement: "text" as const };
+    const def = {
+      ...sales.def,
+      columns: sales.def.columns.map((column) =>
+        column.path === "customerId" ? { ...column, valueHelpInfo, valueLabel } : column,
+      ),
+    };
+    const query = async () => rows.map(({ id }) => ({ id: id - 1, name: `Customer ${id}` }));
+    const meta = async () => createMockMeta(["id", "name"]);
+    const { groups } = await setup(
+      { by: ["customerId"], totals: [COUNT] },
+      { def, clientFactory: () => stubClient({ query, meta } as never) },
+    );
+    await settle();
+    expect(shown(groups)[0]).toMatch(/^\W*Customer 1:/u);
+  });
 });
 
 it("the line over all rows stays in view with up to 4 lines, on a phone with 2", () => {

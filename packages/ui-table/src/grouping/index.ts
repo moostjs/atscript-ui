@@ -8,6 +8,7 @@ export {
   defaultTotals,
   groupingDimensions,
   groupingMeasures,
+  isBareMoment,
   measureRefs,
   resolveGrouping,
   ROW_COUNT,

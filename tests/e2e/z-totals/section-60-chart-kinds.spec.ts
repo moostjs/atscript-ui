@@ -2,7 +2,7 @@
 // Vue and React.
 
 import { type Locator, expect, test } from "../fixtures";
-import { authFileFor, MOBILE_VIEWPORT, pillByLabel } from "../helpers";
+import { authFileFor, MOBILE_VIEWPORT, newFinger, pillByLabel } from "../helpers";
 import {
   amount,
   bars,
@@ -290,3 +290,70 @@ for (const [width, height] of [
     }
   });
 }
+
+test("60.9 on a phone a long name takes one line, and a long tap shows it in full", async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "touch events come over CDP");
+  const context = await browser.newContext({
+    storageState: authFileFor("admin"),
+    viewport: MOBILE_VIEWPORT,
+    hasTouch: true,
+    timezoneId: "UTC",
+  });
+  const page = await context.newPage();
+  const long: Record<string, string> = {
+    DE: "Kaffeestube Möwe an der Alten Brücke (20)",
+    FR: "The Copper Cup and Saucer (8)",
+    NL: "Koffiehuis De Vergulde Koffiepot (11)",
+  };
+  await page.route(/\/api\/db\/tables\/sales\/query/u, async (route) => {
+    const response = await route.fetch();
+    const text = await response.text();
+    const body = text.replace(/"country":"(DE|FR|NL)"/gu, (_, code) => `"country":"${long[code]}"`);
+    await route.fulfill({ response, body });
+  });
+  await gotoSales(page);
+  const country = chartOf(page, "country");
+  const bubble = page.locator(".as-name-bubble");
+  const finger = await newFinger(page);
+  for (const [drawn, cell] of [
+    ["Bars", ".as-chart-bar-name"],
+    ["Donut", ".as-chart-legend-name"],
+  ] as const) {
+    await kind(page, "country", drawn).click();
+    const names = country.locator(cell);
+    await expect(names).toHaveCount(4);
+    const boxes = await names.evaluateAll((all) =>
+      all.map((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return {
+          top,
+          bottom,
+          lines: el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+        };
+      }),
+    );
+    for (const [i, { top, lines }] of boxes.entries()) {
+      expect(lines).toBeLessThan(1.5);
+      if (i > 0) expect(top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom);
+    }
+    // The longest bar still says something.
+    if (drawn === "Bars") {
+      const track = (await country.locator(".as-chart-bar-track").first().boundingBox())!;
+      expect(track.width).toBeGreaterThan((await country.boundingBox())!.width / 5);
+    }
+
+    const target = point(country, "Kaffeestube Möwe .*");
+    await target.scrollIntoViewIfNeeded();
+    const { x, y, height } = (await target.boundingBox())!;
+    await finger.down({ x: x + 60, y: y + height / 2 });
+    await expect(bubble).toHaveText(long.DE!);
+    await finger.up();
+    await expect(bubble).toHaveCount(0);
+    // It is no tap.
+    await expect(chosen(country)).toHaveCount(0);
+  }
+  await context.close();
+});

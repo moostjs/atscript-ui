@@ -1,7 +1,14 @@
 import type { ColumnDef } from "@atscript/ui";
 import { describe, expect, it } from "vitest";
 import { mockColumn } from "../__tests__/helpers";
-import { defaultTotals, resolveGrouping, ROW_COUNT, sameGrouping, totalFnsOf } from "./normalize";
+import {
+  defaultTotals,
+  groupingDimensions,
+  resolveGrouping,
+  ROW_COUNT,
+  sameGrouping,
+  totalFnsOf,
+} from "./normalize";
 import type { GroupingSource } from "./types";
 
 const measure = (path: string, over?: Partial<ColumnDef>) =>
@@ -98,6 +105,24 @@ describe("resolveGrouping", () => {
       ],
       sort: { total: { fn: "sum", field: "secret" }, direction: "desc" },
     });
+  });
+
+  it("a moment without periods is no level: each would be a group of its own; a day is one", () => {
+    const moments: GroupingSource = {
+      columns: [
+        dimension("soldAt", { valueKind: "timestamp" }),
+        dimension("sentAt", { valueKind: "isoDate" }),
+        dimension("soldOn", { valueKind: "date" }),
+      ],
+      totals: { ...source.totals!, periods: [] },
+    };
+    const paths = (from: GroupingSource) => groupingDimensions(from).map((c) => c.path);
+    expect(paths(moments)).toEqual(["soldOn"]);
+    // The database has periods for timestamps alone.
+    expect(paths({ ...moments, totals: source.totals })).toEqual(["soldAt", "soldOn"]);
+    const { grouping, dropped } = resolve({ by: ["sentAt", "soldOn"], totals: [] }, moments);
+    expect(grouping.by).toEqual([{ field: "soldOn" }]);
+    expect(dropped!.by).toEqual([{ field: "sentAt" }]);
   });
 
   it("a sort by a total that is not chosen goes, and nothing is missing", () => {

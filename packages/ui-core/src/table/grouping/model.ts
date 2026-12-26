@@ -131,6 +131,7 @@ export function createGroupingModel(opts: GroupingModelOptions): GroupingModel {
     if (!dropped || told.has(key)) return;
     told.add(key);
     opts.onFieldsDropped({ ...dropped, source: "model" });
+    offer.value!.rules.explainMoments(dropped.grouping?.by ?? [], tableDef.value!);
   }
 
   return {

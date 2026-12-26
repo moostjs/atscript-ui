@@ -3,7 +3,7 @@ import { useAsLocale } from "@atscript/react-form/locale";
 import type { ChartPoint } from "@atscript/ui-core/table";
 import { chartSlices } from "@atscript/ui-table";
 import { cx } from "../../class-names";
-import { useAsChartList } from "../../hooks";
+import { useAsChartList, useAsFullNames } from "../../hooks";
 import type { AsChartDrawingProps } from "../types";
 
 /** Of the radius. */
@@ -24,6 +24,7 @@ export function AsChartPie({ chart, type, labelledby, shown, show }: AsChartDraw
     chart: { ...chart, type: "pie" },
     show,
   });
+  useAsFullNames();
   const { listProps, getOptionProps, onSliceClick, onSlicePointerMove, onSlicePointerLeave } =
     legend;
   const isDonut = type === "donut";
@@ -90,6 +91,7 @@ export function AsChartPie({ chart, type, labelledby, shown, show }: AsChartDraw
                 "as-chart-legend-name",
                 point.isEmptyGroup && "as-chart-bar-name-empty",
               )}
+              data-as-name=""
             >
               {point.text}
             </span>

@@ -2,6 +2,7 @@
 import { chartNames, type ChartPoint } from "@atscript/ui-core/table";
 import { computed, shallowRef, useTemplateRef } from "vue";
 import { useAsChartList } from "../../composables/use-as-chart-list";
+import { useAsFullNames } from "../../composables/use-as-full-names";
 import type { AsChartDrawingProps } from "../../types";
 
 /** What columns and a line have in common: the axis, a button per point side by side, names below. */
@@ -23,6 +24,7 @@ const { listProps, getOptionProps } = useAsChartList({
   chart: { ...chart, type: shallowRef("columns") },
   show,
 });
+useAsFullNames();
 const below = computed(() => chartNames(points.value));
 </script>
 
@@ -72,6 +74,7 @@ const below = computed(() => chartNames(points.value));
         v-for="name of below.names"
         :key="name.key"
         class="as-chart-name"
+        data-as-name
         :data-rank="name.rank"
         :data-edge="name.edge"
         :style="{ '--as-chart-at': `${name.at}%` }"

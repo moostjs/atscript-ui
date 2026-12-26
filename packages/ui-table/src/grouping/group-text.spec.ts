@@ -1,6 +1,7 @@
 import type { ColumnDef, PeriodUnit, TotalFn } from "@atscript/ui";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mockColumn } from "../__tests__/helpers";
+import { formatCellText } from "../cells/cell-text";
 import { changeText, groupText, totalText } from "./group-text";
 
 const TEXTS: Record<string, string> = {
@@ -44,6 +45,37 @@ describe("groupText", () => {
     expect(text("", {})).toBe("(empty text)");
     expect(text(null, {})).toBe("empty");
     expect(text("C1", { valueLabel: { path: "name", arrangement: "textKey" } })).toBe("C1");
+  });
+
+  it("a code reads like in its cell: the arrangement of the field goes before that of the dictionary", () => {
+    const valueText = (_: unknown, code: unknown) =>
+      code === "DE" ? { text: "Germany", arrangement: "keyText" as const } : undefined;
+    const cases: [ColumnDef["valueLabel"], string][] = [
+      [undefined, "DE (Germany)"],
+      [{ path: "countryName", arrangement: "text" }, "Germany"],
+      [{ path: "countryName", arrangement: "textKey" }, "Germany (DE)"],
+    ];
+    for (const [valueLabel, shown] of cases) {
+      const column = mockColumn("country", { valueLabel });
+      const withText = { ...opts, valueText };
+      const group = (value: string) => groupText({ field: "country", value }, column, withText);
+      expect(group("DE")).toBe(shown);
+      expect(group("XX")).toBe("XX");
+      if (!valueLabel) continue;
+      const row = { country: "DE", countryName: "Germany" };
+      expect(formatCellText(column, row, withText)).toBe(shown);
+    }
+    // An option comes before both, as in the cell, and asks for no text.
+    const options = [{ key: "DE", label: "Home" }];
+    const column = mockColumn("country", {
+      options,
+      valueLabel: { path: "name", arrangement: "text" },
+    });
+    const asked = vi.fn(valueText);
+    expect(
+      groupText({ field: "country", value: "DE" }, column, { ...opts, valueText: asked }),
+    ).toBe("Home");
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 

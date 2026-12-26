@@ -623,6 +623,34 @@ describe("the keys and the pointer", () => {
   });
 });
 
+it.each([
+  ["bars", ".as-chart-bar-name"],
+  ["donut", ".as-chart-legend-name"],
+  ["columns", ".as-chart-name"],
+] as const)("a name that is cut off in %s shows in full under the mouse", async (type, name) => {
+  const api = await salesServer(saleRows());
+  const view = await page(api, <AsChart by="country" total={COUNT} type={type} />);
+  const root = view.container;
+  const element = root.querySelector(name)!;
+  const text = element.textContent!;
+  // A screen reader has it from the button.
+  expect(names(root)[0]).toMatch(new RegExp(`^${text}: `, "u"));
+  const bubble = () => document.querySelector(".as-name-bubble")?.textContent ?? null;
+  const rest = async () => {
+    const at = { bubbles: true, pointerType: "mouse" };
+    document.body.dispatchEvent(new PointerEvent("pointerover", { ...at, clientX: 1 }));
+    element.dispatchEvent(new PointerEvent("pointerover", { ...at, clientX: 9 }));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  };
+  await rest();
+  expect(bubble()).toBeNull();
+  Object.defineProperty(element, "scrollWidth", { value: 200 });
+  await rest();
+  expect(bubble()).toBe(text);
+  view.unmount();
+  expect(bubble()).toBeNull();
+});
+
 describe("the states", () => {
   it("loading, old points while new ones come, none", async () => {
     const api = await salesServer();

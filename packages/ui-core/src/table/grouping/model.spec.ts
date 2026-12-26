@@ -168,4 +168,30 @@ describe("the model `grouping`", () => {
     expect(state.measures.value.map((c) => c.path)).not.toContain("weight");
     expect(warnings()).toEqual([expect.stringMatching(/"weight" is not offered.*"unit"/)]);
   });
+
+  it("a moment without periods is no level, and the console says why where the page names it", async () => {
+    const def = {
+      ...withColumns((column) =>
+        column.path === "country" ? { ...column, valueKind: "isoDate" } : column,
+      ),
+      totals: { ...sales.def.totals!, periods: [] },
+    };
+    const quiet = await startSales(sales, { def, grouping: { by: ["channel"] } });
+    await quiet.load();
+    expect(quiet.state.dimensions.value.map((c) => c.path)).not.toContain("country");
+    expect(quiet.state.dimensions.value.map((c) => c.path)).not.toContain("soldAt");
+    expect(warnings()).toEqual([]);
+
+    const model = shallowRef<TableGroupingInput>({ by: ["country", "soldAt", "channel"] });
+    const { state, load } = await startSales(sales, { def, model });
+    await load();
+    expect(state.grouping.value!.by).toEqual([{ field: "channel" }]);
+    model.value = { by: ["country"] };
+    await settle();
+    const why = warnings().filter((w: string) => w.includes("is not grouped by"));
+    expect(why).toEqual([
+      expect.stringMatching(/^\[atscript-ui\] .*"country".*only a `number\.timestamp` has periods/),
+      expect.stringMatching(/^\[atscript-ui\] .*"soldAt".*`\/meta` lists no `bucketUnits`/),
+    ]);
+  });
 });

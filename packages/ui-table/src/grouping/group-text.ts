@@ -137,9 +137,19 @@ export function totalMeasure(
   return { currency, unit, minorDigits, isWhole: isInteger && fn !== "avg" && !minorDigits };
 }
 
-/** A value as the cells of its column show it. */
-const valueText = (column: ColumnDef, value: unknown, opts: CellTextOptions): string =>
-  formatCellText({ ...column, path: "value", valueLabel: undefined }, { value }, opts);
+/**
+ * A value as the cells of its column show it. There is no row with the text of its
+ * `@ui.valueLabel`: that of the dictionary stands in the arrangement of the field.
+ */
+function valueText(column: ColumnDef, value: unknown, opts: CellTextOptions): string {
+  const { valueLabel } = column;
+  const textOf: CellTextOptions["valueText"] = (of, code) => {
+    const found = opts.valueText?.(of, code);
+    return found && valueLabel ? { ...found, arrangement: valueLabel.arrangement } : found;
+  };
+  const alone = { ...column, path: "value", valueLabel: undefined };
+  return formatCellText(alone, { value }, { ...opts, valueText: textOf });
+}
 
 /** A sum of floating-point numbers has 15 digits to trust: `0.30000000000000004` is `0.3`. */
 const withoutNoise = (value: number): number => Number(value.toPrecision(15));

@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { cx } from "../../class-names";
-import { useAsChartList } from "../../hooks";
+import { useAsChartList, useAsFullNames } from "../../hooks";
 import { Fill, percent } from "../internal/chart-parts";
 import type { AsChartDrawingProps } from "../types";
 
@@ -21,6 +21,7 @@ const Bars = memo(function Bars({
     chart: { ...chart, type: "bars" },
     show,
   });
+  useAsFullNames();
   return (
     <div
       {...listProps}
@@ -38,6 +39,7 @@ const Bars = memo(function Bars({
         >
           <span
             className={cx("as-chart-bar-name", point.isEmptyGroup && "as-chart-bar-name-empty")}
+            data-as-name=""
           >
             {point.text}
           </span>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { chartNames, type ChartPoint, type ChartTrend } from "@atscript/ui-core/table";
-import { useAsChartList } from "../../hooks";
+import { useAsChartList, useAsFullNames } from "../../hooks";
 import type { AsChartDrawingProps } from "../types";
 import { percent } from "./chart-parts";
 
@@ -25,6 +25,7 @@ export function ChartPlot(props: ChartPlotProps) {
     chart: { ...chart, type: "columns" },
     show,
   });
+  useAsFullNames();
   const { names, isLong } = chartNames(points);
   return (
     <div className="as-chart-columns">
@@ -71,6 +72,7 @@ export function ChartPlot(props: ChartPlotProps) {
           <span
             key={key}
             className="as-chart-name"
+            data-as-name=""
             data-rank={rank}
             data-edge={edge}
             style={percent({ at })}

@@ -484,6 +484,31 @@ describe("a donut and a pie", () => {
   });
 });
 
+describe("a trend where there can be none", () => {
+  const month = { field: "soldAt", period: "month" } as const;
+  it.each([
+    [{ by: "country" }, 'A chart by "country" has no trend: only periods have one.'],
+    [{ by: month, type: "bars" }, "A chart drawn as bars has no trend: take columns or a line."],
+  ] as const)("%o says why, once", async (options, why) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { chart, load } = await setup({ total: COUNT, trend: true, ...options });
+    await load();
+    chart.refresh();
+    await settle();
+    expect(chart.trend.value).toBeUndefined();
+    expect(warn.mock.calls).toEqual([[`[atscript-ui] ${why}`]]);
+  });
+
+  it("columns and a line by periods have one, also in place of a donut: not a word on it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const type of [undefined, "line", "donut"] as const) {
+      const { load } = await setup({ by: month, total: COUNT, trend: true, type });
+      await load();
+    }
+    expect(warn.mock.calls.filter(([text]) => String(text).includes("no trend"))).toEqual([]);
+  });
+});
+
 it("a total with a function reads as a phrase in the title", async () => {
   const { chart, load, live } = await setup({ by: "channel", total: total("max", "score") });
   await load();

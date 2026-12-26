@@ -320,10 +320,14 @@ export function createTableChart(
   function explain(): void {
     const what = asked.value;
     if (!DEV || !what) return;
-    const { type, limit = 0 } = options();
+    const { type, limit = 0, trend } = options();
     const { type: drawn, why } = typeOf(type, what.by, what.total);
     const messages = [
       why && `A chart ${why}. It is drawn as ${drawn}.`,
+      trend &&
+        (what.by.period
+          ? drawn === "bars" && "A chart drawn as bars has no trend: take columns or a line."
+          : `A chart by "${what.by.field}" has no trend: only periods have one.`),
       isRing(drawn) &&
         limit > MAX_SLICES &&
         `A ${drawn} shows ${MAX_SLICES} values at most, not ${limit}: the others are in "Others".`,
