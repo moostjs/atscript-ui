@@ -39,7 +39,10 @@ export interface LoaderOptions<A extends Asked, T> {
 export interface Loader<T> {
   /** While newer ones load, the numbers of before; `null` before the first and after an error. */
   page: ShallowRef<T | null>;
-  /** Also before the first numbers. Not during a silent refresh. */
+  /**
+   * Also before the first numbers, and while a change still waits for the next one. Not during a
+   * silent refresh.
+   */
   loading: ComputedRef<boolean>;
   /** The numbers there are will be replaced: newer ones are on their way. */
   outdated: ComputedRef<boolean>;
@@ -63,6 +66,8 @@ export function createLoader<A extends Asked, T>(
 ): Loader<T> {
   const share = requestShareOf(state);
   const page = shallowRef<T | null>(null);
+  /** What `page` was asked for. */
+  const pageKey = shallowRef<string>();
   const error = shallowRef<Error | null>(null);
   const busy = ref<false | "silent" | "loud">(false);
   let load: { signature: string; abort: AbortController } | undefined;
@@ -101,6 +106,7 @@ export function createLoader<A extends Asked, T>(
     // After a silent refresh that failed the numbers stay.
     if (next || busy.value === "loud") {
       page.value = next;
+      pageKey.value = what.key;
       pageRound = round.signature;
       error.value = failure;
     }
@@ -109,7 +115,14 @@ export function createLoader<A extends Asked, T>(
     opts.onLanded?.();
   }
 
-  const loading = computed(() => state.grouped.waiting.value || busy.value === "loud");
+  const isBehind = computed(() => {
+    const what = opts.asked();
+    return page.value !== null && what !== null && what.key !== pageKey.value;
+  });
+  const { waiting, isHeld } = state.grouped;
+  const loading = computed(
+    () => waiting.value || busy.value === "loud" || (isBehind.value && !isHeld.value),
+  );
   return {
     page,
     loading,

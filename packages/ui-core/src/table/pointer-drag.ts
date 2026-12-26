@@ -3,6 +3,22 @@ import { onceReleased } from "../form/press";
 /** How far the pointer goes before the press is a drag, in px. */
 const DRAG_DISTANCE = 4;
 
+/** The press that goes on does more than a click: the click at its end is none for the page. */
+export function swallowClick(): void {
+  const click = new AbortController();
+  window.addEventListener(
+    "click",
+    (event) => {
+      // Of the keyboard, or of a script.
+      if (event.detail === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true, signal: click.signal },
+  );
+  onceReleased(() => click.abort());
+}
+
 export interface PointerDragOptions {
   /** The pointer is over this place of the window: when the drag starts, and at each move. */
   onMove: (x: number, y: number) => void;
@@ -43,19 +59,7 @@ export function followPointerDrag(down: PointerEvent, options: PointerDragOption
     dragging = true;
     // The pointer stays with the element: nothing it moves over reacts, and the cursor does not change.
     if (target.isConnected) target.setPointerCapture?.(pointerId);
-    // The click at the end is none for what is below the pointer then.
-    const click = new AbortController();
-    window.addEventListener(
-      "click",
-      (event) => {
-        // Of the keyboard, or of a script.
-        if (event.detail === 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-      },
-      { capture: true, signal: click.signal },
-    );
-    onceReleased(() => click.abort());
+    swallowClick();
   }
 
   // Neither a text selection nor a focus, and no mouse events of a finger.
@@ -93,18 +97,19 @@ export function followPointerDrag(down: PointerEvent, options: PointerDragOption
   return end;
 }
 
-/** Height of the zone at an edge in which a list scrolls, in px, and its share of a low list. */
+/** Width of the zone at an edge in which a list scrolls, in px, and its share of a small list. */
 const EDGE = 48;
 const EDGE_SHARE = 0.25;
 /** At the edge and beyond it, in px a second. */
 const TOP_SPEED = 720;
 
 /**
- * Scrolls `box` while a dragged row is near its upper or lower edge, the faster the nearer. Tell it
- * where the pointer is with `moveTo`. A drag that starts in such a zone scrolls only once it goes
- * towards the edge, from `startY`.
+ * Scrolls `box` while a dragged row is near one of its two edges along `axis`, the faster the
+ * nearer. Tell it where the pointer is on this axis with `moveTo`. A drag that starts in such a zone
+ * scrolls only once it goes towards the edge, from `start`.
  */
-export function createEdgeScroll(box: HTMLElement, startY: number) {
+export function createEdgeScroll(box: HTMLElement, start: number, axis: "x" | "y" = "y") {
+  const side = axis === "y" ? "scrollTop" : "scrollLeft";
   let speed = 0;
   let frame = 0;
   let last: number | undefined;
@@ -118,7 +123,7 @@ export function createEdgeScroll(box: HTMLElement, startY: number) {
     rest += (speed * passed) / 1000;
     const pixels = Math.trunc(rest);
     rest -= pixels;
-    if (pixels !== 0) box.scrollTop += pixels;
+    if (pixels !== 0) box[side] += pixels;
     frame = requestAnimationFrame(step);
   }
 
@@ -130,14 +135,15 @@ export function createEdgeScroll(box: HTMLElement, startY: number) {
   }
 
   return {
-    moveTo(y: number) {
-      const { top, bottom, height } = box.getBoundingClientRect();
-      const zone = Math.min(EDGE, height * EDGE_SHARE);
+    moveTo(at: number) {
+      const rect = box.getBoundingClientRect();
+      const [low, high] = axis === "y" ? [rect.top, rect.bottom] : [rect.left, rect.right];
+      const zone = Math.min(EDGE, (high - low) * EDGE_SHARE);
       /** 0 outside of the zone, 1 at the edge. */
       const near = (distance: number) => Math.min(Math.max(1 - distance / zone, 0), 1);
-      const up = y < startY ? near(y - top) : 0;
-      const down = y > startY ? near(bottom - y) : 0;
-      speed = (down - up) * TOP_SPEED;
+      const back = at < start ? near(at - low) : 0;
+      const on = at > start ? near(high - at) : 0;
+      speed = (on - back) * TOP_SPEED;
       if (speed === 0) stop();
       else if (frame === 0) frame = requestAnimationFrame(step);
     },

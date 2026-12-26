@@ -627,7 +627,7 @@ export function createTableChart(
   function write(field: string, conditions: readonly FilterCondition[], choice?: Choice): void {
     chosen.value = withEntry(chosen.value, field, choice);
     state.setFieldFilter(field, [...conditions]);
-    grouped.settleFilters();
+    grouped.settle();
   }
 
   function clear(): void {
