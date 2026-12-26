@@ -102,12 +102,12 @@ export function OrdersPage() {
 It is called once each time a view or a link is applied and something was left out. That is no error, so a quiet note is
 enough. The report has:
 
-| Field                                                                   | Holds                                                                      |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `source`                                                                | `"preset"` or `"url"`, or `"model"` for the [groups of your page](#totals) |
-| `presetId`                                                              | the view, with `"preset"`                                                  |
-| `fields`                                                                | the names of the fields                                                    |
-| `columns`, `filterFields`, `filters`, `residual`, `sorters`, `grouping` | what was left out: the parts of the view or of the link                    |
+| Field                                                                   | Holds                                                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `source`                                                                | `"preset"` or `"url"`, or `"model"` for the [groups and charts of your page](#totals) |
+| `presetId`                                                              | the view, with `"preset"`                                                             |
+| `fields`                                                                | the names of the fields                                                               |
+| `columns`, `filterFields`, `filters`, `residual`, `sorters`, `grouping` | what was left out: the parts of the view or of the link                               |
 
 ::: warning The names, and the values in the filters, are not secret
 The report has the name of the hidden field, and a user can read it in the saved view and in the link too, together with
@@ -151,7 +151,7 @@ The server adds up [totals](/tables/totals) with the rights of the user who is s
 - **A [chart](/tables/charts) by such a field, or of it, is not on the page** for this user. In [a chart of your own](/tables/own-charts#own), ask `hasNothing`.
 - **If a user may see none of the fields to group by or to total**, the table says so in place of the groups: "There are no totals to show for you here."
 
-The `grouping` of your page can name such a field for the users who see it. For the others it is left out, and reported once, with the `source` `"model"`.
+The `grouping` of your page, or a chart, can name such a field for the users who see it. For the others it is left out, and reported once, with the `source` `"model"`. A name that is misspelled is reported in the same way.
 
 ## Filters of your page {#forcefilters-and-forcesorters}
 

@@ -200,7 +200,7 @@ When no row matches, the chart says "No matching values". To say something else,
 
 :::
 
-**A user who may not see the field or the total gets no chart at all**, not even the title. Nor does anybody when a name in `by` or `total` is wrong, or when you leave out `total` and the table has none. See [Fields Hidden by Role](./hidden-fields#totals).
+**A user who may not see the field or the total gets no chart at all**, not even the title. Nor does anybody when a name in `by` or `total` is wrong, or when you leave out `total` and the table has none. When a chart is missing, listen to [`fieldsDropped`](./hidden-fields#totals): its report names the field.
 
 ## Change a part {#parts}
 
