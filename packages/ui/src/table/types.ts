@@ -3,6 +3,7 @@ import type { TCrudPermissions, TDbActionInfo } from "@atscript/db-client";
 import type { ValueHelpInfo } from "../value-help/types";
 import type { ValueLabel, ValueLabelArrangement } from "../shared/value-label";
 import type { MeasurementInfo } from "../form/measurement";
+import type { PeriodUnit, TableTotalsSupport, TotalFn } from "./totals-types";
 
 // ── MetaResponse types (structurally compatible with @atscript/db-client) ────
 
@@ -187,6 +188,8 @@ export interface TableDef {
   vectorSearchable: boolean;
   searchIndexes: SearchIndexInfo[];
   relations: RelationInfo[];
+  /** What the database can do with groups; missing when the server says nothing about totals. */
+  totals?: TableTotalsSupport;
 }
 
 /**
@@ -320,6 +323,14 @@ export interface ColumnDef extends MeasurementInfo {
    * server.
    */
   local?: boolean;
+  /** The table can be grouped by this field (`@db.column.dimension`, allowed by the server). */
+  dimension?: boolean;
+  /** The field can be totalled (`@db.column.measure`, allowed by the server). */
+  measure?: boolean;
+  /** For a dimension that is a timestamp: the period it is grouped by at first. */
+  period?: PeriodUnit;
+  /** For a measure: how it is totalled at first. */
+  total?: TotalFn;
 }
 
 // ── Query state types ───────────────────────────────────────

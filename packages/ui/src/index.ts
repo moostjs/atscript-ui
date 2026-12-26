@@ -316,6 +316,7 @@ export type {
   PaginationControl,
   TableQueryState,
 } from "./table/types";
+export type { PeriodUnit, TableTotalsSupport, TotalFn } from "./table/totals-types";
 
 // ── Re-exports from @atscript/db-client (used in TableDef + MetaResponse) ──
 export type {
