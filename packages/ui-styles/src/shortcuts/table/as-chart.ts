@@ -5,12 +5,54 @@ import { focusRing, scrollbarHidden, switchBtn } from "./_shared";
 const whenForcedColors = "[@media(forced-colors:active)]:";
 /** By the width of the chart, not of the screen: two of them may stand side by side. */
 const wider = (em: number) => `[@container(min-width:${em}em)]:`;
+const narrower = (em: number) => `[@container(max-width:${em - 0.01}em)]:`;
+
+/** From this width on the legend stands beside the ring, below it the ring is above. */
+const PIE_WIDE = 30;
+
+/** Filled in the forced colours of the system: text for the points, its mark for the chosen one. */
+const forcedFill = {
+  [whenForcedColors]: "[forced-color-adjust:none] bg-[CanvasText]",
+  [`${whenForcedColors}[[aria-selected=true]_&]:`]: "bg-[Highlight]",
+};
+
+/** Pale, it still has 3:1 against the page, in the light and in the dark. */
+const pale = "opacity-75 dark:opacity-65";
+
+/**
+ * The colours of the slices: steps of the primary scope, the largest slice with the most contrast.
+ * Up to five are far apart, more take all steps. An app gives others as `--as-chart-color-1` … `-8`,
+ * each with three numbers as `37 99 235`.
+ */
+const SLICE_STEPS = {
+  few: { light: [800, 600, 500, 400, 300], dark: [200, 300, 400, 500, 700] },
+  many: {
+    light: [900, 800, 700, 600, 500, 400, 300, 200],
+    dark: [50, 100, 200, 300, 400, 500, 600, 700],
+  },
+};
+
+function sliceColors(): Record<string, string> {
+  const rules: Record<string, string> = {};
+  for (const [amount, { light, dark }] of Object.entries(SLICE_STEPS)) {
+    const inside = amount === "many" ? "[data-many]_" : "";
+    for (const [i, step] of light.entries()) {
+      const color = (n: number) =>
+        `[--as-chart-color:var(--as-chart-color-${i + 1},var(--scope-color-${n}))]`;
+      const slot = `[${inside}&[data-slot='${i + 1}']]:`;
+      rules[slot] = color(step);
+      rules[`dark:${slot}`] = color(dark[i]!);
+    }
+  }
+  return rules;
+}
 
 /** The strip that marks a chosen point also without its colour; each drawing says at which edge. */
 const chosenStrip = `after:content-[''] after:absolute after:bg-current-hl ${whenForcedColors}after:bg-[Highlight] ${whenForcedColors}after:[forced-color-adjust:none] after:[print-color-adjust:exact]`;
 
 /**
- * `<AsChart>` with `<AsChartBars>` and `<AsChartColumns>`, all of it HTML.
+ * `<AsChart>` with `<AsChartBars>`, `<AsChartColumns>`, `<AsChartLine>` and `<AsChartPie>`. All of it
+ * is HTML but the line, the trend and the slices: those are SVG with a `viewBox` in percent.
  *
  * - The place of a point comes in percent of the axis: `--as-chart-start` and `--as-chart-share`
  *   (its length), `--as-chart-place` for zero and the ticks.
@@ -18,7 +60,7 @@ const chosenStrip = `after:content-[''] after:absolute after:bg-current-hl ${whe
  */
 export const asChartShortcuts = defineShortcuts({
   "as-chart":
-    "[container-type:inline-size] flex flex-col gap-$xs w-full h-full min-w-0 min-h-0 m-0",
+    "[--as-chart-trend-height:1.5em] [container-type:inline-size] flex flex-col gap-$xs w-full h-full min-w-0 min-h-0 m-0",
 
   // On a narrow chart the value has the second line for itself, also while it is empty.
   "as-chart-head": "text-body flex flex-wrap items-center gap-x-$m gap-y-$xxs shrink-0",
@@ -34,6 +76,11 @@ export const asChartShortcuts = defineShortcuts({
   },
   "as-chart-value-name": "min-w-0 truncate text-current/70",
   "as-chart-value-amount": "shrink-0 font-600 tabular-nums",
+  // Below title and switch, above the value of a narrow chart, which is often empty.
+  "as-chart-trend":
+    "order-last basis-full flex items-center gap-$xs min-w-0 h-[1.42em] text-callout text-current/70 tabular-nums whitespace-nowrap overflow-hidden",
+  // A piece of the dashed line, so that the text and the line are seen as one.
+  "as-chart-trend-key": `shrink-0 w-[1.9em] h-0 border-0 border-t-[0.15em] border-dashed border-current-text/80 ${whenForcedColors}border-[CanvasText]`,
   "as-chart-refs": `as-sorter-segment ml-auto max-w-full overflow-x-auto ${scrollbarHidden}`,
   "as-chart-ref": { ...switchBtn, "": "as-sorter-segment-btn h-fingertip-s shrink-0" },
 
@@ -44,6 +91,16 @@ export const asChartShortcuts = defineShortcuts({
     [whenCoarse]: "basis-auto",
     [`${whenCoarse}before:`]:
       "content-[''] [grid-area:1/1] h-[var(--as-chart-height,18em)] min-h-0",
+    // A ring above its legend needs more, from the first load on.
+    [`${narrower(PIE_WIDE)}[&:is([data-type=donut],[data-type=pie])]:`]:
+      "basis-[max(var(--as-chart-height,18em),27em)]",
+    [`${whenCoarse}${narrower(PIE_WIDE)}[&:is([data-type=donut],[data-type=pie])]:`]:
+      "!basis-auto before:h-[max(var(--as-chart-height,18em),29em)]",
+    // The line about the trend is not added to the height: beside each other all charts are equal.
+    "[.as-chart:has(.as-chart-trend)_&]:":
+      "basis-[calc(var(--as-chart-height,18em)-var(--as-chart-trend-height))]",
+    [`${whenCoarse}[.as-chart:has(.as-chart-trend)_&]:`]:
+      "basis-auto before:h-[calc(var(--as-chart-height,18em)-var(--as-chart-trend-height))]",
   },
   // Old points while new ones come.
   "as-chart-busy": "opacity-60",
@@ -52,13 +109,11 @@ export const asChartShortcuts = defineShortcuts({
     "flex flex-wrap items-center justify-center content-center gap-x-$s gap-y-$xs text-center",
 
   // ── Both drawings ─────────────────────────────────────────
-  // Pale it still has 3:1 against the page, in the light and in the dark.
   "as-chart-fill": {
     "": "scope-primary absolute bg-scope-color-600 dark:bg-scope-color-400 [print-color-adjust:exact] transition-[width,height,left,bottom,opacity] duration-200 motion-reduce:transition-none",
-    "[[data-chosen]_[aria-selected=false]:not([data-rest])_&]:": "opacity-75 dark:opacity-65",
+    "[[data-chosen]_[aria-selected=false]:not([data-rest])_&]:": pale,
     "[[data-rest]_&]:": "scope-neutral",
-    [whenForcedColors]: "[forced-color-adjust:none] bg-[CanvasText]",
-    [`${whenForcedColors}[[aria-selected=true]_&]:`]: "bg-[Highlight]",
+    ...forcedFill,
   },
   "as-chart-point": {
     // Not `outline-none`: it leaves a transparent outline, which forced colours draw at each point.
@@ -132,4 +187,89 @@ export const asChartShortcuts = defineShortcuts({
     [`${wider(44)}[:not([data-long])>&[data-rank='3']]:`]: "block",
     [`${wider(56)}[[data-long]>&[data-rank='3']]:`]: "block",
   },
+
+  // ── Line, in the plot of the columns ──────────────────────
+  "as-chart-lines":
+    "absolute inset-0 size-full overflow-visible pointer-events-none [&_path]:[vector-effect:non-scaling-stroke]",
+  "as-chart-line": {
+    "": "scope-primary fill-none [stroke:rgb(var(--scope-color-600))] dark:[stroke:rgb(var(--scope-color-400))] [stroke-width:0.16em] [stroke-linecap:round] [stroke-linejoin:round]",
+    // Only the chosen dot stays strong.
+    "[&[data-pale]]:": pale,
+    [whenForcedColors]: "[stroke:CanvasText]",
+  },
+  // A ring in the colour of the page parts it from the line. All are drawn up to 24 points.
+  "as-chart-dot": {
+    "": "scope-primary absolute left-1/2 top-[var(--as-chart-y)] -translate-1/2 size-[0.6em] rounded-full bg-scope-color-600 dark:bg-scope-color-400 [box-shadow:0_0_0_0.15em_rgb(var(--current-bg))] [print-color-adjust:exact] transition-[top,scale,opacity] duration-200 motion-reduce:transition-none",
+    // Weaker than the rules below, which show it.
+    "[&:where([data-hidden])]:": "opacity-0",
+    // As pale as the line, but not transparent: the line would shine through.
+    "[[data-chosen]_[aria-selected=false]_&]:":
+      "bg-[color-mix(in_srgb,rgb(var(--scope-color-600))_75%,rgb(var(--current-bg)))] dark:bg-[color-mix(in_srgb,rgb(var(--scope-color-400))_65%,rgb(var(--current-bg)))]",
+    [`${whenHover.replace("hover:", "")}[[role=option]:hover_&]:`]: "opacity-100 scale-150",
+    "[[role=option]:focus-visible_&]:": "opacity-100 scale-150",
+    "[[aria-selected=true]_&]:": "opacity-100 scale-150",
+    ...forcedFill,
+  },
+
+  // ── Trend, over a line or over columns ────────────────────
+  // Dashed, in the colour of text: grid and zero line are thin and solid, data have the accent.
+  // Over columns an edge in the colour of the page keeps it apart from them.
+  "as-chart-trend-edge": `fill-none [stroke:rgb(var(--current-bg))] [stroke-width:0.38em] opacity-85 ${whenForcedColors}[stroke:Canvas]`,
+  "as-chart-trend-line": `fill-none [stroke:rgb(var(--current-text))] [stroke-width:0.15em] [stroke-dasharray:0.5em_0.35em] ${whenForcedColors}[stroke:CanvasText]`,
+
+  // ── Donut and pie ─────────────────────────────────────────
+  "as-chart-pie": {
+    "": "grid min-h-0 gap-y-$xs grid-cols-[minmax(0,1fr)] grid-rows-[minmax(6em,1fr)_minmax(0,auto)]",
+    [whenCoarse]: "grid-rows-[minmax(13em,1fr)_minmax(0,auto)]",
+    [`${whenCoarse}${wider(PIE_WIDE)}`]: "grid-rows-[minmax(0,1fr)]",
+    [wider(PIE_WIDE)]: "gap-x-$l grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[minmax(0,1fr)]",
+  },
+  // The ring is as large as the shorter side allows, and the text in the hole goes by that.
+  "as-chart-ring":
+    "[container-type:size] grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] min-h-0 min-w-0 [&>*]:[grid-area:1/1]",
+  "as-chart-slices": "place-self-center size-[92%] overflow-visible",
+  // The same on a slice and on its mark in the legend.
+  "as-chart-color": {
+    "": "scope-primary",
+    ...sliceColors(),
+    // A single one is no step of anything: the colour of the bars.
+    "[&[data-only]]:":
+      "[--as-chart-color:var(--scope-color-600)] dark:[--as-chart-color:var(--scope-color-400)]",
+    "[&[data-rest]]:": "scope-neutral [--as-chart-color:var(--scope-color-500)]",
+  },
+  "as-chart-slice": {
+    // The gap is an edge in the colour of the page.
+    "": "[fill:rgb(var(--as-chart-color))] [stroke:rgb(var(--current-bg))] [stroke-width:0.16em] [vector-effect:non-scaling-stroke] [stroke-linejoin:round] cursor-pointer [transform-origin:center] transition-[transform,opacity] duration-200 motion-reduce:transition-none",
+    "[&[data-only]]:": "[stroke-width:0]",
+    "[&[data-fixed]]:": "cursor-default",
+    "[[data-chosen]_&:not([data-on])]:": "opacity-50",
+    "[&[data-on]]:": "[transform:scale(1.05)]",
+    [whenForcedColors]: "[fill:CanvasText] [stroke:Canvas]",
+    [`${whenForcedColors}[&[data-on]]:`]: "[fill:Highlight]",
+  },
+  "as-chart-hole":
+    "self-center justify-self-center flex flex-col items-center max-w-[54cqmin] text-center pointer-events-none",
+  "as-chart-hole-name": "max-w-full truncate text-callout text-current/70",
+  // As large as its length allows (`--as-chart-chars`), at most as large as the names of the page.
+  "as-chart-hole-amount":
+    "text-[length:min(1.4em,calc(54cqmin/(var(--as-chart-chars)*0.62)))] font-600 tabular-nums whitespace-nowrap leading-tight",
+
+  "as-chart-legend": {
+    "": "grid min-h-0 overflow-y-auto [align-content:safe_center] grid-cols-[auto_minmax(0,1fr)_auto_auto] auto-rows-[minmax(var(--v-fingertip-xs),var(--v-fingertip-m))]",
+    [whenCoarse]: "auto-rows-[minmax(var(--v-fingertip-s),var(--v-fingertip-m))]",
+  },
+  "as-chart-legend-row": {
+    "": "grid col-span-4 grid-cols-subgrid items-center min-h-0 focus-visible:[outline-offset:-0.2em]",
+    // The slice of this row is under the pointer.
+    "[&[data-on]]:": "bg-current-hl/10",
+    "aria-[selected=true]:": "after:left-0 after:inset-y-0 after:w-[0.2em]",
+  },
+  "as-chart-swatch": `ml-$s size-[0.8em] rounded-[0.2em] bg-[rgb(var(--as-chart-color))] [print-color-adjust:exact] ${whenForcedColors}[forced-color-adjust:none] ${whenForcedColors}bg-[CanvasText]`,
+  "as-chart-legend-name": {
+    "": "as-chart-bar-name",
+    // Bold here alone: a wider amount would move the others.
+    "[[aria-selected=true]_&]:": "font-600",
+  },
+  "as-chart-legend-part": "pl-$s text-right tabular-nums whitespace-nowrap text-current/70",
+  "as-chart-legend-amount": "as-chart-bar-amount",
 });
