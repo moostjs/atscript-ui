@@ -316,7 +316,7 @@ export const Orders = () => (
 | `sortersConfig`    | the list of the sorting in the settings                                                |
 | `groupingConfig`   | the groups and totals in the settings: [what it gets](/tables/own-totals#settings-tab) |
 | `groupRowsDialog`  | the dialog with the [rows of a group](/tables/own-totals#group-rows)                   |
-| `chart`            | the bars or columns of every [chart](/tables/own-charts#drawing)                       |
+| `chart`            | the drawing of every [chart](/tables/own-charts#drawing)                               |
 
 How to write them is in [Dialogs of Your Own](/tables/own-dialogs). `null` for a dialog leaves it out.
 Without the first two, an action that asks or has a form does not run: after a second without a dialog it counts as

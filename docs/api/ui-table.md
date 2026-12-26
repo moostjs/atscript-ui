@@ -890,6 +890,68 @@ function periodSeries(
 
 The axis of our [charts](/tables/charts), for a chart outside of a table. Inside of one, `useTableChart()` for [Vue](/api/vue-table-state#usetablechart) and [React](/api/react-table-state#usetablechart) has all of it done.
 
+### `chartLine()`, `chartSlices()`, `chartTrend()` {#chartline}
+
+```typescript
+/** The points of a chart as a line. */
+function chartLine(points: readonly ChartShapePoint[]): ChartLine;
+interface ChartLine {
+  /** For one `<path>`: all pieces of two points and more. Empty for none. */
+  path: string;
+  /** From one gap to the next. */
+  pieces: ChartNode[][];
+  /** Every point with a value. `isSingle`: it stands between two gaps, and no line shows it. */
+  dots: (ChartNode & { isSingle: boolean })[];
+  /** Up to 24 points: there is room for all dots. */
+  hasAllDots: boolean;
+}
+interface ChartNode {
+  /** Of the point. */
+  key: string;
+  x: number;
+  y: number;
+}
+
+/** The slices of a pie, or of a ring: a `hole` of `0.6` has 60% of the radius. */
+function chartSlices(
+  points: readonly { key: string; part: number | null }[],
+  hole?: number,
+): ChartSlice[];
+interface ChartSlice {
+  /** Of the point. */
+  key: string;
+  /** Degrees, clockwise from the top. */
+  from: number;
+  to: number;
+  path: string;
+}
+
+/** The straight line nearest to the points. `undefined` when fewer than three count. */
+function chartTrend<T extends ChartShapePoint>(
+  points: readonly T[],
+  /** The line goes over this point, but it does not count. */
+  isLeftOut?: (point: T) => boolean,
+): ChartTrendLine | undefined;
+interface ChartTrendLine {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  /** The change from one point to the next. */
+  perStep: number;
+}
+
+/** What they read of a `ChartPoint`. */
+interface ChartShapePoint {
+  key: string;
+  size: number | null;
+  /** Of its bar, as `barOf()` of the scale gives them. */
+  start: number;
+  share: number;
+  isEmptyGroup?: boolean;
+}
+```
+
+All places are in percent, with `y` from the top, so they fit an SVG with `viewBox="0 0 100 100"`. A point whose `part` is `0` or `null` has no slice. Guide: [The shapes of a line and a ring](/tables/own-charts#shapes).
+
 What the address says about the groups is in [Table State in the URL](/api/ui-table-url#readgroupingurl).
 
 ## Small functions {#utilities}

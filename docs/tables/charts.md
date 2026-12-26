@@ -1,5 +1,5 @@
 ---
-description: Bar charts and columns over time above a table, for Vue and React - a click filters the page, with "Others", several currencies, months without rows, keyboard and touch, and no chart library.
+description: Bars, columns, lines with a trend, donuts and pies above a table, for Vue and React - a click filters the page, with "Others", several currencies, months without rows, keyboard and touch, and no chart library.
 ---
 
 # Charts
@@ -14,7 +14,7 @@ NL      ███████                                €4,105.20
 Others  █████                                  €3,020.00
 ```
 
-One line on the page makes one chart. The server adds up all rows that match the filters. The charts are small and plain on purpose: HTML and CSS, no chart library. When you want another one, such as a line, [the logic works without them](./own-charts).
+One line on the page makes one chart. The server adds up all rows that match the filters. The charts are small and plain on purpose, and need no chart library. When you want another one, such as stacked bars, [the logic works without them](./own-charts).
 
 ## The type {#marks}
 
@@ -106,20 +106,95 @@ This gives two charts side by side, and one below the other on a phone:
 - **"Revenue by month"**: columns in the order of time, with an axis. A timestamp is grouped by its [period](./totals#periods), by month if you say nothing.
 - **"Revenue by country"**: bars, the longest first, each with its amount.
 
-| Prop    | Example                                            | Left out                                                          |
-| ------- | -------------------------------------------------- | ----------------------------------------------------------------- |
-| `by`    | `"country"`, `{ field: "soldAt", period: "week" }` | needed                                                            |
-| `total` | `"revenue"`, `{ fn: "avg", field: "revenue" }`     | the first total of the `grouping`                                 |
-| `limit` | `5`                                                | 10 bars, then ["Others"](#others). At most 100                    |
-| `type`  | `"columns"`, `"bars"`                              | columns for periods, bars for all else. It changes only the shape |
-| `label` | `"Where we sell"`                                  | the title says the total and the field                            |
+| Prop    | Example                                            | Left out                                                                |
+| ------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| `by`    | `"country"`, `{ field: "soldAt", period: "week" }` | needed                                                                  |
+| `total` | `"revenue"`, `{ fn: "avg", field: "revenue" }`     | the first total of the `grouping`                                       |
+| `limit` | `5`                                                | 10 bars or 5 slices, then ["Others"](#others). At most 100, or 8 slices |
+| `type`  | `"line"`, `"donut"`                                | columns for periods, bars for all else: [Which type](#types)            |
+| `trend` | `true`                                             | no [trend line](#trend)                                                 |
+| `label` | `"Where we sell"`                                  | the title says the total and the field                                  |
 
 - A field alone as `total` takes the total from its [annotation](./totals#marks), else the sum. For the number of rows write `{ fn: "count", field: "*" }`.
 - `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too. `<AsNumbers>` and `<AsAnalyticalTable>` go into the same table, and follow the same filters.
 
-### The size {#size}
+## Which type {#types}
 
-A chart takes the width that it gets, and its drawing is 18em high. Set another height with the token `--as-chart-height`, on the chart or on something around it. In a box with a height the drawing fills the box:
+`type` says how the numbers are drawn. The field decides which points there are.
+
+| `type`             | Take it                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"bars"`           | to compare values: which country sells most. It has room for many of them, and for long names. The default for values                          |
+| `"columns"`        | for periods that count one by one: the revenue of each month. The default for periods                                                          |
+| `"line"`           | for the way over many periods: up, down, or the same every summer                                                                              |
+| `"donut"`, `"pie"` | for the parts of a whole, when there are few: a half comes from Germany. **Better not more than 6 slices**: with more, bars are easier to read |
+
+::: vue
+
+```vue
+<template>
+  <AsChart by="soldAt" total="revenue" type="line" trend />
+  <AsChart by="country" total="revenue" type="donut" />
+</template>
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsChart by="soldAt" total="revenue" type="line" trend />
+<AsChart by="country" total="revenue" type="donut" />
+```
+
+:::
+
+**Where a type would say something untrue, the chart takes another one.** During development the console says why:
+
+| You ask for                                                                                    | You get | Because                                          |
+| ---------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------ |
+| a line by a field that is no time                                                              | bars    | nothing is between two countries                 |
+| a donut or a pie by a time                                                                     | columns | months have an order, which a ring does not show |
+| a donut or a pie of an average, a smallest or a largest value, or a number of different values | bars    | they do not add up to a whole                    |
+
+Two things depend on the numbers of the moment, so there the console says nothing. A donut or a pie with an amount below zero, or with nothing but zeros, is drawn as bars. And a line over more than 60 years, some without sales, is drawn as columns.
+
+### The trend {#trend}
+
+`trend` lays a dashed straight line over columns or a line, the one that is nearest to all of them, and writes below the title what it says: "Trend: +€1,234.00 per month".
+
+- **The present period does not count.** This month is not over, and with only a part of its sales would pull the trend down. The line goes on over it all the same.
+- **It needs three other periods with a value.** With fewer there is no trend.
+- It is the trend of what the chart shows. Another filter gives another trend, a click in this chart does not.
+- **It looks back and is no forecast.** Few or very different months give a line too.
+- A first month that a [filter cuts](#periods) counts with what is left of it. For a fair trend, let the filter begin with a whole month.
+
+### Donut and pie {#donut}
+
+- **The legend beside the ring has a row for each slice**, with its name, percent and amount. A slice too thin to hit has its row there. On a narrow place, such as a phone, the legend stands below.
+- **The hole of a donut shows the whole**, or the slice under the pointer, else the chosen one. A pie shows that in the head, as the other charts do.
+- **The percent are of the whole, with "Others" in it.** Each is rounded by itself, so together they can be 99% or 101%. The amounts beside them are exact. A very small part is "<1%".
+- After five values comes "Others". `limit` can make it eight.
+
+### Colors {#colors}
+
+The slices are steps of the main color of your [theme](/styling/theme), the largest with the most contrast, and "Others" is grey. To take your own, set `--as-chart-color-1` to `--as-chart-color-8` on the chart or on something around it, as three numbers:
+
+```css
+.sales-charts {
+  --as-chart-color-1: 30 64 175;
+  --as-chart-color-2: 13 148 136;
+  --as-chart-color-3: 217 119 6;
+}
+```
+
+- **A color belongs to a place, not to a value.** The largest slice has the first one. After a filter this can be another country.
+- Set those for a [dark page](/styling/theme#dark-mode) too, with `.dark .sales-charts`.
+- Many people do not tell red from green. Take colors that differ in lightness as well.
+
+## The size {#size}
+
+A chart takes the width that it gets, and its drawing is 18em high. Set another height with the token `--as-chart-height`, on the chart or on something around it. A trend does not make it higher. In a box with a height the drawing fills the box:
 
 ```html
 <div style="--as-chart-height: 12em">
@@ -127,20 +202,22 @@ A chart takes the width that it gets, and its drawing is 18em high. Set another 
 </div>
 ```
 
+A donut or a pie in a narrow place, with its legend below, is at least 27em high.
+
 `as-page-charts` is a class of ours for two charts next to each other. The [finished stylesheet](/styling/prebuilt-css) does not have it: write a grid of your own there.
 
 ## What a click does {#click}
 
-**A click on a bar sets the filter of its field**, as if the user had set it in the filter bar. So everything on the page follows: the other charts, the numbers, the groups, the rows, the [address](./url-state) and the [saved views](./presets).
+**A click on a bar, a column, a point, a slice or its row in the legend sets the filter of the field**, as if the user had set it in the filter bar. So everything on the page follows: the other charts, the numbers, the groups, the rows, the [address](./url-state) and the [saved views](./presets).
 
 - **In its own chart the other bars stay**, a little paler. A click on another bar takes that one in place of the first.
 - **A second click on the same bar takes the filter away.** A filter that was there before the first click comes back.
 - **Several bars** are chosen in the filter bar: "DE" and "FR" there mark both bars. A click in the chart then chooses that one alone.
 - **The name and the amount** of the bar under the pointer stand in the head of the chart, else those of the chosen one.
 
-**With the keyboard**, a chart is one stop of the Tab key. The arrow keys go from bar to bar: up and down in bars, left and right in columns. Home and End go to the first and the last one. Enter or Space chooses. A screen reader reads each bar as "DE: €20,880.50", with "selected" on a chosen one.
+**With the keyboard**, a chart is one stop of the Tab key. The arrow keys go from bar to bar: up and down in bars and in a legend, left and right in columns and lines. Home and End go to the first and the last one. Enter or Space chooses. A screen reader reads each bar as "DE: €20,880.50", a slice with its percent, and "selected" on a chosen one.
 
-**With a finger**, a tap on a bar chooses it. Columns can be narrow, so the user can press, slide to the right one and lift: the head names the column under the finger.
+**With a finger**, a tap on a bar or a slice chooses it. Columns and the points of a line can be narrow, so the user can press, slide to the right one and lift: the head names the column under the finger.
 
 ### A filter on the field of the chart {#own-filter}
 
@@ -156,7 +233,7 @@ A filter on the same field can choose bars, or it can limit the chart:
 
 ## "Others" {#others}
 
-After the largest ten values, one bar "Others" has all that is left. The server adds it up, so it is right for an average too. It cannot be clicked: the filter bar can find a value that is in it. `limit` changes the ten. If only one value is left, it stands there with its own name.
+After the largest ten values, in a donut or a pie after five, one bar "Others" has all that is left. The server adds it up, so it is right for an average too. It cannot be clicked: the filter bar can find a value that is in it. `limit` changes how many. If only one value is left, it stands there with its own name.
 
 Rows without a country have a bar of their own, "empty". A click on it finds these rows.
 
@@ -170,10 +247,10 @@ The field with the currency or unit has to be a dimension, as for [every total](
 
 ## Periods {#periods}
 
-- **Months without sales stand there as zero.** An average, a smallest or a largest value has nothing to show for them, so their place stays empty and says "no value".
-- **At most 60 columns.** When the time is too long for days, the chart takes weeks, or the next period that fits. The title says so: "Revenue by week". A click then chooses a week. Of more than 60 years it shows the last 60.
+- **Months without sales stand there as zero.** An average, a smallest or a largest value has nothing to show for them, so their place stays empty and says "no value". A line has a gap there.
+- **At most 60 periods.** When the time is too long for days, the chart takes weeks, or the next period that fits. The title says so: "Revenue by week". A click then chooses a week. Of more than 60 years it shows the last 60.
 - **A filter can cut a period.** With "from March 15" the first column has only the second half of March, and a click on it chooses just that half.
-- Rows without a time stand last, as "empty". This column cannot be clicked.
+- Rows without a time stand last, as "empty". It cannot be clicked, and no line leads to it.
 - The periods go by the [time zone and the first day of the week](./date-filters#time-zone) of the table.
 
 ## Loading and errors {#states}
@@ -206,30 +283,30 @@ When no row matches, the chart says "No matching values". To say something else,
 
 ::: vue
 
-| Slot             | Replaces                                                             | Gets                                              |
-| ---------------- | -------------------------------------------------------------------- | ------------------------------------------------- |
-| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()` |
-| `#empty`         | the text when nothing matches                                        | nothing                                           |
-| the default slot | the bars or columns: see [Another drawing](./own-charts#drawing)     | `chart`, `type`, `labelledby`, `shown`, `show()`  |
+| Slot             | Replaces                                                             | Gets                                                        |
+| ---------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`           |
+| `#empty`         | the text when nothing matches                                        | nothing                                                     |
+| the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId` |
 
 :::
 
 ::: react
 
-| Prop          | Replaces                                                             | Gets                                              |
-| ------------- | -------------------------------------------------------------------- | ------------------------------------------------- |
-| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()` |
-| `renderEmpty` | the text when nothing matches                                        | nothing                                           |
-| `children`    | the bars or columns: see [Another drawing](./own-charts#drawing)     | `chart`, `type`, `labelledby`, `shown`, `show()`  |
+| Prop          | Replaces                                                             | Gets                                                        |
+| ------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`           |
+| `renderEmpty` | the text when nothing matches                                        | nothing                                                     |
+| `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId` |
 
 :::
 
-A title of yours in the head needs the `id`: it names the chart for screen readers. Colors come from the [theme](/styling/theme).
+A title of yours in the head needs the `id`: it names the chart for screen readers.
 
 ## Limits {#limits}
 
-- **Bars and columns only, one total in each chart.** For a line, stacked bars or two years side by side, draw [your own chart](./own-charts) with our logic.
-- **At most 100 bars and 60 columns.** For more values use a [table with totals](./totals), which loads more groups on demand.
+- **One total in each chart.** For stacked bars, or two years as two lines, draw [your own chart](./own-charts) with our logic.
+- **At most 100 bars, 60 periods and 8 slices.** For more values use a [table with totals](./totals), which loads more groups on demand.
 - **It needs a server that can total**, as the table with totals does: see [Limits](./totals#limits) there.
 - A chart cannot be saved as a picture. The browser can print it, in its colors.
 
