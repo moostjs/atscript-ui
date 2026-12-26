@@ -5,11 +5,13 @@ import { columnFilter } from "../filters/column-filter";
 import { conditionToExpr } from "../filters/condition-to-expr";
 import { isFilled } from "../filters/filter-conditions";
 import type { FilterCondition } from "../filters/filter-types";
+import { encodeFilterExpr } from "../filters/encode-expr";
 import { filtersToUniqueryFilter } from "../filters/filters-to-uniquery";
 import { filterExprFields } from "../filters/uniquery-to-filters";
 import { formatDay, parseTemporal, wallTimeOf, type TemporalPeriod } from "../filters/temporal";
 import { createColumnValueEncoder } from "../filters/value-encoder";
 import { periodRange, periodWeekStart, periodZone, type PeriodClock } from "./group-filter";
+import { timeKindOf, timeOfValue, type TimeKind } from "./time-column";
 import { numberText } from "./totals-query";
 
 // What a chart writes into the filter of its field when a point is chosen, and what it reads there.
@@ -114,30 +116,47 @@ export const hasRanges = (ranges: TimeRanges, inner: TimeRanges): boolean =>
   inner.every(({ start, end }) => ranges.some((one) => one.start <= start && end <= one.end));
 
 /**
- * The times `conditions` let through on a timestamp; `undefined` when that is not certain. `now` of
- * the clock is what "today" goes by.
+ * The times `conditions` let through on a column with a time, and `others` with them, such as a
+ * second bound in an address; `undefined` when that is not certain. `now` of the clock is what "today"
+ * goes by. Those of a column with days are in UTC (`reckoningOf`).
  */
 export function rangesOfConditions(
   column: ColumnDef,
   conditions: Conditions,
   clock: PeriodClock & { now?: number },
+  others: readonly FilterExpr[] = [],
 ): TimeRanges | undefined {
   const encode = createColumnValueEncoder([column], clock);
+  const { now = Date.now() } = clock;
   const filters = { [column.path]: [...conditions] };
-  return rangesOfExpr(filtersToUniqueryFilter(filters, { encode, now: clock.now }), column.path);
+  const exprs = [
+    filtersToUniqueryFilter(filters, { encode, now }),
+    ...others.map((expr) => encodeFilterExpr(expr, encode, now)),
+  ];
+  return rangesOfExpr(
+    { $and: exprs.filter((expr) => expr !== undefined) },
+    column.path,
+    kindOf(column),
+  );
 }
 
-function rangesOfExpr(expr: FilterExpr | undefined, field: string): TimeRanges | undefined {
+const kindOf = (column: ColumnDef): TimeKind => timeKindOf(column) ?? "timestamp";
+
+function rangesOfExpr(
+  expr: FilterExpr | undefined,
+  field: string,
+  kind: TimeKind,
+): TimeRanges | undefined {
   let all = ALL_TIME;
   for (const [key, operand] of Object.entries((expr ?? {}) as Record<string, unknown>)) {
     let ranges: TimeRanges | undefined;
     if (key === "$and" || key === "$or") {
-      const parts = (operand as FilterExpr[]).map((one) => rangesOfExpr(one, field));
+      const parts = (operand as FilterExpr[]).map((one) => rangesOfExpr(one, field, kind));
       const known = parts.filter((one) => one !== undefined);
       if (known.length === parts.length) {
         ranges = key === "$or" ? joinRanges(known.flat()) : known.reduce(commonRanges, ALL_TIME);
       }
-    } else if (key === field) ranges = rangesOfOperand(operand);
+    } else if (key === field) ranges = rangesOfOperand(operand, kind);
     if (!ranges) return undefined;
     all = commonRanges(all, ranges);
   }
@@ -145,12 +164,13 @@ function rangesOfExpr(expr: FilterExpr | undefined, field: string): TimeRanges |
 }
 
 /**
- * The times a whole filter lets through on the timestamp `field`, whatever it says of other fields;
+ * The times a whole filter lets through on `field`, a timestamp unless `kind` says else, whatever it says of other fields;
  * `undefined` when that is not certain, or goes by another field.
  */
 export function rangesOfFilter(
   expr: FilterExpr | undefined,
   field: string,
+  kind: TimeKind = "timestamp",
 ): TimeRanges | undefined {
   let all = ALL_TIME;
   for (const [key, operand] of Object.entries((expr ?? {}) as Record<string, unknown>)) {
@@ -158,8 +178,8 @@ export function rangesOfFilter(
     if (!filterExprFields(part).includes(field)) continue;
     const parts = key === "$and" ? (operand as FilterExpr[]) : undefined;
     const ranges = parts
-      ? parts.map((one) => rangesOfFilter(one, field))
-      : [isNotEmpty(part[field as never]) ? ALL_TIME : rangesOfExpr(part, field)];
+      ? parts.map((one) => rangesOfFilter(one, field, kind))
+      : [isNotEmpty(part[field as never]) ? ALL_TIME : rangesOfExpr(part, field, kind)];
     for (const one of ranges) {
       if (!one) return undefined;
       all = commonRanges(all, one);
@@ -172,22 +192,21 @@ export function rangesOfFilter(
 const isNotEmpty = (operand: unknown): boolean =>
   JSON.stringify(operand) === JSON.stringify({ $ne: null });
 
-function rangesOfOperand(operand: unknown): TimeRanges | undefined {
+function rangesOfOperand(operand: unknown, kind: TimeKind): TimeRanges | undefined {
   const ops = operand === null || typeof operand !== "object" ? { $eq: operand } : operand;
   let all = ALL_TIME;
   for (const [op, value] of Object.entries(ops)) {
-    const ranges = op === "$exists" ? (value ? ALL_TIME : []) : rangesOfOp(op, value);
+    const ranges = op === "$exists" ? (value ? ALL_TIME : []) : rangesOfOp(op, value, kind);
     if (!ranges) return undefined;
     all = commonRanges(all, ranges);
   }
   return all;
 }
 
-/** A timestamp is a whole number of milliseconds. */
-function rangesOfOp(op: string, value: unknown): TimeRanges | undefined {
-  if (typeof value !== "number") return undefined;
-  const from = Math.ceil(value);
-  const next = Math.floor(value) + 1;
+function rangesOfOp(op: string, value: unknown, kind: TimeKind): TimeRanges | undefined {
+  const time = timeOfValue(kind, value);
+  if (!time) return undefined;
+  const { start: from, end: next } = time;
   switch (op) {
     case "$eq":
       return joinRanges([{ start: from, end: next }]);

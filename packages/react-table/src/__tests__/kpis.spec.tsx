@@ -3,6 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AsAnalyticalTable,
   AsChart,
   AsKpis,
   AsTableRoot,
@@ -760,5 +761,95 @@ describe("a server that can do less", () => {
       expect(changes(container)).toEqual(["", "", ""]);
       unmount();
     }
+  });
+});
+
+describe("the line above the tiles", () => {
+  it("goes when it never has anything to say", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const api = await salesServer(rowsOf().filter(({ currency }) => currency === "EUR"));
+    const { container, table } = await page(api, <Tiles date="nothing" />);
+    const has = () => !!container.querySelector(".as-kpis-head");
+    expect([has(), tilesOf(container).length > 0]).toEqual([false, true]);
+    table.set({ filters: { channel: eq("web") } });
+    await filtered();
+    expect(has()).toBe(false);
+  });
+});
+
+describe("a search, where the server has no totals for it", () => {
+  const SENTENCE = "There are no totals while you search.";
+  const noSearch = () => changed((meta) => void (meta.aggregateSearch = false));
+  const clears = (root: ParentNode) =>
+    all(root, "button").filter((one) => one.textContent === "Clear search");
+
+  it("is said once, with a button that takes the text away; all others have a dash", async () => {
+    const api = await noSearch();
+    let show!: (isShown: boolean) => void;
+    function Parts() {
+      const [isShown, setShown] = useState(true);
+      show = setShown;
+      return (
+        <>
+          {isShown && <Tiles />}
+          <AsChart by="country" total="revenue" />
+          <AsAnalyticalTable bar={false} />
+        </>
+      );
+    }
+    const { container, table } = await page(api, <Parts />);
+    const before = amounts(container);
+    const count = asked(api);
+    table.set({ searchTerm: "tea" });
+    await filtered();
+    expect(asked(api)).toBe(count);
+
+    const note = container.querySelector(".as-kpis-error")!;
+    expect([note.getAttribute("role"), note.textContent]).toEqual([
+      "status",
+      `${SENTENCE}Clear search`,
+    ]);
+    expect(clears(container)).toHaveLength(1);
+    // The others say it to those who ask: by the pointer, or with a screen reader.
+    const dashes = all(container, ".as-no-totals");
+    expect(dashes.map((one) => one.title)).toEqual([SENTENCE, SENTENCE]);
+    for (const dash of dashes) {
+      expect(dash.querySelector("[aria-hidden]")!.textContent).toBe("–");
+      expect(dash.querySelector(".as-sr-only")!.textContent).toBe(SENTENCE);
+      expect(dash.closest("[role=status],[role=alert]")).toBeNull();
+    }
+    expect(container.textContent).not.toContain("Try again");
+    expect(container.textContent).not.toContain("No matching values");
+
+    // Without the tiles the chart says it, and gives it back.
+    show(false);
+    await settle();
+    expect(container.querySelector("figure .as-chart-note[role=status]")!.textContent).toContain(
+      SENTENCE,
+    );
+    expect([clears(container).length, all(container, ".as-no-totals").length]).toEqual([1, 1]);
+    show(true);
+    await settle();
+    expect(container.querySelector("figure [role=status]")).toBeNull();
+    expect(clears(container)).toHaveLength(1);
+
+    await click(clears(container)[0]!);
+    await filtered();
+    expect([table.getState().searchTerm, amounts(container)]).toEqual(["", before]);
+    expect(container.textContent).not.toContain(SENTENCE);
+    expect(container.querySelector("tfoot")).not.toBeNull();
+  });
+
+  it("the table alone has its usual place for it", async () => {
+    const { container, table } = await page(await noSearch(), <AsAnalyticalTable />, {
+      defaultGrouping: { by: ["country"] },
+      defaultSearchTerm: "tea",
+    });
+    const empty = container.querySelector(".as-table-empty[role=status]")!;
+    expect(empty.querySelector(".as-vh-empty-title")!.textContent).toBe(SENTENCE);
+    await click(clears(empty)[0]!);
+    await filtered();
+    expect(table.getState().searchTerm).toBe("");
+    expect(container.querySelector(".as-table-empty")).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableKpis } from "../composables/use-table-kpis";
 import { useTableContext } from "../composables/use-table-state";
 import AsKpi from "./internal/as-kpi.vue";
+import AsSearchNote from "./internal/as-search-note.vue";
 
 /**
  * Key figures over the rows of the table around it (`<AsTableRoot>` with a `grouping`): tiles with one
@@ -18,7 +19,10 @@ const props = defineProps<{
   tiles: readonly KpiTile[];
   /** `"year"`: with the same days last year, `"before"`: with the period before, `false`: with nothing. */
   compare: PeriodCompare;
-  /** The timestamp to compare by. Default: the only one the table can be grouped by. */
+  /**
+   * The date to compare by: a timestamp or a date as text (`string.day`, `string.isoDate`). Default:
+   * the only timestamp, or the only one the table can be grouped by; without any the same of the others.
+   */
   date?: string;
 }>();
 /** The total of the chosen tile, as `tiles` has it. */
@@ -42,7 +46,8 @@ const kpis = useTableKpis(() => ({
   date: props.date,
   total: chosen.value,
 }));
-const { tiles, period, switches, hasLines, loading, outdated, error, hasNothing } = kpis;
+const { tiles, period, switches, hasLines, hasHead, loading, outdated, error, hasNothing } = kpis;
+const { searchNote } = kpis;
 const { state } = useTableContext();
 const { t } = useAsTexts();
 useKeptFocus(useTemplateRef<HTMLElement>("root"));
@@ -69,7 +74,7 @@ const attrsOf = (kpi: Kpi) =>
     :aria-label="t('UI_KPI_TITLE')"
     :aria-busy="(loading && !outdated) || undefined"
   >
-    <div class="as-kpis-head">
+    <div v-if="hasHead" class="as-kpis-head">
       <p class="as-kpis-period" role="status">
         <template v-if="period"> <b>{{ period.text }}</b> {{ said }} </template>
       </p>
@@ -113,12 +118,16 @@ const attrsOf = (kpi: Kpi) =>
           v-for="kpi of tiles"
           :key="kpi.key"
           class="as-kpi as-card"
-          :title="kpi.exact || undefined"
+          :title="kpi.exact || (searchNote && t('UI_GROUP_NO_SEARCH')) || undefined"
           v-bind="attrsOf(kpi)"
         >
           <slot name="tile" :kpi="kpi"><AsKpi :kpi="kpi" :has-line="hasLines" /></slot>
         </component>
       </div>
+      <div v-if="searchNote === 'says'" class="as-kpis-error as-card" role="status">
+        <AsSearchNote :note="searchNote" @clear="kpis.clearSearch" />
+      </div>
+      <span v-else-if="searchNote" class="as-sr-only">{{ t("UI_GROUP_NO_SEARCH") }}</span>
       <div v-if="error" class="as-kpis-error as-card" role="alert">
         <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
         <span class="as-analytical-table-note-text" :title="error.message">{{

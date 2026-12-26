@@ -23,6 +23,7 @@ import { AsChartPie } from "./defaults/as-chart-pie";
 import { FailedText } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
+import { SearchNote } from "./internal/search-note";
 import type { AsChartDrawingProps } from "./types";
 
 /** What `renderHead` gets. */
@@ -194,6 +195,7 @@ interface BodyProps extends Omit<AsChartDrawingProps, "type"> {
 const Body = memo(function Body(props: BodyProps) {
   const { drawing, renderEmpty, drawnType, ...given } = props;
   const { type, pointCount, loading, outdated, error, isEmpty, refresh } = given.chart;
+  const { searchNote, clearSearch } = given.chart;
   const { t } = useAsLocale();
   const { chart: Own } = useAsTableMaps().controls ?? {};
   const Drawing = Own ?? DRAWINGS[type];
@@ -203,6 +205,13 @@ const Body = memo(function Body(props: BodyProps) {
       return (
         <div className="as-chart-note" role="alert">
           <FailedText error={error} text={t("UI_CHART_FAILED")} onRetry={refresh} />
+        </div>
+      );
+    }
+    if (searchNote) {
+      return (
+        <div className="as-chart-note" role={searchNote === "says" ? "status" : undefined}>
+          <SearchNote note={searchNote} onClear={clearSearch} />
         </div>
       );
     }

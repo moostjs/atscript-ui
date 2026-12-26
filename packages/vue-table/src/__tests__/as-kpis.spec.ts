@@ -14,6 +14,7 @@ import {
   type VNode,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
+import AsAnalyticalTable from "../components/as-analytical-table.vue";
 import AsChart from "../components/as-chart.vue";
 import AsKpis from "../components/as-kpis.vue";
 import AsTableRoot from "../components/as-table-root.vue";
@@ -637,4 +638,79 @@ it("the HTML of a server comes to life without a warning", async () => {
   expect(box.querySelectorAll(".as-kpi-amount-text")).toHaveLength(4);
   expect([warn.mock.calls, error.mock.calls]).toEqual([[], []]);
   app.unmount();
+});
+
+describe("the line above the tiles", () => {
+  it("goes when it never has anything to say", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sales = await openSalesClient(ROWS.filter(({ currency }) => currency === "EUR"));
+    const { wrapper, filter, tiles } = await open({ date: "nothing" });
+    expect([wrapper.find(".as-kpis-head").exists(), tiles().length]).toEqual([false, 4]);
+    await filter({ country: eq("DE") });
+    expect(wrapper.find(".as-kpis-head").exists()).toBe(false);
+  });
+});
+
+describe("a search, where the server has no totals for it", () => {
+  const SENTENCE = "There are no totals while you search.";
+
+  it("is said once, with a button that takes the text away; all others have a dash", async () => {
+    serverWith({ aggregateSearch: false });
+    const beside = () => [
+      h(AsChart, { by: "country", total: "revenue" }),
+      h(AsAnalyticalTable, { bar: false }),
+    ];
+    const { wrapper, state, isShown, texts, load } = await open({}, { beside });
+    const before = texts(".as-kpi-amount");
+    sales.aggregate.mockClear();
+    state.searchTerm.value = "tea";
+    await load();
+    expect(sales.aggregate).not.toHaveBeenCalled();
+
+    const buttons = () =>
+      wrapper.findAll("button").filter((button) => button.text() === "Clear search");
+    const [note] = wrapper.findAll(".as-kpis-error");
+    expect([note!.attributes("role"), note!.text()]).toEqual(["status", `${SENTENCE}Clear search`]);
+    expect(buttons()).toHaveLength(1);
+    // The others say it to those who ask: by the pointer, or with a screen reader.
+    const dashes = wrapper.findAll(".as-no-totals");
+    expect(dashes.map((one) => one.attributes("title"))).toEqual([SENTENCE, SENTENCE]);
+    for (const dash of dashes) {
+      expect(dash.get("[aria-hidden]").text()).toBe("–");
+      expect(dash.get(".as-sr-only").text()).toBe(SENTENCE);
+      expect(dash.element.closest("[role=status],[role=alert]")).toBeNull();
+    }
+    expect(wrapper.text()).not.toContain("Try again");
+    expect(wrapper.text()).not.toContain("No matching values");
+
+    // Without the tiles the chart says it, and gives it back.
+    isShown.value = false;
+    await nextTick();
+    expect(wrapper.get("figure .as-chart-note[role=status]").text()).toContain(SENTENCE);
+    expect([buttons().length, wrapper.findAll(".as-no-totals").length]).toEqual([1, 1]);
+    isShown.value = true;
+    await nextTick();
+    expect(wrapper.find("figure [role=status]").exists()).toBe(false);
+    expect(buttons()).toHaveLength(1);
+
+    await buttons()[0]!.trigger("click");
+    await load();
+    expect([state.searchTerm.value, texts(".as-kpi-amount")]).toEqual(["", before]);
+    expect(wrapper.text()).not.toContain(SENTENCE);
+    expect(wrapper.find("tfoot").exists()).toBe(true);
+  });
+
+  it("the table alone has its usual place for it", async () => {
+    serverWith({ aggregateSearch: false });
+    const { wrapper, state } = mountSales(sales, { grouping: { by: ["country"] } }, () => [
+      h(AsAnalyticalTable),
+    ]);
+    state.searchTerm.value = "tea";
+    await settle();
+    const empty = wrapper.get(".as-table-empty[role=status]");
+    expect(empty.get(".as-vh-empty-title").text()).toBe(SENTENCE);
+    await empty.get("button").trigger("click");
+    await settle();
+    expect([state.searchTerm.value, wrapper.find(".as-table-empty").exists()]).toEqual(["", false]);
+  });
 });

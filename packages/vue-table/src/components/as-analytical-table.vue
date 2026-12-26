@@ -30,6 +30,7 @@ import { useTableGroups } from "../composables/use-table-groups";
 import { useTableContext } from "../composables/use-table-state";
 import AsGroupHeader from "./internal/as-group-header.vue";
 import AsGroupingBar from "./internal/as-grouping-bar.vue";
+import AsSearchNote from "./internal/as-search-note.vue";
 import AsTableStatus from "./internal/as-table-status.vue";
 import AsTotalHeader from "./internal/as-total-header.vue";
 import { lazyPart } from "./internal/lazy-part";
@@ -89,7 +90,7 @@ const { state, controls } = table;
 const { t } = useAsTexts();
 const groups = useTableGroups(() => ({ pageSize: props.pageSize }));
 const { rows, total, totals, depth, groupDirection, loading, outdated, message } = groups;
-const { isEmpty, hasNothing } = groups;
+const { isEmpty, hasNothing, searchNote } = groups;
 const lists = useAsGroupingBar();
 const { levels } = lists;
 /** Not while it is unknown yet: then there may be some. */
@@ -290,7 +291,7 @@ const lineProps = (
             </tr>
           </thead>
           <tbody ref="body">
-            <tr v-if="isUngrouped && !isEmpty && !error && levels.canAdd.value">
+            <tr v-if="isUngrouped && !isEmpty && !error && !searchNote && levels.canAdd.value">
               <td :colspan="columnCount" class="as-analytical-table-note-cell">
                 <div class="as-analytical-table-note">
                   <span class="as-analytical-table-note-text">{{ t("UI_GROUP_NO_LEVELS") }}</span>
@@ -424,6 +425,16 @@ const lineProps = (
             </tr>
           </tfoot>
         </table>
+        <div v-if="searchNote === 'says'" class="as-table-empty" role="status">
+          <div class="as-vh-empty">
+            <span class="as-vh-empty-icon i-as-search" aria-hidden="true" />
+            <p class="as-vh-empty-title">{{ t("UI_GROUP_NO_SEARCH") }}</p>
+            <button type="button" class="as-vh-empty-clear" @click="groups.clearSearch">
+              {{ t("UI_GROUP_CLEAR_SEARCH") }}
+            </button>
+          </div>
+        </div>
+        <div v-else-if="searchNote" class="as-table-empty"><AsSearchNote :note="searchNote" /></div>
         <AsTableStatus
           :query-error="error"
           :is-empty="isEmpty"

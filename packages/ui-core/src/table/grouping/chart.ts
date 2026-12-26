@@ -64,6 +64,7 @@ import {
   type TableRef,
 } from "./refs";
 import { clockKeyOf, pageSizeOf, roundOf, type Round } from "./rounds";
+import { createSearchNote, type SearchNotePart } from "./search-note";
 import { createGroupingTexts, totalOf } from "./texts";
 
 export type { ChartRef } from "./refs";
@@ -142,7 +143,7 @@ export interface ChartWhole {
 }
 
 /** All of a chart but its elements. */
-export interface TableChart extends Unit {
+export interface TableChart extends Unit, SearchNotePart {
   /** What is drawn, which can be another one than asked for. It changes together with the points. */
   type: ComputedRef<ChartType>;
   points: ComputedRef<ChartPoint[]>;
@@ -675,6 +676,11 @@ export function createTableChart(
     return texts.t("UI_CHART_BY_FIELD", { total, ...texts.labels(what.by.field) });
   });
 
+  const hasNothing = computed(
+    () => !!state.tableDef.value && !!state.grouping.value && !asked.value,
+  );
+  const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
+
   return {
     type,
     points,
@@ -719,14 +725,18 @@ export function createTableChart(
       () =>
         !!asked.value &&
         !grouped.isHeld.value &&
+        !grouped.hasNoTotals.value &&
         !loading.value &&
         !error.value &&
         points.value.length === 0,
     ),
-    hasNothing: computed(() => !!state.tableDef.value && !!state.grouping.value && !asked.value),
+    hasNothing,
+    searchNote,
+    clearSearch,
     refresh: loads.refresh,
     start: () =>
       startUnits([
+        search,
         loads,
         {
           // A filter changed elsewhere: what was there before the click is of no use any more.

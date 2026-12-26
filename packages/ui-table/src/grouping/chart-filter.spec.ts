@@ -138,4 +138,39 @@ describe("the times a whole filter lets through", () => {
   ])("%j", (filter, ranges) => {
     expect(rangesOfFilter(filter as never, "soldAt")).toEqual(ranges);
   });
+
+  it("dates as text: whole days, and instants in UTC; what the server may read otherwise is not certain", () => {
+    const day = (text: string) => Date.parse(`${text}T00:00:00Z`);
+    const range = { x: { $gte: "2026-03-01", $lt: "2026-04-01" } };
+    const march = [{ start: day("2026-03-01"), end: day("2026-04-01") }];
+    expect(rangesOfFilter(range, "x", "date")).toEqual(march);
+    expect(rangesOfFilter({ x: { $gt: "2026-02-28", $lte: "2026-03-31" } }, "x", "date")).toEqual(
+      march,
+    );
+    expect(rangesOfFilter({ x: "2026-03-01" }, "x", "date")).toEqual([
+      { start: day("2026-03-01"), end: day("2026-03-02") },
+    ]);
+    // The last day there is means no end.
+    expect(rangesOfFilter({ x: { $gte: "2026-03-01", $lte: "9999-12-31" } }, "x", "date")).toEqual([
+      { start: day("2026-03-01"), end: Infinity },
+    ]);
+    expect(rangesOfFilter({ x: { $gte: "2026-03-01T00:00:00.000Z" } }, "x", "isoDate")).toEqual([
+      { start: day("2026-03-01"), end: Infinity },
+    ]);
+    for (const value of ["2026-03-01T00:00:00+01:00", "2026-03-01", "03/01/2026", 5]) {
+      expect(rangesOfFilter({ x: { $gte: value } } as never, "x", "isoDate")).toBeUndefined();
+    }
+    expect(rangesOfFilter({ x: { $gte: "03/01/2026" } }, "x", "date")).toBeUndefined();
+  });
+
+  it("conditions that stand beside the filter of the field limit it further", () => {
+    const from = [is("gte", "2026-03-01")];
+    const until = { x: { $lt: "2026-04-01" } };
+    for (const valueKind of ["timestamp", "isoDate", "date"] as const) {
+      const own = column({ type: valueKind === "date" ? "date" : "datetime", valueKind });
+      const month = rangesOfConditions(own, [is("eq", "2026-03")], berlin);
+      expect(month).toHaveLength(1);
+      expect(rangesOfConditions(own, from, berlin, [until])).toEqual(month);
+    }
+  });
 });

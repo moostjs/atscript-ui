@@ -15,10 +15,12 @@ import {
   type TotalSortIssue,
 } from "@atscript/ui-table";
 import { computed, ref, type ComputedRef, type Unit } from "../../reactivity";
+import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
 import { groupingListsOf } from "./lists";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, pageSizeOf, type Round } from "./rounds";
+import { createSearchNote, type SearchNotePart } from "./search-note";
 import { createGroupingTexts, type TotalCell } from "./texts";
 import type { TotalRow } from "./total-list";
 import { createTotalsPart } from "./totals";
@@ -98,7 +100,7 @@ export interface TotalHeader extends TotalRow {
  * The groups of a table with totals (`state.grouping`): a level loads when its group is opened. The
  * levels, the totals and the sort are changed through the model alone.
  */
-export interface TableGroups extends Unit {
+export interface TableGroups extends Unit, SearchNotePart {
   /** What there is to see, from the top: a flat list. Empty while `error` is there. */
   rows: ComputedRef<TableGroupsRow[]>;
   /**
@@ -544,6 +546,7 @@ export function createTableGroups(
   });
   const isEmpty = computed(() => {
     if (!state.grouping.value || grouped.isHeld.value || loading.value || error.value) return false;
+    if (grouped.hasNoTotals.value) return false;
     const level = top();
     if (level) return level.groups.length === 0;
     return all.totals.value.length > 0 && all.rows.value.length === 0;
@@ -629,6 +632,15 @@ export function createTableGroups(
     return sort?.total && totalKey(sort.total) === totalKey(total) ? sort.direction : undefined;
   }
 
+  const hasNothing = computed(
+    () =>
+      !!state.tableDef.value &&
+      !!state.grouping.value &&
+      state.dimensions.value.length === 0 &&
+      grouped.offered.value.all.length === 0,
+  );
+  const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
+
   return {
     rows,
     total: computed(() => {
@@ -653,13 +665,9 @@ export function createTableGroups(
     outdated,
     error,
     isEmpty,
-    hasNothing: computed(
-      () =>
-        !!state.tableDef.value &&
-        !!state.grouping.value &&
-        state.dimensions.value.length === 0 &&
-        grouped.offered.value.all.length === 0,
-    ),
+    hasNothing,
+    searchNote,
+    clearSearch,
     message,
     note,
 
@@ -740,6 +748,6 @@ export function createTableGroups(
       state.grouping.value = { ...rest, sort: total ? { total, direction } : { direction } };
     },
 
-    start: () => rounds.start(),
+    start: () => startUnits([search, rounds]),
   };
 }

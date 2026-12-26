@@ -121,6 +121,7 @@ export {
   type TotalNumber,
   type TotalsRow,
 } from "./table/grouping/totals";
+export { type SearchNote, type SearchNotePart } from "./table/grouping/search-note";
 export { type TotalCell, type TotalInfo, type TotalLine } from "./table/grouping/texts";
 export {
   createTableChart,

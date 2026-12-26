@@ -615,6 +615,8 @@ export interface GroupedSource {
   ready: ComputedRef<boolean>;
   /** `blockQuery`: nothing is asked for, and what there is stays. */
   isHeld: ComputedRef<boolean>;
+  /** The rows are searched, and the server has no totals for that: nothing is asked for. */
+  hasNoTotals: ComputedRef<boolean>;
   /** Something of it is on its way. */
   waiting: ComputedRef<boolean>;
   /**

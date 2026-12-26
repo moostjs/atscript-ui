@@ -16,9 +16,11 @@ import { createTableChart } from "./chart";
 import {
   createTableKpis,
   type Kpi,
+  type KpiPeriod,
   type KpiSwitch,
   type KpiTargetFor,
   type KpiTile,
+  type TableKpis,
   type TableKpisOptions,
 } from "./kpis";
 
@@ -26,12 +28,24 @@ const at = (iso: string) => Date.parse(iso);
 /** 9 October 2026, 14:40 and a half minute in Berlin. */
 const NOW = at("2026-10-09T12:40:30Z");
 
+const dayInBerlin = (time: number) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", dateStyle: "short" }).format(time);
+
 /** Two years of sales until now, and some that are still to come. */
 function rowsOf(): Row[] {
   const [like] = saleRows();
   const rows: Row[] = [];
   const add = (soldAt: number, over: Row) =>
-    rows.push({ ...like, id: rows.length + 1, soldAt, country: "DE", branch: "Bonn", ...over });
+    rows.push({
+      ...like,
+      id: rows.length + 1,
+      soldAt,
+      soldOn: soldAt && dayInBerlin(soldAt),
+      soldIso: soldAt && new Date(soldAt).toISOString(),
+      country: "DE",
+      branch: "Bonn",
+      ...over,
+    });
   const day = 86_400_000;
   for (let i = 0; i < 700; i++) {
     const currency = i % 5 === 0 ? "USD" : i % 7 === 0 ? "JPY" : "EUR";
@@ -123,6 +137,8 @@ const money = (value: number, digits = 0) =>
   }).format(value);
 
 const str = (value: unknown) => JSON.stringify(value);
+/** `Intl` puts thin spaces around a dash. */
+const plain = (text = "") => text.replace(/\s/gu, " ");
 const groupsOf = ({ controls }: AggregateQuery) => (controls.$groupBy ?? []).join();
 const says = ({ change }: Kpi) => change && [change.text, change.status?.status, change.note];
 
@@ -478,16 +494,48 @@ describe("nothing to compare with", () => {
       const query = { forceFilters: since("2025-06-01T00:00:00Z") };
       const { kpis, load, state } = await setup({}, { query, filters: {} });
       await load();
-      const said = () => [kpis.period.value!.why, kpis.period.value!.text];
+      const said = () => [kpis.period.value!.why, plain(kpis.period.value!.text)];
       expect(said()).toEqual(["all", "All time."]);
-      state.residualFilters.value = [since("2025-07-01T00:00:00Z") as FilterExpr];
+      state.residualFilters.value = [since("2025-06-30T22:00:00Z") as FilterExpr];
+      state.grouped.settle();
+      await settle();
+      // It is a period like any other; the fixed one of the page cuts the year before.
+      expect(said()).toEqual(["other", "Jul 1, 2025 – Oct 9, 2026."]);
+      state.residualFilters.value = [
+        { $or: [{ country: "DE" }, since("2025-07-01T00:00:00Z")] } as FilterExpr,
+      ];
       state.grouped.settle();
       await settle();
       expect(said()).toEqual(["other", ""]);
     });
   });
 
-  it("without a timestamp to go by the numbers stand alone, and a developer hears why", async () => {
+  it("two bounds in an address are one period, and no other filter", async () => {
+    const target = vi.fn(() => undefined);
+    const tiles = [{ total: "revenue", target }, ...TILES.slice(1)];
+    const month = await setup({ tiles }, { filters: { soldAt: is("eq", "2026-08") } });
+    const bounds = await setup({ tiles }, { filters: { soldAt: is("gte", "2026-08-01") } });
+    bounds.state.residualFilters.value = [{ soldAt: { $lt: "2026-09-01" } } as FilterExpr];
+    const all = [];
+    for (const { load, kpis } of [month, bounds]) {
+      await load();
+      expect(kpis.tiles.value[0]!.text).not.toBe("");
+      const { start, end, isPeriodKnown, hasOtherConditions } = target.mock.lastCall![
+        0 as never
+      ] as KpiTargetFor;
+      const told = { start, end, isPeriodKnown, hasOtherConditions };
+      all.push([
+        told,
+        kpis.period.value,
+        kpis.tiles.value.map(({ text, change }) => [text, change]),
+      ]);
+    }
+    expect(all[1]).toEqual(all[0]);
+    expect(month.kpis.period.value!.note).toBe("compared with August 2025.");
+    expect(all[0]![0]).toMatchObject({ isPeriodKnown: true, hasOtherConditions: false });
+  });
+
+  it("without a date to go by the numbers stand alone, and a developer hears why", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { kpis, load, tile } = await setup({ date: "customerId" });
     await load();
@@ -497,7 +545,134 @@ describe("nothing to compare with", () => {
       undefined,
       undefined,
     ]);
-    expect(warn.mock.calls.flat().join()).toContain('"customerId" is no `number.timestamp`');
+    expect(warn.mock.calls.flat().join()).toContain('"customerId" is no date or timestamp');
+  });
+});
+
+describe("a date as text", () => {
+  /** The table has no other field with a time than `fields`. */
+  const only = (...fields: string[]): TableDef => ({
+    ...sales.def,
+    columns: sales.def.columns.filter(
+      ({ path }) => !path.startsWith("sold") || fields.includes(path),
+    ),
+  });
+  const seen = (kpis: TableKpis) => [
+    kpis.period.value,
+    kpis.tiles.value.map(({ text, change, line }) => [text, change, line]),
+  ];
+
+  it.each([
+    ["year", "year"],
+    ["month", "before"],
+    ["2026-08", "before"],
+  ] as const)("an instant is as good as a timestamp: %s, %s", async (period, compare) => {
+    const [at, iso] = await Promise.all(
+      ["soldAt", "soldIso"].map(async (field) => {
+        const filters = { [field]: is("eq", period) };
+        const own = await setup({ compare }, { def: only(field), filters });
+        await own.load();
+        return own.kpis;
+      }),
+    );
+    const [said, tiles] = seen(at!) as [KpiPeriod, unknown[][]];
+    expect(tiles[0]![1]).toBeDefined();
+    // But for the line: a server has no months of texts.
+    expect(seen(iso!)).toEqual([
+      { ...said, lines: "" },
+      tiles.map((one) => [...one.slice(0, 2), undefined]),
+    ]);
+    expect(iso!.hasLines.value).toBe(false);
+  });
+
+  const inDays = (from: string, to: string) =>
+    euros(rows.filter((row) => row.soldOn >= from && row.soldOn <= to));
+
+  it("days are compared as whole ones, until today with today", async () => {
+    const filters = { soldOn: is("eq", "month") };
+    const { kpis, load, filter, tile, sent } = await setup(
+      { compare: "before" },
+      { def: only("soldOn"), filters },
+    );
+    await load();
+    const said = () => [kpis.period.value!.text, kpis.period.value!.note].map(plain);
+    expect(said()).toEqual(["Oct 1 – 9, 2026", "compared with Sep 1 – 9, 2026."]);
+    // The sale of 14 October is still to come.
+    expect(tile(0).value).toBeCloseTo(sum(inDays("2026-10-01", "2026-10-09"), "revenue"), 6);
+    expect(tile(0).before).toBeCloseTo(sum(inDays("2026-09-01", "2026-09-09"), "revenue"), 6);
+    expect(sent.some(({ query }) => str(query.filter).includes('"$lt":"2026-10-10"'))).toBe(true);
+    expect([kpis.hasLines.value, kpis.period.value!.lines]).toEqual([false, ""]);
+
+    await filter({ soldOn: is("eq", "today") });
+    expect(said()).toEqual(["Oct 9, 2026", "compared with Oct 8, 2026."]);
+    await filter({ soldOn: is("eq", "2026-08") });
+    expect(said()).toEqual(["August 2026", "compared with July 2026."]);
+    await filter({ soldOn: is("eq", "2027-01") });
+    expect(said()).toEqual(["January 2027.", "There is nothing to compare yet."]);
+    await filter({ soldOn: is("lte", "2026-08-31") });
+    expect(said()[0]).toBe("Until Aug 31, 2026.");
+  });
+
+  it("today is that of the zone of the table, and a target has its moments there", async () => {
+    const target = vi.fn((_of: KpiTargetFor) => 1);
+    const { kpis, load, tile } = await setup(
+      { compare: "year", tiles: [{ total: "revenue", target }] },
+      {
+        def: only("soldOn"),
+        filters: { soldOn: is("eq", "month") },
+        query: { timeZone: "Pacific/Kiritimati" },
+      },
+    );
+    await load();
+    expect(plain(kpis.period.value!.text)).toBe("Oct 1 – 10, 2026");
+    expect(tile(0).target).toBe(1);
+    expect(target.mock.lastCall![0]).toMatchObject({
+      start: at("2026-09-30T10:00:00Z"),
+      end: at("2026-10-10T10:00:00Z"),
+      isPeriodKnown: true,
+    });
+  });
+
+  it.each([true, false])("the data begin too late, with first and last: %s", async (hasFirst) => {
+    const young = await openSales(rows.filter((row) => row.soldAt >= at("2025-03-14T12:00:00Z")));
+    const { totals } = young.def;
+    for (const field of ["soldOn", "soldIso"]) {
+      const def = { ...only(field), totals: { ...totals!, firstLast: hasFirst || undefined } };
+      const filters = { [field]: is("eq", "year") };
+      const { kpis, load, filter } = await setup({}, { from: young, def, filters });
+      await load();
+      expect([kpis.period.value!.why, kpis.period.value!.note]).toEqual([
+        "begins",
+        // The instant has no mark: its first day cannot be asked for.
+        hasFirst && field === "soldOn"
+          ? "The data begin only on Mar 15, 2025, so nothing is compared."
+          : "The data begin too late for a comparison.",
+      ]);
+      await filter({ [field]: is("eq", "2026-05") });
+      expect(kpis.period.value!.why).toBeUndefined();
+    }
+  });
+
+  it("without `date` a timestamp comes first, then the only one of the others", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const dateOf = async (def: TableDef, date?: string) => {
+      const filters = { [date ?? "soldOn"]: is("eq", "month"), soldAt: is("eq", "2026-08") };
+      const { kpis, load } = await setup({ date }, { def, filters });
+      await load();
+      return plain(kpis.period.value?.text).replace(/\.$/, "");
+    };
+    expect(await dateOf(only("soldAt", "soldOn", "soldIso"))).toBe("August 2026");
+    expect(await dateOf(only("soldAt", "soldOn"), "soldOn")).toBe("Oct 1 – 9, 2026");
+    expect(await dateOf(only("soldOn"))).toBe("Oct 1 – 9, 2026");
+    const told = () => warn.mock.calls.flat().join();
+    expect(told()).not.toContain("compared with nothing");
+    // The day has a mark, the instant has none.
+    const both = only("soldOn", "soldIso");
+    expect(await dateOf(both)).toBe("Oct 1 – 9, 2026");
+    const columns = both.columns.map((column) => ({ ...column, dimension: undefined }));
+    expect(await dateOf({ ...both, columns }, "soldOn")).toBe("Oct 1 – 9, 2026");
+    expect(await dateOf({ ...both, columns })).toBe("");
+    expect(told()).toContain("the table has 2 dates to filter by");
   });
 });
 
@@ -1022,6 +1197,39 @@ describe("one currency for the whole page", () => {
     );
     await load();
     expect([tile(1).text, tile(1).refText]).toEqual(["4", ""]);
+  });
+
+  it("the line above the tiles goes once it is known that it has nothing to say", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const own = await openSales(rows.filter((row) => row.currency === "EUR"));
+    const { kpis, load, gate, filter } = await setup(
+      { date: "nothing" },
+      { from: own, filters: {} },
+    );
+    expect(kpis.hasHead.value).toBe(true);
+    gate.close();
+    await load();
+    // There may be more currencies yet.
+    expect(kpis.hasHead.value).toBe(true);
+    gate.open();
+    await settle();
+    expect(kpis.hasHead.value).toBe(false);
+    await filter({ country: is("eq", "nowhere") });
+    expect(kpis.hasHead.value).toBe(false);
+
+    // A filter that leaves one of several currencies moves nothing.
+    const several = await setup({ date: "nothing" }, { filters: { currency: is("eq", "EUR") } });
+    await several.load();
+    expect(several.kpis.hasHead.value).toBe(true);
+    // A date always has something to say.
+    const dated = await setup({ compare: false }, { from: own, filters: {} });
+    await dated.load();
+    expect([dated.kpis.hasHead.value, dated.kpis.period.value!.text]).toEqual([true, "All time."]);
+    // Numbers of rows alone have no currency, which is known without any answer.
+    const counts = await setup({ date: "nothing", tiles: [{ total: COUNT }] });
+    counts.gate.close();
+    await counts.load();
+    expect(counts.kpis.hasHead.value).toBe(false);
   });
 
   it("one currency: no switch and no name for it", async () => {

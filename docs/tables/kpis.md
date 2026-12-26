@@ -118,7 +118,7 @@ export const SalesPage = () => (
 
 - **`total` is written as for a [chart](./charts#page).** A field alone takes the total from its annotation, else the sum. `{ fn: "count", field: "*" }` is the number of rows.
 - `label` is another name for the tile.
-- **`date` names the timestamp to compare by.** You need it only when the table has several. It has to be a `number.timestamp`.
+- **`date` names the date to compare by:** a `number.timestamp`, or a date as text, `string.day`, `string.date` or `string.isoDate`. Without it the tiles take the only timestamp, and in a table without any the only date as text. You need it when there are several.
 - **Take four tiles at most.** So many fit in one line, and when everything is important, nothing is. On a phone two stand in a line.
 - `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too.
 
@@ -137,6 +137,8 @@ A shop that compares December with November looks great every year, and one that
 **A period that still runs is compared fairly**, only up to the same day and minute: on 9 October, "this year" is compared with 1 January to 9 October of last year. The large number, too, counts only until now.
 
 **`"before"` takes a period of the same length:** whole months go back by as many months, anything else by its days. So a week is compared with the week before, Monday with Monday. With `"year"` the dates are the same and the weekdays are not.
+
+**A field with days, such as `string.day`, is compared by whole days**, and today counts as one: on 9 October, 1 to 9 October is compared with 1 to 9 September. For a server a date as text is a text, so keep all values in one form: `2026-10-09` for days, and `2026-10-09T12:40:00.000Z`, in UTC, for a `string.isoDate`.
 
 The days are those of the [time zone](./date-filters#time-zone) of the table.
 
@@ -253,15 +255,17 @@ It is a function, as a target belongs to a period, a currency and a choice of ro
 
 ### When there is no target {#no-target}
 
-**Return nothing whenever your target does not fit the rows.** The tile then shows the change, if you `compare`. A target of the whole company fits only all of its sales. With the filter "France", or a search for "bike", it would say "8% of the target", in red, and nothing is wrong. The function hears of all that leaves rows out:
+**Return nothing whenever your target does not fit the rows.** The tile then shows the change, if you `compare`. A target of the whole company fits only all of its sales. With the filter "France", or a search for "bike", it would say "8% of the target", in red, and nothing is wrong. The function hears of all that the user, or an address, leaves out:
 
-| It gets              | Return nothing when                                                                                                                                                                                                                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `filters`            | the user has filtered a field that your target does not know, such as the country. A click in a chart is a filter, too                                                                                                                                      |
-| `search`             | it is not `""`: the user has searched                                                                                                                                                                                                                       |
-| `hasOtherConditions` | it is `true`: the address has [conditions that no field can hold](./custom-conditions), so they are not in `filters`. The [filters of your page](./forced-scope) do not count: you know them                                                                |
-| `currency`           | it is another one than that of your target                                                                                                                                                                                                                  |
-| `isPeriodKnown`      | it is `false`: the tiles cannot tell which time the number covers. That is so for several periods, one without a beginning, one that is still to come and has no end, one that another filter cuts, and any filter or search in a table without a timestamp |
+| It gets              | Return nothing when                                                                                                                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `filters`            | the user has filtered a field that your target does not know, such as the country. A click in a chart is a filter, too                                                                                                                                 |
+| `search`             | it is not `""`: the user has searched                                                                                                                                                                                                                  |
+| `hasOtherConditions` | it is `true`: the address has [conditions that no field can hold](./custom-conditions), so they are not in `filters`. The [filters of your page](./forced-scope) do not count: you know them                                                           |
+| `currency`           | it is another one than that of your target                                                                                                                                                                                                             |
+| `isPeriodKnown`      | it is `false`: the tiles cannot tell which time the number covers. That is so for several periods, one without a beginning, one that is still to come and has no end, one that another filter cuts, and any filter or search in a table without a date |
+
+**It does not hear of rows that the server leaves out for this user**, such as those of other countries for a manager of one. The tiles cannot know of them. So ask for the role in your page, and return nothing, or the target of that country, for such a user.
 
 **When the period is not known, a target has no color.** The tile says "31% of the target", but in grey: 31% of a year can be a good month. Only a [`status`](#better) of yours gives it a color then.
 
@@ -366,9 +370,16 @@ A controller of [Atscript DB](https://db.atscript.dev/api/calendar-buckets) does
 | -------------------- | ------------------------------------------------------------------------------------ |
 | group by month       | have no line, and are lower. The number, the change and the target stay              |
 | count rows           | have none for the number of rows. The others stay                                    |
+| search with totals   | show no numbers while the user searches: see [below](#search)                        |
 | filter by the `date` | have no change and no line. The [console](/api/errors#tables) says it in development |
 
 It needs a server that can total at all: see the [limits](./totals#limits) of the table with totals. A user who may not see a field [has no tile for it](./hidden-fields#totals).
+
+The small line needs months of the server, and those are only there for a `number.timestamp`. With a date as text the tiles have no line.
+
+### No totals while the user searches {#search}
+
+Some servers, such as most OData services, can search rows, but not total what a search finds. They say so in `/meta` with `aggregateSearch: false`. While there is a search text, the tiles, the [charts](./charts) and the [table with totals](./totals) of the page then ask for nothing. The first of them says "There are no totals while you search.", with a button "Clear search" that leaves the filters. The others show a dash and keep their size. An `<AsTable>` on the same page shows the rows that the search finds.
 
 ## Your own content of a tile {#tile}
 

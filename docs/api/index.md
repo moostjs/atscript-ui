@@ -872,6 +872,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`sameColumnSet`](/api/ui-table#utilities) ·
 [`sameGrouping`](/api/ui-table#resolvegrouping) ·
 [`SearchIndexInfo`](/api/ui-tables#metaresponse) ·
+`SearchNote` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
 `SelectAllState` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`SelectionMode`](/api/ui-table#selection) ·
 [`SelectionPersistence`](/api/vue-table-state) (Vue) ·

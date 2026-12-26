@@ -52,10 +52,8 @@ async function hold(page: Page): Promise<() => Promise<void>> {
     await isOpen;
     await route.fallback();
   });
-  return async () => {
-    open();
-    await page.unroute(QUERIES);
-  };
+  // The route stays: a request that is sent just while it is taken away would never be answered.
+  return async () => open();
 }
 
 const PRICED = "sum(revenue):revenue,avg(price):price,sum(shippingCost):shipping";
@@ -323,7 +321,8 @@ test("64.8 the pointer on a line names its month in place of the change, and not
   await expect(change(page, "Revenue")).toHaveText(/^Sep 2026: €\d+,\d{3}$/u);
   await page.getByRole("heading", { name: "Sales" }).hover();
   await expect.poll(() => change(page, "Revenue").innerText()).toBe(said);
-  expect(await dot.boundingBox()).toEqual(end);
+  // It glides back.
+  await expect.poll(() => dot.boundingBox()).toEqual(end);
 });
 
 test("64.9 on a phone two in a line, nothing sticks out, and a finger on a line only chooses", async ({
@@ -444,5 +443,56 @@ for (const [width, height] of [
       return both;
     });
     expect(heads[0]).toBe(heads[1]);
+  });
+}
+
+for (const [width, height] of [
+  [1280, 900],
+  [390, 844],
+] as const) {
+  test(`64.13 a server without totals for a search: said once, and nothing moves: ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.route(/\/api\/db\/tables\/sales\/meta/u, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), aggregateSearch: false },
+      });
+    });
+    await startSales(page);
+    await compared(page);
+    const tiles = kpis(page).locator(".as-kpis-tiles");
+    const heights = () =>
+      Promise.all([tiles, chartOf(page, "month"), chartOf(page, "country")].map(heightOf));
+    const before = await heights();
+    const revenue = await kpiNumber(page, "Revenue");
+    const asked: string[] = [];
+    page.on("request", (r) => QUERIES.test(r.url()) && asked.push(r.url()));
+    // The page has no field to search with: by its address, without loading it again.
+    await page.evaluate(() => {
+      const url = new URL(location.href);
+      url.searchParams.set("$search", "tea");
+      history.pushState(history.state, "", url);
+      dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    });
+    const sentence = "There are no totals while you search.";
+    await expect(kpis(page).getByRole("status").filter({ hasText: sentence })).toBeVisible();
+    const clear = page.getByRole("button", { name: "Clear search" });
+    await expect(clear).toHaveCount(1);
+    await expect(page.locator(".as-no-totals")).toHaveCount(
+      (await page.locator("figure.as-chart").count()) + 1,
+    );
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    expect(asked).toEqual([]);
+    expect(await heights()).toEqual(before);
+
+    await clear.click();
+    await settled(page);
+    await compared(page);
+    expect(await kpiNumber(page, "Revenue")).toBe(revenue);
+    await expect(page.getByText(sentence)).toHaveCount(0);
+    await expect(page).not.toHaveURL(/search/u);
   });
 }

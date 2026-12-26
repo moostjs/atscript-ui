@@ -320,6 +320,14 @@ export {
 } from "./grouping/chart-filter";
 /** @internal Shared with `@atscript/ui-core`. */
 export { periodRange, periodWeekStart, periodZone } from "./grouping/group-filter";
+/** @internal Shared with `@atscript/ui-core`. */
+export {
+  reckoningOf,
+  timeFilter,
+  timeKindOf,
+  untilFilter,
+  type TimeReckoning,
+} from "./grouping/time-column";
 
 // ── Selection ──────────────────────────────────────────────
 export type { SelectionMode, SelectionQuery } from "./selection/selection-fns";

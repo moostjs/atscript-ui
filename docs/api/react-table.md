@@ -206,14 +206,14 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 
 [KPI tiles](/tables/kpis): one large number each, better or worse than before, and the last twelve months. In a table whose [`grouping`](/tables/totals#grouping) is set. Its props are of the type `AsKpisProps`.
 
-| Prop            | Default                     | Meaning                                                                                                                          |
-| --------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `tiles`         | required                    | The tiles, a list of [`KpiTile`](/api/react-table-state#kpitile)                                                                 |
-| `compare`       | required                    | What to [compare with](/tables/kpis#compare): `"year"`, the same days last year; `"before"`, the period before; `false`, nothing |
-| `date`          | the only `number.timestamp` | The timestamp to compare by. Needed when the table can be grouped by several                                                     |
-| `total`         | —                           | The `total` of the [chosen tile](/tables/kpis#choose)                                                                            |
-| `onTotalChange` | —                           | `(total) => void`: the user has chosen another tile. With this or with `total` the tiles are buttons                             |
-| `renderTile`    | ours                        | The [content of a tile](/tables/kpis#tile), a function that gets a [`Kpi`](/api/react-table-state#kpi)                           |
+| Prop            | Default                                        | Meaning                                                                                                                          |
+| --------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`         | required                                       | The tiles, a list of [`KpiTile`](/api/react-table-state#kpitile)                                                                 |
+| `compare`       | required                                       | What to [compare with](/tables/kpis#compare): `"year"`, the same days last year; `"before"`, the period before; `false`, nothing |
+| `date`          | the only timestamp, else the only date as text | The [date to compare by](/tables/kpis#page). Needed when the table has several                                                   |
+| `total`         | —                                              | The `total` of the [chosen tile](/tables/kpis#choose)                                                                            |
+| `onTotalChange` | —                                              | `(total) => void`: the user has chosen another tile. With this or with `total` the tiles are buttons                             |
+| `renderTile`    | ours                                           | The [content of a tile](/tables/kpis#tile), a function that gets a [`Kpi`](/api/react-table-state#kpi)                           |
 
 Other attributes, such as `className`, go to its `<section>`. A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 

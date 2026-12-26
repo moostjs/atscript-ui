@@ -15,7 +15,8 @@ const AS_TAG = /^As[A-Z]/;
 /**
  * For `unplugin-vue-components`: imports the components an app writes in its templates.
  * - forms: `<AsForm>`, `<AsField>`, `<AsFieldScope>`, `<AsIterator>`, `<AsCollapsible>`
- * - tables: `<AsTableRoot>`, `<AsTable>`, `<AsWindowTable>`, `<AsFilters>`, `<AsTableActions>`,
+ * - tables: `<AsTableRoot>`, `<AsTable>`, `<AsWindowTable>`, `<AsAnalyticalTable>`, `<AsKpis>`,
+ *   `<AsChart>`, `<AsFilters>`, `<AsTableActions>`,
  *   `<AsPresetPicker>`, `<AsStatusBadge>`
  * - workflows: `<AsWfForm>`
  * - accounts: `<AsConsentArray>`, `<AsCopy>`, `<AsPasskey>`, `<AsPasswordRules>`, `<AsQrCode>`,

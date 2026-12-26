@@ -10,4 +10,6 @@ export interface TableTotalsSupport {
   periods: readonly PeriodUnit[];
   /** It also reads the first and the last row of a group (`first`, `last`): no totals to choose. */
   firstLast?: boolean;
+  /** `false`: it has none for the rows a search text finds. */
+  search?: false;
 }
