@@ -26,7 +26,10 @@ export function largeText(
   return measureText(number, measure!, format, opts.locale);
 }
 
-/** A change as a part of what was before (`0.032`), with its sign: `+3.2%`, `-23%`, `>+999%`. */
+/**
+ * A change as a part of what was before (`0.032`), with its sign: `+3.2%`, `-23%`, `>+999%`. `-100%`
+ * only when nothing is left, else `<-99%`.
+ */
 export function changePercent(change: number, locale?: string): string {
   const size = Math.abs(change);
   const digits = size < 0.0995 ? 1 : 0;
@@ -36,6 +39,7 @@ export function changePercent(change: number, locale?: string): string {
     maximumFractionDigits: digits,
     signDisplay: "exceptZero",
   });
+  if (change > -1 && change <= -0.995) return `<${format.format(-0.99)}`;
   if (size < 9.995) return format.format(change);
   return change > 0 ? `>${format.format(9.99)}` : `<${format.format(-9.99)}`;
 }

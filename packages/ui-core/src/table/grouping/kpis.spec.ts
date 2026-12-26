@@ -13,7 +13,14 @@ import {
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
 import { createTableChart } from "./chart";
-import { createTableKpis, type Kpi, type KpiTile, type TableKpisOptions } from "./kpis";
+import {
+  createTableKpis,
+  type Kpi,
+  type KpiSwitch,
+  type KpiTargetFor,
+  type KpiTile,
+  type TableKpisOptions,
+} from "./kpis";
 
 const at = (iso: string) => Date.parse(iso);
 /** 9 October 2026, 14:40 and a half minute in Berlin. */
@@ -115,6 +122,7 @@ const money = (value: number, digits = 0) =>
     maximumFractionDigits: digits,
   }).format(value);
 
+const str = (value: unknown) => JSON.stringify(value);
 const groupsOf = ({ controls }: AggregateQuery) => (controls.$groupBy ?? []).join();
 const says = ({ change }: Kpi) => change && [change.text, change.status?.status, change.note];
 
@@ -309,6 +317,53 @@ describe("nothing to compare with", () => {
     // A country that came later is growth: the table is older.
     await filter({ soldAt: is("eq", "2026-06"), country: is("eq", "US") });
     expect(kpis.period.value!.why).toBeUndefined();
+  });
+
+  it.each([
+    ["with first and last", true],
+    ["without them", false],
+  ])("other rows of the app begin at another time: %s", async (_, hasFirst) => {
+    const isYoung = (row: Row) => row.soldAt >= at("2025-03-14T12:00:00Z");
+    const own = await openSales([
+      ...rows.map((row) => ({ ...row, branch: "Old" })),
+      ...rows.filter(isYoung).map((row) => ({ ...row, id: Number(row.id) + 1000, branch: "New" })),
+    ]);
+    const { totals } = own.def;
+    const def = hasFirst ? own.def : { ...own.def, totals: { ...totals!, firstLast: undefined } };
+    const forceFilters = shallowRef<FilterExpr | undefined>({ branch: "Old" });
+    const { kpis, load, filter, tile } = await setup(
+      {},
+      { from: own, def, query: { forceFilters } },
+    );
+    const now = () => [kpis.period.value!.why, tile(0).change !== undefined];
+    await load();
+    expect(now()).toEqual([undefined, true]);
+    forceFilters.value = { branch: "New" };
+    await settle();
+    expect(now()).toEqual(["begins", false]);
+    // The same rows, but now the user has chosen them from all: what came later is growth.
+    forceFilters.value = undefined;
+    await filter({ branch: is("eq", "New"), ...YEAR });
+    expect(now()).toEqual([undefined, true]);
+    forceFilters.value = { branch: "New" };
+    await filter(YEAR);
+    expect(now()).toEqual(["begins", false]);
+    forceFilters.value = { branch: "Old" };
+    await settle();
+    expect(now()).toEqual([undefined, true]);
+  });
+
+  it("the first day is that of the zone, also of another one", async () => {
+    const own = await openSales(rows.filter((row) => row.soldAt >= at("2025-03-15T10:00:00Z")));
+    const timeZone = shallowRef("Europe/Berlin");
+    const { kpis, load } = await setup({}, { from: own, query: { timeZone } });
+    await load();
+    const note = (day: string) =>
+      `The data begin only on Mar ${day}, 2025, so nothing is compared.`;
+    expect(kpis.period.value!.note).toBe(note("15"));
+    timeZone.value = "Pacific/Kiritimati";
+    await settle();
+    expect(kpis.period.value!.note).toBe(note("16"));
   });
 
   it.each([true, false])("a server without first and last, with count: %s", async (hasCount) => {
@@ -565,8 +620,102 @@ describe("good or bad", () => {
       unit: undefined,
       start: at(THIS.from),
       end: at(THIS.to),
+      isPeriodKnown: true,
       filters,
+      search: "",
+      hasOtherConditions: false,
     });
+  });
+
+  describe("a target while the period is", () => {
+    const target = vi.fn<(of: KpiTargetFor) => number>(() => 1e6);
+    const tiles: KpiTile[] = [{ total: "revenue", better: "more", target }];
+    /** What the target hears, and the verdict. */
+    async function verdicts(options: Partial<TableKpisOptions>, all: FieldFilters[], opts?: Setup) {
+      const { load, filter, tile } = await setup({ tiles, ...options }, { filters: {}, ...opts });
+      await load();
+      const out: unknown[] = [];
+      for (const filters of all) {
+        await filter(filters);
+        const { note, status } = tile(0).change!;
+        expect(note).toBe("of the target €1,000,000");
+        const { isPeriodKnown, start } = target.mock.lastCall![0];
+        out.push([isPeriodKnown, start !== undefined, status?.status]);
+      }
+      return out;
+    }
+
+    it("known: one, or all time", async () => {
+      const country = { country: is("eq", "DE") };
+      const byDate = await verdicts({ compare: false }, [YEAR, {}, country]);
+      expect(byDate).toEqual([
+        [true, true, "error"],
+        [true, false, "error"],
+        [true, false, "error"],
+      ]);
+      // No timestamp to go by, and nothing filtered: all there is.
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(await verdicts({ date: "nothing" }, [{}])).toEqual([[true, false, "error"]]);
+    });
+
+    it("not known: the part of the target stands without a verdict", async () => {
+      const several = { soldAt: [...is("eq", "2026-01"), ...is("eq", "2026-03")] };
+      const open = { soldAt: is("lte", "2026-05-01") };
+      expect(await verdicts({}, [several, open])).toEqual([
+        [false, false, undefined],
+        [false, false, undefined],
+      ]);
+      // The page cuts the year.
+      const forceFilters = { soldAt: { $gte: at("2026-03-01T00:00:00Z") } } as FilterExpr;
+      expect(await verdicts({}, [YEAR], { query: { forceFilters } })).toEqual([
+        [false, true, undefined],
+      ]);
+      // Without a timestamp any filter may be one of a month.
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const month = { country: is("eq", "DE") };
+      expect(await verdicts({ date: "nothing" }, [month])).toEqual([[false, false, undefined]]);
+      // The page can still say it by itself.
+      const status = () => "good" as const;
+      const own = await verdicts({ date: "nothing", tiles: [{ ...tiles[0]!, status }] }, [month]);
+      expect(own).toEqual([[false, false, "good"]]);
+    });
+  });
+
+  it("a page can leave out its target for a search, or for conditions of the address", async () => {
+    const target = vi.fn((of: KpiTargetFor) =>
+      of.search || of.hasOtherConditions ? undefined : 1000,
+    );
+    // What the page itself asks for is nothing new to it.
+    const query = { forceFilters: { id: { $gte: 0 } } as FilterExpr };
+    // The database of the test has no index to search by.
+    const run: Sales["run"] = ({ filter, controls }) =>
+      sales.run({ filter, controls: { ...controls, $search: undefined } } as AggregateQuery);
+    const { load, state, gate, tile } = await setup(
+      { tiles: [{ total: "revenue", target }] },
+      { query, from: { ...sales, run } },
+    );
+    await load();
+    expect(tile(0).target).toBe(1000);
+    gate.close();
+    state.searchTerm.value = "Bonn";
+    state.grouped.settle();
+    await settle();
+    // The old number keeps its target until the new one is there.
+    expect(tile(0).target).toBe(1000);
+    gate.open();
+    await settle();
+    expect([tile(0).target, target.mock.lastCall![0].search]).toEqual([undefined, "Bonn"]);
+    state.searchTerm.value = "";
+    state.grouped.settle();
+    await settle();
+    expect(tile(0).target).toBe(1000);
+    state.residualFilters.value = [{ $or: [{ country: "DE" }, { channel: "web" }] }];
+    state.grouped.settle();
+    await settle();
+    expect([tile(0).target, target.mock.lastCall![0]]).toEqual([
+      undefined,
+      expect.objectContaining({ search: "", hasOtherConditions: true }),
+    ]);
   });
 });
 
@@ -749,6 +898,65 @@ describe("one currency for the whole page", () => {
     expect([kpis.switches.value[0]!.ref, revenue.ref.value]).toEqual(["EUR", "EUR"]);
   });
 
+  it.each([
+    ["alone", undefined],
+    ["beside a chart of an amount", "revenue"],
+    ["beside a chart of a count", COUNT],
+  ] as const)("changes together with the numbers, tiles %s", async (_, total) => {
+    const { kpis, load, state, sent, gate, filter, tile } = await setup();
+    const chart = total && createTableChart(state, () => ({ by: "country", total }));
+    chart?.start();
+    await load();
+    const shown = () => {
+      const [{ ref, refs }] = kpis.switches.value as [KpiSwitch];
+      return {
+        refs: refs.map((one) => `${one.value}${one.isDisabled ? "-" : ""}`),
+        ref,
+        tiles: kpis.tiles.value.map((one) => [one.refText, one.text, one.change?.text]),
+        chart: chart?.ref.value,
+      };
+    };
+    const before = shown();
+    expect([before.ref, before.refs]).toEqual(["EUR", ["EUR", "USD", "JPY", "GBP-"]]);
+
+    /** Asks for the US alone: the currencies are answered, the numbers are not. */
+    async function begin(): Promise<void> {
+      gate.close();
+      sent.length = 0;
+      await filter({ ...YEAR, country: is("eq", "US") });
+      const isRefs = ({ controls }: AggregateQuery) =>
+        controls.$groupBy?.join() === "currency" && !/revenue|fee/.test(str(controls.$select));
+      const held = sent.map(({ query }) => isRefs(query));
+      for (let i = held.length - 1; i >= 0; i--) if (held[i]) gate.answer(i);
+      await settle();
+    }
+    // The old numbers fade, in their own currency.
+    await begin();
+    expect(gate.held()).toBeLessThan(sent.length);
+    expect([shown(), kpis.outdated.value]).toEqual([before, true]);
+    // Taken back before the new ones are there.
+    await filter(YEAR);
+    expect([shown(), kpis.loading.value]).toEqual([before, false]);
+    expect(chart?.loading.value ?? false).toBe(false);
+    gate.open();
+    await settle();
+    expect([shown(), kpis.loading.value]).toEqual([before, false]);
+
+    // Now it stays. What was found is known by now, the numbers are not.
+    await begin();
+    expect([shown(), kpis.outdated.value]).toEqual([before, true]);
+    gate.open();
+    await settle();
+    expect([shown().ref, tile(0).text[0], shown().chart]).toEqual([
+      "USD",
+      "$",
+      total === "revenue" ? "USD" : undefined,
+    ]);
+    expect(shown().refs).toEqual(["EUR-", "USD", "JPY-", "GBP-"]);
+    await filter(YEAR);
+    expect([shown(), kpis.loading.value]).toEqual([before, false]);
+  });
+
   it("tiles that come later, twice, and go: the charts follow, and one currency holds for all", async () => {
     const { state, load, sent } = await startSales(sales);
     const chart = createTableChart(state, () => ({ by: "country", total: "revenue" }));
@@ -782,6 +990,38 @@ describe("one currency for the whole page", () => {
     state.grouped.settle();
     await settle();
     expect(sent.every(({ query }) => /^(currency|country)/.test(groupsOf(query)))).toBe(true);
+  });
+
+  it("a number of all currencies says so only when it has all of them", async () => {
+    const { load, filter, tile } = await setup();
+    await load();
+    const named = async (filters: FieldFilters) => {
+      await filter({ ...YEAR, ...filters });
+      return tile(1).refText;
+    };
+    expect(await named({})).toBe("all currencies");
+    expect(await named({ currency: is("eq", "JPY") })).toBe("JPY");
+    expect(await named({ country: is("eq", "US") })).toBe("USD");
+    // Those of the most rows first. One of them has no rows this year.
+    const some = ["USD", "EUR", "GBP"].flatMap((code) => is("eq", code));
+    expect(await named({ currency: some })).toBe("EUR, USD");
+    // Two of three by another filter: of these rows there are no others.
+    expect(await named({ country: is("eq", "DE") })).toBe("all currencies");
+    // None of them at all.
+    expect([await named({ currency: is("eq", "CHF") }), tile(1).text]).toEqual(["CHF", "0"]);
+  });
+
+  it("many or long names are left out", async () => {
+    const codes = ["EUR", "USD", "JPY", "GBP", "CHF"];
+    const own = await openSales(
+      codes.map((currency, id) => ({ ...rows[0]!, id, currency }) as unknown as Row),
+    );
+    const { load, tile } = await setup(
+      {},
+      { from: own, filters: { currency: codes.slice(1).flatMap((code) => is("eq", code)) } },
+    );
+    await load();
+    expect([tile(1).text, tile(1).refText]).toEqual(["4", ""]);
   });
 
   it("one currency: no switch and no name for it", async () => {
@@ -959,6 +1199,34 @@ describe("answers that come late or fail", () => {
       before[0]!.text,
       before[0]!.change!.text,
     ]);
+  });
+
+  it("after a silent refresh that has failed another comparison asks again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { kpis, load, gate, state, live, tile } = await setup(
+      {},
+      { filters: { soldAt: is("eq", "month") } },
+    );
+    await load();
+    const year = [kpis.period.value!.note, tile(0).change!.text];
+    gate.fail(new Error("away"));
+    void state.query({ silent: true });
+    await settle();
+    gate.fail(null);
+    live.value = { ...live.value, compare: "before" };
+    await nextTick();
+    // The user waits for it.
+    expect(kpis.loading.value).toBe(true);
+    await settle();
+    const before = [kpis.period.value!.note, tile(0).change!.text];
+    expect([before[0] === year[0], before[1] === year[1]]).toEqual([false, false]);
+    expect([kpis.loading.value, tile(0).loading]).toEqual([
+      false,
+      { number: false, change: false, line: false },
+    ]);
+    live.value = { ...live.value, compare: false };
+    await settle();
+    expect([kpis.period.value!.note, tile(0).change]).toEqual(["", undefined]);
   });
 
   it("an error, also of a part, and again", async () => {

@@ -73,6 +73,13 @@ it("a change in percent: with its sign, one digit below ten, and never thousands
     ">+999%",
     "<-999%",
   ]);
+  // Something is left: no "-100%", however little it is.
+  expect([-0.994, -0.9951, -0.99999, -1].map((c) => text(c))).toEqual([
+    "-99%",
+    "<-99%",
+    "<-99%",
+    "-100%",
+  ]);
   expect(text(0.032, "de").replace(/\s/u, " ")).toBe("+3,2 %");
 });
 
