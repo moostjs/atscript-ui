@@ -1,0 +1,253 @@
+// @vitest-environment happy-dom
+import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, ref, shallowRef } from "vue";
+import AsAnalyticalTable from "../components/as-analytical-table.vue";
+import AsNumbers from "../components/as-numbers.vue";
+import { useTableGroups } from "../composables/use-table-groups";
+import { useTableTotals } from "../composables/use-table-totals";
+import { mountSetup } from "./helpers";
+import {
+  cleanUp,
+  mountSales,
+  openSalesClient,
+  saleRowsOfTest,
+  settle,
+  type SalesClient,
+} from "./totals-helpers";
+
+afterEach(cleanUp);
+enableAutoUnmount(afterEach);
+let sales: SalesClient;
+beforeEach(async () => {
+  sales = await openSalesClient();
+});
+
+const COUNT = { fn: "count" as const, field: "*" };
+const SCORE = { fn: "sum" as const, field: "score" };
+const eq = (value: string) => [{ type: "eq" as const, value: [value] }];
+
+/** Mounts a component that uses the composable `fn` and gives its result. */
+function using<T>(fn: () => T, given: Record<string, unknown> = { grouping: {} }) {
+  let result!: T;
+  const User = defineComponent({
+    setup() {
+      result = fn();
+      return () => h("i");
+    },
+  });
+  return { ...mountSales(sales, given, () => h(User)), result };
+}
+
+describe("the grouping of <AsTableRoot>", () => {
+  it("takes the short form, and tells of a change alone", async () => {
+    const told = vi.fn();
+    const grouping = { by: ["country"], totals: [COUNT] };
+    const { state, props } = mountSales(sales, { grouping, "onUpdate:grouping": told }, () => []);
+    expect(state.grouping.value).toBeNull();
+    await settle();
+    expect(state.grouping.value).toEqual({ by: [{ field: "country" }], totals: [COUNT] });
+    // The same again, as a template literal is at every render.
+    props.grouping = { by: ["country"], totals: [COUNT] };
+    await settle();
+    expect(told).not.toHaveBeenCalled();
+    const next = { by: [{ field: "channel" }], totals: [COUNT] };
+    state.grouping.value = next;
+    // Read back at once, without a render of the page.
+    expect(state.grouping.value).toEqual(next);
+    expect(told.mock.calls).toEqual([[next]]);
+    props.grouping = { by: [] };
+    await settle();
+    expect(state.grouping.value!.by).toEqual([]);
+    expect(sales.pages).not.toHaveBeenCalled();
+  });
+
+  it("`{}` is a grouping without levels; without the prop there is none, and no request", async () => {
+    const empty = mountSales(sales, { grouping: {} }, () => []);
+    await settle();
+    expect(empty.state.grouping.value!.by).toEqual([]);
+    expect(empty.state.grouping.value!.totals.length).toBeGreaterThan(1);
+    expect(sales.aggregate).not.toHaveBeenCalled();
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const none = mountSales(sales, {}, () => [h(AsNumbers), h(AsAnalyticalTable)]);
+    await settle();
+    expect(none.state.grouping.value).toBeNull();
+    expect(sales.aggregate).not.toHaveBeenCalled();
+    expect(none.wrapper.findAll("tbody tr, tfoot")).toHaveLength(0);
+    expect(warn.mock.calls.join()).toContain("need a table with a `grouping`");
+    warn.mockRestore();
+  });
+
+  it("does nothing in a table with :rows, and says so", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mountSales(sales, { url: undefined, rows: [], columns: [], grouping: {} }, () => []);
+    expect(warn.mock.calls.join()).toContain(":grouping does nothing in a table with :rows");
+    warn.mockRestore();
+  });
+});
+
+describe("useTableTotals", () => {
+  it("one query for the numbers, sent once mounted and again with the filters", async () => {
+    const { state, result } = using(() => useTableTotals({ totals: [COUNT, SCORE] }));
+    expect(result.loading.value).toBe(true);
+    await settle();
+    expect(sales.aggregate).toHaveBeenCalledTimes(1);
+    const sum = saleRowsOfTest.reduce((all, row) => all + row.score, 0);
+    const texts = () => result.numbers.value.map((n) => n.lines.map((line) => line.text));
+    expect(texts()).toEqual([["120"], [String(sum)]]);
+    expect(result.loading.value).toBe(false);
+    state.filters.value = { channel: eq("web") };
+    state.query();
+    await settle();
+    expect(texts()[0]).toEqual(["80"]);
+    expect(sales.pages).not.toHaveBeenCalled();
+  });
+
+  it("options as an object, a ref or a getter; a chart keeps its bars with `ownFilter: false`", async () => {
+    const by = shallowRef<object>({ by: "country", totals: [COUNT] });
+    const pick = ref("channel");
+    const { state, result } = using(() => [
+      useTableTotals(by),
+      useTableTotals(() => ({ by: pick.value, totals: [COUNT], ownFilter: false })),
+    ]);
+    const [first, second] = result as [
+      ReturnType<typeof useTableTotals>,
+      ReturnType<typeof useTableTotals>,
+    ];
+    await settle();
+    expect(first.rows.value).toHaveLength(5);
+    expect(second.rows.value.map((row) => row.text)).toEqual(["shop", "web"]);
+    state.filters.value = { channel: eq("web") };
+    state.query();
+    await settle();
+    expect(second.rows.value).toHaveLength(2);
+    by.value = { by: "channel", totals: [COUNT] };
+    pick.value = "currency";
+    await settle();
+    expect(first.rows.value.map((row) => row.cells[0]!.lines[0]!.entry!.value)).toEqual([80]);
+    expect(second.rows.value.map((row) => row.text)).toEqual(["EUR", "JPY", "USD"]);
+  });
+
+  it("stops with its component, and starts again with the next one", async () => {
+    const isShown = ref(true);
+    const Part = defineComponent({
+      setup() {
+        const { numbers } = useTableTotals({ totals: [COUNT] });
+        return () => h("b", numbers.value[0]?.lines[0]?.text);
+      },
+    });
+    const { state, wrapper } = mountSales(sales, { grouping: {} }, () =>
+      isShown.value ? h(Part) : h("i"),
+    );
+    await settle();
+    isShown.value = false;
+    await settle();
+    state.query();
+    await settle();
+    expect(sales.aggregate).toHaveBeenCalledTimes(1);
+    isShown.value = true;
+    await settle();
+    expect(sales.aggregate).toHaveBeenCalledTimes(2);
+    expect(wrapper.get("b").text()).toBe("120");
+  });
+
+  it("without a table around it throws the usual error", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const use of [useTableTotals, useTableGroups]) {
+      expect(() => mountSetup(() => use())).toThrow("called outside of <as-table-root>");
+    }
+    warn.mockRestore();
+  });
+});
+
+describe("useTableGroups", () => {
+  it("is enough for a table of one's own", async () => {
+    const Own = defineComponent({
+      setup() {
+        const groups = useTableGroups({ pageSize: 2 });
+        return () =>
+          h(
+            "ul",
+            groups.rows.value.map((row) =>
+              h("li", { onClick: () => groups.toggle(row) }, [
+                row.kind === "group" ? `${row.text} ${row.cells[0]!.lines[0]!.text}` : row.kind,
+              ]),
+            ),
+          );
+      },
+    });
+    const grouping = { by: ["currency", "channel"], totals: [COUNT] };
+    const { wrapper } = mountSales(sales, { grouping }, () => h(Own));
+    const texts = () => wrapper.findAll("li").map((li) => li.text());
+    await settle();
+    expect(texts()).toEqual(["EUR 60", "JPY 30", "more"]);
+    await wrapper.get("li").trigger("click");
+    await settle();
+    expect(texts()).toEqual(["EUR 60", "shop 20", "web 40", "JPY 30", "more"]);
+  });
+});
+
+describe("<AsNumbers>", () => {
+  const text = (wrapper: ReturnType<typeof mount>) =>
+    wrapper.findAll(".as-numbers-item").map((item) => ({
+      label: item.find("dt").text(),
+      lines: item.findAll("dd .as-numbers-line").map((line) => line.text()),
+    }));
+
+  it("the labels first, then a line per currency; old numbers stay pale while new ones come", async () => {
+    const grouping = {
+      totals: [{ fn: "sum", field: "revenue" }, { fn: "avg", field: "score" }, COUNT],
+    };
+    sales.gate.close();
+    const { wrapper, state } = mountSales(sales, { grouping }, () => h(AsNumbers));
+    await settle();
+    expect(text(wrapper).map(({ label }) => label)).toEqual(["Revenue", "Score Average", "Rows"]);
+    expect(wrapper.findAll(".as-numbers-line-loading")).toHaveLength(3);
+    expect(wrapper.get("dl").attributes("aria-busy")).toBe("true");
+    sales.gate.open();
+    await settle();
+    expect(wrapper.find(".as-numbers-line-loading").exists()).toBe(false);
+    expect(wrapper.get("dl").attributes()).toEqual({ class: "as-numbers" });
+    const [revenue, , rows] = text(wrapper);
+    expect(revenue!.lines).toEqual([
+      expect.stringContaining("€"),
+      expect.stringContaining("¥"),
+      expect.stringContaining("$"),
+    ]);
+    expect(rows!.lines).toEqual(["120"]);
+
+    sales.gate.close();
+    state.query();
+    await settle();
+    expect(wrapper.get("dl").classes()).toContain("as-numbers-busy");
+    expect(text(wrapper)[2]!.lines).toEqual(["120"]);
+    sales.gate.open();
+  });
+
+  it("without a value a dash; a failure in place of the numbers, and again", async () => {
+    sales.gate.fail(new Error("no such luck"));
+    const { wrapper } = mountSales(sales, { grouping: {}, forceFilters: { country: "XX" } }, () =>
+      h(AsNumbers, { totals: [SCORE] }),
+    );
+    await settle();
+    const alert = wrapper.get("[role=alert]");
+    expect(alert.text()).toContain("The totals could not be loaded.");
+    expect(alert.get(".as-analytical-table-note-text").attributes("title")).toBe("no such luck");
+    sales.gate.fail(null);
+    await alert.get("button").trigger("click");
+    await settle();
+    expect(text(wrapper)).toEqual([{ label: "Score", lines: ["–"] }]);
+  });
+
+  it("the slot gets what a number needs", async () => {
+    const { wrapper } = mountSales(sales, { grouping: { totals: [SCORE] } }, () =>
+      h(AsNumbers, null, {
+        default: ({ label, fn, lines, column, total, loading }: Record<string, any>) =>
+          `${label}|${fn}|${lines.length}|${column.path}|${total.fn}|${loading}`,
+      }),
+    );
+    await settle();
+    expect(wrapper.get(".as-numbers-item").text()).toBe("Score||1|score|sum|false");
+  });
+});

@@ -196,6 +196,7 @@ const routes = [
     name: "own-actions",
     component: () => import("./client/pages/own-actions.vue"),
   },
+  { path: "/sales", name: "sales", component: () => import("./client/pages/sales.vue") },
   {
     path: "/:table",
     name: "table",

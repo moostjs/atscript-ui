@@ -6,6 +6,7 @@ import {
   type CreateStaticTableStateOptions,
   type TableCoreOptions,
   type TableEnv,
+  type TableOptions,
   type TableStateInternals,
 } from "@atscript/ui-core/table";
 import type { ClientLike } from "@atscript/db-client";
@@ -40,10 +41,20 @@ export type {
 
 const TABLE_KEY = "__as_table";
 
+/** What a second table over the same rows needs, such as that with the rows of a group. */
+export interface TableSource extends Pick<
+  TableOptions,
+  "metaKey" | "displayColumns" | "alwaysSelected" | "weekStart"
+> {
+  url: string;
+}
+
 /** Everything provided by as-table-root to its subtree. */
 export interface TableContext {
   state: ReactiveTableState;
   client: ClientLike;
+  /** `undefined` for a table that is not one over a URL (`:rows`). */
+  source?: TableSource;
   /**
    * The UI locale `client` asks the server in (its `/meta` entry's, see
    * `useTable`); `undefined` without one. What it serves belongs to this

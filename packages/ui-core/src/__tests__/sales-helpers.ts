@@ -2,7 +2,7 @@ import { metaSerializeOptions, serializeMetaType } from "@atscript/db/meta";
 import { createAdapter } from "@atscript/db-sqlite";
 import { syncSchema } from "@atscript/db/sync";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import { createTableDef, getUiTexts, type TableDef } from "@atscript/ui";
+import { createTableDef, getUiTexts, type MetaResponse, type TableDef } from "@atscript/ui";
 import type { TableGroupingInput } from "@atscript/ui-table";
 import type { AggregateQuery, FilterExpr } from "@uniqu/core";
 import { parseUrl } from "@uniqu/url";
@@ -53,7 +53,7 @@ export function saleRows(): Row[] {
   }));
 }
 
-/** `rows` in a real database, asked with an address as the client does it, and its definition. */
+/** `rows` in a real database, asked with an address as the client does it, its `/meta` and definition. */
 export async function openSales(rows: Row[]) {
   const space = createAdapter(":memory:");
   await syncSchema(space, [SaleRow], { force: true });
@@ -62,7 +62,7 @@ export async function openSales(rows: Row[]) {
   const flags = { sortable: true, filterable: true, groupable: true };
   const paths = [...Object.keys(rows[0]!).filter((p) => p !== "address"), "address.city"];
   const fields = Object.fromEntries(paths.map((p) => [p, flags]));
-  const def: TableDef = createTableDef({
+  const meta = {
     type: serializeMetaType(SaleRow as unknown as TAtscriptAnnotatedType, metaSerializeOptions()),
     fields: { ...fields, soldAt: { ...flags, bucketable: true } as never },
     primaryKeys: ["id"],
@@ -75,8 +75,10 @@ export async function openSales(rows: Row[]) {
     vectorSearchable: false,
     aggregateFns: ["sum", "avg", "min", "max", "count", "countDistinct"],
     bucketUnits: ["day", "month", "year"],
-  });
+  } as unknown as MetaResponse;
+  const def: TableDef = createTableDef(meta);
   return {
+    meta,
     def,
     insert: (more: Row[]) => table.insertMany(more as never),
     run: async (query: AggregateQuery): Promise<Row[]> => {

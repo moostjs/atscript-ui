@@ -159,6 +159,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_GROUP_LEVEL_UP`          | `One level up`                                                       |
 | `UI_GROUP_LEVEL_DOWN`        | `One level down`                                                     |
 | `UI_GROUP_OPEN_ALL`          | `Open all`                                                           |
+| `UI_GROUP_OPEN_ALL_STOPPED`  | `Opened the first {count} groups. Press Open all again for more.`    |
 | `UI_GROUP_CLOSE_ALL`         | `Close all`                                                          |
 | `UI_GROUP_OPENED_ONE`        | `{group}: {count} group`                                             |
 | `UI_GROUP_OPENED`            | `{group}: {count} groups`                                            |

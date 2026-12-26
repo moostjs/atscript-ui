@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  getCurrentInstance,
-  onScopeDispose,
-  ref,
-  watch,
-  type Component,
-  type Ref,
-} from "vue";
+import { computed, onScopeDispose, ref, watch, type Component, type Ref } from "vue";
 import {
   stableValueKey,
   type ClientFactory,
@@ -21,6 +13,7 @@ import type {
   ColumnWidthsMap,
   DisplayColumnDef,
   FieldFilters,
+  TableGroupingInput,
   UnsupportedFilter,
   UrlQuerySync,
 } from "@atscript/ui-table";
@@ -50,6 +43,7 @@ import { provideTable, useTable } from "../composables/use-table";
 import { useRegisterMainActionListener, useTableEnv } from "../composables/use-table-state";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
+import { useNotLoaded } from "../composables/use-not-loaded";
 import { useOwnedModel } from "../composables/use-owned-model";
 import { useTableNavBridge } from "../composables/use-table-nav-bridge";
 import type { SelectionPersistence } from "../composables/use-table-selection";
@@ -304,7 +298,7 @@ const columnWidths = defineModel<ColumnWidthsMap>("columnWidths", {
   default: () => ({}),
 });
 const sorters = defineModel<SortControl[]>("sorters", { default: () => [] });
-// The table owns these three (`useOwnedModel`): what the page hands back is taken over when it is
+// The table owns these four (`useOwnedModel`): what the page hands back is taken over when it is
 // another value than before.
 /** The applied field filters, by column path. Given without `v-model`: the ones to start with. */
 const filtersModel = defineModel<FieldFilters>("filters", { default: () => ({}) });
@@ -317,9 +311,16 @@ const paginationModel = defineModel<PaginationControl>("pagination", {
     itemsPerPage: props.limit ?? DEFAULT_ITEMS_PER_PAGE,
   }),
 });
+/**
+ * The groups and totals of `<AsAnalyticalTable>` and `<AsNumbers>`: `{ by: ["country"] }`, the rest
+ * comes from the annotations. Give it from the start, `{}` for a table that starts without groups:
+ * without one the table has no totals. Only with `url`.
+ */
+const groupingModel = defineModel<TableGroupingInput | null>("grouping");
 const filters = useOwnedModel(filtersModel);
 const searchTerm = useOwnedModel(searchTermModel);
 const pagination = useOwnedModel(paginationModel);
+const grouping = useOwnedModel(groupingModel);
 /**
  * Opt-in for relevance-ranked backends (e.g. Atlas Search): while true AND a
  * search term is active, user sorters are omitted from the query so relevance
@@ -440,6 +441,7 @@ const state = localMode
       columnNames,
       columnWidths,
       sorters,
+      grouping,
       filters,
       searchTerm,
       pagination,
@@ -492,6 +494,7 @@ if (DEV && localMode) {
     ...Object.fromEntries(names.map((name) => [`:${name}`, () => props[name] !== undefined])),
     // The rows of the app are not filtered: that is done where they come from.
     ":filters": () => Object.keys(filtersModel.value).length > 0,
+    ":grouping": () => !!groupingModel.value,
     ":blockQuery": () => props.blockQuery === true,
     ":refreshOnAction": () => props.refreshOnAction === false,
     ":ignoreSortersWhenSearched": () => ignoreSortersWhenSearched.value,
@@ -623,14 +626,13 @@ const everOpenedForm = latchOpened(
 if (props.controls?.confirmDialog !== null) void state.confirmRequest.value;
 
 const hasErrorListener = useHasEmitListener("onError");
-const app = getCurrentInstance()!.appContext;
+const tellNotLoaded = useNotLoaded();
 /** Closes a dialog that could not be loaded, for the next try to load it, and tells why. */
 function onNotLoaded(everOpened: Ref<boolean>, close: () => void, error: Error): void {
   close();
   everOpened.value = false;
   if (hasErrorListener.value) emit("error", error, "dialog");
-  else if (app.config.errorHandler) app.config.errorHandler(error, null, "a dialog of a table");
-  else console.error("[atscript-ui] A dialog of the table could not be loaded.", error);
+  else tellNotLoaded(error);
 }
 const failedDialog = {
   filter: (error: Error) => onNotLoaded(everOpenedFilter, state.closeFilterDialog, error),
@@ -673,6 +675,7 @@ defineExpose({ state, navBridge });
     :filters="state.filters.value"
     :residual-filters="state.residualFilters.value"
     :sorters="state.sorters.value"
+    :grouping="state.grouping.value"
     :results="state.results.value"
     :querying="state.querying.value"
     :loading="state.loading.value"

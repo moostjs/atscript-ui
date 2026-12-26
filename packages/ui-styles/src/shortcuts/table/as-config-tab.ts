@@ -4,7 +4,12 @@ import { scrollbarHidden } from "./_shared";
 export const asConfigTabShortcuts = defineShortcuts({
   // Scrolls sideways (scrollbar hidden) when the tabs outgrow a narrow
   // dialog, so every tab stays reachable on a phone.
-  "as-config-tabs-list": `flex gap-0 flex-shrink-0 border-b-1 px-$l overflow-x-auto ${scrollbarHidden}`,
+  "as-config-tabs-list": {
+    "": `flex gap-0 flex-shrink-0 border-b-1 px-$l overflow-x-auto ${scrollbarHidden}`,
+    // Four of them (a table with totals) fit a phone without their icons.
+    "[&:has(>:nth-child(4))_.as-config-tab-icon]:": "max-sm:hidden",
+    "[&:has(>:nth-child(4))_.as-config-tab-trigger]:": "max-sm:px-$s max-sm:gap-$xs",
+  },
   "as-config-tab-trigger": {
     "": "scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/65 cursor-pointer whitespace-nowrap outline-none transition-all duration-120",
     [whenHover]: "text-current",

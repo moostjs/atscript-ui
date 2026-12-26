@@ -39,17 +39,13 @@ const NOT_IN_LIST = new Set([
   "as-virtual-row",
 ]);
 
-/** The table with totals: take these lines out with the components that render the classes. */
-const NOT_BUILT_YET =
-  /^as-(analytical-table|grouping|group-rows|numbers)(-|$)|^as-(th-(btn-(number|disabled)|label-fn|sort-idle)|column-menu-item-check)$/;
-
 const listed = new Set(Object.values(componentClasses).flat());
 const missing = Object.keys(allShortcuts).filter(
   (name) => AS_CLASS_RE.test(name) && !FOR_APPS.test(name) && !listed.has(name),
 );
 
 it("every as-* shortcut reaches an app's CSS, or is a known exception", () => {
-  expect(missing.filter((name) => !NOT_IN_LIST.has(name) && !NOT_BUILT_YET.test(name))).toEqual([]);
+  expect(missing.filter((name) => !NOT_IN_LIST.has(name))).toEqual([]);
 });
 
 it("the exceptions are all still needed", () => {
