@@ -560,7 +560,6 @@ interface GroupRow {
   text: string;
   /** The rows without a value, or with an empty text. */
   isEmpty: boolean;
-  hasNothing: boolean;
   /** The groups around it: `"DE / Web shop"`. */
   parents: string;
   /** The same with itself. */
