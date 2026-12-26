@@ -24,6 +24,8 @@ import {
   gotoSales,
   group,
   groupsAt,
+  kpi,
+  kpis,
   openMenu,
   openPanel,
   settled,
@@ -238,12 +240,6 @@ test("57.8 the panel of the totals works at once, and stays open", async ({ page
     "Parcels",
   ]);
   await settled(page);
-  await expect(page.getByTestId("sales-numbers").locator("dt")).toHaveText([
-    "Revenue",
-    "Price Average",
-    "Rows",
-    "Parcels",
-  ]);
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(button).toBeFocused();
@@ -354,7 +350,12 @@ test("57.12 a viewer has the numbers of the own countries, and no price", async 
     table(page).locator("tfoot td").nth(2).innerText(),
   ]);
   expect(amount(all)).toBe(amount(de) + amount(fr));
-  await expect(page.getByTestId("sales-numbers").locator("dd").nth(2)).toHaveText(all);
+  await expect(kpis(page).locator(".as-kpi-name")).toHaveText([
+    "Revenue",
+    "Sales",
+    "Shipping cost",
+  ]);
+  await expect(kpi(page, "Sales")).toHaveAttribute("title", all);
   const panel = await openPanel(page, totalsButton(page));
   await expect(addButton(panel, "Parcels")).toBeVisible();
   await expect(panel).not.toContainText("Price");
@@ -380,23 +381,23 @@ test("57.13 a level that fails says so below its group, and Try again loads it",
   await expect.poll(async () => (await groupsAt(page, 1)).length).toBe(6);
 });
 
-test("57.14 without any answer the table and the numbers say so, and can be asked again", async ({
+test("57.14 without any answer the table and the key figures say so, and can be asked again", async ({
   page,
 }) => {
   const undo = await failWhere(page, () => true);
-  await page.goto("/sales");
+  await page.goto("/sales?$snapshot");
   await expect(page.getByTestId("sales-groups").locator(".as-table-error")).toContainText(
     "no totals today",
   );
-  const numbers = page.locator(".as-numbers-error");
-  await expect(numbers).toContainText("The totals could not be loaded.");
+  const failed = kpis(page).getByRole("alert");
+  await expect(failed).toContainText("The key figures could not be loaded.");
   await undo();
   await page.getByTestId("sales-groups").getByRole("button", { name: "Retry" }).click();
   await expect.poll(() => groupsAt(page, 0)).toEqual(COUNTRIES);
   await expect(group(page, "empty")).toBeFocused();
-  const again = numbers.getByRole("button", { name: "Try again" });
+  const again = failed.getByRole("button", { name: "Try again" });
   if (await again.isVisible()) await again.click();
-  await expect(page.getByTestId("sales-numbers").locator("dd").last()).toHaveText("3,000");
+  await expect(kpi(page, "Sales")).toHaveAttribute("title", "3,000");
 });
 
 test("57.15 on a phone nothing sticks out, and both tabs of the settings are in view", async ({
@@ -580,7 +581,7 @@ test("57.20 a user who may see nothing to group by or to total reads so, without
   );
   await settled(page);
   await expect(
-    page.locator(".as-grouping-bar, .as-numbers, .as-chart, .as-analytical-table"),
+    page.locator(".as-grouping-bar, .as-kpis, .as-chart, .as-analytical-table"),
   ).toHaveCount(0);
   const dialog = await openConfigDialog(page, "groups");
   await expect(dialog.getByRole("tab")).toHaveCount(2);

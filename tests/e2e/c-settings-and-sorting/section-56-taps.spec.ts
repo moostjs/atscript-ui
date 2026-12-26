@@ -157,7 +157,7 @@ for (const path of ["orders-selection", "orders-window"]) {
 test("56.6 a tap on a column and on a bar of a chart filters, a second one takes it back", async ({
   page,
 }) => {
-  await page.goto("/sales");
+  await page.goto("/sales?$snapshot");
   for (const [chart, name] of [
     ["sales-chart-month", /^March 2026:/u],
     ["sales-chart-country", /^FR:/u],

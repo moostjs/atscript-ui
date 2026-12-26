@@ -4,13 +4,15 @@ import { ONLINE } from "../online";
 /** Of the users below. */
 export const DEMO_PASSWORD = "demo-password";
 
+const today = new Date();
 /**
- * The month of 2025 (0 = January) with the newest data. The tests count on December 2026; online it
- * is the month in which the database was made.
+ * The month of 2025 (0 = January) with the newest data: December of this year, so that the year
+ * before is there to compare with. The tests count on 2026 and set `DEMO_YEAR`. Online it is the
+ * month in which the database was made.
  */
 const LAST_MONTH = ONLINE
-  ? (new Date().getUTCFullYear() - 2025) * 12 + new Date().getUTCMonth()
-  : 23;
+  ? (today.getUTCFullYear() - 2025) * 12 + today.getUTCMonth()
+  : (Number(process.env.DEMO_YEAR ?? today.getUTCFullYear()) - 2025) * 12 + 11;
 
 export const seedRoles = () => [
   { name: "admin", description: "Full access" },
@@ -360,19 +362,22 @@ const SALES_PEOPLE = [2, 3, 4, 5];
 const SALES_MONTHS = 24;
 
 /**
- * 3000 sales from January 2025 to December 2026 (UTC), always the same ones: more of them from
- * year to year and before Christmas. Money and quantities are counted in whole cents and tenths.
+ * 3000 sales of two years, in the tests from January 2025 to December 2026 (UTC), always the same
+ * ones: more of them from year to year and before Christmas, and shipping gets dearer every month.
+ * Money and quantities are counted in whole cents and tenths.
  */
 export const seedSales = () => {
   const random = randomFrom(20250101);
+  // Numbers of its own: the other fields stay what they are.
+  const randomShipping = randomFrom(20250102);
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
   const months = Array.from({ length: SALES_MONTHS }, (_, i) => {
     const month = LAST_MONTH - SALES_MONTHS + 1 + i;
-    return { month, weight: 100 + i * 3 + (month % 12 >= 10 ? 60 : 0) };
+    return { month, shipping: 1 + i / 100, weight: 100 + i * 3 + (month % 12 >= 10 ? 60 : 0) };
   });
   const rows: Record<string, unknown>[] = [];
   for (let i = 0; i < 3000; i++) {
-    const { month } = pickWeighted(months, random());
+    const { month, shipping } = pickWeighted(months, random());
     const start = Date.UTC(2025, month, 1);
     const minutes = (Date.UTC(2025, month + 1, 1) - start) / 60_000;
     const { country, home } = pickWeighted(SALES_COUNTRIES, random());
@@ -381,6 +386,7 @@ export const seedSales = () => {
     const cents = between(price[0]!, price[1]!);
     // tenths: whole pieces, kilograms in steps of a half
     const tenths = unit === "kg" ? between(1, most * 2) * 5 : between(1, most) * 10;
+    const parcels = Math.ceil(tenths / 100);
     rows.push({
       soldAt: start + between(0, minutes - 1) * 60_000,
       country,
@@ -393,7 +399,10 @@ export const seedSales = () => {
       price: (cents / 100).toFixed(2),
       unit,
       quantity: (tenths / 10).toFixed(1),
-      parcels: Math.ceil(tenths / 100),
+      parcels,
+      shippingCost: (Math.round((390 + randomShipping() * 500) * parcels * shipping) / 100).toFixed(
+        2,
+      ),
     });
   }
   const sold = ONLINE ? rows.filter((row) => (row.soldAt as number) <= Date.now()) : rows;

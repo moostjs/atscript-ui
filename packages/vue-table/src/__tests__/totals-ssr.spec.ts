@@ -5,7 +5,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
 import AsChart from "../components/as-chart.vue";
-import AsNumbers from "../components/as-numbers.vue";
+import AsKpis from "../components/as-kpis.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 
 it("a server renders the table loading, and asks for nothing", async () => {
@@ -24,7 +24,15 @@ it("a server renders the table loading, and asks for nothing", async () => {
             grouping: { by: ["country"] },
           } as never,
           {
-            default: () => [h(AsNumbers), h(AsChart, { by: "country" }), h(AsAnalyticalTable)],
+            default: () => [
+              h(AsKpis, {
+                tiles: [{ total: "revenue", label: "Revenue" }, { total: "fee" }],
+                compare: "year",
+                total: "fee",
+              }),
+              h(AsChart, { by: "country" }),
+              h(AsAnalyticalTable),
+            ],
           } as never,
         ),
     }),
@@ -36,6 +44,12 @@ it("a server renders the table loading, and asks for nothing", async () => {
   expect(html).toContain('aria-busy="true"');
   expect(html).toContain('<div class="as-chart-loading" aria-hidden="true"></div>');
   expect(html).not.toContain("<tfoot");
+  // Tiles as high as they will be; the name of the second is not known yet.
+  expect(html).toMatch(/<span class="as-kpi-name">(<!--.*?-->)*Revenue(<!--.*?-->)*<\/span>/u);
+  expect(
+    html.match(/<button type="button" class="as-kpi as-card" aria-pressed="\w+"/g),
+  ).toHaveLength(2);
+  expect(html.match(/<span class="as-kpi-bone"><\/span>/g)).toHaveLength(7);
   expect(warn).not.toHaveBeenCalled();
   warn.mockRestore();
 });

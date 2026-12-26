@@ -9,5 +9,6 @@ export default defineConfig({
   test: {
     environment: "happy-dom",
     setupFiles: "../vue-form/test-setup.ts",
+    env: { DEMO_YEAR: "2026" },
   },
 });
