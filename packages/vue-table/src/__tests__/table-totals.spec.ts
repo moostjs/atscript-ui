@@ -4,7 +4,7 @@ import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref, shallowRef } from "vue";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
-import AsNumbers from "../components/as-numbers.vue";
+import AsKpis from "../components/as-kpis.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import { useAsGroupRowsTable } from "../composables/use-as-group-rows-table";
 import { useAsGroupingBar, useAsGroupingConfig } from "../composables/use-as-grouping";
@@ -74,7 +74,10 @@ describe("the grouping of <AsTableRoot>", () => {
     expect(sales.aggregate).not.toHaveBeenCalled();
 
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const none = mountSales(sales, {}, () => [h(AsNumbers), h(AsAnalyticalTable)]);
+    const none = mountSales(sales, {}, () => [
+      h(AsKpis, { tiles: [{ total: COUNT }], compare: false }),
+      h(AsAnalyticalTable),
+    ]);
     await settle();
     expect(none.state.grouping.value).toBeNull();
     expect(sales.aggregate).not.toHaveBeenCalled();
@@ -320,113 +323,16 @@ describe("useAsGroupRowsTable", () => {
 it("`blockQuery` holds back rows and totals: nothing loads or is missing, then each goes once", async () => {
   const held = { grouping: { by: ["country"], totals: [COUNT] }, blockQuery: true };
   const { wrapper, props } = mountSales(sales, { ...held, queryRows: undefined }, () => [
-    h(AsNumbers),
+    h(AsKpis, { tiles: [{ total: COUNT }], compare: false }),
     h(AsAnalyticalTable),
   ]);
   await settle();
   const asked = () => [sales.aggregate, sales.pages].map((one) => one.mock.calls.length);
   expect(asked()).toEqual([0, 0]);
-  expect(
-    wrapper.findAll("tbody tr, tfoot, [aria-busy], .as-table-empty, .as-numbers-line"),
-  ).toHaveLength(0);
+  expect(wrapper.findAll("tbody tr, tfoot, [aria-busy], .as-table-empty")).toHaveLength(0);
   props.blockQuery = false;
   await settle();
   expect(wrapper.findAll("tbody tr")).toHaveLength(5);
-  // Rows are asked for unless told otherwise.
-  expect(asked()).toEqual([2, 1]);
-});
-
-describe("<AsNumbers>", () => {
-  const text = (wrapper: ReturnType<typeof mount>) =>
-    wrapper.findAll(".as-numbers-item").map((item) => ({
-      label: item.find("dt").text(),
-      lines: item.findAll("dd .as-numbers-line").map((line) => line.text()),
-    }));
-
-  it("the labels first, then a line per currency; old numbers stay pale while new ones come", async () => {
-    const grouping = {
-      totals: [{ fn: "sum", field: "revenue" }, { fn: "avg", field: "score" }, COUNT],
-    };
-    sales.gate.close();
-    const { wrapper, state } = mountSales(sales, { grouping }, () => h(AsNumbers));
-    await settle();
-    expect(text(wrapper).map(({ label }) => label)).toEqual(["Revenue", "Score Average", "Rows"]);
-    expect(wrapper.findAll(".as-numbers-line-loading")).toHaveLength(3);
-    expect(wrapper.get("dl").attributes("aria-busy")).toBe("true");
-    sales.gate.open();
-    await settle();
-    expect(wrapper.find(".as-numbers-line-loading").exists()).toBe(false);
-    expect(wrapper.get("dl").attributes()).toEqual({ class: "as-numbers as-card" });
-    const [revenue, , rows] = text(wrapper);
-    expect(revenue!.lines).toEqual([
-      expect.stringContaining("€"),
-      expect.stringContaining("¥"),
-      expect.stringContaining("$"),
-    ]);
-    expect(rows!.lines).toEqual(["120"]);
-
-    sales.gate.close();
-    state.query();
-    await settle();
-    expect(wrapper.get("dl").classes()).toContain("as-numbers-busy");
-    expect(text(wrapper)[2]!.lines).toEqual(["120"]);
-    sales.gate.open();
-  });
-
-  it("without a value a dash; a failure in place of the numbers, and again", async () => {
-    sales.gate.fail(new Error("no such luck"));
-    const { wrapper } = mountSales(sales, { grouping: {}, forceFilters: { country: "XX" } }, () =>
-      h(AsNumbers, { totals: [SCORE] }),
-    );
-    await settle();
-    const alert = wrapper.get("[role=alert]");
-    expect(alert.classes()).toEqual(["as-numbers-error", "as-card"]);
-    expect(alert.text()).toContain("The totals could not be loaded.");
-    expect(alert.get(".as-analytical-table-note-text").attributes("title")).toBe("no such luck");
-    sales.gate.fail(null);
-    const button = alert.get<HTMLElement>("button");
-    button.element.focus();
-    await button.trigger("click");
-    await settle();
-    expect(text(wrapper)).toEqual([{ label: "Score", lines: ["–"] }]);
-    // The button is gone: the numbers have its focus.
-    expect(document.activeElement).toBe(wrapper.get("dl").element);
-  });
-
-  it("keeps the room of the most lines while a filter leaves fewer currencies", async () => {
-    const grouping = { totals: [{ fn: "sum", field: "revenue" }, COUNT] };
-    const { wrapper, state } = mountSales(sales, { grouping }, () => h(AsNumbers));
-    await settle();
-    const room = () => wrapper.findAll("dd").map((dd) => dd.attributes("style"));
-    const width = () => wrapper.get("dd").attributes("data-room");
-    const all = text(wrapper)[0]!.lines.join("\n");
-    expect(width()).toBe(all);
-    expect(room()).toEqual(["--as-numbers-lines: 3;", "--as-numbers-lines: 1;"]);
-    state.filters.value = { isPaid: eq("true") };
-    state.query();
-    await settle();
-    expect(text(wrapper)[0]!.lines).toHaveLength(2);
-    expect(width()).toBe(all);
-    expect(room()).toEqual(["--as-numbers-lines: 3;", "--as-numbers-lines: 1;"]);
-  });
-
-  it("the slot gets what a number needs", async () => {
-    const { wrapper } = mountSales(sales, { grouping: { totals: [SCORE] } }, () =>
-      h(AsNumbers, null, {
-        default: ({
-          label,
-          fn,
-          lines,
-          lineCount,
-          roomLines,
-          column,
-          total,
-          loading,
-        }: Record<string, any>) =>
-          `${label}|${fn}|${lines.length}/${lineCount}/${roomLines.length}|${column.path}|${total.fn}|${loading}`,
-      }),
-    );
-    await settle();
-    expect(wrapper.get(".as-numbers-item").text()).toBe("Score||1/1/1|score|sum|false");
-  });
+  // The groups, the key figure and its line. Rows are asked for unless told otherwise.
+  expect(asked()).toEqual([3, 1]);
 });

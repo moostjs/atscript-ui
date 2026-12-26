@@ -37,26 +37,6 @@ const NOT_IN_LIST = new Set([
   "as-table-loading",
   "as-tag-chip",
   "as-virtual-row",
-  // Until `as-kpis.vue` is there.
-  "as-segment-select",
-  "as-kpis",
-  "as-kpis-head",
-  "as-kpis-period",
-  "as-kpis-body",
-  "as-kpis-tiles",
-  "as-kpis-busy",
-  "as-kpis-error",
-  "as-kpi",
-  "as-kpi-label",
-  "as-kpi-name",
-  "as-kpi-ref",
-  "as-kpi-amount",
-  "as-kpi-amount-text",
-  "as-kpi-change",
-  "as-kpi-note",
-  "as-kpi-line",
-  "as-kpi-area",
-  "as-kpi-bone",
 ]);
 
 const listed = new Set(Object.values(componentClasses).flat());

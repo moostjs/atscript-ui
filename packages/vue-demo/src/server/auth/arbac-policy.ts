@@ -92,6 +92,7 @@ const VIEWER_SALES_COLS = [
   "unit",
   "quantity",
   "parcels",
+  "shippingCost",
 ];
 
 /** The countries whose sales the viewer role may read. */
