@@ -49,7 +49,8 @@ defineSlots<{
 
 const { controls } = useTableContext();
 const chart = useTableChart(() => props);
-const { points, title, refs, ref: currentRef, refLabel, loading, outdated, error, isEmpty } = chart;
+const { points, title, refs, ref: currentRef, refLabel } = chart;
+const { loading, outdated, error, isEmpty, hasNothing } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
 const id = useId();
@@ -66,6 +67,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
 
 <template>
   <figure
+    v-if="!hasNothing"
     ref="root"
     class="as-chart"
     :aria-labelledby="id"

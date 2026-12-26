@@ -426,6 +426,34 @@ describe("the states", () => {
     expect([note!.className, note!.textContent]).toEqual(["as-chart-note", "No matching values"]);
   });
 
+  it("a user who may not see the field or the total gets no chart at all, once that is known", async () => {
+    for (const field of ["country", "revenue"]) {
+      const api = await salesServer();
+      const { type, fields, ...rest } = structuredClone(await api.meta()) as any;
+      delete type.type.props[field];
+      delete fields[field];
+      let answer!: (meta: never) => void;
+      api.meta.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      const { container, unmount } = await render(
+        <AsTableRoot
+          url={api.url}
+          clientFactory={api.clientFactory}
+          defaultGrouping={{}}
+          queryRows={false}
+        >
+          <AsChart by="country" total="revenue" renderEmpty={() => "none"} />
+        </AsTableRoot>,
+      );
+      await vi.waitFor(() => expect(answer).toBeDefined());
+      expect(container.querySelector("figure")!.getAttribute("aria-busy")).toBe("true");
+      answer({ ...rest, type, fields } as never);
+      await settle();
+      expect(container.innerHTML).toBe("");
+      expect(api.aggregate).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
   it("says why there is none, and asks again", async () => {
     const api = await salesServer();
     api.gate.fail(new Error("Too slow"));

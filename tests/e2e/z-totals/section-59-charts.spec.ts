@@ -381,3 +381,18 @@ test("59.12 a choice moves nothing: a second click at the same spot takes it bac
   await settled(page);
   expect(await places()).toEqual(before);
 });
+
+test("59.13 a user who may not see a field gets no chart by it", async ({ page }) => {
+  // The definition as a server without this field has it.
+  await page.route(/\/api\/db\/tables\/sales\/meta/u, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    delete body.type.type.props.country;
+    delete body.fields.country;
+    await route.fulfill({ response, json: body });
+  });
+  await gotoSales(page, "?$group=channel");
+  await expect(chartOf(page, "month").getByRole("option")).toHaveCount(24);
+  await expect(page.getByTestId("sales-charts").getByRole("figure")).toHaveCount(1);
+  await expect(chartOf(page, "country")).toHaveCount(0);
+});

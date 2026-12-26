@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from "react";
 import type { PeriodUnit } from "@atscript/ui";
-import { saysSame, useSame, type OrUndefined } from "@atscript/react-form/internal";
+import { saysSame, useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createChartList,
@@ -19,8 +19,6 @@ import { createKeepSame } from "./keep-same";
 import { useView } from "./plain";
 import type { AsTableHandle } from "./table-types";
 import { useElement } from "./use-element";
-
-export interface UseTableChartOptions extends OrUndefined<TableChartOptions> {}
 
 export interface UseTableChartReturn {
   /** How it is drawn. */
@@ -56,8 +54,10 @@ export interface UseTableChartReturn {
   outdated: boolean;
   /** Why there are no points; `refresh` asks again. */
   error: Error | null;
-  /** It has loaded, and there is nothing to show. */
+  /** It has loaded, and no row matches. */
   isEmpty: boolean;
+  /** There is nothing to draw: this user may not see `by` or `total`, or no total is chosen. */
+  hasNothing: boolean;
   refresh: () => void;
 }
 
@@ -75,13 +75,13 @@ const valueOf = ({ value }: { value: unknown }) => value;
  * ```
  */
 export function useTableChart(
-  options: UseTableChartOptions,
+  options: TableChartOptions,
   table?: AsTableHandle,
 ): UseTableChartReturn {
   const state = useCoreState("useTableChart", table);
   const chart = useUnit(
     (live) => {
-      const unit = createTableChart(state, () => live.options as TableChartOptions);
+      const unit = createTableChart(state, () => live.options);
       const keepPoints = createKeepSame<ChartPoint>(keyOf, { same: { entry: saysSame } });
       const keepTicks = createKeepSame<ChartTick>(valueOf);
       const keepRefs = createKeepSame<ChartRef>(valueOf);

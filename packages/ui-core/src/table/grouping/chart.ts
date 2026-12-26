@@ -55,16 +55,16 @@ export interface TableChartOptions {
   /** One point per value of this field; a timestamp alone takes the period of its column. */
   by: string | GroupingField;
   /** What the points show: a field alone takes its own total. Default: the first of the grouping. */
-  total?: string | GroupingTotal;
+  total?: string | GroupingTotal | undefined;
   /**
    * How it is drawn: columns for a period, else bars. The field alone decides which points there are:
    * periods in the order of time, values with the largest first.
    */
-  type?: ChartType;
+  type?: ChartType | undefined;
   /** How many values before "Others": 10 by default. A chart by a period shows 60 periods at most. */
-  limit?: number;
+  limit?: number | undefined;
   /** In place of the title. */
-  label?: string;
+  label?: string | undefined;
 }
 
 export interface ChartPoint {
@@ -138,8 +138,10 @@ export interface TableChart extends Unit {
   outdated: ComputedRef<boolean>;
   /** Why there are no points; `refresh` asks again. */
   error: ShallowRef<Error | null>;
-  /** It has loaded, and there is nothing to show. */
+  /** It has loaded, and no row matches. */
   isEmpty: ComputedRef<boolean>;
+  /** There is nothing to draw: this user may not see `by` or `total`, or no total is chosen. */
+  hasNothing: ComputedRef<boolean>;
   refresh: () => void;
 }
 
@@ -576,12 +578,13 @@ export function createTableChart(
     error,
     isEmpty: computed(
       () =>
-        !!state.grouping.value &&
+        !!asked.value &&
         !grouped.isHeld.value &&
         !loading.value &&
         !error.value &&
         points.value.length === 0,
     ),
+    hasNothing: computed(() => !!state.tableDef.value && !!state.grouping.value && !asked.value),
     refresh: loads.refresh,
     start: () =>
       startUnits([

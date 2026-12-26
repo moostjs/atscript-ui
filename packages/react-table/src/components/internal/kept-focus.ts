@@ -1,8 +1,5 @@
 import { useLayoutEffect, useState } from "react";
-import { hasNoFocus } from "./as-popover";
-
-/** The button "Try again", else the point of a chart that the Tab key reaches. */
-const NEXT = "[role=alert] button, [role=option][tabindex='0']";
+import { giveFocusBack } from "@atscript/ui-core/table";
 
 /**
  * When a render of the calling component takes out the element with the focus, as it does with the
@@ -44,18 +41,8 @@ function createKeptFocus() {
       focused = null;
       // Later: a chart whose points are replaced keeps the focus among them by itself.
       queueMicrotask(() => {
-        if (root && hasNoFocus()) giveFocus(root);
+        if (root) giveFocusBack(root);
       });
     },
   };
-}
-
-function giveFocus(root: HTMLElement): void {
-  const next = root.querySelector<HTMLElement>(NEXT);
-  if (!next && !root.hasAttribute("tabindex")) {
-    // For this once: a click on it is not to take the focus.
-    root.tabIndex = -1;
-    root.addEventListener("blur", () => root.removeAttribute("tabindex"), { once: true });
-  }
-  (next ?? root).focus({ preventScroll: true });
 }

@@ -60,6 +60,17 @@ export function hideMarks({ meta }: SalesClient): void {
   );
 }
 
+/** For a user who may not see this field: the server does not tell of it. */
+export function hideField({ meta }: SalesClient, field: string): void {
+  const read = meta.getMockImplementation()!;
+  meta.mockImplementation(async () => {
+    const { type, fields, ...rest } = structuredClone(await read()) as any;
+    delete type.type.props[field];
+    delete fields[field];
+    return { ...rest, type, fields };
+  });
+}
+
 /** Lets code be loaded, and the requests of several levels, one after the other, be answered. */
 export async function settle(): Promise<void> {
   await flushPromises();

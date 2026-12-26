@@ -127,7 +127,6 @@ export {
   type UseAsChartListOptions,
   type UseAsChartListReturn,
   type UseAsChartShownReturn,
-  type UseTableChartOptions,
   type UseTableChartReturn,
 } from "./use-table-chart";
 

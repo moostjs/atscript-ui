@@ -1,14 +1,8 @@
 import { memo, useId, type HTMLAttributes, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
-import type { ChartPoint } from "@atscript/ui-core/table";
+import type { ChartPoint, TableChartOptions } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
-import {
-  useAsChartShown,
-  useAsTableMaps,
-  useTableChart,
-  type UseTableChartOptions,
-  type UseTableChartReturn,
-} from "../hooks";
+import { useAsChartShown, useAsTableMaps, useTableChart, type UseTableChartReturn } from "../hooks";
 import { AsChartBars } from "./defaults/as-chart-bars";
 import { AsChartColumns } from "./defaults/as-chart-columns";
 import { FailedText } from "./internal/analytical-parts";
@@ -28,7 +22,7 @@ export interface AsChartHeadState extends Pick<
 }
 
 export interface AsChartProps
-  extends UseTableChartOptions, Omit<HTMLAttributes<HTMLElement>, "children"> {
+  extends TableChartOptions, Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** The drawing of this chart, in place of ours. `controls.chart` is that of all charts. */
   children?: ((drawing: AsChartDrawingProps) => ReactNode) | undefined;
   /** The content of the head: title, the point pointed at, the switch between currencies. */
@@ -46,8 +40,8 @@ export interface AsChartProps
  * <AsChart by="country" total="revenue" />
  * ```
  *
- * Other attributes (`id`, `className`, `data-…`) go to its `<figure>`. For a chart of your own:
- * `useTableChart`.
+ * A user who may not see the field or the total gets no chart. Other attributes (`id`, `className`,
+ * `data-…`) go to its `<figure>`. For a chart of your own: `useTableChart`.
  */
 export function AsChart(props: AsChartProps) {
   const { by, total, type, limit, label, children, renderHead, renderEmpty, className, ...rest } =
@@ -59,6 +53,7 @@ export function AsChart(props: AsChartProps) {
   const root = useKeptFocus();
   const { chart: Own } = useAsTableMaps().controls ?? {};
   const isOwn = !!children || !!Own;
+  if (chart.hasNothing) return null;
   return (
     <figure
       ref={root}
