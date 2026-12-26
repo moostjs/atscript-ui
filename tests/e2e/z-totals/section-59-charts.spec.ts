@@ -278,7 +278,7 @@ test("59.8 a finger slides over the columns and chooses where it lifts; a scroll
   await context.close();
 });
 
-test("59.9 without an answer each chart says so, and is asked again by itself", async ({
+test("59.9 without an answer each chart says so, and “Try again” in one is enough for both", async ({
   page,
 }) => {
   // Not the error dialog of the page: that is for a server that fails.
@@ -296,9 +296,9 @@ test("59.9 without an answer each chart says so, and is asked again by itself", 
   await month.getByRole("button", { name: "Try again" }).click();
   await expect(points(month)).toHaveCount(24);
   await expect(month.getByRole("alert")).toHaveCount(0);
-  await expect(country.getByRole("alert")).toHaveCount(1);
-  await country.getByRole("button", { name: "Try again" }).click();
+  // The currency that was missing in all of them is there: the other one comes by itself.
   await expect(points(country)).toHaveCount(4);
+  await expect(country.getByRole("alert")).toHaveCount(0);
 });
 
 test("59.9b the focus of “Try again” goes to the bars and to the key figures, not to the page", async ({

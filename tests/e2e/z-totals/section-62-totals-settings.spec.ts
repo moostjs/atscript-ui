@@ -136,6 +136,7 @@ test("62.3 steps in the panel show at once, and only the last one is asked for",
 test("62.4 dragged with the mouse: a row by its grip, a column by its header", async ({ page }) => {
   await gotoSales(page, "?$group=country&$totals=sum(quantity),sum(parcels),count(*)");
   const drag = async (from: Locator, to: Locator, share: number) => {
+    await from.scrollIntoViewIfNeeded();
     const start = await middle(from);
     const end = (await to.boundingBox())!;
     await page.mouse.move(start.x, start.y);
