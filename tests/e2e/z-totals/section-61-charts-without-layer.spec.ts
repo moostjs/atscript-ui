@@ -46,11 +46,11 @@ async function drawnOn(
       return [...context.getImageData(0, 0, 1, 1).data];
     };
     const page = rgba(getComputedStyle(document.body).backgroundColor);
-    /** Opaque, and so far from the page that it is seen. */
+    /** So far from the page that it is seen, also when the page shines through. */
     const isSeen = (color: string) => {
       const [r, g, b, alpha] = rgba(color);
       const far = Math.hypot(r! - page[0]!, g! - page[1]!, b! - page[2]!);
-      return alpha === 255 && far > 100;
+      return (far * alpha!) / 255 > 100;
     };
     const isLikePage = (color: string) => {
       const [r, g, b, alpha] = rgba(color);

@@ -245,7 +245,10 @@ test("62.8 a name that is cut off: under the mouse and at the focus", async ({ p
   await gotoSales(page, "?$group=country&$totals=avg(price),count(*)");
   await page.addStyleTag({ content: ".as-th-label-total .as-th-label-name { max-width: 1.5em }" });
   const bubble = page.locator(".as-name-bubble");
-  await totalHeader(page, "Price").locator(".as-th-label-name").hover();
+  const name = totalHeader(page, "Price").locator(".as-th-label-name");
+  // A scroll ends the hover.
+  await name.scrollIntoViewIfNeeded();
+  await name.hover();
   await expect(bubble).toHaveText("Price");
   // It lies on nothing and takes no clicks.
   await page.mouse.move(2, 2);

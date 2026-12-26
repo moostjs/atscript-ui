@@ -10,6 +10,7 @@ import {
   groupsAt,
   openPanel,
   point,
+  points,
   settled,
   totalsButton,
 } from "./sales-page";
@@ -60,11 +61,11 @@ test("58.2 a view holds the choice in a chart", async ({ page }) => {
   await saveView(page, "France");
 
   await applyPickerItem(page, "Standard");
-  await expect(country.getByRole("option", { selected: true })).toHaveCount(0);
+  await expect(points(country, { selected: true })).toHaveCount(0);
   await gotoSales(page);
   await applyPickerItem(page, "France");
   await expect(point(country, "FR")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => groupsAt(page, 0)).toEqual(["FR"]);
   await settled(page);
-  await expect(country.getByRole("option")).toHaveCount(4);
+  await expect(points(country)).toHaveCount(4);
 });

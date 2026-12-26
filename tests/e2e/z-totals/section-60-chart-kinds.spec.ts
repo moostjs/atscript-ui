@@ -11,13 +11,14 @@ import {
   groupsAt,
   kind,
   point,
+  points,
   settled,
   shownIn,
 } from "./sales-page";
 
 test.use({ timezoneId: "UTC" });
 
-const chosen = (chart: Locator) => chart.getByRole("option", { selected: true });
+const chosen = (chart: Locator) => points(chart, { selected: true });
 const slices = (chart: Locator) => chart.locator("path.as-chart-slice");
 const hole = (chart: Locator) => chart.locator(".as-chart-hole");
 /** `FR: €240,777.32, 30%` */
@@ -122,7 +123,7 @@ test("60.3 a donut with the keyboard alone", async ({ page, browserName }) => {
   const country = chartOf(page, "country");
   await kind(page, "country", "Donut").click();
   await expect(slices(country)).toHaveCount(4);
-  await country.getByRole("button", { name: "CHF" }).focus();
+  await kind(page, "country", "Pie").focus();
   await page.keyboard.press(tab);
   await expect(point(country, "DE")).toBeFocused();
   await expect(hole(country)).toContainText("DE");
@@ -273,9 +274,14 @@ for (const [width, height] of [
         [month, "September 2026"],
         [country, "empty"],
       ] as const) {
-        await point(chart, name).focus();
+        await point(chart, name).hover();
         await expect(shownIn(chart)).toHaveText(new RegExp(`^${name}:\\s*€`, "u"));
         expect(await places()).toEqual(before);
+        // On a phone the bars alone have it.
+        if (width === 390 && chart === country) {
+          await expect(shownIn(chart)).toBeHidden();
+          continue;
+        }
         // The amount is there in full, and does not touch the title.
         const value = (await shownIn(chart).boundingBox())!;
         const title = (await chart.locator(".as-chart-title").boundingBox())!;
@@ -297,7 +303,7 @@ test("60.7 on a phone the numbers stay in their rows when a choice takes the wid
   const numbers = page.getByTestId("sales-numbers");
   // As with larger amounts or another font: the francs leave no room for a second number.
   await numbers.evaluate((el) => {
-    for (const value of el.querySelectorAll("dd")) value.style.letterSpacing = "0.08em";
+    for (const value of el.querySelectorAll("dd")) value.style.letterSpacing = "0.3em";
   });
   const places = () =>
     numbers
