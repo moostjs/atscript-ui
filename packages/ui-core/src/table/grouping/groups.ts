@@ -120,6 +120,8 @@ export interface TableGroups extends Unit {
   error: ComputedRef<Error | null>;
   /** Everything is loaded, and no row matches. Not where neither levels nor totals are chosen. */
   isEmpty: ComputedRef<boolean>;
+  /** This user may see no field to group by and none to total: there is nothing to choose either. */
+  hasNothing: ComputedRef<boolean>;
   /** For a screen reader: how many groups the one opened last has, or the `note`. */
   message: ComputedRef<string>;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
@@ -637,6 +639,13 @@ export function createTableGroups(
     outdated,
     error,
     isEmpty,
+    hasNothing: computed(
+      () =>
+        !!state.tableDef.value &&
+        !!state.grouping.value &&
+        state.dimensions.value.length === 0 &&
+        grouped.offered.value.all.length === 0,
+    ),
     message,
     note,
 

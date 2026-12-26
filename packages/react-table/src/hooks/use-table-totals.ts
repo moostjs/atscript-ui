@@ -116,6 +116,8 @@ export interface UseTableGroupsReturn {
   error: Error | null;
   /** Everything is loaded, and no row matches. Not where neither levels nor totals are chosen. */
   isEmpty: boolean;
+  /** This user may see no field to group by and none to total: there is nothing to choose either. */
+  hasNothing: boolean;
   /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has, or the `note`. */
   message: string;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */

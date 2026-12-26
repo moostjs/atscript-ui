@@ -47,6 +47,19 @@ export async function openSalesClient() {
 }
 export type SalesClient = Awaited<ReturnType<typeof openSalesClient>>;
 
+/** For a user who may see no field to group by and none to total. */
+export function hideMarks({ meta }: SalesClient): void {
+  const read = meta.getMockImplementation()!;
+  meta.mockImplementation(async () =>
+    JSON.parse(
+      JSON.stringify(await read()).replaceAll(
+        /"db\.column\.(dimension|measure)":true/gu,
+        '"x":true',
+      ),
+    ),
+  );
+}
+
 /** Lets code be loaded, and the requests of several levels, one after the other, be answered. */
 export async function settle(): Promise<void> {
   await flushPromises();

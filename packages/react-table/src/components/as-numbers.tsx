@@ -27,6 +27,7 @@ export function AsNumbers({ totals, children, className, ...attributes }: AsNumb
       </div>
     );
   }
+  if (!loading && numbers.length === 0) return null;
   return (
     <dl
       {...attributes}
