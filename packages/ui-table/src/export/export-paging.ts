@@ -1,18 +1,23 @@
 import type { Uniquery } from "@uniqu/core";
 
 /** Default page size used by the export pager when the caller gives none. */
-export const DEFAULT_EXPORT_PAGE_SIZE = 500;
+export const DEFAULT_EXPORT_PAGE_SIZE = 1000;
+/** How many requests the export pager has on their way at once when the caller gives no number. */
+export const DEFAULT_EXPORT_CONCURRENCY = 3;
 
 /** One page of an export run — the subset of `PageResult` the pager needs. */
 export interface ExportPage {
   data: Record<string, unknown>[];
   /** Total row count, when the endpoint reports one. */
   count?: number;
+  /** The page size the endpoint used, when it gives fewer rows at once than asked for. */
+  itemsPerPage?: number;
 }
 
 /**
  * Fetches one page of the export query, as `client.pages(query, page, size, { signal })` does.
- * `options` is there when the export has a `signal`: pass it on, and a cancel ends the request.
+ * Pass `options` on: a cancel, or another page that fails, then ends the request. It is asked for
+ * several pages at the same time.
  */
 export type ExportPageFetcher = (
   query: Uniquery,
@@ -35,9 +40,11 @@ export interface CollectExportRowsOptions<T = Record<string, unknown>> {
   query: Uniquery;
   /** Rows per request. Default {@link DEFAULT_EXPORT_PAGE_SIZE}. */
   pageSize?: number;
+  /** Requests at the same time. Default {@link DEFAULT_EXPORT_CONCURRENCY}. */
+  concurrency?: number;
   fetchPage: ExportPageFetcher;
   /**
-   * Aborts at once, also while a page is on its way; the returned promise rejects with
+   * Aborts at once, also while pages are on their way; the returned promise rejects with
    * {@link ExportAbortError}.
    */
   signal?: AbortSignal;
@@ -51,6 +58,16 @@ export interface CollectExportRowsOptions<T = Record<string, unknown>> {
    * Identity by default.
    */
   mapRow?: (row: Record<string, unknown>) => T;
+  /**
+   * Takes the rows of each page, in the order of the query. The result then has no `rows`, so that
+   * no more than a few pages are held. The next pages wait for a returned promise.
+   */
+  onRows?: (rows: T[]) => void | Promise<void>;
+  /**
+   * The fields that name a row ({@link withStableOrder}). When an endpoint gives a page in parts,
+   * a row they show to be there already is not taken twice.
+   */
+  primaryKeys?: readonly string[];
 }
 
 /**
@@ -73,59 +90,134 @@ export function withStableOrder(query: Uniquery, primaryKeys: readonly string[])
 }
 
 /**
- * Page through `query` until the endpoint runs out of rows, collecting every
- * row into one array.
+ * Page through `query` until the endpoint runs out of rows, collecting every row into one array, or
+ * handing them to `onRows`.
  *
- * Stops when a page comes back short (fewer rows than `pageSize`), when the
- * reported `count` is reached, or when `maxRows` is hit. An abort of `signal`
- * ends it at once: the page on its way is not waited for.
+ * The first page is asked for alone, as it brings the count; the others then side by side, and the
+ * rows keep their order. Without a count one page follows the other, until one comes back short
+ * (fewer rows than `pageSize`). It also ends when `maxRows` is hit. An abort of `signal`, or a page
+ * that fails, ends it at once, with all requests on their way.
+ *
+ * An endpoint may give fewer rows at once than asked for: while the count says there are more, the
+ * missing ones are asked for in smaller pages.
  */
 export async function collectExportRows<T = Record<string, unknown>>(
   opts: CollectExportRowsOptions<T>,
 ): Promise<{ rows: T[]; total?: number }> {
-  const pageSize = opts.pageSize && opts.pageSize > 0 ? opts.pageSize : DEFAULT_EXPORT_PAGE_SIZE;
+  const { signal, maxRows = Infinity, primaryKeys = [] } = opts;
   const mapRow = opts.mapRow ?? ((row: Record<string, unknown>) => row as unknown as T);
-  const { signal } = opts;
+  const concurrency = Math.max(1, opts.concurrency ?? DEFAULT_EXPORT_CONCURRENCY);
   const rows: T[] = [];
+  /** Always divides `offset`: pages are asked for by their number. */
+  let size = opts.pageSize && opts.pageSize > 0 ? opts.pageSize : DEFAULT_EXPORT_PAGE_SIZE;
+  let offset = 0;
   let total: number | undefined;
-  let page = 1;
+  let arrived = 0;
+  let given = 0;
+  let isAtEnd = false;
 
-  for (;;) {
-    const result = await (signal
-      ? untilAborted(signal, () => opts.fetchPage(opts.query, page, pageSize, { signal }))
-      : opts.fetchPage(opts.query, page, pageSize));
-    if (page === 1 && typeof result.count === "number") total = result.count;
-    const data = result.data ?? [];
-    // Truncate once, before the push loop, so `maxRows` is never exceeded and
-    // the rows past the ceiling are not projected at all.
-    const take =
-      opts.maxRows === undefined ? data.length : Math.min(data.length, opts.maxRows - rows.length);
-    for (let i = 0; i < take; i++) rows.push(mapRow(data[i]!));
-    opts.onProgress?.(rows.length, total);
-    if (
-      data.length < pageSize ||
-      (opts.maxRows !== undefined && rows.length >= opts.maxRows) ||
-      (total !== undefined && rows.length >= total)
-    ) {
-      break;
+  if (signal?.aborted) throw new ExportAbortError();
+  const requests = new AbortController();
+  let fail!: (error: unknown) => void;
+  const failed = new Promise<never>((_, reject) => (fail = reject));
+  failed.catch(() => {});
+  const onAbort = () => fail(new ExportAbortError());
+  signal?.addEventListener("abort", onAbort);
+
+  const ask = (at: number, count: number) =>
+    opts.fetchPage(opts.query, at / count + 1, count, { signal: requests.signal });
+
+  /** The rows of the page at `offset`, in as many requests as the endpoint takes for it. */
+  async function read(): Promise<T[]> {
+    const start = offset;
+    const asked = size;
+    offset += size;
+    const page = await ask(start, asked);
+    const data = [...(page.data ?? [])];
+    total ??= page.count;
+
+    const own = page.itemsPerPage;
+    const isSmaller = own !== undefined && own > 0 && own < asked && data.length <= own;
+    if (isSmaller && start === 0) offset = size = own;
+    const end = Math.min(
+      start + (isSmaller && start === 0 ? own : asked),
+      page.count ?? 0,
+      maxRows,
+    );
+    let part = data.length;
+    while (part > 0 && start + data.length < end) {
+      const missing = data.length;
+      part = divisorOf(asked, part);
+      const known = missing - (missing % part);
+      const more = (await ask(start + known, part)).data ?? [];
+      data.push(...newRows(data, more, missing - known, primaryKeys));
+      if (data.length === missing) break;
+      // What follows is asked for at once in pages that the endpoint gives whole.
+      if (start + asked === offset) size = part;
+      part = Math.min(part, more.length);
     }
-    page++;
+
+    // More than asked for is all there is: the endpoint has no pages.
+    if (data.length === 0 || data.length > asked) isAtEnd = true;
+    if (total === undefined && data.length < size) isAtEnd = true;
+    const mapped: T[] = [];
+    for (let i = 0; i < data.length && start + i < maxRows; i++) mapped.push(mapRow(data[i]!));
+    arrived += mapped.length;
+    opts.onProgress?.(arrived, total);
+    return mapped;
   }
 
+  async function give(page: T[]): Promise<void> {
+    const part = given + page.length > maxRows ? page.slice(0, maxRows - given) : page;
+    given += part.length;
+    if (opts.onRows) await opts.onRows(part);
+    else for (const row of part) rows.push(row);
+  }
+
+  try {
+    const pages: Promise<T[]>[] = [];
+    const next = () => {
+      const page = read();
+      page.catch(fail);
+      return page;
+    };
+    const hasMore = () => !isAtEnd && offset < Math.min(total ?? Infinity, maxRows);
+    // Until the count is known, one at a time.
+    const fill = () => {
+      while (hasMore() && pages.length < (total === undefined ? 1 : concurrency))
+        pages.push(next());
+    };
+    fill();
+    while (pages.length > 0) {
+      const page = await Promise.race([failed, pages.shift()!]);
+      fill();
+      await Promise.race([failed, give(page)]);
+    }
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+    requests.abort();
+  }
   return { rows, total };
 }
 
-/** What `run` gives, or the rejection of an abort, whichever comes first. */
-async function untilAborted<T>(signal: AbortSignal, run: () => Promise<T>): Promise<T> {
-  if (signal.aborted) throw new ExportAbortError();
-  let onAbort!: () => void;
-  const aborted = new Promise<never>((_, reject) => {
-    onAbort = () => reject(new ExportAbortError());
-    signal.addEventListener("abort", onAbort);
-  });
-  try {
-    return await Promise.race([aborted, run()]);
-  } finally {
-    signal.removeEventListener("abort", onAbort);
-  }
+/** The largest number up to `max` that divides `size`. */
+function divisorOf(size: number, max: number): number {
+  let part = Math.min(size, max);
+  while (size % part !== 0) part--;
+  return part;
+}
+
+/** The rows of `more` that `data` lacks. `overlap`: so many of the first ones it has by their place. */
+function newRows(
+  data: readonly Record<string, unknown>[],
+  more: readonly Record<string, unknown>[],
+  overlap: number,
+  primaryKeys: readonly string[],
+): Record<string, unknown>[] {
+  const keyOf = (row: Record<string, unknown>) =>
+    JSON.stringify(primaryKeys.map((path) => row[path]));
+  const isNamed = primaryKeys.length > 0 && more.every((row) => primaryKeys.every((k) => k in row));
+  if (!isNamed) return more.slice(overlap);
+  const known = new Set(data.map(keyOf));
+  return more.filter((row) => !known.has(keyOf(row)));
 }

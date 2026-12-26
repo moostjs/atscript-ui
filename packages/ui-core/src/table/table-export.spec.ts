@@ -112,6 +112,32 @@ describe("createTableExport", () => {
     expect(exporting.value).toBe(false);
   });
 
+  it("asks for 1000 rows at a time: the first alone, then three side by side", async () => {
+    const { state } = setup();
+    let running = 0;
+    const most: number[] = [];
+    const queryFn = vi.fn(async (_query: Uniquery, page: number, size: number) => {
+      most.push(++running);
+      await new Promise((resolve) => setTimeout(resolve));
+      running--;
+      const start = (page - 1) * size;
+      const data = Array.from({ length: Math.min(size, 5500 - start) }, (_, i) => ({
+        id: start + i,
+      }));
+      return { data, count: 5500, page, itemsPerPage: size, pages: 6 };
+    });
+    state.fetchPage = queryFn;
+    const { exportRows } = createTableExport(state);
+    const result = await exportRows({ format: "rows", columns: ["id"] });
+    expect(result.format === "rows" && result.rows.map(([id]) => id)).toEqual(
+      Array.from({ length: 5500 }, (_, i) => i),
+    );
+    expect(queryFn.mock.calls.map(([, page, size]) => [page, size])).toEqual(
+      [1, 2, 3, 4, 5, 6].map((page) => [page, 1000]),
+    );
+    expect([most[0], Math.max(...most)]).toEqual([1, 3]);
+  });
+
   it("aborts between pages and clears the in-flight flag", async () => {
     const { state, seen } = setup({ total: 100 });
     const controller = new AbortController();
@@ -148,10 +174,11 @@ describe("createTableExport", () => {
       const { exportRows, exporting } = createTableExport(state);
       const controller = new AbortController();
       const run = exportRows({ signal: controller.signal });
-      expect(signals).toEqual([controller.signal]);
+      expect(signals.map((signal) => signal!.aborted)).toEqual([false]);
 
       controller.abort();
       await expect(run).rejects.toMatchObject({ name: "AbortError" });
+      expect(signals[0]!.aborted).toBe(true);
       expect(exporting.value).toBe(false);
       answer(method === "query" ? [{ id: 1 }] : { data: [{ id: 1 }], count: 1 });
       await Promise.resolve();

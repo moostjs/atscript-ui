@@ -408,8 +408,13 @@ export { formatFieldValue } from "./cells/field-value";
 // ── Export (CSV writer + paging iterator) ──────────────────
 export type { CsvOptions, ExportScalar } from "./export/csv";
 export { csvCell, toCsv } from "./export/csv";
-export type { ExportPage, ExportPageFetcher } from "./export/export-paging";
+export type {
+  CollectExportRowsOptions,
+  ExportPage,
+  ExportPageFetcher,
+} from "./export/export-paging";
 export {
+  DEFAULT_EXPORT_CONCURRENCY,
   DEFAULT_EXPORT_PAGE_SIZE,
   ExportAbortError,
   collectExportRows,

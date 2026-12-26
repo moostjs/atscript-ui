@@ -358,6 +358,8 @@ export async function loadValueHelpTexts(
     const slot = texts.slots.get(code);
     const wait = slot === undefined ? ask(texts, code, value) : slot;
     if (wait instanceof Promise) waits.add(wait);
+    // Asked for now: not among the first to go when others come in before it is read.
+    else if (slot !== undefined) touch(texts.slots, code, slot);
   }
   await Promise.all(waits);
 }

@@ -30,14 +30,19 @@ export interface ExportRowsOptions {
   columns?: "visible" | string[];
   /** `'csv'` (default) renders a CSV string; `'rows'` returns scalar arrays. */
   format?: "csv" | "rows";
-  /** Rows per request while paging. Default 500. */
+  /** Rows per request while paging. Default 1000. */
   pageSize?: number;
   /**
-   * Cancels the run at once, with the request on its way (a `queryFn` of the app gets the signal,
+   * Requests at the same time. Default 3. The first one goes alone, as it brings the number of rows;
+   * an endpoint that does not tell it is asked page after page.
+   */
+  concurrency?: number;
+  /**
+   * Cancels the run at once, with all requests on their way (a `queryFn` of the app gets a signal,
    * too); the promise rejects with an `AbortError`.
    */
   signal?: AbortSignal;
-  /** Called after each settled page. `total` is the first page's `count`, when the endpoint reports one. */
+  /** Called after each page that has come. `total` is the first page's `count`, when the endpoint reports one. */
   onProgress?: (done: number, total?: number) => void;
   /** Global cell formatter, applied to every column that has no `formatters` entry. */
   formatCell?: ExportCellFormatter;
@@ -151,9 +156,10 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     const columnPaths = columns.map((c) => c.path);
     // `buildQuery` drops client-owned columns from `$select` itself, so a
     // display column in the export list costs nothing on the wire.
+    const primaryKeys = state.tableDef.value?.primaryKeys ?? [];
     const query = withStableOrder(
       state.buildQuery({ columnPaths, includeActions: false }),
-      state.tableDef.value?.primaryKeys ?? [],
+      primaryKeys,
     );
     const resolvers = resolversFor(columns, opts);
     // The paths that are no column, until a row has something for them.
@@ -166,7 +172,9 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
       // page of raw rows at a time instead of the whole dataset twice.
       const { rows: matrix, total } = await collectExportRows<ExportScalar[]>({
         query,
+        primaryKeys,
         pageSize: opts.pageSize,
+        concurrency: opts.concurrency,
         maxRows: opts.maxRows,
         signal: opts.signal,
         // a page's codes read their dictionary texts first (one batched read per dictionary)
@@ -175,7 +183,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
           opts.signal?.throwIfAborted();
           await state.loadValueTexts(columns, result.data ?? []);
           // a lower bound is no total: the export goes on until a short page
-          return result.more ? { data: result.data } : result;
+          return result.more ? { ...result, count: undefined } : result;
         },
         mapRow: (row) => {
           const cells = resolvers.map((resolve) => resolve(row));
