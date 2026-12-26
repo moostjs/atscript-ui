@@ -63,22 +63,22 @@ The [functions](#functions) of a table. It is the same object at every render, w
 
 **What the user has chosen.** `table.set({ … })` writes these (type `AsTableModels`). Pass new arrays and objects, do not change the old ones.
 
-| State                           | Holds                                                                                                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `filters`                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
-| `filterFields`                  | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
-| `residualFilters`               | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
-| `sorters`                       | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
-| `grouping`                      | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
-| `searchTerm`                    | The search text                                                                                                                                           |
-| `ignoreSortersWhenSearched`     | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
-| `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
-| `columnNames`                   | The paths of the visible columns, in their order                                                                                                          |
-| `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                                                                                                |
-| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
-| `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
-| `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                                                                                            |
-| `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"`, `"sorters"` or `"groups"`                                                                 |
+| State                                         | Holds                                                                                                                                                     |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`                                     | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
+| `filterFields`                                | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
+| `residualFilters`                             | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
+| `sorters`                                     | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
+| `grouping`                                    | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
+| `searchTerm`                                  | The search text                                                                                                                                           |
+| `ignoreSortersWhenSearched`                   | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
+| `pagination`                                  | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
+| `columnNames`                                 | The paths of the visible columns, in their order                                                                                                          |
+| `columnWidths`                                | `{ due: { w: "160px", d: "160px" } }`: now, and by default                                                                                                |
+| `selectedRows`                                | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
+| `querySelection`                              | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
+| `topIndex`                                    | In an `<AsWindowTable>`: the first row in view                                                                                                            |
+| `configDialogOpen`, `configTab`, `configTabs` | Whether the settings are open, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`, and [which tabs](/tables/config-dialog#tabs) they have             |
 
 **The rows.**
 
@@ -220,7 +220,7 @@ The options are the props of [`<AsTable>`](/api/react-table#astable) that say ho
 | `useAsSelectAll(grid)`                          | What `renderSelectHeader` gets, and `controlProps` for the checkbox                                                                                     |
 | `useAsTableRows(grid)`                          | `rows`, one [`AsRowView`](#asrowview) for each; `bodyProps` for the `<tbody>`; `spaceAbove` and `spaceBelow`, the height of the rows that are not drawn |
 | `useAsTableStatus(grid)`                        | `kind`: `"error"`, `"empty"` or `undefined`. `error`, `retry`, `searchTerm`, `noMatchText`, `hasActiveFilters`, `clearFilters`                          |
-| `useAsCellComponents(columns)`                  | The component of each column, by path, from `types` and `components`                                                                                    |
+| `useAsCellComponents(columns, grid?)`           | The component of each column, by path, from `types` and `components`. With the grid, our cells show its `cellStatus`                                    |
 | `useAsTableMaps()`                              | `types`, `components`, `controls` and the maps for forms, as `<AsTableRoot>` got them                                                                   |
 | `useAsControls({ filterField: AsFilterField })` | The component of the app for a part, else the given one                                                                                                 |
 
@@ -261,7 +261,7 @@ interface AsRowView {
   selectable: boolean;
   /** Why not. */
   reason: string | undefined;
-  /** From `rowClass` and `rowAttrs`. */
+  /** From `rowClass`, `rowAttrs` and `rowStatus`. */
   className: string | undefined;
   attributes: AsRowAttributes | undefined;
   /** In a window table: the place on the screen, `key` for the fastest scrolling. */
@@ -343,7 +343,7 @@ For an input outside of the table, such as a search box: the arrow keys move thr
 function useTableRenderer(given: UseTableRendererOptions, table?: AsTableHandle): ColumnDef[];
 ```
 
-For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
+For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), what values mean (`cellStatus`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
 
 ## Texts and language {#value-texts}
 
@@ -352,6 +352,8 @@ For rows that you draw without `useAsTableGrid()`: tells the table how they are 
 function useCellText(row: AsRow, column: ColumnDef): string;
 /** The texts of a list. `undefined` if there are objects in it. */
 function useCellItems(row: AsRow, column: ColumnDef): string[] | undefined;
+/** What `cellStatus` of the table says of this cell. */
+function useCellStatus(row: AsRow, column: ColumnDef): UiStatusInfo | undefined;
 
 /** The language and the time zone of cells. */
 function useCellLocale(): UseCellLocaleReturn;
@@ -503,7 +505,7 @@ What our filter bar and dialogs are made of. All members are in the types, such 
 
 ## Groups and totals {#totals}
 
-For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guides: [Totals in Your Own Design](/tables/own-totals), [Your Own Chart](/tables/own-charts).
+For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guides: [Totals in Your Own Design](/tables/own-totals), [Your Own Chart](/tables/own-charts), [KPI tiles without our look](/tables/kpis#own).
 
 ### `useTableTotals()` {#usetabletotals}
 
@@ -587,6 +589,178 @@ interface TotalCell {
 }
 ```
 
+### `useTableKpis()` {#usetablekpis}
+
+```typescript
+function useTableKpis(options: TableKpisOptions, table?: AsTableHandle): UseTableKpisReturn;
+```
+
+All of the [KPI tiles](/tables/kpis) but their elements: the numbers, what they are compared with, and a line of months. The options are the props of [`<AsKpis>`](/api/react-table#askpis). They may be new at every render, with functions in them: that asks for nothing. Guide: [Without our look](/tables/kpis#own).
+
+#### `TableKpisOptions` {#tablekpisoptions}
+
+| Option    | Default                     | Meaning                                                |
+| --------- | --------------------------- | ------------------------------------------------------ |
+| `tiles`   | required                    | The tiles, in their order                              |
+| `compare` | required                    | `"year"`, `"before"` or `false` (type `PeriodCompare`) |
+| `date`    | the only `number.timestamp` | The timestamp to compare by                            |
+| `total`   | —                           | The `total` of the chosen tile, for `isChosen`         |
+
+#### `KpiTile` {#kpitile}
+
+```typescript
+interface KpiTile {
+  /** `"revenue"` with its own total, or `{ fn: "count", field: "*" }`. */
+  total: string | GroupingTotal;
+  /** In place of the label of the field. */
+  label?: string;
+  /** Which way is good. Without it the change is grey. */
+  better?: "more" | "less";
+  /** Worse by up to this part is a warning, by more an error. Default `0.05`. */
+  tolerance?: number;
+  /** Your own rule, in place of `better` and `tolerance`. */
+  status?: (of: KpiJudged) => UiStatusAnswer;
+  /** What the number should be. Nothing, or not more than 0: the tile shows the change. */
+  target?: (of: KpiTargetFor) => number | null | undefined;
+}
+/** All amounts in the main unit: euros, not cents. */
+interface KpiJudged {
+  value: number;
+  /** The number of the period before; `null` for none. */
+  before: number | null;
+  /** `0.032` for +3.2%; `null` when `before` is `null`, 0 or less. */
+  change: number | null;
+  target: number | undefined;
+}
+interface KpiTargetFor {
+  /** The currency that shows; `undefined` for a number without one. */
+  currency: string | undefined;
+  unit: string | undefined;
+  /** The period in milliseconds, `end` is the first moment after it. A running one ends now. */
+  start: number | undefined;
+  end: number | undefined;
+  /** What the user has filtered, by field. */
+  filters: FieldFilters;
+}
+```
+
+A `target` that is not needed for every currency or filter returns nothing: [A target](/tables/kpis#target). [`UiStatusAnswer`](/api/react-table#cellstatusmap) is what a status of a cell can be, too.
+
+#### `UseTableKpisReturn` {#kpi}
+
+| Member               | Holds                                                                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`              | One `Kpi` for each tile, without those of fields that this user may not see. They are there from the start, before their numbers                                                   |
+| `period`             | The text above: `KpiPeriod`. `undefined` before the first numbers, and without a timestamp                                                                                         |
+| `switches`           | One `KpiSwitch` for each field with more than one currency or unit: as a rule one or none. While these tiles are on the page, the charts follow it and have no `refs` of their own |
+| `hasLines`           | The tiles have a line, or a place for it. `false` when the server cannot [group by month](/tables/kpis#servers)                                                                    |
+| `loading`            | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                  |
+| `outdated`           | The same, and old numbers are there meanwhile                                                                                                                                      |
+| `error`, `refresh()` | Why there are no numbers, else `null`; asks again                                                                                                                                  |
+| `hasNothing`         | This user may not see any of the totals: leave out all of it                                                                                                                       |
+
+```typescript
+interface Kpi {
+  /** For your list: it never changes. */
+  key: string;
+  /** The `total` as you wrote it, for a click. */
+  asked: string | GroupingTotal;
+  total: GroupingTotal;
+  /** `undefined` for the number of rows. */
+  column: ColumnDef | undefined;
+  /** `"Revenue"`. Empty until the table knows its fields, unless the tile has a `label`. */
+  label: string;
+  /** `"EUR"`, `"all currencies"`; empty when the table has only one. */
+  refText: string;
+  /** `"€302,290"`, or `"–"` for no value; empty before the first number. */
+  text: string;
+  /** `"€302,290.15"` */
+  exact: string;
+  /** In the main unit of the currency. */
+  value: number | null;
+  before: number | null;
+  target: number | undefined;
+  /** `undefined`: nothing to compare with, or not loaded yet. */
+  change: KpiChange | undefined;
+  /** `undefined`: fewer than two months with a value, or not loaded yet. */
+  line: KpiLine | undefined;
+  isChosen: boolean;
+  /** What has not come yet. */
+  loading: { number: boolean; change: boolean; line: boolean };
+}
+interface KpiChange {
+  /** `"+3.2%"`, `"96%"` of a target, `"+€1,234.00"` from zero; empty when there is only a `note`. */
+  text: string;
+  /** With its word, for a screen reader. `undefined`: grey, without an icon. */
+  status: { status: UiStatus; text: string } | undefined;
+  /** `"from €293,051"`, `"of the target €313,000"`, `"nothing before"`. */
+  note: string;
+}
+/** For an SVG with `viewBox="0 0 100 100"`. */
+interface KpiLine {
+  path: string;
+  /** From the line down to zero, to fill. */
+  area: string;
+  /** The months with a value. */
+  points: KpiLinePoint[];
+  /** The last one. */
+  end: KpiLinePoint;
+}
+interface KpiLinePoint {
+  key: string;
+  /** In percent, from the left and from the top. */
+  x: number;
+  y: number;
+  /** `"Oct 2025: €24,310"` */
+  text: string;
+}
+interface KpiPeriod {
+  /** `"1 Jan – 9 Oct 2026"` */
+  text: string;
+  /** `"compared with 1 Jan – 9 Oct 2025."`, or why nothing is compared. */
+  note: string;
+  /** `"Lines: Oct 2025 – Sep 2026."` */
+  lines: string;
+  /** Why nothing is compared. */
+  why: KpiWhyNot | undefined;
+}
+type KpiWhyNot =
+  | "all" // the date has no filter
+  | "open" // the filter has no first day
+  | "several" // several periods
+  | "unclear" // the filter says no time
+  | "ahead" // the period is still to come
+  | "other" // another filter cuts one of the two periods
+  | "nothing" // no rows before
+  | "begins"; // the table begins too late
+/** The switch between the currencies. */
+interface KpiSwitch {
+  key: string;
+  /** `"Currency"`: the label of the field. */
+  label: string;
+  /** `{ value, text, isDisabled }`: a currency without rows now cannot be chosen. */
+  refs: KpiRef[];
+  /** The one that shows. */
+  ref: string | undefined;
+  /** More than five: better a list than buttons. */
+  isList: boolean;
+  set: (value: string) => void;
+}
+interface KpiRef {
+  value: string;
+  text: string;
+  isDisabled: boolean;
+}
+```
+
+#### `kpiPointAt()` {#kpipointat}
+
+```typescript
+function kpiPointAt(line: KpiLine | undefined, event: React.PointerEvent): KpiLinePoint | undefined;
+```
+
+The month of a line nearest to the pointer. Call it in `onPointerMove` of the element around the line. For a finger it is `undefined`: that one scrolls.
+
 ### `useTableChart()` {#usetablechart}
 
 ```typescript
@@ -595,25 +769,25 @@ function useTableChart(options: TableChartOptions, table?: AsTableHandle): UseTa
 
 All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/react-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. A point is the same object as long as it says the same.
 
-| Member                         | What it is                                                                                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                               |
-| `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing |
-| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                  |
-| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                 |
-| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined`  |
-| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                              |
-| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                     |
-| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                               |
-| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                              |
-| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. Empty for plain numbers                                                  |
-| `refLabel`                     | The label of the field with the currency or unit                                                                                                     |
-| `more`                         | There are older periods than the first one: more than 60 years                                                                                       |
-| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                    |
-| `outdated`                     | The same, and old points are there meanwhile                                                                                                         |
-| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                     |
-| `isEmpty`                      | It has loaded, and no row matches                                                                                                                    |
-| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                |
+| Member                         | What it is                                                                                                                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                                                        |
+| `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing                          |
+| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                                           |
+| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                                          |
+| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined`                           |
+| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                                                       |
+| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                                              |
+| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                                                        |
+| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                       |
+| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch |
+| `refLabel`                     | The label of the field with the currency or unit                                                                                                                              |
+| `more`                         | There are older periods than the first one: more than 60 years                                                                                                                |
+| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                             |
+| `outdated`                     | The same, and old points are there meanwhile                                                                                                                                  |
+| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                                              |
+| `isEmpty`                      | It has loaded, and no row matches                                                                                                                                             |
+| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                                         |
 
 ```typescript
 interface ChartPoint {
@@ -762,16 +936,16 @@ It returns:
 
 and these functions:
 
-| Function         | What it does                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `toggle(row)`    | Opens or closes a group                                                                                                               |
-| `openAll()`      | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
-| `closeAll()`     | Closes all                                                                                                                            |
-| `loadMore(row)`  | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
-| `refresh()`      | Loads all numbers again. Returns the key of the first group                                                                           |
-| `filterOf(row?)` | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
-| `canSort(total)` | Whether the groups can be sorted by this total                                                                                        |
-| `sortBy(what)`   | By a total, or by the `"group"` itself. A second call turns the order round                                                           |
+| Function                   | What it does                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle(row)`              | Opens or closes a group                                                                                                               |
+| `openAll()`                | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
+| `closeAll()`               | Closes all                                                                                                                            |
+| `loadMore(row)`            | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
+| `refresh()`                | Loads all numbers again. Returns the key of the first group                                                                           |
+| `filterOf(row?)`           | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
+| `canSort(total)`           | Whether the groups can be sorted by this total                                                                                        |
+| `sortBy(what, direction?)` | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                      |
 
 ```typescript
 interface GroupRow {

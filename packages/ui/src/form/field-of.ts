@@ -1,20 +1,54 @@
 import type { FormDef, FormFieldDef } from "./types";
 
-/** What {@link fieldOf} takes as a path; any text where the type of the data is not known. */
-export type FieldPathOf<TData> = unknown extends TData
+/** Nothing is named below these: a list or a date is one value. */
+type OneValue =
+  | string
+  | number
+  | boolean
+  | bigint
+  | symbol
+  | null
+  | undefined
+  | Date
+  | readonly unknown[]
+  | ((...args: never[]) => unknown);
+
+/**
+ * The paths of the fields of a type, as {@link fieldOf} and the column maps of a table take them:
+ * `"address" | "address.city"`. Any text where the type of the data is not known.
+ *
+ * Three levels are checked and offered by the editor, what is below them is any text: a type that
+ * contains itself has no end.
+ */
+export type FieldPathOf<TData, Above extends 0[] = []> = unknown extends TData
   ? string
-  : (keyof TData & string) | `${keyof TData & string}.${string}`;
+  : TData extends OneValue
+    ? never
+    : Above["length"] extends 3
+      ? string
+      : {
+          [K in keyof TData & string]-?:
+            | K
+            | `${K}.${FieldPathOf<NonNullable<TData[K]>, [...Above, 0]>}`;
+        }[keyof TData & string];
 
 /** The type of the value at a path; `unknown` where the types do not say it. */
 export type FieldValueAt<TData, P extends string> = unknown extends TData
   ? unknown
-  : P extends keyof TData
+  : [ValueInBranches<TData, P>] extends [never]
+    ? unknown
+    : ValueInBranches<TData, P>;
+
+/** Of a union: the value in each branch that has the path. */
+type ValueInBranches<TData, P extends string> = TData extends unknown
+  ? P extends keyof TData
     ? Exclude<TData[P], undefined>
     : P extends `${infer K}.${infer Rest}`
       ? K extends keyof TData
-        ? FieldValueAt<Exclude<TData[K], null | undefined>, Rest>
-        : unknown
-      : unknown;
+        ? FieldValueAt<NonNullable<TData[K]>, Rest>
+        : never
+      : never
+  : never;
 
 /**
  * A field of a form's definition, to lay out a form by hand: `fieldOf(def, "title")`. It knows the

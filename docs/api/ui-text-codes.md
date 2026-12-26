@@ -39,6 +39,11 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_MORE`               | `+{count} more`     |
 | `UI_INVALID_VALUE`      | `Invalid value`     |
 | `UI_VALIDATION_FAILED`  | `Validation failed` |
+| `UI_STATUS_GOOD`        | `Good`              |
+| `UI_STATUS_WARNING`     | `Warning`           |
+| `UI_STATUS_ERROR`       | `Error`             |
+| `UI_STATUS_INFO`        | `Information`       |
+| `UI_STATUS_NEUTRAL`     | `Neutral`           |
 
 ## Forms
 
@@ -240,6 +245,37 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_CHART_OTHERS`               | `Others`                             |
 | `UI_CHART_NO_VALUE`             | `no value`                           |
 | `UI_CHART_FAILED`               | `The chart could not be loaded.`     |
+
+## Key figures
+
+| Code                     | English text                                              |
+| ------------------------ | --------------------------------------------------------- |
+| `UI_KPI_TITLE`           | `Key figures`                                             |
+| `UI_KPI_COMPARED`        | `compared with {period}.`                                 |
+| `UI_KPI_PERIOD`          | `{period}.`                                               |
+| `UI_KPI_PERIOD_ALL`      | `All time.`                                               |
+| `UI_KPI_PERIOD_SEVERAL`  | `Several periods.`                                        |
+| `UI_KPI_PERIOD_UNTIL`    | `Until {date}.`                                           |
+| `UI_KPI_PERIOD_FROM`     | `From {date}.`                                            |
+| `UI_KPI_WHY_ALL`         | `Choose a period to compare it with an earlier one.`      |
+| `UI_KPI_WHY_OPEN`        | `Choose its first day as well to compare it.`             |
+| `UI_KPI_WHY_SEVERAL`     | `Choose one to compare it.`                               |
+| `UI_KPI_WHY_UNCLEAR`     | `This filter on {field} cannot be compared.`              |
+| `UI_KPI_WHY_AHEAD`       | `There is nothing to compare yet.`                        |
+| `UI_KPI_WHY_OTHER`       | `Another filter limits the time, so nothing is compared.` |
+| `UI_KPI_WHY_NOTHING`     | `There is nothing in {period} to compare with.`           |
+| `UI_KPI_WHY_BEGINS`      | `The data begin only on {date}, so nothing is compared.`  |
+| `UI_KPI_WHY_BEGINS_LATE` | `The data begin too late for a comparison.`               |
+| `UI_KPI_LINES`           | `Lines: {period}.`                                        |
+| `UI_KPI_LINE_POINT`      | `{period}: {total}`                                       |
+| `UI_KPI_FROM`            | `from {total}`                                            |
+| `UI_KPI_OF_TARGET`       | `of the target {total}`                                   |
+| `UI_KPI_NOTHING_BEFORE`  | `nothing before`                                          |
+| `UI_KPI_NO_CHANGE`       | `No change`                                               |
+| `UI_KPI_ALL_CURRENCIES`  | `all currencies`                                          |
+| `UI_KPI_ALL_UNITS`       | `all units`                                               |
+| `UI_KPI_NO_ROWS`         | `No rows with these filters`                              |
+| `UI_KPI_FAILED`          | `The key figures could not be loaded.`                    |
 
 ## Filters
 

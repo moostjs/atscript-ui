@@ -6,15 +6,17 @@ description: Show the totals of a table in your own cards and lists, or in your 
 
 Cards, lists and tables of your own, with the numbers of a [table with totals](./totals). You write the elements. `useTableTotals()` and `useTableGroups()` give you the numbers as finished texts, and do the hard part: the queries, one amount for each currency, periods in the time zone of the user, loading, errors, and new numbers after each change of a filter.
 
-| You want                                           | Take                                    |
-| -------------------------------------------------- | --------------------------------------- |
-| a number in a card of yours                        | [`useTableTotals()`](#cards)            |
-| a chart                                            | [Your Own Chart](./own-charts)          |
-| the best five countries, several totals for each   | [`useTableTotals({ by })`](#by-a-field) |
-| groups that open, in your own markup               | [`useTableGroups()`](#groups)           |
-| a bar of yours to choose the groups                | [`useAsGroupingBar()`](#choose)         |
-| our table, but another look of a group or a number | [slots, and functions in React](#parts) |
-| the rows of a group in a place of yours            | [`useAsGroupRowsTable()`](#group-rows)  |
+| You want                                           | Take                                     |
+| -------------------------------------------------- | ---------------------------------------- |
+| a number in a card of yours                        | [`useTableTotals()`](#cards)             |
+| a number that says better or worse than before     | [`useTableKpis()`](./kpis#own)           |
+| a chart                                            | [Your Own Chart](./own-charts)           |
+| the best five countries, several totals for each   | [`useTableTotals({ by })`](#by-a-field)  |
+| groups that open, in your own markup               | [`useTableGroups()`](#groups)            |
+| a bar of yours to choose the groups and totals     | [`useAsGroupingBar()`](#choose)          |
+| settings of yours for them                         | [`useAsGroupingConfig()`](#settings-tab) |
+| our table, but another look of a group or a number | [slots, and functions in React](#parts)  |
+| the rows of a group in a place of yours            | [`useAsGroupRowsTable()`](#group-rows)   |
 
 They work in a component inside `<AsTableRoot>` with a [`grouping`](./totals#grouping). The empty one, `{}`, is enough. The examples use the type `Sale` of [Totals per Group](./totals#marks).
 
@@ -267,7 +269,7 @@ const { rows, total, totals, error, message, toggle, loadMore, sortBy, refresh }
     <thead>
       <tr>
         <th scope="col">Group</th>
-        <th v-for="head in totals" :key="head.key" scope="col">
+        <th v-for="head in totals" :key="head.id" scope="col">
           <button v-if="!head.issue" type="button" @click="sortBy(head.total)">
             {{ head.text }}
           </button>
@@ -333,7 +335,7 @@ export function SalesGroups() {
           <tr>
             <th scope="col">Group</th>
             {totals.map((head) => (
-              <th key={head.key} scope="col">
+              <th key={head.id} scope="col">
                 {head.issue ? (
                   <span title={head.reason}>{head.text}</span>
                 ) : (
@@ -398,6 +400,7 @@ const Cells = ({ cells }: { cells: TotalCell[] }) =>
 - **Three kinds of rows:** a `"group"`, a row `"more"` when a level has more groups than are loaded, and a row `"failed"` when a level did not load. `loadMore(row)` is for the last two.
 - A level is loaded when its group is opened. `row.loading` is `true` meanwhile.
 - **`issue` says that a total cannot be sorted by**, because it has several currencies or units. `reason` says it in words.
+- **For a menu at the head**, `sortBy(head.total, "desc")` sorts in one direction, and `head.direction` says which one is on. `head` is also a row of the [list of totals](#own-list): give its `id` to the functions there, to change the function, move the column or remove it. Take `head.id` as the key too: it stays when the function changes, and `head.key` does not.
 - `openAll()`, `closeAll()`, `pageSize` and all others are in the reference for [Vue](/api/vue-table-state#usetablegroups) and [React](/api/react-table-state#usetablegroups).
 
 ### Choose the groups {#choose}
@@ -462,9 +465,10 @@ export function GroupsBar() {
 
 :::
 
-- **Neither a keyboard nor a finger can drag a chip.** Offer `move(row.id, -1)` and `move(row.id, 1)` too, for one level up and down. Or give a button in the row `getGripProps(row)`: a finger drags there, and the arrow keys move.
+- **Neither a keyboard nor a finger can drag a chip.** Offer `move(row.id, -1)` and `move(row.id, 1)` too, for one level up and down, or a [grip](#drag).
 - `row.periods` are the periods to choose from, for `levels.setPeriod(row.id, period)`.
-- `totals` is the same kind of list for the totals. Each row is one column: `totals.step(row.id, 1)` gives it the next function, `totals.setFn(row.id, "avg")` a certain one.
+- **After "Remove" the focus is lost**, as its button is gone. `remove(row.id)` returns the `id` of the row that should get it.
+- `sort` has the order of the groups: `choices` for a list, and `set(by, direction)`.
 - All of it is in the reference for [Vue](/api/vue-table-state#useasgroupingbar) and [React](/api/react-table-state#useasgroupingbar).
 
 The groups are a part of [the state](./state) of the table, as the filters are. Your code can write them too, and all parts follow:
@@ -502,33 +506,219 @@ export function ByChannel() {
 
 :::
 
+### Choose the totals {#own-list}
+
+`totals` is the same kind of list. Each row is one column of the table, so a field can be there twice, with two functions. This component gets the lists from outside. So it works in a bar, and also in [the settings](#settings-tab):
+
+::: vue
+
+```vue
+<!-- src/TotalsList.vue -->
+<script setup lang="ts">
+import { useAsFullNames, type AsGroupingLists, type TotalRow } from "@atscript/vue-table";
+import { nextTick } from "vue";
+
+const props = defineProps<{ lists: AsGroupingLists }>();
+const { totals, message } = props.lists;
+const { rows, addable, add, remove, setFn, getGripProps } = totals;
+useAsFullNames();
+
+function choose(row: TotalRow, event: Event) {
+  const { selectedIndex } = event.target as HTMLSelectElement;
+  setFn(row.id, row.fns[selectedIndex]!.value);
+}
+// an element that moves on the page can lose the focus
+async function keepFocus({ currentTarget }: Event) {
+  await nextTick();
+  (currentTarget as HTMLElement).focus();
+}
+</script>
+
+<template>
+  <ol class="totals-list" aria-label="Totals">
+    <li v-for="row in rows" :key="row.id" :data-as-row="row.id" :class="row.drop" data-as-name-box>
+      <button
+        type="button"
+        class="grip"
+        :aria-label="`Move ${row.text}: arrow up and down`"
+        v-bind="getGripProps(row)"
+        @keydown.up.down="keepFocus"
+      >
+        ⠿
+      </button>
+      <span class="name" data-as-name>{{ row.label }}</span>
+      <select
+        :value="row.total.fn"
+        :aria-label="`Function of ${row.label}`"
+        @change="choose(row, $event)"
+      >
+        <option v-for="fn in row.fns" :key="fn.value" :value="fn.value" :disabled="fn.taken">
+          {{ fn.label }}
+        </option>
+      </select>
+      <button type="button" :aria-label="`Remove ${row.text}`" @click="remove(row.id)">×</button>
+    </li>
+  </ol>
+  <button v-for="{ field, label, again } in addable" :key="field" type="button" @click="add(field)">
+    + {{ label }}{{ again ? " again" : "" }}
+  </button>
+  <p role="status">{{ message }}</p>
+</template>
+
+<style src="./totals-list.css"></style>
+```
+
+In the bar: `<TotalsList :lists="lists" />` with `const lists = useAsGroupingBar()`.
+
+:::
+
+::: react
+
+```tsx
+// src/totals-list.tsx
+import { useAsFullNames, type AsGroupingLists } from "@atscript/react-table";
+import "./totals-list.css";
+
+export function TotalsList({ lists: { totals, message } }: { lists: AsGroupingLists }) {
+  useAsFullNames();
+  return (
+    <>
+      <ol className="totals-list" aria-label="Totals">
+        {totals.rows.map((row) => (
+          <li key={row.id} data-as-row={row.id} className={row.drop} data-as-name-box="">
+            <button
+              type="button"
+              className="grip"
+              aria-label={`Move ${row.text}: arrow up and down`}
+              {...totals.getGripProps(row)}
+            >
+              ⠿
+            </button>
+            <span className="name" data-as-name="">
+              {row.label}
+            </span>
+            <select
+              value={row.total.fn}
+              aria-label={`Function of ${row.label}`}
+              onChange={({ target }) => totals.setFn(row.id, row.fns[target.selectedIndex]!.value)}
+            >
+              {row.fns.map(({ value, label, taken }) => (
+                <option key={value} value={value} disabled={taken}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-label={`Remove ${row.text}`}
+              onClick={() => totals.remove(row.id)}
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ol>
+      {totals.addable.map(({ field, label, again }) => (
+        <button key={field} type="button" onClick={() => totals.add(field)}>
+          + {label}
+          {again && " again"}
+        </button>
+      ))}
+      <p role="status">{message}</p>
+    </>
+  );
+}
+```
+
+In the bar: `<TotalsList lists={useAsGroupingBar()} />`.
+
+:::
+
+```css
+/* src/totals-list.css */
+.totals-list {
+  padding: 0;
+}
+.totals-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  /* a long tap shows the name, and selects nothing */
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.totals-list .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.totals-list .grip {
+  touch-action: none;
+  cursor: grab;
+}
+/* where a dragged row goes */
+.totals-list .before::before,
+.totals-list .after::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  border-top: 2px solid;
+}
+.totals-list .before::before {
+  top: -1px;
+}
+.totals-list .after::after {
+  bottom: -1px;
+}
+```
+
+- **`setFn()` asks the server at once.** For two arrows beside the function, as in our list, take `step(row.id, -1)` and `step(row.id, 1)`: they skip what is taken, and the server is asked after the last step.
+- `getStepperProps(row)` on the element around the arrows lets a finger swipe, `getWordProps(row)` on a button with the function lets the arrow keys step. The reference for [Vue](/api/vue-table-state#useasgroupingbar) and [React](/api/react-table-state#useasgroupingbar) says what they need.
+- **`message` is for screen readers:** "Revenue Average, 2 of 5".
+- `addUsual()` brings back the totals of the type, for a list that is empty.
+
+### Drag with a finger and the keyboard {#drag}
+
+- **`getGripProps(row)` is for a button in the row.** Mouse, pen and finger drag the row there, and the arrow keys up and down move it. It needs two things from you: `touch-action: none` in the CSS of the button, or the page scrolls under the finger, and `data-as-row` with the `id` of the row on the element of the row.
+- **`getDragProps(row)` is for a whole chip or head.** Only the mouse drags it, so a finger can still scroll there. It has `data-as-row` in it.
+- `row.dragging` marks the row that moves, `row.drop` the one beside its new place: `"before"` or `"after"`.
+- The end of a drag is no click, and Escape ends it without a change. So the grip can also open a menu with "Move up" and "Move down", for those who can neither drag nor use the keyboard.
+- **High contrast themes**, as in Windows, take away the colors of backgrounds and all shadows. Draw the mark of a drag as a border, as above. A border that is `transparent` becomes visible there.
+
+### Names that are cut off {#full-names}
+
+`useAsFullNames()` shows the whole of a name that ends with "…", as in the list above: under a mouse that rests, at the focus of the keyboard, and at a long tap. It works everywhere on the page, not only for totals.
+
+- **`data-as-name`** marks the text that can be cut off. **`data-as-name-box`** marks what it belongs to, such as the row: the focus on any button in it shows the name.
+- Call it once in each component that has such names. It returns nothing.
+- Open your menus at a `click`, not at `pointerdown`, or a long tap opens them.
+- The bubble is an element with the class `as-name-bubble`. Our styles have it. Without them, give it `position: fixed` and `pointer-events: none`, and a `z-index` above your dialogs.
+
 ## Parts of our table {#parts}
 
 To change only how a group or a number looks, keep our components:
 
 ::: vue
 
-| Slot                              | Replaces                                                                  | Gets                                                 |
-| --------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `#group`                          | the name of a group                                                       | `row`, `text`                                        |
-| `#total`                          | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
-| `#rows`                           | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
-| `#empty`                          | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
-| the default slot of `<AsNumbers>` | one of the numbers, with its label                                        | `label`, `fn`, `lines`, `loading`, `total`, `column` |
+| Slot     | Replaces                                                                  | Gets                                                 |
+| -------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `#group` | the name of a group                                                       | `row`, `text`                                        |
+| `#total` | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
+| `#rows`  | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
+| `#empty` | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
 
 ```vue
 <!-- src/SalesTable.vue -->
 <script setup lang="ts">
-import { AsAnalyticalTable, AsNumbers } from "@atscript/vue-table";
+import { AsAnalyticalTable } from "@atscript/vue-table";
 
 const NAMES: Record<string, string> = { DE: "Germany", FR: "France" };
 </script>
 
 <template>
-  <AsNumbers v-slot="{ label, fn, lines }">
-    <dt>{{ label }} {{ fn }}</dt>
-    <dd v-for="line in lines" :key="line.key">{{ line.text }}</dd>
-  </AsNumbers>
   <AsAnalyticalTable>
     <template #group="{ row, text }">{{ NAMES[String(row.value)] ?? text }}</template>
     <template #total="{ row, text }">
@@ -543,46 +733,30 @@ const NAMES: Record<string, string> = { DE: "Germany", FR: "France" };
 
 ::: react
 
-| Prop                        | Replaces                                                                  | Gets                                                 |
-| --------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `renderGroup`               | the name of a group                                                       | `row`, `text`                                        |
-| `renderTotal`               | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
-| `renderRows`                | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
-| `renderEmpty`               | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
-| `children` of `<AsNumbers>` | one of the numbers, with its label                                        | `label`, `fn`, `lines`, `loading`, `total`, `column` |
+| Prop          | Replaces                                                                  | Gets                                                 |
+| ------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `renderGroup` | the name of a group                                                       | `row`, `text`                                        |
+| `renderTotal` | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
+| `renderRows`  | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
+| `renderEmpty` | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
 
 ```tsx
 // src/sales-table.tsx
-import { AsAnalyticalTable, AsNumbers } from "@atscript/react-table";
+import { AsAnalyticalTable } from "@atscript/react-table";
 
 const NAMES: Record<string, string> = { DE: "Germany", FR: "France" };
 
 export const SalesTable = () => (
-  <>
-    <AsNumbers>
-      {({ label, fn, lines }) => (
-        <>
-          <dt>
-            {label} {fn}
-          </dt>
-          {lines.map((line) => (
-            <dd key={line.key}>{line.text}</dd>
-          ))}
-        </>
-      )}
-    </AsNumbers>
-    <AsAnalyticalTable
-      renderGroup={({ row, text }) => NAMES[String(row.value)] ?? text}
-      renderTotal={({ row, text }) => (row === null ? <em>{text}</em> : text)}
-    />
-  </>
+  <AsAnalyticalTable
+    renderGroup={({ row, text }) => NAMES[String(row.value)] ?? text}
+    renderTotal={({ row, text }) => (row === null ? <em>{text}</em> : text)}
+  />
 );
 ```
 
 :::
 
 - `row` is `null` in the line "Total".
-- `<AsNumbers>` is a `<dl>`, so put a `<dt>` and a `<dd>` into it.
 
 ## The rows of a group {#group-rows}
 
@@ -699,25 +873,57 @@ In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the sam
 
 ## The tab in the settings {#settings-tab}
 
-`groupingConfig` in `controls` is a component of yours for the tab with the groups and totals of the [settings](./config-dialog#the-settings). It gets a copy of the `grouping`, so that "Cancel" changes nothing.
+`groupingConfig` in `controls` is a component of yours for the tab "Groups and totals" of the [settings](./config-dialog#the-settings). It gets a copy of the `grouping`, so that "Cancel" changes nothing. `useAsGroupingConfig()` gives the same lists as `useAsGroupingBar()`, but over this copy. So [the list from above](#own-list) fits here too:
 
 ::: vue
 
-- `v-model` is the copy, a `TableGrouping`.
-- [`useAsGroupingConfig(model)`](/api/vue-table-state#useasgroupingconfig) gives the lists of our tab over it, with all that can be done to them.
+```vue
+<!-- src/TotalsTab.vue -->
+<script setup lang="ts">
+import { useAsGroupingConfig, type TableGrouping } from "@atscript/vue-table";
+import TotalsList from "./TotalsList.vue";
+
+const model = defineModel<TableGrouping | null>({ default: null });
+const lists = useAsGroupingConfig(model);
+</script>
+
+<template>
+  <TotalsList :lists="lists" />
+</template>
+```
+
+```vue fragment
+<AsTableRoot url="/api/sales" :controls="{ groupingConfig: TotalsTab }">
+```
 
 :::
 
 ::: react
 
-- Its props are of the type `AsGroupingConfigProps`: `value` is the copy, `onChange` writes it.
-- [`useAsGroupingConfig({ value, onChange })`](/api/react-table-state#useasgroupingconfig) gives the lists of our tab over it, with all that can be done to them.
+```tsx
+// src/totals-tab.tsx
+import { useAsGroupingConfig, type AsGroupingConfigProps } from "@atscript/react-table";
+import { TotalsList } from "./totals-list";
+
+export function TotalsTab({ value, onChange }: AsGroupingConfigProps) {
+  return <TotalsList lists={useAsGroupingConfig({ value, onChange })} />;
+}
+```
+
+```tsx fragment
+const CONTROLS = { groupingConfig: TotalsTab };
+
+<AsTableRoot url="/api/sales" controls={CONTROLS}>
+```
 
 :::
+
+For a whole dialog of yours, see [The settings](./own-dialogs#settings).
 
 ## Next steps
 
 - [Totals per Group](./totals): marks, currencies, periods and limits
+- [KPI tiles without our look](./kpis#own): the change since last year, and a line of months
 - [Your Own Chart](./own-charts): any drawing, with our data and filters
 - [The State of a Table](./state): change the filters from your code
 - [Your Own Table UI](./own-ui): the same for the rows

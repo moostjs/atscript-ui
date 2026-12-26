@@ -7,16 +7,17 @@ description: Replace parts of a table with your own - single cells and headers, 
 `<AsTable>` looks and works as it is. This page shows what you can replace, from one cell to a dialog. The rest keeps
 working around it: selection, keyboard, sorting, actions.
 
-| You want to change                                | Take                                                                                                     |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| colors, spacing, icons                            | the [theme](/styling/theme). Try it out in the [Theme Builder](https://vunor.atscript.dev/theme-builder) |
-| one column of one table                           | [a cell or a header for it](#slots), on this page                                                        |
-| a column in all tables, or all dates              | [Cells of Your Own](/tables/custom-cells)                                                                |
-| the text for "no rows", errors, loading           | [around the rows](#around-the-rows), on this page                                                        |
-| the class of a row, or which rows can be selected | [functions for a row](#row-hooks), on this page                                                          |
-| a dialog, the column menu, the row actions        | [the `controls` map](#controls-map-controls), on this page                                               |
-| the parts of a table with totals                  | [Totals in Your Own Design](/tables/own-totals#parts)                                                    |
-| everything: cards, a list, a `<table>` of yours   | [Your Own Table UI](/tables/own-ui)                                                                      |
+| You want to change                                 | Take                                                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| colors, spacing, icons                             | the [theme](/styling/theme). Try it out in the [Theme Builder](https://vunor.atscript.dev/theme-builder) |
+| one column of one table                            | [a cell or a header for it](#slots), on this page                                                        |
+| a column in all tables, or all dates               | [Cells of Your Own](/tables/custom-cells)                                                                |
+| the text for "no rows", errors, loading            | [around the rows](#around-the-rows), on this page                                                        |
+| what is good or bad: an overdue order, a low stock | [the status of cells and rows](#status), on this page                                                    |
+| the class of a row, or which rows can be selected  | [functions for a row](#row-hooks), on this page                                                          |
+| a dialog, the column menu, the row actions         | [the `controls` map](#controls-map-controls), on this page                                               |
+| the parts of a table with totals                   | [Totals in Your Own Design](/tables/own-totals#parts)                                                    |
+| everything: cards, a list, a `<table>` of yours    | [Your Own Table UI](/tables/own-ui)                                                                      |
 
 ## A cell and a header of one column {#slots}
 
@@ -174,6 +175,141 @@ export const Orders = () => (
 `retry` is missing when the table could not read its columns: then only a new table helps, for example after the user has
 loaded the page again.
 
+## The status of cells and rows {#status}
+
+An overdue order, a product that runs low: say which values are good or bad on this page, and the table shows it with a color and an icon. There are five: `good`, `warning`, `error`, `info` and `neutral`.
+
+```atscript
+// src/order.as
+export interface Order {
+    @meta.id
+    id: number
+
+    status: 'open' | 'paid' | 'overdue'
+
+    // How many of the product are left.
+    stock: number
+}
+```
+
+::: vue
+
+```vue
+<!-- src/OrdersPage.vue -->
+<script setup lang="ts">
+import { AsTable, AsTableRoot, type CellStatusMap, type UiStatus } from "@atscript/vue-table";
+import type { Order } from "./order.as";
+
+const STATUSES: Record<string, UiStatus> = { paid: "good", overdue: "error" };
+
+const cellStatus: CellStatusMap<Order> = {
+  status: (row) => STATUSES[row.status],
+  stock: (row) => (row.stock < 10 ? { status: "warning", text: "Running low" } : undefined),
+};
+</script>
+
+<template>
+  <AsTableRoot url="/api/orders">
+    <AsTable
+      :cell-status="cellStatus"
+      :row-status="(row) => (row.status === 'overdue' ? 'error' : undefined)"
+    />
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/OrdersPage.tsx
+import { AsTable, AsTableRoot, type CellStatusMap, type UiStatus } from "@atscript/react-table";
+import type { Order } from "./order.as";
+
+const STATUSES: Record<string, UiStatus> = { paid: "good", overdue: "error" };
+
+const cellStatus: CellStatusMap<Order> = {
+  status: (row) => STATUSES[row.status],
+  stock: (row) => (row.stock < 10 ? { status: "warning", text: "Running low" } : undefined),
+};
+
+export const OrdersPage = () => (
+  <AsTableRoot url="/api/orders">
+    <AsTable<Order>
+      cellStatus={cellStatus}
+      rowStatus={(row) => (row.status === "overdue" ? "error" : undefined)}
+    />
+  </AsTableRoot>
+);
+```
+
+:::
+
+- **`cellStatus`** has a function for each column that needs one, by its path. A choice (`'open' | 'paid'`) and a boolean become a badge with the icon and the label, a number or any other text gets the color and the icon beside it. A list keeps its chips.
+- **`CellStatusMap<Order>`** knows the columns of the model, `"address.city"` too: a misspelt one is an error in your editor. For [columns of your own](/tables/display-columns), name their keys: `CellStatusMap<Order, "margin">`.
+- **`null`** in place of a function switches a column off: `{ ...cellStatus, stock: null }`.
+- **`rowStatus`** puts a mark at the side of the row, for each status in another style of line. A screen reader does not say it, so show the column that it comes from, too.
+- **`text`** says why: it is the tooltip, and what a screen reader says. Without it, the icon of a number says "Warning" or "Error".
+- **No answer** leaves the cell or the row as it is, and so does a function that [throws](#a-row-function-that-throws).
+
+The functions are called for the rows on the page only, and again when a row has changed. A column without a function costs nothing. They get the fields of the visible columns and the key; `alwaysSelected` [adds others](/tables/extra-fields#alwaysselected).
+
+They work in `<AsTable>` and `<AsWindowTable>`. The export has the texts without the status.
+
+### In a cell of your own {#status-own-cells}
+
+A cell of yours, by a [slot or function](#slots) or a [component](/tables/custom-cells), looks the way you write it. It can ask for the same answer, and show it in our badge:
+
+::: vue
+
+```vue
+<!-- src/StockCell.vue -->
+<script setup lang="ts">
+import { computed } from "vue";
+import type { ColumnDef } from "@atscript/ui";
+import { AsStatusBadge, useCellText, useTableContext } from "@atscript/vue-table";
+
+const props = defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
+const { state } = useTableContext();
+const { cellText } = useCellText();
+const info = computed(() => state.cellStatus(props.row, props.column));
+</script>
+
+<template>
+  <td>
+    <AsStatusBadge v-if="info" v-bind="info">{{ cellText(row, column) }} left</AsStatusBadge>
+    <template v-else>{{ cellText(row, column) }}</template>
+  </td>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/stock-cell.tsx
+import {
+  AsStatusBadge,
+  useCellStatus,
+  useCellText,
+  type AsCellComponentProps,
+} from "@atscript/react-table";
+
+export function StockCell({ row, column, cellProps }: AsCellComponentProps) {
+  const info = useCellStatus(row, column);
+  const text = useCellText(row, column);
+  return (
+    <td {...cellProps}>{info ? <AsStatusBadge {...info}>{text} left</AsStatusBadge> : text}</td>
+  );
+}
+```
+
+:::
+
+`<AsStatusBadge status="error">Overdue</AsStatusBadge>` also works anywhere else on a page, without a table.
+
 ## Functions for a row {#row-hooks}
 
 Three props of `<AsTable>` and `<AsWindowTable>` are called for each row, with the row and `{ index, selected }`:
@@ -183,6 +319,8 @@ Three props of `<AsTable>` and `<AsWindowTable>` are called for each row, with t
 | `rowClass`      | classes for the `<tr>`                                              |
 | `rowAttrs`      | attributes for the `<tr>`                                           |
 | `rowSelectable` | `true`, `false`, or a text that says why the row cannot be selected |
+
+For a row that is good or bad, take [`rowStatus`](#status): it has a look already.
 
 ::: vue
 
@@ -238,11 +376,13 @@ All rows are shown, and only the row in question goes without the answer:
 | Function                                                   | The row, or its cell                                                                 |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `rowClass`, `rowAttrs`                                     | has no extra class or attributes                                                     |
+| `cellStatus`, `rowStatus`                                  | has no status                                                                        |
 | `rowSelectable`                                            | cannot be selected                                                                   |
 | `rowValueFn`                                               | stands for itself, as without the function                                           |
 | `sortValue` of a [display column](/tables/display-columns) | is sorted like one without a value                                                   |
 | `enabled` of an [own action](/tables/row-actions)          | does not have the action                                                             |
 | `href` of an own action, also an empty address             | has the action without a link: it runs `onInvoke`. Without `onInvoke` it is left out |
+| `status`, `target` of a [KPI tile](/tables/kpis)           | is a tile, which stays grey, or shows its change                                     |
 | [`@ui.table.fn.*`](/tables/annotations)                    | has no such class, style or attribute. The fixed ones of the type stay               |
 
 ::: vue

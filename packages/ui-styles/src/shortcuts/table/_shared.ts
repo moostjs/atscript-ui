@@ -215,3 +215,19 @@ export const popperCapShell = `${popperCap} flex flex-col overflow-hidden`;
  * clips away rather than letting anyone scroll to them.
  */
 export const panelBodyShrink = "flex flex-col min-h-0 overflow-y-auto";
+
+/** By the width of the part of the page, not of the screen: two charts may stand side by side. */
+export const wider = (em: number) => `[@container(min-width:${em}em)]:`;
+export const narrower = (em: number) => `[@container(max-width:${em - 0.01}em)]:`;
+
+/** The colour behind a chart: of its layer, and without one that of the page in vunor's theme. */
+export const pageColor = {
+  "": "[--as-chart-page:var(--current-bg,var(--scope-light-0))]",
+  "dark:": "[--as-chart-page:var(--current-bg,var(--scope-dark-0))]",
+};
+
+/**
+ * The strip that marks a chosen point of a chart, or a chosen tile, also without its colour; the
+ * element says at which edge.
+ */
+export const chosenStrip = `after:content-[''] after:absolute after:bg-current-hl ${whenForcedColors}after:bg-[Highlight] ${whenForcedColors}after:[forced-color-adjust:none] after:[print-color-adjust:exact]`;

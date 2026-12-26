@@ -955,6 +955,22 @@ interface ChartShapePoint {
 
 All places are in percent, with `y` from the top, so they fit an SVG with `viewBox="0 0 100 100"`. A point whose `part` is `0` or `null` has no slice. `@atscript/vue-table` and `@atscript/react-table` export the three and their types too. Guide: [The shapes of a line and a ring](/tables/own-charts#shapes).
 
+### `sparkLine()` {#sparkline}
+
+```typescript
+/** A small line without an axis, down to zero. `undefined` for fewer than two values. */
+function sparkLine(values: readonly (number | null)[]): SparkLine | undefined;
+interface SparkLine {
+  path: string;
+  /** Between the line and zero, to fill. */
+  area: string;
+  /** Where each value is, in percent; `null` for a missing one. */
+  places: ({ x: number; y: number } | null)[];
+}
+```
+
+The line in a [KPI tile](/tables/kpis), for `viewBox="0 0 100 100"` too. In a page, [`useTableKpis()`](/tables/kpis#own) gives it with its months. `PeriodCompare` is the type of its option `compare`: `"year"`, `"before"` or `false`.
+
 What the address says about the groups is in [Table State in the URL](/api/ui-table-url#readgroupingurl).
 
 ## Small functions {#utilities}
@@ -1001,6 +1017,7 @@ Exported for the packages for Vue and React, and for an adapter of your own. An 
 | `columnFilter`, `ColumnFilter`, `ValueEncoding`, `isTemporalKind`                                                                      | everything about the filter of a column at once                                                                                                     |
 | `temporalKind`, `temporalInputValue`                                                                                                   | what kind of date a value is, and its text for an input of the browser                                                                              |
 | `formatColumnCondition`, `formatColumnValue`, `FormatColumnConditionOptions`                                                           | a condition and its value in the words of the column                                                                                                |
+| `ComparedPeriods`, `NoPeriodBefore`                                                                                                    | the period of a KPI tile, the one before, and why there is none                                                                                     |
 | `filterExprFields`, `normalizeResidualFilters`                                                                                         | the fields in a filter; a list of conditions in one order, without double ones                                                                      |
 | `createCellTexts`, `CellTexts`, `cellCodes`                                                                                            | `cellText` and `cellItems` of a table; the codes of a column whose texts have to be loaded                                                          |
 | `planFetch`, `PlanFetchArgs`, `FetchPlan`, `FetchPlanMode`                                                                             | which rows a table with all rows loads next                                                                                                         |

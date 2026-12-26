@@ -243,14 +243,14 @@
         "default": "./dist/as-group-rows-dialog.cjs"
       }
     },
-    "./as-numbers": {
+    "./as-kpis": {
       "import": {
-        "types": "./dist/as-numbers.d.mts",
-        "default": "./dist/as-numbers.mjs"
+        "types": "./dist/as-kpis.d.mts",
+        "default": "./dist/as-kpis.mjs"
       },
       "require": {
-        "types": "./dist/as-numbers.d.cts",
-        "default": "./dist/as-numbers.cjs"
+        "types": "./dist/as-kpis.d.cts",
+        "default": "./dist/as-kpis.cjs"
       }
     },
     "./as-preset-dialog": {
@@ -301,6 +301,16 @@
       "require": {
         "types": "./dist/as-row-actions.d.cts",
         "default": "./dist/as-row-actions.cjs"
+      }
+    },
+    "./as-status-badge": {
+      "import": {
+        "types": "./dist/as-status-badge.d.mts",
+        "default": "./dist/as-status-badge.mjs"
+      },
+      "require": {
+        "types": "./dist/as-status-badge.d.cts",
+        "default": "./dist/as-status-badge.cjs"
       }
     },
     "./as-table": {

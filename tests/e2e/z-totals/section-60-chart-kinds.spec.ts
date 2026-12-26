@@ -7,9 +7,12 @@ import {
   amount,
   bars,
   chartOf,
+  currency,
   gotoSales,
   groupsAt,
   kind,
+  kpi,
+  kpiNumber,
   point,
   points,
   settled,
@@ -85,13 +88,7 @@ test("60.2 a donut: its parts add up, a click on a slice and on a row choose the
   await expect(slices(country)).toHaveCount(4);
   const all = await parts(country);
   expect(all.map(({ text }) => text)).toEqual(["DE", "FR", "NL", "empty"]);
-  const whole = amount(
-    await page
-      .getByTestId("sales-numbers")
-      .locator(".as-numbers-line", { hasText: "€" })
-      .first()
-      .innerText(),
-  );
+  const whole = await kpiNumber(page, "Revenue");
   expect(all.reduce((sum, { value }) => sum + value, 0)).toBeCloseTo(whole, 2);
   // Each is rounded.
   expect(Math.abs(all.reduce((sum, { part }) => sum + part, 0) - 100)).toBeLessThanOrEqual(2);
@@ -161,7 +158,7 @@ test("60.4 a pie names the point in its head; “Others” is grey, last and not
   await gotoSales(page);
   const country = chartOf(page, "country");
   await kind(page, "country", "Pie").click();
-  await country.getByRole("button", { name: "USD" }).click();
+  await currency(page, "USD").click();
   await expect(slices(country)).toHaveCount(6);
   await settled(page);
   await expect(hole(country)).toHaveCount(0);
@@ -177,14 +174,13 @@ test("60.5 an average has no parts: its donut is drawn as bars", async ({ page }
   const country = chartOf(page, "country");
   await kind(page, "country", "Donut").click();
   await expect(slices(country)).toHaveCount(4);
-  const total = page.getByLabel("Total by country");
-  await total.selectOption({ label: "Average price" });
+  await kpi(page, "Average price").click();
   await expect(country.locator(".as-chart-bar-fill")).toHaveCount(4);
   await expect(slices(country)).toHaveCount(0);
   await expect(country.getByRole("listbox", { name: "Average price by country" })).toBeVisible();
   await point(country, "FR").hover();
   await expect(shownIn(country)).toHaveText(/^FR:/u);
-  await total.selectOption({ label: "Rows" });
+  await kpi(page, "Sales").click();
   await expect(slices(country)).toHaveCount(6);
 });
 
@@ -294,37 +290,3 @@ for (const [width, height] of [
     }
   });
 }
-
-test("60.7 on a phone the numbers stay in their rows when a choice takes the widest amount away", async ({
-  page,
-}) => {
-  await page.setViewportSize(MOBILE_VIEWPORT);
-  await gotoSales(page);
-  const numbers = page.getByTestId("sales-numbers");
-  // As with larger amounts or another font: the francs leave no room for a second number.
-  await numbers.evaluate((el) => {
-    for (const value of el.querySelectorAll("dd")) value.style.letterSpacing = "0.3em";
-  });
-  const places = () =>
-    numbers
-      .locator(".as-numbers-item")
-      .evaluateAll((items) =>
-        items
-          .map(
-            (item) =>
-              [item.getBoundingClientRect(), item.parentElement!.getBoundingClientRect()] as const,
-          )
-          .map(([item, all]) => [item.x - all.x, item.y - all.y, item.width].map(Math.round)),
-      );
-  const before = await places();
-  expect(before[1]![1]).toBeGreaterThan(before[0]![1]!);
-  const country = chartOf(page, "country");
-  await point(country, "DE").click();
-  await expect.poll(() => groupsAt(page, 0)).toEqual(["DE"]);
-  await settled(page);
-  await expect(numbers.locator("dd").first()).not.toContainText("CHF");
-  expect(await places()).toEqual(before);
-  await point(country, "DE").click();
-  await expect(numbers.locator("dd").first()).toContainText("CHF");
-  expect(await places()).toEqual(before);
-});

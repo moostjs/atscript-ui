@@ -79,6 +79,7 @@ export { createDefaultCellTypes } from "./create-default-cell-types";
 // Search, export, the keyboard, single filters
 export {
   useCellItems,
+  useCellStatus,
   useCellText,
   useConditionFormat,
   useDistinctPicker,
@@ -133,6 +134,7 @@ export {
   type UseAsChartShownReturn,
   type UseTableChartReturn,
 } from "./use-table-chart";
+export { kpiPointAt, useTableKpis, type UseTableKpisReturn } from "./use-table-kpis";
 
 // Actions
 export {

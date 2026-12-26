@@ -145,6 +145,8 @@ The rows of one page, as a `<table>`.
 | `rowActionsColumn`      | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                                       |
 | `rowClass`              | —                | `(row, context) => "is-late"`                                                                                                                                                                               |
 | `rowAttrs`              | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                                         |
+| `cellStatus`            | —                | `{ stock: (row) => (row.stock < 10 ? "warning" : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))                         |
+| `rowStatus`             | —                | `(row) => (row.late ? "error" : undefined)`: a mark at the side of the row                                                                                                                                  |
 | `onRowClick`            | —                | `(row, event)`                                                                                                                                                                                              |
 | `onRowDoubleClick`      | —                | `(row, event)`. To open a row, take `onMainAction` of the table: Enter calls it too                                                                                                                         |
 | `columnMenu`            | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                                             |
@@ -200,15 +202,20 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 
 `row` is a [`GroupRow`](/api/react-table-state#usetablegroups).
 
-### `<AsNumbers>` {#asnumbers}
+### `<AsKpis>` {#askpis}
 
-The totals over all rows, as [large numbers](/tables/totals#numbers).
+[KPI tiles](/tables/kpis): one large number each, better or worse than before, and the last twelve months. In a table whose [`grouping`](/tables/totals#grouping) is set. Its props are of the type `AsKpisProps`.
 
-| Prop        | Default                 | Meaning                                                                                                 |
-| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `totals`    | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`: other totals                                                       |
-| `children`  | ours                    | A function that gets one [`TotalNumber`](/api/react-table-state#usetabletotals) and returns its content |
-| `className` | —                       | For the outer element, next to our class                                                                |
+| Prop            | Default                     | Meaning                                                                                                                          |
+| --------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`         | required                    | The tiles, a list of [`KpiTile`](/api/react-table-state#kpitile)                                                                 |
+| `compare`       | required                    | What to [compare with](/tables/kpis#compare): `"year"`, the same days last year; `"before"`, the period before; `false`, nothing |
+| `date`          | the only `number.timestamp` | The timestamp to compare by. Needed when the table can be grouped by several                                                     |
+| `total`         | —                           | The `total` of the [chosen tile](/tables/kpis#choose)                                                                            |
+| `onTotalChange` | —                           | `(total) => void`: the user has chosen another tile. With this or with `total` the tiles are buttons                             |
+| `renderTile`    | ours                        | The [content of a tile](/tables/kpis#tile), a function that gets a [`Kpi`](/api/react-table-state#kpi)                           |
+
+Other attributes, such as `className`, go to its `<section>`. A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 
 ### `<AsChart>` {#aschart}
 
@@ -263,6 +270,17 @@ Guide: [Actions & Selection](/tables/actions).
 ### `<AsPresetPicker>` {#aspresetpicker}
 
 The menu for [saved views](/tables/presets#the-picker). It has no props. In a table without `preset`, and for a user who may not have views, it shows nothing.
+
+### `<AsStatusBadge>` {#asstatusbadge}
+
+A word with the color and the icon of a status: `<AsStatusBadge status="error">Overdue</AsStatusBadge>`. It needs no table around it.
+
+| Prop     | Default  | Meaning                                                                                       |
+| -------- | -------- | --------------------------------------------------------------------------------------------- |
+| `status` | required | `"good"`, `"warning"`, `"error"`, `"info"` or `"neutral"` (type [`UiStatus`](#cellstatusmap)) |
+| `text`   | —        | Why it has this status: the tooltip, and what a screen reader says                            |
+
+`children` is the word. Without it, the badge shows `text`, else the name of the status. Other attributes go to its element (type `AsStatusBadgeProps`).
 
 ## Options in detail {#option-types}
 
@@ -328,6 +346,30 @@ interface RowHookContext {
 }
 ```
 
+### `CellStatusMap`, `UiStatus` {#cellstatusmap}
+
+The props `cellStatus` and `rowStatus`. Guide: [The status of cells and rows](/tables/customization#status).
+
+```typescript
+type UiStatus = "good" | "warning" | "error" | "info" | "neutral";
+interface UiStatusInfo {
+  status: UiStatus;
+  /** The tooltip, and what a screen reader says. */
+  text?: string | undefined;
+}
+/** Nothing: the cell or the row stays as it is. */
+type UiStatusAnswer = UiStatus | UiStatusInfo | null | undefined;
+
+/** By the path of the column. `null` is none. `OwnColumns`: the keys of `displayColumns`. */
+type CellStatusMap<Row = any, OwnColumns extends string = never> = {
+  readonly [Path in FieldPathOf<Row> | OwnColumns]?:
+    | ((row: Row) => UiStatusAnswer)
+    | null
+    | undefined;
+};
+type RowStatusHook<Row = any> = (row: Row) => UiStatusAnswer;
+```
+
 ## Parts you can replace {#controls}
 
 ### `AsTableControls` {#astablecontrols}
@@ -343,7 +385,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `filterInput`                                                                       | `AsFilterInputProps`     | `column`, `condition`, `filterType`, `onChange(condition)`                                                                                                                                                                                                     |
 | `filterValueHelp`                                                                   | `AsFilterValueHelpProps` | `column`, `value` (the picked conditions), `onChange(picked)`                                                                                                                                                                                                  |
 | `residualFilter`                                                                    | `AsResidualFilterProps`  | `expr`, and `index`, its place in `residualFilters`                                                                                                                                                                                                            |
-| `fieldsSelector`                                                                    | `AsFieldsSelectorProps`  | `columns`, `value` (paths), `onChange(paths)`, `renderLabel({ label, value })`. It is used twice, for the columns and for the filters                                                                                                                          |
+| `fieldsSelector`                                                                    | `AsFieldsSelectorProps`  | `columns`, `value` (paths), `onChange(paths)`, `renderLabel({ label, value })`, `label`: the name of the list for a screen reader. It is used twice, for the columns and for the filters                                                                       |
 | `sortersConfig`                                                                     | `AsSortersConfigProps`   | `columns`, `forceSorters`, `value`, `onChange(sorters)`                                                                                                                                                                                                        |
 | `groupingConfig`                                                                    | `AsGroupingConfigProps`  | `value` (a [`TableGrouping`](/api/ui-table#tablegrouping)), `onChange(grouping)`                                                                                                                                                                               |
 | `groupRowsDialog`                                                                   | `AsGroupRowsDialogProps` | `open`, `onOpenChange(open)`, `row`, `filter`, `onCloseAutoFocus(event)`, which puts the focus back on the group                                                                                                                                               |

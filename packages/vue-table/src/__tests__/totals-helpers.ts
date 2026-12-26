@@ -7,17 +7,22 @@ import AsTableRoot from "../components/as-table-root.vue";
 import { clearTableCache } from "../composables/use-table";
 import type { ReactiveTableState } from "../types";
 import { stubClient } from "./helpers";
-import { openSales, saleRows } from "../../../ui-core/src/__tests__/sales-helpers";
+import { openSales, saleRows, type Row } from "../../../ui-core/src/__tests__/sales-helpers";
 
 export const saleRowsOfTest = saleRows();
 
 /** The sales in a real database, behind a client whose answers the test can hold back. */
-export async function openSalesClient() {
-  const sales = await openSales(saleRowsOfTest);
+export async function openSalesClient(rows: Row[] = saleRowsOfTest) {
+  const sales = await openSales(rows);
   let held: (() => void)[] | null = null;
+  let isHeld: (query: AggregateQuery) => boolean = () => true;
   let failure: Error | null = null;
   const gate = {
-    close: () => (held = []),
+    /** Until `open`: for all questions, or for those that `fits` names. */
+    close(fits: typeof isHeld = () => true) {
+      held ??= [];
+      isHeld = fits;
+    },
     open() {
       const waiting = held ?? [];
       held = null;
@@ -25,16 +30,16 @@ export async function openSalesClient() {
     },
     fail: (error: Error | null) => (failure = error),
   };
-  const answer = async <T>(read: () => Promise<T>): Promise<T> => {
+  const answer = async <T>(query: AggregateQuery, read: () => Promise<T>): Promise<T> => {
     const error = failure;
-    if (held) await new Promise<void>((resolve) => held!.push(resolve));
+    if (held && isHeld(query)) await new Promise<void>((resolve) => held!.push(resolve));
     if (error) throw error;
     return read();
   };
   // The database cannot search: the search is left out, and seen in the calls.
   const aggregate = vi.fn((query: AggregateQuery) => {
     const { $search: _, ...controls } = query.controls as Record<string, unknown>;
-    return answer(() => sales.run({ ...query, controls } as AggregateQuery));
+    return answer(query, () => sales.run({ ...query, controls } as AggregateQuery));
   });
   const pages = vi.fn(async (query: { filter?: FilterExpr }, page = 1, size = 50) => {
     const found = await sales.find(query.filter ?? {});

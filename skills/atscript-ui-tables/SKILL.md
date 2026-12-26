@@ -8,8 +8,8 @@ description: >-
   filters, date ranges, refresh; cells and columns (`@ui.table.*`,
   `createDefaultCellTypes`, `displayColumns`); row and bulk actions
   (`@DbAction`, `rowActions`, `@action`), "select all matching"; totals per
-  group, dashboards (`<AsAnalyticalTable>`, `<AsNumbers>`), charts, own
-  ones too (`<AsChart>`, `useTableChart`); CSV export; the table in the URL
+  group, KPI tiles, dashboards (`<AsAnalyticalTable>`, `<AsKpis>`), charts
+  (`<AsChart>`, `useTableChart`); CSV export; the table in the URL
   (`useTableUrlQuery`); saved views (`preset`), `useAppPrefs`; `queryFn`,
   `forceFilters`, local `rows`; own design: cards on a phone, own `<table>`
   (headless), dialogs (`controls`); editing a row in a form. Out of scope:
@@ -132,30 +132,31 @@ function Settings() {
 
 ## Task → file
 
-| Task                                                                                                        | Read                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Options, models and events of a component; which can change later                                           | [components.md](references/components.md)                                                                |
-| Read or change the table from code, also from outside; refresh, live refresh, failures                      | [state.md](references/state.md)                                                                          |
-| Pager, page size, thousands of rows in one scrollbar, sorting, search box, best matches first               | [pages-sorting-search.md](references/pages-sorting-search.md)                                            |
-| Own API (`queryFn`), rows without a server, orders of one customer only, wait for a value                   | [data.md](references/data.md)                                                                            |
-| Filter bar, what users can type, set filters from code, dates, pickers, "large and paid, or small and open" | [filtering.md](references/filtering.md)                                                                  |
-| What a cell shows, own cells, fields a cell needs, language and time zone                                   | [cells.md](references/cells.md)                                                                          |
-| Which columns, order, widths, a column the server does not have                                             | [columns.md](references/columns.md)                                                                      |
-| Buttons for rows, bulk and table actions; messages, links, forms, delete, main action                       | [actions.md](references/actions.md)                                                                      |
-| Checkboxes, rows that cannot be picked, all matching rows                                                   | [selection.md](references/selection.md)                                                                  |
-| **A chart**: bars, columns over time, a click that filters, any chart library                               | [charts.md](references/charts.md)                                                                        |
-| **Totals per group**, numbers on top, several currencies                                                    | [totals.md](references/totals.md)                                                                        |
-| **Edit a row**: open the form from the table, refresh after the save, conflicts                             | [edit-form-occ.md](references/edit-form-occ.md)                                                          |
-| CSV or Excel                                                                                                | [export.md](references/export.md)                                                                        |
-| Reload and Back keep the view, links to a filtered table, two tables on a page                              | [url.md](references/url.md)                                                                              |
-| Saved views and settings of the user, on the page                                                           | [presets.md](references/presets.md)                                                                      |
-| The endpoint for them                                                                                       | [presets-server.md](references/presets-server.md)                                                        |
-| Roles that see different fields                                                                             | [hidden-fields.md](references/hidden-fields.md)                                                          |
-| Text for no rows, row classes, no header, dialogs of your design                                            | [customization.md](references/customization.md)                                                          |
-| Cards, a `<table>` of your own, own filter controls                                                         | [own-ui.md](references/own-ui.md); React also [react-own-ui.md](references/react-own-ui.md)              |
-| React: names, rules, page around the table                                                                  | [react.md](references/react.md)                                                                          |
-| One page and menu entry for each model                                                                      | [annotations.md](../atscript-ui/references/annotations.md#uinav-model-level-navigation) of `atscript-ui` |
-| Bundle size                                                                                                 | [bundle-optimization.md](../atscript-ui/references/bundle-optimization.md) of `atscript-ui`              |
+| Task                                                                                                             | Read                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Options, models and events of a component; which can change later                                                | [components.md](references/components.md)                                                                |
+| Read or change the table from code, also from outside; refresh, live refresh, failures                           | [state.md](references/state.md)                                                                          |
+| Pager, page size, thousands of rows in one scrollbar, sorting, search box, best matches first                    | [pages-sorting-search.md](references/pages-sorting-search.md)                                            |
+| Own API (`queryFn`), rows without a server, orders of one customer only, wait for a value                        | [data.md](references/data.md)                                                                            |
+| Filter bar, what users can type, set filters from code, dates, pickers, "large and paid, or small and open"      | [filtering.md](references/filtering.md)                                                                  |
+| What a cell shows, own cells, fields a cell needs, language and time zone                                        | [cells.md](references/cells.md)                                                                          |
+| Which columns, order, widths, a column the server does not have                                                  | [columns.md](references/columns.md)                                                                      |
+| Buttons for rows, bulk and table actions; messages, links, forms, delete, main action                            | [actions.md](references/actions.md)                                                                      |
+| Checkboxes, rows that cannot be picked, all matching rows                                                        | [selection.md](references/selection.md)                                                                  |
+| **A chart**: bars, columns over time, a click that filters, any chart library                                    | [charts.md](references/charts.md)                                                                        |
+| **KPI tiles**: large numbers on top, better or worse than last year, a target                                    | [kpis.md](references/kpis.md)                                                                            |
+| **Totals per group**, several currencies                                                                         | [totals.md](references/totals.md)                                                                        |
+| **Edit a row**: open the form from the table, refresh after the save, conflicts                                  | [edit-form-occ.md](references/edit-form-occ.md)                                                          |
+| CSV or Excel                                                                                                     | [export.md](references/export.md)                                                                        |
+| Reload and Back keep the view, links to a filtered table, two tables on a page                                   | [url.md](references/url.md)                                                                              |
+| Saved views and settings of the user, on the page                                                                | [presets.md](references/presets.md)                                                                      |
+| The endpoint for them                                                                                            | [presets-server.md](references/presets-server.md)                                                        |
+| Roles that see different fields                                                                                  | [hidden-fields.md](references/hidden-fields.md)                                                          |
+| What is good or bad (status of cells and rows), text for no rows, row classes, no header, dialogs of your design | [customization.md](references/customization.md)                                                          |
+| Cards, a `<table>` of your own, own filter controls                                                              | [own-ui.md](references/own-ui.md); React also [react-own-ui.md](references/react-own-ui.md)              |
+| React: names, rules, page around the table                                                                       | [react.md](references/react.md)                                                                          |
+| One page and menu entry for each model                                                                           | [annotations.md](../atscript-ui/references/annotations.md#uinav-model-level-navigation) of `atscript-ui` |
+| Bundle size                                                                                                      | [bundle-optimization.md](../atscript-ui/references/bundle-optimization.md) of `atscript-ui`              |
 
 "An editable orders table with an edit form" = server.md, this page, `pages-sorting-search.md` (pager), `edit-form-occ.md`, and `canonical-example.md` of the forms skill, which it names.
 

@@ -7,29 +7,27 @@ import {
   amount,
   bars,
   chartOf,
+  currency,
   gotoSales,
   groupsAt,
+  kpi,
+  kpiNumber,
+  kpis,
   point,
   points,
   settled,
   shownIn,
   sumOf,
+  table,
 } from "./sales-page";
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
 
 const QUERIES = /\/api\/db\/tables\/sales\/query/u;
-const revenue = (page: Page, currency: string): Locator =>
-  page
-    .getByTestId("sales-numbers")
-    .locator("dd")
-    .first()
-    .locator(".as-numbers-line")
-    .filter({ hasText: currency });
+const revenue = (page: Page) => kpiNumber(page, "Revenue");
 const chosen = (chart: Locator) => points(chart, { selected: true });
 const pillText = (page: Page, label: string) =>
   pillByLabel(page, label).locator(".as-filter-field-chip");
-const currency = (chart: Locator, name: string) => chart.getByRole("button", { name, exact: true });
 
 const middle = async (target: Locator) => {
   const { x, y, width, height } = (await target.boundingBox())!;
@@ -47,7 +45,7 @@ test("59.1 a click filters the numbers, the groups and the other chart; a second
   expect(all.month).toHaveLength(24);
   expect(all.country.map((name) => name.split(":")[0])).toEqual(["DE", "FR", "NL", "empty"]);
   // No numbers but those of the page: both charts add up to them.
-  const total = amount(await revenue(page, "€").innerText());
+  const total = await revenue(page);
   expect(await sumOf(month)).toBeCloseTo(total, 2);
   expect(await sumOf(country)).toBeCloseTo(total, 2);
 
@@ -58,7 +56,7 @@ test("59.1 a click filters the numbers, the groups and the other chart; a second
   expect(await bars(country)).toEqual(all.country);
   await expect(chosen(country)).toHaveAccessibleName(/^FR:/u);
   const ofFrance = amount((await chosen(country).getAttribute("aria-label"))!);
-  await expect.poll(async () => amount(await revenue(page, "€").innerText())).toBe(ofFrance);
+  await expect.poll(() => revenue(page)).toBe(ofFrance);
   await expect.poll(() => sumOf(month)).toBeCloseTo(ofFrance, 2);
 
   // Another one in place of the first.
@@ -79,7 +77,7 @@ test("59.2 a click on the group without a value finds exactly its rows", async (
   await expect.poll(() => groupsAt(page, 0)).toEqual(["empty"]);
   await settled(page);
   const euros = amount((await chosen(country).getAttribute("aria-label"))!);
-  await expect.poll(async () => amount(await revenue(page, "€").innerText())).toBe(euros);
+  await expect.poll(() => revenue(page)).toBe(euros);
 });
 
 test("59.3 “this year” limits the months; a click on one and back brings it back", async ({
@@ -95,42 +93,45 @@ test("59.3 “this year” limits the months; a click on one and back brings it 
   await expect(chosen(month)).toHaveCount(0);
   const year = await bars(month);
   expect(year[0]).toMatch(/^January 2026:/u);
-  const total = await revenue(page, "€").innerText();
+  const total = await revenue(page);
 
   await point(month, "March 2026").click();
   await expect(pillText(page, "Sold at")).toHaveText(/Mar/u);
   const march = amount((await chosen(month).getAttribute("aria-label"))!.split(":")[1]!);
-  await expect.poll(async () => amount(await revenue(page, "€").innerText())).toBe(march);
+  await expect.poll(() => revenue(page)).toBe(march);
   await settled(page);
   expect(await bars(month)).toEqual(year);
 
   await point(month, "March 2026").click();
   await expect(pillText(page, "Sold at")).toHaveText(/this year/iu);
-  await expect(revenue(page, "€")).toHaveText(total);
+  await expect.poll(() => revenue(page)).toBe(total);
   await settled(page);
   expect(await bars(month)).toEqual(year);
 });
 
-test("59.4 another currency filters nothing; “Others” is the rest, and cannot be chosen", async ({
+test("59.4 the currency of the key figures is that of the charts, and filters nothing; “Others” cannot be chosen", async ({
   page,
 }) => {
   await gotoSales(page);
   const [month, country] = [chartOf(page, "month"), chartOf(page, "country")];
-  const before = { url: page.url(), month: await bars(month) };
-  const numbers = await page.getByTestId("sales-numbers").innerText();
-  await expect(country.getByRole("group", { name: "Currency" })).toBeVisible();
-  await expect(currency(country, "EUR")).toHaveAttribute("aria-pressed", "true");
-  await currency(country, "USD").click();
-  await expect(currency(country, "USD")).toHaveAttribute("aria-pressed", "true");
+  const before = { url: page.url(), groups: await table(page).innerText() };
+  // One switch for all of them.
+  for (const chart of [month, country]) {
+    await expect(chart.getByRole("group", { name: "Currency" })).toHaveCount(0);
+  }
+  await expect(currency(page, "EUR")).toHaveAttribute("aria-pressed", "true");
+  await currency(page, "USD").click();
+  await expect(currency(page, "USD")).toHaveAttribute("aria-pressed", "true");
   await expect(point(country, "Others")).toHaveCount(1);
   await settled(page);
 
   expect(await bars(country)).toHaveLength(6);
-  const total = amount(await revenue(page, "$").innerText());
+  await expect(kpi(page, "Revenue")).toHaveAttribute("title", /^\$/u);
+  const total = await revenue(page);
   expect(await sumOf(country)).toBeCloseTo(total, 2);
+  expect(await sumOf(month)).toBeCloseTo(total, 2);
   expect(page.url()).toBe(before.url);
-  expect(await bars(month)).toEqual(before.month);
-  expect(await page.getByTestId("sales-numbers").innerText()).toBe(numbers);
+  expect(await table(page).innerText()).toBe(before.groups);
 
   await expect(point(country, "Others")).toHaveAttribute("aria-disabled", "true");
   await point(country, "Others").click({ force: true });
@@ -234,9 +235,9 @@ test("59.8 a finger slides over the columns and chooses where it lifts; a scroll
   await gotoSales(page);
   const area = page.getByTestId("sales-page");
   const [month, country] = [chartOf(page, "month"), chartOf(page, "country")];
-  // Numbers, charts, table, one below the other, and nothing sticks out.
+  // Key figures, charts, table, one below the other, and nothing sticks out.
   const order = [
-    await top(page.getByTestId("sales-numbers")),
+    await top(kpis(page)),
     await top(month),
     await top(country),
     await top(page.getByTestId("sales-groups")),
@@ -284,7 +285,7 @@ test("59.9 without an answer each chart says so, and is asked again by itself", 
   await page.route(QUERIES, (route) =>
     route.fulfill({ status: 400, json: { statusCode: 400, message: "no totals today" } }),
   );
-  await page.goto("/sales");
+  await page.goto("/sales?$snapshot");
   const [month, country] = [chartOf(page, "month"), chartOf(page, "country")];
   for (const chart of [month, country]) {
     await expect(chart.getByRole("alert")).toContainText("The chart could not be loaded.");
@@ -300,15 +301,14 @@ test("59.9 without an answer each chart says so, and is asked again by itself", 
   await expect(points(country)).toHaveCount(4);
 });
 
-test("59.9b the focus of “Try again” goes to the bars and to the numbers, not to the page", async ({
+test("59.9b the focus of “Try again” goes to the bars and to the key figures, not to the page", async ({
   page,
 }) => {
   await page.route(QUERIES, (route) =>
     route.fulfill({ status: 400, json: { statusCode: 400, message: "no totals today" } }),
   );
-  await page.goto("/sales");
+  await page.goto("/sales?$snapshot");
   const country = chartOf(page, "country");
-  const numbers = page.getByTestId("sales-numbers");
   await expect(country.getByRole("alert")).toBeVisible();
   const press = async (area: Locator) => {
     await area.getByRole("button", { name: "Try again" }).focus();
@@ -322,17 +322,17 @@ test("59.9b the focus of “Try again” goes to the bars and to the numbers, no
   await page.unroute(QUERIES);
   await press(country);
   await expect(point(country, "DE")).toBeFocused();
-  await press(numbers);
-  await expect(numbers).toBeFocused();
+  await press(kpis(page));
+  await expect(kpis(page)).toBeFocused();
   // Only for as long as they have it.
-  await currency(country, "EUR").focus();
-  await expect(numbers).not.toHaveAttribute("tabindex", /.*/u);
+  await currency(page, "EUR").focus();
+  await expect(kpis(page)).not.toHaveAttribute("tabindex", /.*/u);
 });
 
 test("59.10 a filter without rows says so, and the bars come back with the rows", async ({
   page,
 }) => {
-  await page.goto("/sales?country=XX");
+  await page.goto("/sales?country=XX&$snapshot");
   const month = chartOf(page, "month");
   await expect(month).toContainText("No matching values");
   await expect(points(month)).toHaveCount(0);
@@ -347,7 +347,7 @@ test("59.11 a viewer has the bars of the own countries", async ({ browser }) => 
   const country = chartOf(page, "country");
   const names = (await bars(country)).map((name) => name.split(":")[0]);
   expect(names).toEqual(["DE", "FR"]);
-  const total = amount(await revenue(page, "€").innerText());
+  const total = await revenue(page);
   expect(await sumOf(country)).toBeCloseTo(total, 2);
   expect(await sumOf(chartOf(page, "month"))).toBeCloseTo(total, 2);
   await context.close();
@@ -358,14 +358,12 @@ test("59.12 a choice moves nothing: a second click at the same spot takes it bac
 }) => {
   await gotoSales(page);
   const country = chartOf(page, "country");
-  await currency(country, "USD").click();
+  await currency(page, "USD").click();
   await expect(point(country, "US")).toHaveCount(1);
   await settled(page);
   const places = () =>
     Promise.all(
-      [country, page.getByTestId("sales-groups"), page.getByTestId("sales-numbers")].map((area) =>
-        area.boundingBox(),
-      ),
+      [country, page.getByTestId("sales-groups"), kpis(page)].map((area) => area.boundingBox()),
     );
   const before = await places();
   const { x, y } = await middle(point(country, "US"));
@@ -373,9 +371,7 @@ test("59.12 a choice moves nothing: a second click at the same spot takes it bac
   // One currency is left of four.
   await expect.poll(() => groupsAt(page, 0)).toEqual(["US"]);
   await settled(page);
-  await expect(
-    page.getByTestId("sales-numbers").locator("dd").first().locator(".as-numbers-line"),
-  ).toHaveCount(1);
+  await expect(currency(page, "EUR")).toBeDisabled();
   expect(await places()).toEqual(before);
   await page.mouse.click(x, y);
   await expect(chosen(country)).toHaveCount(0);

@@ -30,6 +30,7 @@ import {
   type AsRow,
   type AsTableHandle,
   type ColumnDef,
+  type UiStatus,
   type DisplayColumnDef,
   type UseAsTableGridOptions,
   type UseTableOptions,
@@ -72,6 +73,10 @@ function functionsOf(rows: readonly AsRow[], who = "") {
       rowClass: meet("rowClass", (row) => `of-${count} is-${String(row.id)}`),
       rowAttrs: meet("rowAttrs", () => ({ title: `${count}` })),
       rowSelectable: meet("rowSelectable", (row) => (row.id === "p1" ? `not ${count}` : true)),
+      rowStatus: meet("rowStatus", () => (count % 2 ? "good" : "error") as UiStatus),
+      cellStatus: {
+        price: meet("cellStatus", () => ({ status: "info" as const, text: `${count}` })),
+      },
     },
     table: {
       rowValueFn: meet("rowValueFn", (row) => row.id),
@@ -420,6 +425,10 @@ function expectAnswers(container: HTMLElement, name: string, { rows, tab }: Stat
     const id = String(rows.find((one) => row.textContent?.includes(String(one.name)))?.id);
     if (!isOff("`rowClass`")) expect(row.className).toMatch(new RegExp(`of-${count} is-p\\d`));
     if (!isOff("`rowAttrs`")) expect(row.title).toBe(String(count));
+    if (!comes) expect(row.dataset.asStatus).toBe(count % 2 ? "good" : "error");
+    // A page with elements of its own shows no status in its cells.
+    const cell = row.querySelector<HTMLElement>("td [data-as-status]");
+    if (cell) expect(cell.title).toBe(String(count));
     const isP1 = id === "undefined" ? row.className.includes("is-p1") : id === "p1";
     const isFree = isOff("`rowSelectable`") || !isP1;
     expect(row.getAttribute("data-selectable")).toBe(isFree ? null : "false");
@@ -440,11 +449,22 @@ describe.each([false, true])("StrictMode: %s", (strict) => {
       await through(PAGES[name]!, states, strict, (container, { rows }) => {
         if (!name.startsWith("`useTableRenderer`")) expectAnswers(container, name, { rows });
       });
-      const names = ["enabled", "href", "rowAttrs", "rowClass", "rowSelectable", "rowValueFn"];
+      const names = [
+        "cellStatus",
+        "enabled",
+        "href",
+        "rowAttrs",
+        "rowClass",
+        "rowSelectable",
+        "rowStatus",
+        "rowValueFn",
+      ];
       const isStock = name.startsWith("<") || name.startsWith("the same, with");
       if (!name.startsWith("`useTableRenderer`")) {
         // The menus of our own table are closed, and ask for no link.
-        expect([...called].toSorted()).toEqual(names.filter((one) => !isStock || one !== "href"));
+        // A page with elements of its own has no cell of ours that shows a status.
+        const notAsked = isStock ? "href" : "cellStatus";
+        expect([...called].toSorted()).toEqual(names.filter((one) => one !== notAsked));
       }
     });
   });
@@ -1003,6 +1023,7 @@ describe("a row function that throws for one row", () => {
     rowClass: { grid: { rowClass: say } },
     rowAttrs: { grid: { rowAttrs: (row) => ({ title: say(row) }) } },
     rowSelectable: { grid: { rowSelectable: (row) => !!say(row) } },
+    rowStatus: { grid: { rowStatus: (row) => (say(row) ? "good" : undefined) } },
     rowValueFn: { root: { rowValueFn: (row) => say(row) && row.id } },
     enabled: { root: actions({ enabled: (row) => !!say(row) }) },
     href: { root: actions({ href: (row) => `/${say(row).slice(3)}` }) },

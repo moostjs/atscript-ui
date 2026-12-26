@@ -1,7 +1,15 @@
 import { expect, type Locator, type Page } from "../fixtures";
 
-/** Opens the page with totals, `query` as its address, and waits for its first numbers. */
+/**
+ * Opens the page with totals and waits for its first numbers: those of all sales, or what `query`
+ * says. The page itself starts with this year; `$snapshot` takes that out.
+ */
 export async function gotoSales(page: Page, query = ""): Promise<void> {
+  await startSales(page, `${query ? `${query}&` : "?"}$snapshot`);
+}
+
+/** Opens the page as its link in the menu does. */
+export async function startSales(page: Page, query = ""): Promise<void> {
   await page.goto(`/sales${query}`);
   await expect(page.locator("tfoot.as-analytical-table-total")).toBeVisible();
   await settled(page);
@@ -111,6 +119,21 @@ export const addButton = (list: Locator, name: string): Locator =>
   list.locator(".as-add-list").getByRole("button", { name, exact: true });
 
 export const amount = (text: string): number => Number(text.replace(/[^\d.-]/gu, ""));
+
+// ── The key figures ──────────────────────────────────────────
+
+export const kpis = (page: Page): Locator => page.getByTestId("sales-kpis");
+/** A tile by its name: `Average price`. */
+export const kpi = (page: Page, name: string): Locator =>
+  kpis(page)
+    .locator(".as-kpi")
+    .filter({ has: page.locator(".as-kpi-name").getByText(name, { exact: true }) });
+/** The number of a tile as the server has it, with its cents. */
+export const kpiNumber = async (page: Page, name: string): Promise<number> =>
+  amount((await kpi(page, name).getAttribute("title")) ?? "");
+/** A currency of the switch that the tiles and the charts have together. */
+export const currency = (page: Page, name: string): Locator =>
+  kpis(page).getByRole("group", { name: "Currency" }).getByRole("button", { name, exact: true });
 
 // ── The charts ───────────────────────────────────────────────
 

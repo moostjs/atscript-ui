@@ -9,7 +9,7 @@ export type {
   AsGroupState,
   AsGroupTotalState,
 } from "./components/internal/analytical-parts";
-export { AsNumbers, type AsNumbersProps } from "./components/as-numbers";
+export { AsKpis, type AsKpisProps } from "./components/as-kpis";
 export { AsChart, type AsChartHeadState, type AsChartProps } from "./components/as-chart";
 export {
   AsFilters,
@@ -19,6 +19,7 @@ export {
 } from "./components/as-filters";
 export { AsTableActions, type AsTableActionsProps } from "./components/as-table-actions";
 export { AsPresetPicker } from "./components/as-preset-picker";
+export { AsStatusBadge, type AsStatusBadgeProps } from "./components/as-status-badge";
 
 // The parts to replace by `controls` and `types`
 export * from "./components/defaults";
@@ -89,6 +90,7 @@ export type {
   ActionSelectionTarget,
   ActionsLevel,
   ApplyUrlQueryOptions,
+  CellStatusMap,
   ChartPoint,
   ChartRef,
   ChartTick,
@@ -110,6 +112,17 @@ export type {
   FnChoice,
   GroupingListRow,
   GroupRow,
+  Kpi,
+  KpiChange,
+  KpiJudged,
+  KpiLine,
+  KpiLinePoint,
+  KpiPeriod,
+  KpiRef,
+  KpiSwitch,
+  KpiTargetFor,
+  KpiTile,
+  KpiWhyNot,
   LevelRow,
   MoreGroupsRow,
   NavKeyOptions,
@@ -128,10 +141,12 @@ export type {
   RowHookContext,
   RowSelectableHook,
   RowSelectableVerdict,
+  RowStatusHook,
   SelectAllState,
   SelectionResetEvent,
   TableChartOptions,
   TableGroupsRow,
+  TableKpisOptions,
   TableSelection,
   TotalCell,
   SortChoice,
@@ -141,6 +156,9 @@ export type {
   TotalLine,
   TotalNumber,
   TotalsRow,
+  UiStatus,
+  UiStatusAnswer,
+  UiStatusInfo,
 } from "@atscript/ui-core/table";
 export type {
   ActionGate,
@@ -163,6 +181,7 @@ export type {
   GroupingTotal,
   GroupStep,
   LocalRowAction,
+  PeriodCompare,
   PresetCapabilities,
   PresetColumnWidthEntry,
   PresetData,

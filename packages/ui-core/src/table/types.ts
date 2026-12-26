@@ -1,4 +1,5 @@
 import type { AskApp } from "../ask-app";
+import type { CellStatusMap, UiStatusInfo } from "./status";
 import type {
   HTMLAttributes,
   ShallowRef,
@@ -621,6 +622,8 @@ export interface GroupedSource {
    * `instead` in its place. What the address has on the field and no condition can say counts then.
    */
   scope: (without?: string, instead?: readonly FilterCondition[]) => SelectionQuery;
+  /** All rows of the page: those of `forceFilters`, without anything the user has chosen. */
+  base: () => SelectionQuery;
   clock: ComputedRef<PeriodClock>;
   /** The models a user changes by typing: such a change waits for the next one. */
   typed: () => readonly unknown[];
@@ -943,6 +946,20 @@ export interface ReactiveTableState extends TableStateMethods {
    * any. Reactive.
    */
   cellBindings: (row: Record<string, unknown>, column: ColumnDef, index: number) => CellBindings;
+  /**
+   * The status of the cells, a function per column path: `cellStatus` of
+   * `<AsTable>` / `<AsWindowTable>`, which write it.
+   */
+  cellStatusMap: Ref<CellStatusMap | undefined>;
+  /**
+   * What the table's `cellStatus` says of `column` in `row`: the status the stock
+   * cells show, for a cell of your own. `undefined` without one, and when the
+   * function throws. Reactive.
+   */
+  cellStatus: (
+    row: Record<string, unknown>,
+    column: Pick<ColumnDef, "path">,
+  ) => UiStatusInfo | undefined;
   /** The value pickers of the table's filters — see {@link TableValuePickers}. */
   valuePickers: TableValuePickers;
   /**

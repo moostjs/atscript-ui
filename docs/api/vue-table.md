@@ -153,6 +153,8 @@ The rows of one page, as a `<table>`.
 | `rowActionsColumn` | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                       |
 | `rowClass`         | —                | `(row, context) => ({ late: row.due < today })`: all that `:class` takes                                                                                                                    |
 | `rowAttrs`         | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                         |
+| `cellStatus`       | —                | `{ stock: (row) => (row.stock < 10 ? 'warning' : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))         |
+| `rowStatus`        | —                | `(row) => (row.late ? 'error' : undefined)`: a mark at the side of the row                                                                                                                  |
 | `columnMenu`       | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                             |
 | `reorderable`      | `true`           | Users can drag columns to another place                                                                                                                                                     |
 | `resizable`        | `true`           | Users can drag the width of a column                                                                                                                                                        |
@@ -188,7 +190,7 @@ Guides: [Around the rows](/tables/customization#around-the-rows), [Functions for
 
 All rows with one scrollbar, loaded while the user scrolls. Guide: [Scroll Thousands of Rows](/tables/window-table).
 
-It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDelete`, `rowActionsColumn`, `rowClass`, `rowAttrs`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth` and `headless` of [`<AsTable>`](#astable), and has its events (`@row-click`, `@row-dblclick`, `@main-action`) and its slots, also `selection-banner` and `query-loading`, but not `last-row`. The columns are always those of the table. In addition:
+It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDelete`, `rowActionsColumn`, `rowClass`, `rowAttrs`, `cellStatus`, `rowStatus`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth` and `headless` of [`<AsTable>`](#astable), and has its events (`@row-click`, `@row-dblclick`, `@main-action`) and its slots, also `selection-banner` and `query-loading`, but not `last-row`. The columns are always those of the table. In addition:
 
 | Prop                 | Default | Meaning                                                                                                                 |
 | -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -222,15 +224,20 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 
 `row` is a [`GroupRow`](/api/vue-table-state#usetablegroups).
 
-### `<AsNumbers>` {#asnumbers}
+### `<AsKpis>` {#askpis}
 
-The totals over all rows, as [large numbers](/tables/totals#numbers).
+[KPI tiles](/tables/kpis): one large number each, better or worse than before, and the last twelve months. In a table whose [`grouping`](/tables/totals#grouping) is set.
 
-| Prop     | Default                 | Meaning                                           |
-| -------- | ----------------------- | ------------------------------------------------- |
-| `totals` | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`: other totals |
+| Prop      | Default                     | Meaning                                                                                                                           |
+| --------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`   | required                    | The tiles, a list of [`KpiTile`](/api/vue-table-state#kpitile)                                                                    |
+| `compare` | required                    | What to [compare with](/tables/kpis#compare): `"year"`, the same days last year; `"before"`, the period before; `false`, nothing  |
+| `date`    | the only `number.timestamp` | The timestamp to compare by. Needed when the table can be grouped by several                                                      |
+| `total`   | —                           | The `total` of the [chosen tile](/tables/kpis#choose), with `v-model:total`. With it, or with its listener, the tiles are buttons |
 
-The default slot replaces the content of one number. It gets `label`, `fn`, `lines`, `lineCount`, `roomLines`, `loading`, `total` and `column` of a [`TotalNumber`](/api/vue-table-state#usetabletotals).
+The slot `tile` replaces the [content of a tile](/tables/kpis#tile). It gets `kpi`, a [`Kpi`](/api/vue-table-state#kpi).
+
+A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 
 ### `<AsChart>` {#aschart}
 
@@ -294,6 +301,17 @@ In the slot `default`, run an action with [`state.actions.trigger()`](/api/vue-t
 ### `<AsPresetPicker>` {#aspresetpicker}
 
 The menu for [saved views](/tables/presets#the-picker). It has no props. In a table without `preset`, and for a user who may not have views, it shows nothing.
+
+### `<AsStatusBadge>` {#asstatusbadge}
+
+A word with the color and the icon of a status: `<AsStatusBadge status="error">Overdue</AsStatusBadge>`. It needs no table around it.
+
+| Prop     | Default  | Meaning                                                                                       |
+| -------- | -------- | --------------------------------------------------------------------------------------------- |
+| `status` | required | `"good"`, `"warning"`, `"error"`, `"info"` or `"neutral"` (type [`UiStatus`](#cellstatusmap)) |
+| `text`   | —        | Why it has this status: the tooltip, and what a screen reader says                            |
+
+The slot `default` is the word. Without it, the badge shows `text`, else the name of the status.
 
 ## Options in detail {#option-types}
 
@@ -361,6 +379,30 @@ interface RowHookContext {
 
 The types of the functions are `RowClassHook`, `RowAttrsHook` and `RowSelectableHook`.
 
+### `CellStatusMap`, `UiStatus` {#cellstatusmap}
+
+The props `cellStatus` and `rowStatus`. Guide: [The status of cells and rows](/tables/customization#status).
+
+```typescript
+type UiStatus = "good" | "warning" | "error" | "info" | "neutral";
+interface UiStatusInfo {
+  status: UiStatus;
+  /** The tooltip, and what a screen reader says. */
+  text?: string | undefined;
+}
+/** Nothing: the cell or the row stays as it is. */
+type UiStatusAnswer = UiStatus | UiStatusInfo | null | undefined;
+
+/** By the path of the column. `null` is none. `OwnColumns`: the keys of `displayColumns`. */
+type CellStatusMap<Row = any, OwnColumns extends string = never> = {
+  readonly [Path in FieldPathOf<Row> | OwnColumns]?:
+    | ((row: Row) => UiStatusAnswer)
+    | null
+    | undefined;
+};
+type RowStatusHook<Row = any> = (row: Row) => UiStatusAnswer;
+```
+
 ## Parts you can replace {#controls}
 
 ### `TAsTableControls` {#tastablecontrols}
@@ -376,7 +418,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `filterInput`                                                                       | `column`, `condition`, `filterType`                                                                                                                                                                                                           | `update:condition(condition)`                                                                                                                  |
 | `filterValueHelp`                                                                   | `column`, `modelValue` (the picked conditions)                                                                                                                                                                                                | `update:modelValue(picked)`                                                                                                                    |
 | `residualFilter`                                                                    | `expr`, and `index`, its place in `residualFilters`                                                                                                                                                                                           | —                                                                                                                                              |
-| `fieldsSelector`                                                                    | `columns`, `modelValue` (paths). It is used twice, for the columns and for the filters                                                                                                                                                        | `update:modelValue(paths)`. The slot `label` gets `label` and `value`                                                                          |
+| `fieldsSelector`                                                                    | `columns`, `modelValue` (paths), and the attribute `aria-label`, the name of the list for a screen reader. It is used twice, for the columns and for the filters                                                                              | `update:modelValue(paths)`. The slot `label` gets `label` and `value`                                                                          |
 | `sortersConfig`                                                                     | `columns`, `forceSorters`, `modelValue`                                                                                                                                                                                                       | `update:modelValue(sorters)`                                                                                                                   |
 | `groupingConfig`                                                                    | `modelValue` (a [`TableGrouping`](/api/ui-table#tablegrouping))                                                                                                                                                                               | `update:modelValue(grouping)`                                                                                                                  |
 | `groupRowsDialog`                                                                   | `row`, `filter`, `open`, and `onCloseAutoFocus(event)`, a function that puts the focus back on the group                                                                                                                                      | `update:open(open)`                                                                                                                            |
@@ -455,7 +497,8 @@ It gets the props `row` and `column`, and **renders the `<td>` itself**. Its rol
 ```typescript
 function resolveCellComponent(
   column: ColumnDef,
-  ctx?: Pick<TableContext, "types" | "components" | "controls">,
+  ctx?: Pick<TableContext, "types" | "components" | "controls"> &
+    Partial<Pick<TableContext, "state">>,
 ): Component;
 ```
 

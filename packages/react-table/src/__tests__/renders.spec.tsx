@@ -5,7 +5,7 @@ import {
   AsAnalyticalTable,
   AsChart,
   AsFilters,
-  AsNumbers,
+  AsKpis,
   AsPresetsAppProvider,
   AsTable,
   AsTableActions,
@@ -14,6 +14,7 @@ import {
   createDefaultCellTypes,
   type AsRow,
   type ChartPoint,
+  type KpiTile,
   type AsTableHandle,
   type AsTableRootProps,
   type AsTableControls,
@@ -92,6 +93,11 @@ const grouped = (): UseTableOptions => ({
 });
 const TOTALS = () => [{ fn: "sum" as const, field: "revenue" }];
 
+const TILES = (): KpiTile[] => [
+  { total: { fn: "sum", field: "revenue" }, better: "more", target: () => 100 },
+  { total: { fn: "count", field: "*" }, status: ({ value }) => (value > 1 ? "good" : "error") },
+];
+
 const POINT = (): ChartPoint => ({
   key: "a",
   value: "a",
@@ -122,6 +128,8 @@ const gridOptions = (): UseAsTableGridOptions => ({
   }),
   rowSelectable: (row) => (row.id === "p2" ? "Not this one" : true),
   rowDelete: { label: "Remove", confirm: "Sure?" },
+  rowStatus: () => ({ status: "info", text: "New" }),
+  cellStatus: { price: () => ({ status: "good", text: "Fine" }) },
   columnMenu: { sort: true, hide: true },
   onRowClick: () => {},
   onRowDoubleClick: () => {},
@@ -317,6 +325,7 @@ sweep(
       }),
     ),
     useCellItems: below(() => table.useCellItems(row(), column("tags", "array"))),
+    useCellStatus: below(() => table.useCellStatus(row(), column("name"))),
     useCellText: below(() => table.useCellText(row(), column("name"))),
     ...both("useConditionFormat", (t) => table.useConditionFormat({ draft: true }, t)),
     useDistinctPicker: beside(
@@ -444,6 +453,15 @@ sweep(
         show: () => {},
       }),
     ),
+    useTableKpis: beside(
+      (t) => table.useTableKpis({ tiles: TILES(), compare: "year", total: "revenue" }, t),
+      grouped,
+    ),
+    "useTableKpis: below": below(
+      () => table.useTableKpis({ tiles: TILES(), compare: false }),
+      grouped,
+      null,
+    ),
     useTableGroups: beside((t) => {
       const groups = table.useTableGroups({ pageSize: 2 }, t);
       table.useAsGroupsStatus(groups, t);
@@ -524,10 +542,21 @@ sweep(
       () => {},
       grouped,
       <>
-        <AsNumbers totals={TOTALS()}>{({ label }) => label}</AsNumbers>
         <AsAnalyticalTable renderGroup={({ text }) => text} onOpenRows={() => {}} />
       </>,
     ),
+    ...component("AsKpis", () => (
+      <>
+        <AsKpis tiles={TILES()} compare="year" total={{ fn: "count", field: "*" }} />
+        <AsKpis
+          tiles={TILES()}
+          date="soldAt"
+          compare="before"
+          onTotalChange={() => {}}
+          renderTile={({ label, text }) => <b>{`${label} ${text}`}</b>}
+        />
+      </>
+    )),
     ...component("AsChart", () => (
       <>
         <AsChart by={{ field: "country" }} total={{ fn: "count", field: "*" }} />

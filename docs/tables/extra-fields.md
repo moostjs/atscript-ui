@@ -103,7 +103,7 @@ export const CustomersPage = () => (
 
 ## For the whole table {#alwaysselected}
 
-Cards, a [display column](./display-columns), `rowClass` or an [action of yours](./row-actions) have no field to put the annotation on. Then name the fields at the table:
+Cards, a [display column](./display-columns), `rowClass`, a [status](./customization#status) or an [action of yours](./row-actions) have no field to put the annotation on. Then name the fields at the table:
 
 ::: vue
 

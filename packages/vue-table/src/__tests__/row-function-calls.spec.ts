@@ -76,7 +76,7 @@ describe.each([
     const kindOf = (value: unknown) => {
       if (value === undefined) return "-";
       if (toRaw(value) === action) return "the action";
-      const keys = Object.keys(value as object);
+      const keys = Object.keys(value as object).filter((key) => key !== "rowStatus");
       if (keys.length < 5) return `{ ${keys.toSorted().join(", ")} }`;
       return keys.includes("rowActionsPolicy") ? "the state" : "the props";
     };

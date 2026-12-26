@@ -14,7 +14,8 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Form
 
 ## What it provides
 
-- `<AsTableRoot>` runs a table and renders no rows; `<AsTable>`, `<AsWindowTable>` (one scrollbar over all rows, only those in view are in the page), `<AsAnalyticalTable>` (totals per group), `<AsNumbers>`, `<AsChart>`, `<AsFilters>`, `<AsTableActions>` and `<AsPresetPicker>` go inside it
+- `<AsTableRoot>` runs a table and renders no rows; `<AsTable>`, `<AsWindowTable>` (one scrollbar over all rows, only those in view are in the page), `<AsAnalyticalTable>` (totals per group), `<AsKpis>` (key figures, better or worse than before), `<AsChart>`, `<AsFilters>`, `<AsTableActions>` and `<AsPresetPicker>` go inside it
+- `<AsStatusBadge>`: a word with the color and the icon of a status, anywhere on a page
 - Cell renderers and dialogs (`AsCellDate`, `AsFilterDialog`, `AsConfigDialog`, …), which you can replace one by one through `types`, `components` and `controls`; each is also at `@atscript/react-table/as-*`
 - Hooks for a table with markup of your own: `useTable`, `useTableState`, `useAsTableGrid`, `useAsTableRows`, …
 

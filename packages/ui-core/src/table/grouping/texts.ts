@@ -60,6 +60,14 @@ const FN_TEXTS: Record<TotalFn, string> = {
 };
 /** The functions in the order they are offered in. */
 export const FN_ORDER = Object.keys(FN_TEXTS) as TotalFn[];
+/** In a phrase; a sum is the label alone. */
+const FN_PHRASES: Record<Exclude<TotalFn, "sum">, string> = {
+  avg: "UI_CHART_TOTAL_AVG",
+  min: "UI_CHART_TOTAL_MIN",
+  max: "UI_CHART_TOTAL_MAX",
+  count: "UI_CHART_TOTAL_COUNT",
+  countDistinct: "UI_CHART_TOTAL_COUNT_DISTINCT",
+};
 const PERIOD_TEXTS: Record<PeriodUnit, string> = {
   hour: "UI_GROUP_PERIOD_HOUR",
   day: "UI_GROUP_PERIOD_DAY",
@@ -75,6 +83,10 @@ export interface GroupingTexts {
   /** The totals of one place; which others stand there decides whether a function is shown. */
   totals: (totals: readonly GroupingTotal[]) => TotalInfo[];
   label: (field: string) => string;
+  /** The label as it reads in a sentence (`field`), and as it is. */
+  labels: (field: string) => { field: string; label: string };
+  /** A total that stands alone: "Revenue", "Average price", "Rows". */
+  phrase: (total: GroupingTotal) => string;
   /** "Different values"; `isShort`: "Different". */
   fn: (fn: TotalFn, isShort?: boolean) => string;
   period: (unit: PeriodUnit) => string;
@@ -102,9 +114,19 @@ export function createGroupingTexts(state: ReactiveTableState): GroupingTexts {
     { options: CellTextOptions; totals: readonly GroupingTotal[]; cells: TotalCell[] }
   >();
 
+  const labels = (field: string) => {
+    const text = label(field);
+    return { field: inSentence(text, field, state.textOptions.value.locale), label: text };
+  };
+
   return {
     t,
     label,
+    labels,
+    phrase({ fn, field }) {
+      if (field === "*") return t("UI_GROUP_ROW_COUNT");
+      return fn === "sum" ? label(field) : t(FN_PHRASES[fn], labels(field));
+    },
     fn: fnText,
     group,
     path: (path) => path.map(group).join(" / "),
@@ -143,6 +165,33 @@ export function createGroupingTexts(state: ReactiveTableState): GroupingTexts {
       void state.loadValueTexts([{ ...column, path: "value", valueLabel: undefined }], values);
     },
   };
+}
+
+/** The total an app names: a field alone takes its own. */
+export function totalOf(
+  { grouped }: ReactiveTableState,
+  total: string | GroupingTotal,
+): GroupingTotal {
+  if (typeof total !== "string") return total;
+  const { defaults, all } = grouped.offered.value;
+  const isIts = ({ field }: GroupingTotal) => field === total;
+  return defaults.find(isIts) ?? all.find(isIts) ?? { fn: "sum", field: total };
+}
+
+/**
+ * A label in the middle of an English sentence: `Sold at` is `sold at`. The name of the field has to
+ * show that its first word is no name and no abbreviation; `VAT code`, `iPhone model` and labels in
+ * another language stay as they are.
+ */
+export function inSentence(label: string, path: string, locale?: string): string {
+  const [first = ""] = label.split(" ");
+  const words = path
+    .replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
+    .toLowerCase()
+    .split(/[^\p{L}\d]+/u);
+  const isPlain = /^\p{Lu}\p{Ll}+$/u.test(first) && words.includes(first.toLowerCase());
+  const isEnglish = locale === undefined || /^en\b/i.test(locale);
+  return isPlain && isEnglish ? label[0]!.toLowerCase() + label.slice(1) : label;
 }
 
 const refsKey = (refs: Record<string, unknown> = {}): string =>

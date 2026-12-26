@@ -17,6 +17,7 @@ import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   clickRow,
   columnWidthStyle,
+  createCellStatus,
   createColumnDrag,
   createColumnHandlers,
   createFillColumn,
@@ -33,6 +34,7 @@ import {
   resolveRowMeta,
   ROW_ACTIONS_PATH,
   toggleRowAt,
+  type CellStatusMap,
   type ColumnMenuConfig,
   type EnterAction,
   type LocalRows,
@@ -42,8 +44,11 @@ import {
   type RowDeleteOpt,
   type RowHookContext,
   type RowSelectableHook,
+  type RowStatusHook,
   type SelectAllState,
   type SelectOn,
+  type UiStatusAnswer,
+  type UiStatusInfo,
 } from "@atscript/ui-core/table";
 import {
   computed,
@@ -53,6 +58,7 @@ import {
   type Unit,
 } from "@atscript/ui-core/reactivity";
 import {
+  arraysEqual,
   textAround,
   filledFilterCount,
   type ColumnReorderPosition,
@@ -74,6 +80,7 @@ import {
   type RowsOfRender,
 } from "./own-rows";
 import {
+  followCellStatus,
   followRow,
   followSelectable,
   gridFunctionsOf,
@@ -126,6 +133,17 @@ export interface AsGridOptions<TRow extends Record<string, any> = AsRow> {
   rowClass?: ((row: TRow, context: RowHookContext) => string | undefined) | undefined;
   /** Attributes for the row's element. `id`, `role`, `aria-…` and `data-…` of the table win. */
   rowAttrs?: ((row: TRow, context: RowHookContext) => AsRowAttributes | undefined) | undefined;
+  /**
+   * The status of cells, a function per column path: `good`, `warning`, `error`, `info` or
+   * `neutral`, with a text that says why when it needs one, or nothing. Our own cells show it with
+   * colour and icon; one of yours asks `useCellStatus(row, column)`.
+   */
+  cellStatus?: CellStatusMap<TRow> | undefined;
+  /**
+   * The status of a row: a mark at its side. A screen reader does not say it: show the column it
+   * comes from, too.
+   */
+  rowStatus?: RowStatusHook<TRow> | undefined;
   /** A row was clicked. */
   onRowClick?: ((row: TRow, event: MouseEvent) => void) | undefined;
   /** A row was double-clicked. What opens a row is `onMainAction` of the table: Enter does it too. */
@@ -173,7 +191,7 @@ export interface AsRowView {
   reason: string | undefined;
   /** What `rowClass` gave. */
   className: string | undefined;
-  /** What `rowAttrs` gave. */
+  /** What `rowAttrs` gave, and `data-as-status` of a row with a status. */
   attributes: AsRowAttributes | undefined;
   /**
    * In a window table: its place in the window. The `key` for rows with nothing but text: a scroll
@@ -322,6 +340,10 @@ export interface GridCore extends Unit {
   own: OwnRows | undefined;
   /** Those of the table. */
   functions: AsTableCore["functions"];
+  /** `state.cellStatus`, which has the functions only once the grid is on the page. */
+  cellStatus: (row: AsRow, column: ColumnDef) => UiStatusInfo | undefined;
+  /** The columns with a function in `cellStatus`. */
+  statusPaths: ComputedRef<readonly string[]>;
   /** The `rows` of its options. */
   givenRows?: OwnRows | undefined;
   /** Heights of the rows left out above and below, in px. */
@@ -377,11 +399,13 @@ export function createGrid(
   makeRows: (columns: ComputedRef<ColumnDef[]>, container: Ref<HTMLElement | null>) => GridRows,
 ): AsGrid & Unit {
   const container = shallowRef<HTMLElement | null>(null);
+  const cellStatusMap = computed(() => followCellStatus(functions, options));
   const renderer = createTableRenderer(state, {
     select: () => selectOf(options),
     rowActionsColumn: () => options.rowActionsColumn,
     rowDelete: () => options.rowDelete,
     rowSelectable: () => followSelectable(functions, options, state),
+    cellStatus: () => cellStatusMap.value,
     columns: () => options.columns,
     window,
   });
@@ -466,6 +490,11 @@ export function createGrid(
     viewsOf: rows.viewsOf,
     own,
     functions: ofTable,
+    cellStatus: createCellStatus(() => cellStatusMap.value, state.askApp),
+    statusPaths: computed((before) => {
+      const paths = Object.keys(cellStatusMap.value ?? {});
+      return before && arraysEqual(before, paths) ? before : paths;
+    }),
     givenRows: rows.givenRows,
     spacers: rows.spacers ?? computed(() => NO_SPACERS),
     activeRowId: rows.activeRowId,
@@ -593,11 +622,29 @@ export function createGrid(
   };
 }
 
-/** `rowClass` and `rowAttrs` for the core. */
-export const rowHooksOf = (functions: GridFunctions, options: GridRowFunctions) => ({
+/** `rowClass`, `rowAttrs` and `rowStatus` for the core. */
+export const rowHooksOf = (
+  functions: GridFunctions,
+  options: GridRowFunctions,
+  statusOf: RowStatusHook,
+) => ({
   rowClass: followRow(functions, options, "rowClass"),
   rowAttrs: followRow(functions, options, "rowAttrs") as never,
+  rowStatus: options.rowStatus && statusOf,
 });
+
+/** `rowStatus`, asked again for a row only when the row or the function is another one. */
+export function createRowStatus(functions: GridFunctions): RowStatusHook<AsRow> {
+  const last = new WeakMap<AsRow, { by: RowStatusHook | undefined; said: UiStatusAnswer }>();
+  return (row) => {
+    const by = functions.of(row)?.rowStatus;
+    const before = last.get(row);
+    if (before?.by === by) return before?.said;
+    const said = by?.(row);
+    last.set(row, { by, said });
+    return said;
+  };
+}
 
 const placesOf = (page: AsRow[]) => page.map((_, index) => index);
 
@@ -632,9 +679,10 @@ function createPageRows(
   });
 
   const keep = createKeepRows();
+  const statusOf = createRowStatus(functions);
   const keysOf = createRowKeys(state);
   function viewsOf(page: AsRow[], shown: number[]): AsRowView[] {
-    const hooks = rowHooksOf(functions, options);
+    const hooks = rowHooksOf(functions, options, statusOf);
     const asks = hasRowHooks(state, hooks);
     const active = state.activeIndex.value;
     const keys = keysOf(shown.map((index) => ({ row: page[index], place: index })));

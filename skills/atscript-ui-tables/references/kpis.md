@@ -1,0 +1,72 @@
+# KPI tiles
+
+A few numbers above a table, each better or worse than before: revenue, orders, costs. **Do not build a card with a bare total**, and do not calculate a percentage yourself.
+
+The fields need marks as for [totals](totals.md#1-mark-the-fields): `@db.column.measure` for a number, `@db.column.dimension` for the `number.timestamp` and the currency.
+
+```vue
+<!-- src/SalesPage.vue -->
+<script setup lang="ts">
+import {
+  AsChart,
+  AsFilters,
+  AsKpis,
+  AsTableRoot,
+  type GroupingTotal,
+  type KpiTile,
+} from "@atscript/vue-table";
+import { ref } from "vue";
+
+const tiles: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: "parcels" }, // no verdict: grey
+  { total: { fn: "count", field: "*" }, label: "Sales", better: "more" },
+];
+const total = ref<string | GroupingTotal>("revenue");
+</script>
+
+<template>
+  <AsTableRoot
+    url="/api/sales"
+    :grouping="{}"
+    :filters="{ soldAt: [{ type: 'eq', value: ['year'] }] }"
+    :filter-fields="['soldAt', 'country', 'currency']"
+    :query-rows="false"
+  >
+    <AsFilters />
+    <AsKpis v-model:total="total" compare="year" :tiles="tiles" />
+    <AsChart by="soldAt" :total="total" />
+  </AsTableRoot>
+</template>
+```
+
+React: `<AsKpis total={total} onTotalChange={setTotal} compare="year" tiles={TILES} />`, `defaultFilters`, `defaultGrouping={{}}`.
+
+| Prop      |                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compare` | **required, no default**: `"year"` (same days last year; anything with a season), `"before"` (the period before; what grows month by month), `false`. If you cannot tell, ask |
+| `tiles`   | `total` as in `<AsChart>`; `label`; `better`: `"more"` / `"less"`; `tolerance`; `status`; `target`                                                                            |
+| `date`    | only when the table can be grouped by several timestamps                                                                                                                      |
+| `total`   | the chosen tile. With it, or its listener, the tiles are buttons; without both they are none                                                                                  |
+
+| #   | Rule                                                                                                                                                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Start the page with a period** in the filter of the date. Without one nothing is compared, and the tiles say so.                                                                                                                                                  |
+| 2   | **Set `better` only where it is true.** More revenue is good, more shipping cost is not, a higher average price is neither: leave it out.                                                                                                                           |
+| 3   | Worse by up to `tolerance` (0.05) is a warning, by more an error. A rule of your own: `status: ({ value, before, change, target }) => "good"`, or `{ status, text }`; `before` and `change` can be `null`. It is asked only with something to compare with.         |
+| 4   | **Amounts in `status` and `target` are euros, not cents**, also where the field holds cents.                                                                                                                                                                        |
+| 5   | `target: ({ currency, start, end, filters }) => number or undefined`. **Return nothing for another currency, and when `filters` has more than the date**: a target of the company says nothing about France. A running period ends now, so reckon by `end - start`. |
+| 6   | **One currency for the tiles and all charts of the table**, with one switch above the tiles. Do not add a second one. A number without a currency counts all rows.                                                                                                  |
+| 7   | A missing percentage is no error: no period, several, one cut by `forceFilters`, no rows before, or data that begin too late. The text above says why. From zero or a loss the tile shows the difference as an amount.                                              |
+| 8   | At most four tiles. Which one is chosen is state of the page, not in the address.                                                                                                                                                                                   |
+| 9   | A field that this user may not see: no tile. With none left: nothing at all.                                                                                                                                                                                        |
+
+A server without periods (`/meta` has no `bucketUnits`): no small lines, all else stays.
+
+**Own content**: slot `#tile="{ kpi }"` / `renderTile={(kpi) => …}`, only `<span>` and the like, as the tile can be a button. `kpi.label`, `text` (`""` before the first number), `exact`, `refText` (`"EUR"`), `change?.text`, `change?.note`, `change?.status` (`{ status, text }`, fits `<AsStatusBadge>`), `line?.path`, `isChosen`, `loading`.
+
+**Own markup**: `useTableKpis({ tiles, compare })` in a component inside the root. `tiles` as above, `period` (`text`, `note`, `lines`), `switches` (`label`, `refs`, `ref`, `set(value)`), `error` + `refresh()`, `hasNothing`: render nothing. **Show `change.status.text` too, not the color alone, and draw the switch**: the charts have none then. `line.path` is for `viewBox="0 0 100 100"`; `kpiPointAt(line, event)` gives the month under the pointer.
+
+Plain totals without a comparison: the line "Total" of [`<AsAnalyticalTable>`](totals.md), or `useTableTotals()`.
+
+Docs: https://ui.atscript.dev/tables/kpis.

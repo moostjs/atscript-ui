@@ -19,6 +19,11 @@ export type {
   RowClassHook,
   RowAttrsHook,
   RowSelectableVerdict,
+  RowStatusHook,
+  CellStatusMap,
+  UiStatus,
+  UiStatusAnswer,
+  UiStatusInfo,
   SelectAllState,
   SelectOn,
   TableActionsState,
@@ -106,7 +111,9 @@ export {
   type UseAsChartListReturn,
 } from "./composables/use-as-chart-list";
 export { useAsChartShown } from "./composables/use-as-chart-shown";
-export { chartNames } from "@atscript/ui-core/table";
+// Key figures: the numbers, what they are compared with, and the month below the pointer
+export { useTableKpis, type UseTableKpisReturn } from "./composables/use-table-kpis";
+export { chartNames, kpiPointAt } from "@atscript/ui-core/table";
 export { chartLine, chartSlices, chartTrend } from "@atscript/ui-table";
 export type {
   ChartLine,
@@ -131,6 +138,17 @@ export type {
   GroupingListRow,
   GroupingSortPart,
   GroupRow,
+  Kpi,
+  KpiChange,
+  KpiJudged,
+  KpiLine,
+  KpiLinePoint,
+  KpiPeriod,
+  KpiRef,
+  KpiSwitch,
+  KpiTargetFor,
+  KpiTile,
+  KpiWhyNot,
   LevelList,
   LevelRow,
   MoreGroupsRow,
@@ -138,6 +156,7 @@ export type {
   TableGroupsOptions,
   TableChartOptions,
   TableGroupsRow,
+  TableKpisOptions,
   TableTotalsOptions,
   TotalCell,
   SortChoice,
@@ -155,6 +174,7 @@ export type {
   GroupingSort,
   GroupingTotal,
   GroupStep,
+  PeriodCompare,
   TableGrouping,
   TableGroupingInput,
   TotalEntry,
@@ -242,11 +262,12 @@ export { default as AsTableRoot } from "./components/as-table-root.vue";
 export { default as AsTable } from "./components/as-table.vue";
 export { default as AsWindowTable } from "./components/as-window-table.vue";
 export { default as AsAnalyticalTable } from "./components/as-analytical-table.vue";
-export { default as AsNumbers } from "./components/as-numbers.vue";
+export { default as AsKpis } from "./components/as-kpis.vue";
 export { default as AsChart } from "./components/as-chart.vue";
 export { default as AsTableActions } from "./components/as-table-actions.vue";
 export { default as AsFilters } from "./components/as-filters.vue";
 export { default as AsPresetPicker } from "./components/as-preset-picker.vue";
+export { default as AsStatusBadge } from "./components/as-status-badge.vue";
 
 // ── Default implementations (Tier 2 — swap targets) ─────────
 export { createDefaultControls } from "./composables/create-default-controls";

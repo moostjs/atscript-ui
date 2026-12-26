@@ -134,6 +134,23 @@ export {
   type TableChartOptions,
 } from "./table/grouping/chart";
 export {
+  createTableKpis,
+  kpiPointAt,
+  type Kpi,
+  type KpiChange,
+  type KpiJudged,
+  type KpiLine,
+  type KpiLinePoint,
+  type KpiPeriod,
+  type KpiRef,
+  type KpiSwitch,
+  type KpiTargetFor,
+  type KpiTile,
+  type KpiWhyNot,
+  type TableKpis,
+  type TableKpisOptions,
+} from "./table/grouping/kpis";
+export {
   chartNames,
   createChartList,
   createChartShown,
@@ -235,6 +252,18 @@ export {
   type RowMeta,
   type RowMetaState,
 } from "./table/row-meta";
+export {
+  createCellStatus,
+  keepStatus,
+  resolveRowStatus,
+  rowStatusAttrs,
+  statusWords,
+  type CellStatusMap,
+  type RowStatusHook,
+  type UiStatus,
+  type UiStatusAnswer,
+  type UiStatusInfo,
+} from "./table/status";
 export { logTableError } from "./ask-app";
 export {
   createLocalDraft,

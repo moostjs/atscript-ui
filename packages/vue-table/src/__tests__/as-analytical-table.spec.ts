@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { createColumnHandlers } from "@atscript/ui-core/table";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
-import AsNumbers from "../components/as-numbers.vue";
+import AsKpis from "../components/as-kpis.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import type { ReactiveTableState, TAsTableControls } from "../types";
 import {
@@ -616,17 +616,17 @@ describe("the bar", () => {
 });
 
 describe("a user who may see nothing to group by or to total", () => {
-  it("reads so, and has no bar, no header and no numbers", async () => {
+  it("reads so, and has no bar, no header and no key figures", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     hideMarks(sales);
     const { wrapper, state } = mountSales(sales, { grouping: byCountry }, () => [
-      h(AsNumbers),
+      h(AsKpis, { tiles: [{ total: "revenue" }], compare: false }),
       h(AsAnalyticalTable),
     ]);
     await settle();
     expect(state.tableDef.value).not.toBeNull();
     expect(wrapper.text()).toBe("There are no totals to show for you here.");
-    expect(wrapper.find("table, dl, button").exists()).toBe(false);
+    expect(wrapper.find("table, section, button").exists()).toBe(false);
   });
 
   it("one who has taken all away keeps the bar", async () => {

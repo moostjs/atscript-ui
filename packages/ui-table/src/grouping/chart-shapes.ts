@@ -1,4 +1,5 @@
 import { getNumberFormat, splitDecimalString, toMainUnit } from "@atscript/ui";
+import { chartScale } from "./chart-scale";
 
 // The shapes of a line, of its trend and of a ring, in percent of the drawing: they fit an SVG with
 // `viewBox="0 0 100 100"` as they are. `y` counts from the top, as there.
@@ -66,6 +67,51 @@ export function chartLine(points: readonly ChartShapePoint[]): ChartLine {
     ),
     hasAllDots: points.length <= MAX_DOTS,
   };
+}
+
+// ── The small line of a key figure ───────────────────────────
+
+export interface SparkLine {
+  /** From value to value; one between two gaps is a point. */
+  path: string;
+  /** What is between the line and zero. */
+  area: string;
+  /** Where each value is, `null` for one that is missing. */
+  places: ({ x: number; y: number } | null)[];
+}
+
+/** Room for the dot at the end and for the strength of the line. */
+const SPARK_X = 1;
+const SPARK_TOP = 8;
+
+/**
+ * A line without an axis, over the whole width and down to zero, so that its height says something.
+ * `undefined` for less than two values.
+ */
+export function sparkLine(values: readonly (number | null)[]): SparkLine | undefined {
+  if (values.filter((value) => value !== null).length < 2) return undefined;
+  const { placeOf, zero } = chartScale(values, { isExact: true });
+  const yOf = (place: number) => round(100 - (place * (100 - SPARK_TOP)) / 100);
+  const step = (100 - 2 * SPARK_X) / (values.length - 1);
+  const places = values.map((value, i) =>
+    value === null ? null : { x: round(SPARK_X + i * step), y: yOf(placeOf(value)) },
+  );
+  const pieces: { x: number; y: number }[][] = [];
+  for (const [i, place] of places.entries()) {
+    if (!place) continue;
+    if (i > 0 && places[i - 1]) pieces.at(-1)!.push(place);
+    else pieces.push([place]);
+  }
+  const ground = yOf(zero);
+  let path = "";
+  let area = "";
+  for (const piece of pieces) {
+    const [first, last] = [piece[0]!, piece.at(-1)!];
+    const line = piece.map(({ x, y }) => `${x} ${y}`).join("L");
+    path += `M${line}${piece.length > 1 ? "" : `L${line}`}`;
+    area += `M${first.x} ${ground}L${line}L${last.x} ${ground}Z`;
+  }
+  return { path, area, places };
 }
 
 // ── The trend ────────────────────────────────────────────────

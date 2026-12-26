@@ -64,9 +64,9 @@ The styles need a CSS reset. Without one, the lines between the sections of a fo
 
 | Import                          | For                                 | Size, gzipped |
 | ------------------------------- | ----------------------------------- | ------------- |
-| `@atscript/ui-styles/css/all`   | everything                          | 47 KB         |
+| `@atscript/ui-styles/css/all`   | everything                          | 52 KB         |
 | `@atscript/ui-styles/css/form`  | an app with forms only              | 12 KB         |
-| `@atscript/ui-styles/css/table` | an app with tables only             | 43 KB         |
+| `@atscript/ui-styles/css/table` | an app with tables only             | 48 KB         |
 | `@atscript/ui-styles/css/wf`    | an app with workflows only          | 13 KB         |
 | `@atscript/ui-styles/css/aooth` | an app with sign-in components only | 15 KB         |
 
@@ -80,7 +80,7 @@ UnoCSS makes about the same size for the same components. The reason to take it 
 
 They have the classes that our components use, and nothing else. For your own markup, write plain CSS. These need UnoCSS:
 
-- the classes on [Styles for Your Own Markup](/styling/own-markup), such as `as-status-badge`, `as-page-header` and `c8-progress`
+- the classes on [Styles for Your Own Markup](/styling/own-markup), such as `as-page-header`, `as-fpill` and `c8-progress`
 - [classes of Vunor](https://vunor.atscript.dev/reference/classes) and utilities of UnoCSS, such as `c8-filled` or `px-$m`
 - icons that our components do not show
 

@@ -23,6 +23,8 @@ export const APP = process.env.E2E_APP === "react" ? "react" : "vue";
  *  URL via the `baseURL` fixture in `tests/e2e/fixtures.ts`. */
 export const SERVER_URL = workerUrl(0);
 const READY_TIMEOUT_MS = 90_000;
+/** The newest sales and tasks are those of its December. */
+const DEMO_YEAR = "2026";
 
 export function workerUrl(idx: number): string {
   return `http://localhost:${BASE_PORT + idx}`;
@@ -117,7 +119,7 @@ async function setupWorker(idx: number): Promise<void> {
   //    demo's `db:setup` script wipes `<DEMO_DB_PATH>*` and re-seeds.
   const seed = spawnSync("pnpm", ["--filter", "@atscript/vue-demo", "run", "db:setup"], {
     stdio: "inherit",
-    env: { ...process.env, DEMO_DB_PATH: dbPath },
+    env: { ...process.env, DEMO_DB_PATH: dbPath, DEMO_YEAR },
   });
   if (seed.status !== 0) {
     throw new Error(`db:setup failed for worker ${idx} (exit ${seed.status})`);
@@ -155,6 +157,7 @@ async function setupWorker(idx: number): Promise<void> {
         ...process.env,
         DEMO_NO_LATENCY: "1",
         DEMO_TEST_MODE: "1",
+        DEMO_YEAR,
         DEMO_DB_PATH: dbPath,
         PORT: String(port),
         DEMO_BASE_URL: url,

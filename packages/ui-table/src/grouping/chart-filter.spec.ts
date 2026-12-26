@@ -9,6 +9,7 @@ import {
   isSameValue,
   rangeConditions,
   rangesOfConditions,
+  rangesOfFilter,
   valueConditions,
 } from "./chart-filter";
 import { periodRange } from "./group-filter";
@@ -111,5 +112,30 @@ describe("a period", () => {
     expect(hasRanges(ranges, [periodRange("2026-03-01", "month", berlin)])).toBe(true);
     expect(hasRanges(ranges, [periodRange("2026-04-01", "month", berlin)])).toBe(false);
     expect(hasRanges(ranges, [])).toBe(false);
+  });
+});
+
+describe("the times a whole filter lets through", () => {
+  const ALL = [{ start: -Infinity, end: Infinity }];
+  const from = (start: number) => [{ start, end: Infinity }];
+  it.each([
+    [undefined, ALL],
+    [{ country: "DE" }, ALL],
+    [{ country: "DE", soldAt: { $gte: 5 } }, from(5)],
+    [
+      { $and: [{ $or: [{ a: 1 }, { b: 2 }] }, { soldAt: { $gte: 5 } }, { soldAt: { $lt: 9 } }] },
+      [{ start: 5, end: 9 }],
+    ],
+    [
+      { $or: [{ soldAt: { $lt: 3 } }, { soldAt: { $gte: 5 } }] },
+      [{ start: -Infinity, end: 3 }, ...from(5)],
+    ],
+    [{ soldAt: { $ne: null } }, ALL],
+    // It goes by another field, or by something that is no time.
+    [{ $or: [{ country: "DE" }, { soldAt: { $gte: 5 } }] }, undefined],
+    [{ $not: { soldAt: { $gte: 5 } } }, undefined],
+    [{ soldAt: { $gte: "2026" } }, undefined],
+  ])("%j", (filter, ranges) => {
+    expect(rangesOfFilter(filter as never, "soldAt")).toEqual(ranges);
   });
 });

@@ -1,9 +1,12 @@
 import type {
+  CellStatusMap,
   ColumnMenuConfig,
   RowSelectableHook,
+  RowStatusHook,
   SelectionPersistence,
   SelectOn,
   SystemPresetInput,
+  UiStatus,
   UrlQuerySync,
 } from "@atscript/vue-table";
 
@@ -126,11 +129,39 @@ export interface DemoTable {
    * set it so rows stay distinct.
    */
   rowKey?: string;
+  /** What values mean on this page: `cell-status` and `row-status` of the table. */
+  cellStatus?: CellStatusMap;
+  rowStatus?: RowStatusHook;
 }
+
+/** What a status of an order, a user or a task means. */
+export const STATUSES: Record<string, UiStatus> = {
+  active: "good",
+  delivered: "good",
+  shipped: "good",
+  done: "good",
+  pending: "warning",
+  processing: "info",
+  invited: "warning",
+  open: "warning",
+  "in-progress": "warning",
+  suspended: "error",
+  cancelled: "error",
+};
 
 /** Cancelled orders are not selectable in the selection showcases. */
 const notCancelled: RowSelectableHook = (row) =>
   row.status === "cancelled" ? "Cancelled orders cannot be picked" : true;
+
+/** What the values of an order mean, for a user who looks after deliveries. */
+const ORDER_STATUS: Pick<DemoTable, "cellStatus" | "rowStatus"> = {
+  cellStatus: {
+    status: (row) => STATUSES[row.status],
+    total: (row) =>
+      Number(row.total) >= 150 ? { status: "info", text: "Large order" } : undefined,
+  },
+  rowStatus: (row) => (row.status === "cancelled" ? "error" : undefined),
+};
 
 /** Columns the `orders-presets` system presets name (a subset of the table). */
 const PRESET_COLUMNS = ["id", "customerId", "status", "total", "createdAt"];
@@ -181,6 +212,7 @@ export const DEMO_TABLES: DemoTable[] = [
     // `customerId` round-trip; other filters (e.g. ad-hoc `total` ranges)
     // stay private to the linker.
     urlQuerySync: { pagination: false, filters: ["status", "customerId", "createdAt"] },
+    ...ORDER_STATUS,
   },
   // Sticky-filter alias of `orders` — `forceFilters` pins `status =
   // 'cancelled'` server-side. Users see the filter applied but cannot remove
@@ -290,6 +322,7 @@ export const DEMO_TABLES: DemoTable[] = [
     icon: "i-ph:rows",
     kind: "window",
     selection: { rowSelectable: notCancelled },
+    ...ORDER_STATUS,
   },
   // `<AsFilters :max-visible="1">` — Customer inline, the rest in the popover.
   {

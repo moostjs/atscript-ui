@@ -4,9 +4,9 @@ Finished stylesheets for apps without UnoCSS. Import is in [SKILL.md](../SKILL.m
 
 | `@atscript/ui-styles/css/…` | For                     | Gzipped |
 | --------------------------- | ----------------------- | ------- |
-| `all`                       | everything              | 47 KB   |
+| `all`                       | everything              | 52 KB   |
 | `form`                      | forms only              | 12 KB   |
-| `table`                     | tables only             | 43 KB   |
+| `table`                     | tables only             | 48 KB   |
 | `wf`                        | workflows only          | 13 KB   |
 | `aooth`                     | sign-in components only | 15 KB   |
 
@@ -32,4 +32,4 @@ Finished stylesheets for apps without UnoCSS. Import is in [SKILL.md](../SKILL.m
 
 ## What the files hold
 
-Only the classes that our components use. In your own markup these do nothing, so write plain CSS, or take UnoCSS: `as-status-badge`, `as-page-*`, `as-fpill*`, `c8-progress*`, all classes of Vunor and utilities of UnoCSS (`c8-filled`, `px-$m`), icons that our components do not show.
+Only the classes that our components use. In your own markup these do nothing, so write plain CSS, or take UnoCSS: `as-page-*`, `as-fpill*`, `c8-progress*`, all classes of Vunor and utilities of UnoCSS (`c8-filled`, `px-$m`), icons that our components do not show.

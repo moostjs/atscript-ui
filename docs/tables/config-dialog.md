@@ -74,12 +74,12 @@ The table asks the server for the visible columns only. A hidden one is no secre
 
 `showConfigDialog(tab)` opens our dialog. It is a part of `<AsTableRoot>`, you only need a button. Without a name it opens the columns, or the groups on a page that shows [only groups](./totals#page).
 
-| Tab         | What the user does there                                                                                                               |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `"groups"`  | on a [table with totals](./totals): chooses and orders the groups, their periods and the totals                                        |
-| `"columns"` | shows, hides and orders the columns                                                                                                    |
-| `"filters"` | chooses which columns have an input in the [filter bar](./filtering). **Hiding an input keeps its filter**; a small number tells of it |
-| `"sorters"` | [sorts by several columns](./sorting). Those of [`forceSorters`](./forced-scope#force-sorters) are shown, but locked                   |
+| Tab         | What the user does there                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"groups"`  | on a [table with totals](./totals#settings): chooses and orders the groups and the totals, their periods and functions, and sorts the groups |
+| `"columns"` | shows, hides and orders the columns                                                                                                          |
+| `"filters"` | chooses which columns have an input in the [filter bar](./filtering). **Hiding an input keeps its filter**; a small number tells of it       |
+| `"sorters"` | [sorts by several columns](./sorting). Those of [`forceSorters`](./forced-scope#force-sorters) are shown, but locked                         |
 
 ### Which tabs it has {#tabs}
 
@@ -92,7 +92,7 @@ The settings show the tabs that belong together:
 | `"filters"` or no name                                | columns, filters, sorters. With `queryRows` `false` on a table with totals: groups, filters |
 | `showConfigDialog("columns", ["columns", "sorters"])` | those you name                                                                              |
 
-The user drags a row by its grip, with the mouse, a pen or a finger, or moves it with its buttons. Near the upper or lower edge the list scrolls by itself. Escape during a drag ends only the drag.
+The user drags a row by its grip, with the mouse, a pen or a finger, or moves it with its buttons. In the lists of groups and totals, a press on the grip opens "Move up" and "Move down". Near the upper or lower edge the list scrolls by itself. Escape during a drag ends only the drag.
 
 Nothing changes in the table before "Apply". "Cancel" and Escape throw the changes away. Everything in it works with the keyboard and on a [touch screen](/styling/touch). Dragging a head is made for the mouse, so keep a button for the settings on the page.
 

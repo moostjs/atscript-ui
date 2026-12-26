@@ -106,18 +106,31 @@ export function chartNumber(value: unknown, measure: TotalMeasure | undefined): 
 }
 
 /** A tick in a few letters: `€1.2M`, `1.2K kg`. */
-export function tickText(value: number, { currency, unit }: TotalMeasure, locale?: string): string {
+export function tickText(value: number, measure: TotalMeasure, locale?: string): string {
   // Three digits write every tick in full: it is a small multiple of a round step.
-  const short = { notation: "compact", maximumSignificantDigits: 3 } as const;
+  return measureText(value, measure, { notation: "compact", maximumSignificantDigits: 3 }, locale);
+}
+
+/**
+ * A number in its currency or unit, with the digits that `format` says.
+ *
+ * @internal Shared with the key figures.
+ */
+export function measureText(
+  value: number,
+  { currency, unit }: TotalMeasure,
+  format: Intl.NumberFormatOptions,
+  locale?: string,
+): string {
   if (currency) {
     try {
       const money = { style: "currency", currency, currencyDisplay: "narrowSymbol" } as const;
-      return getNumberFormat(locale, { ...short, ...money }).format(value);
+      return getNumberFormat(locale, { ...format, ...money }).format(value);
     } catch {
       // Intl does not take every text as a currency.
     }
   }
-  const text = getNumberFormat(locale, short).format(value);
+  const text = getNumberFormat(locale, format).format(value);
   if (currency) return `${currency} ${text}`;
   return unit ? `${text} ${unit}` : text;
 }

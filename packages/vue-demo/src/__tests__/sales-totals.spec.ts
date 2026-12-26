@@ -124,7 +124,13 @@ describe("sales: a table with totals over HTTP", () => {
       "currency",
       "unit",
     ]);
-    expect(marked("db.column.measure")).toEqual(["revenue", "price", "quantity", "parcels"]);
+    expect(marked("db.column.measure")).toEqual([
+      "revenue",
+      "price",
+      "quantity",
+      "parcels",
+      "shippingCost",
+    ]);
     expect(meta.aggregateFns).toEqual(expect.arrayContaining(["sum", "avg", "countDistinct"]));
     expect(meta.bucketUnits).toContain("month");
     expect(meta.fields.soldAt).toMatchObject({ groupable: true, bucketable: true });
