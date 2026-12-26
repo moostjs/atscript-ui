@@ -1,4 +1,4 @@
-import { defineShortcuts, whenHover } from "vunor/theme";
+import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
 import { focusRing, scrollbarHidden, switchBtn } from "./_shared";
 
@@ -205,7 +205,7 @@ export const asChartShortcuts = defineShortcuts({
     // As pale as the line, but not transparent: the line would shine through.
     "[[data-chosen]_[aria-selected=false]_&]:":
       "bg-[color-mix(in_srgb,rgb(var(--scope-color-600))_75%,rgb(var(--current-bg)))] dark:bg-[color-mix(in_srgb,rgb(var(--scope-color-400))_65%,rgb(var(--current-bg)))]",
-    [`${whenHover.replace("hover:", "")}[[role=option]:hover_&]:`]: "opacity-100 scale-150",
+    [`${whenCanHover}[[role=option]:hover_&]:`]: "opacity-100 scale-150",
     "[[role=option]:focus-visible_&]:": "opacity-100 scale-150",
     "[[aria-selected=true]_&]:": "opacity-100 scale-150",
     ...forcedFill,
