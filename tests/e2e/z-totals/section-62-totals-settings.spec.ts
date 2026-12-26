@@ -29,7 +29,7 @@ import {
   totalsButton,
 } from "./sales-page";
 
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
 const headers = (page: Page) => table(page).locator("thead .as-th-label");
 const row = (list: Locator, name: string) => chosen(list).filter({ hasText: name });
