@@ -429,7 +429,7 @@ describe("the states", () => {
   it("says why there is none, and asks again", async () => {
     const api = await salesServer();
     api.gate.fail(new Error("Too slow"));
-    const { container } = await page(api, <AsChart by="country" total="revenue" />);
+    const { container, table } = await page(api, <AsChart by="country" total="revenue" />);
     const alert = container.querySelector(".as-chart-body > .as-chart-note[role=alert]")!;
     expect(alert.querySelector(".as-analytical-table-note-text")!.getAttribute("title")).toBe(
       "Too slow",
@@ -445,6 +445,11 @@ describe("the states", () => {
     await settle();
     expect(points(container)).toHaveLength(3);
     expect(document.activeElement).toBe(point(container, stops(container)[0]!));
+    // And back to the button when the points go away with it.
+    api.gate.fail(new Error("Too slow"));
+    table.query();
+    await settle();
+    expect(document.activeElement).toBe(button(container, "Try again"));
   });
 
   it("after Try again the focus stays where the user has put it meanwhile", async () => {

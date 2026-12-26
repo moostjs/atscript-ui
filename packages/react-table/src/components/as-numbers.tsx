@@ -1,11 +1,11 @@
-import { useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { TotalNumber } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
 import { useTableTotals, type UseTableTotalsOptions } from "../hooks";
 import { FailedText, TotalLabel } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
-import { useRetryFocus } from "./internal/retry-focus";
+import { useKeptFocus } from "./internal/kept-focus";
 
 export interface AsNumbersProps
   extends Pick<UseTableTotalsOptions, "totals">, Omit<HTMLAttributes<HTMLElement>, "children"> {
@@ -20,21 +20,19 @@ export interface AsNumbersProps
  */
 export function AsNumbers({ totals, children, className, ...attributes }: AsNumbersProps) {
   const { t } = useAsLocale();
-  const loaded = useTableTotals({ totals });
-  const { numbers, loading, outdated, error } = loaded;
-  const list = useRef<HTMLDListElement>(null);
-  const retry = useRetryFocus(loaded, () => list.current);
+  const { numbers, loading, outdated, error, refresh } = useTableTotals({ totals });
+  const ref = useKeptFocus();
   if (error) {
     return (
-      <div {...attributes} className={cx("as-numbers-error", className)} role="alert">
-        <FailedText error={error} text={t("UI_GROUP_TOTALS_FAILED")} onRetry={retry} />
+      <div ref={ref} {...attributes} className={cx("as-numbers-error", className)} role="alert">
+        <FailedText error={error} text={t("UI_GROUP_TOTALS_FAILED")} onRetry={refresh} />
       </div>
     );
   }
   if (!loading && numbers.length === 0) return null;
   return (
     <dl
-      ref={list}
+      ref={ref}
       {...attributes}
       className={cx("as-numbers", outdated && "as-numbers-busy", className)}
       aria-busy={loading || undefined}

@@ -1,4 +1,4 @@
-import { memo, useId, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { memo, useId, type HTMLAttributes, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { ChartPoint } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
@@ -13,7 +13,7 @@ import { AsChartBars } from "./defaults/as-chart-bars";
 import { AsChartColumns } from "./defaults/as-chart-columns";
 import { FailedText } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
-import { useRetryFocus } from "./internal/retry-focus";
+import { useKeptFocus } from "./internal/kept-focus";
 import type { AsChartDrawingProps } from "./types";
 
 /** What `renderHead` gets. */
@@ -37,9 +37,6 @@ export interface AsChartProps
   renderEmpty?: (() => ReactNode) | undefined;
 }
 
-/** The point that the Tab key reaches. */
-const TAB_STOP = "[role=option][tabindex='0']";
-
 /**
  * A total by a field, as bars, or as columns for a period. A click filters the table by a bar, a
  * second one takes the filter away. Inside `<AsTableRoot>` with a `grouping`:
@@ -59,16 +56,12 @@ export function AsChart(props: AsChartProps) {
   const { shown, show } = useAsChartShown(chart.points);
   const { title, refs, ref, setRef, loading, outdated } = chart;
   const id = useId();
-  const figure = useRef<HTMLElement>(null);
-  const retry = useRetryFocus(
-    chart,
-    () => figure.current?.querySelector<HTMLElement>(TAB_STOP) ?? figure.current,
-  );
+  const root = useKeptFocus();
   const { chart: Own } = useAsTableMaps().controls ?? {};
   const isOwn = !!children || !!Own;
   return (
     <figure
-      ref={figure}
+      ref={root}
       {...rest}
       className={cx("as-chart", className)}
       aria-labelledby={id}
@@ -89,7 +82,6 @@ export function AsChart(props: AsChartProps) {
         shown={isOwn ? shown : null}
         drawing={children}
         renderEmpty={renderEmpty}
-        onRetry={retry}
       />
     </figure>
   );
@@ -134,13 +126,12 @@ const Head = ({ id, shown, chart: { title, refs, ref, setRef, refLabel } }: Head
 interface BodyProps extends Pick<AsChartDrawingProps, "chart" | "labelledby" | "shown" | "show"> {
   drawing: AsChartProps["children"];
   renderEmpty: AsChartProps["renderEmpty"];
-  onRetry: () => void;
 }
 
 /** Memoized: what the head shows changes nothing here. */
 const Body = memo(function Body(props: BodyProps) {
-  const { drawing, renderEmpty, onRetry, ...given } = props;
-  const { type, loading, outdated, error, isEmpty } = given.chart;
+  const { drawing, renderEmpty, ...given } = props;
+  const { type, loading, outdated, error, isEmpty, refresh } = given.chart;
   const { t } = useAsLocale();
   const { chart: Own } = useAsTableMaps().controls ?? {};
   const Drawing = Own ?? (type === "columns" ? AsChartColumns : AsChartBars);
@@ -149,7 +140,7 @@ const Body = memo(function Body(props: BodyProps) {
     if (error) {
       return (
         <div className="as-chart-note" role="alert">
-          <FailedText error={error} text={t("UI_CHART_FAILED")} onRetry={onRetry} />
+          <FailedText error={error} text={t("UI_CHART_FAILED")} onRetry={refresh} />
         </div>
       );
     }
