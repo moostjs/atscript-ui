@@ -125,6 +125,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_TABLE_COLUMNS`               | `Columns`                                                                                                   |
 | `UI_TABLE_FILTERS`               | `Filters`                                                                                                   |
 | `UI_TABLE_SORTERS`               | `Sorters`                                                                                                   |
+| `UI_TABLE_GROUPS`                | `Groups`                                                                                                    |
 | `UI_TABLE_CLIENT_SORTER`         | `client`                                                                                                    |
 | `UI_TABLE_COLUMNS_VISIBLE`       | `{count} of {total} columns visible`                                                                        |
 | `UI_TABLE_FILTERS_SHOWN`         | `{count} of {total} filterable columns shown as filter pills`                                               |
@@ -142,6 +143,52 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_TABLE_MOVE_UP`               | `Move up`                                                                                                   |
 | `UI_TABLE_MOVE_DOWN`             | `Move down`                                                                                                 |
 | `UI_TABLE_MOVE_BOTTOM`           | `Move to bottom`                                                                                            |
+
+## Groups and totals
+
+| Code                         | English text                                                         |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `UI_GROUP_BY`                | `Group by`                                                           |
+| `UI_GROUP_TOTALS`            | `Totals`                                                             |
+| `UI_GROUP_COLUMN`            | `Group`                                                              |
+| `UI_GROUP_TOTAL`             | `Total`                                                              |
+| `UI_GROUP_ROW_COUNT`         | `Rows`                                                               |
+| `UI_GROUP_ADD`               | `Add group`                                                          |
+| `UI_GROUP_PERIOD`            | `Period`                                                             |
+| `UI_GROUP_LEVEL`             | `Level {n}`                                                          |
+| `UI_GROUP_LEVEL_UP`          | `One level up`                                                       |
+| `UI_GROUP_LEVEL_DOWN`        | `One level down`                                                     |
+| `UI_GROUP_OPEN_ALL`          | `Open all`                                                           |
+| `UI_GROUP_CLOSE_ALL`         | `Close all`                                                          |
+| `UI_GROUP_OPENED_ONE`        | `{group}: {count} group`                                             |
+| `UI_GROUP_OPENED`            | `{group}: {count} groups`                                            |
+| `UI_GROUP_SHOW_ROWS`         | `show rows`                                                          |
+| `UI_GROUP_MORE`              | `More groups`                                                        |
+| `UI_GROUP_MORE_IN`           | `More groups in {group}`                                             |
+| `UI_GROUP_FAILED`            | `These groups could not be loaded.`                                  |
+| `UI_GROUP_TOTALS_FAILED`     | `The totals could not be loaded.`                                    |
+| `UI_GROUP_TRY_AGAIN`         | `Try again`                                                          |
+| `UI_GROUP_SORT_BY`           | `Sort by {field}`                                                    |
+| `UI_GROUP_ONE_UNIT`          | `Filter by one unit first`                                           |
+| `UI_GROUP_EMPTY_TEXT`        | `(empty text)`                                                       |
+| `UI_GROUP_WEEK`              | `Week of {date}`                                                     |
+| `UI_GROUP_QUARTER`           | `Q{quarter} {year}`                                                  |
+| `UI_GROUP_FN_SUM`            | `Sum`                                                                |
+| `UI_GROUP_FN_AVG`            | `Average`                                                            |
+| `UI_GROUP_FN_MIN`            | `Minimum`                                                            |
+| `UI_GROUP_FN_MAX`            | `Maximum`                                                            |
+| `UI_GROUP_FN_COUNT`          | `Number`                                                             |
+| `UI_GROUP_FN_COUNT_DISTINCT` | `Different values`                                                   |
+| `UI_GROUP_PERIOD_HOUR`       | `Hour`                                                               |
+| `UI_GROUP_PERIOD_DAY`        | `Day`                                                                |
+| `UI_GROUP_PERIOD_WEEK`       | `Week`                                                               |
+| `UI_GROUP_PERIOD_MONTH`      | `Month`                                                              |
+| `UI_GROUP_PERIOD_QUARTER`    | `Quarter`                                                            |
+| `UI_GROUP_PERIOD_YEAR`       | `Year`                                                               |
+| `UI_GROUP_BY_CHOSEN`         | `{count} of {total} fields to group by`                              |
+| `UI_GROUP_TOTALS_CHOSEN`     | `{count} of {total} totals shown`                                    |
+| `UI_GROUP_BY_HINT`           | `Each field is one level, from top to bottom. Drag rows to reorder.` |
+| `UI_GROUP_TOTALS_HINT`       | `Each total is one column. Drag rows to reorder.`                    |
 
 ## Filters
 
@@ -290,6 +337,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_PRESET_ASPECT_FILTER_OPS`  | `Filter conditions`                                                         |
 | `UI_PRESET_ASPECT_SORTERS`     | `Sorters`                                                                   |
 | `UI_PRESET_ASPECT_PAGE_SIZE`   | `Page size`                                                                 |
+| `UI_PRESET_ASPECT_GROUPING`    | `Groups and totals`                                                         |
 | `UI_PRESET_DIALOG_TITLE`       | `Presets`                                                                   |
 | `UI_PRESET_DIALOG_DESCRIPTION` | `Rename, share, favorite, pin as default or delete your saved table views.` |
 | `UI_PRESET_SEARCH`             | `Search by name or owner…`                                                  |
