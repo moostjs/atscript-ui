@@ -18,12 +18,14 @@ The [type of a field](https://atscript.dev/packages/typescript/primitives) decid
 | `long`                                       | text                                | text of digits, always exact                                                            |
 | `number.int`, `long` with `@db.amount.minor` | [amount](./locale#cents), two parts | cents: the user types `19.99`, stored is `1999`                                         |
 | `boolean`                                    | checkbox                            | `true` or `false`                                                                       |
-| `string.date`                                | date                                | `"2027-01-15"`                                                                          |
+| `string.day`                                 | date                                | `"2027-01-15"`, only days that exist                                                    |
 | `string.isoDate`                             | date and time                       | a moment as text: `"2027-01-15T09:30:00.000Z"`                                          |
 | `number.timestamp`                           | date and time                       | a moment in milliseconds                                                                |
 | `'open' \| 'paid'`, `1 \| 2`                 | [select](./choices)                 | the chosen value                                                                        |
 | `Customer.id` with `@db.rel.FK`              | [record picker](./references)       | the `id` of the picked record                                                           |
 | any type with `@ui.valueHelp`                | [picker](./reference-bindings)      | the picked value                                                                        |
+
+**For a day take `string.day`.** `string.date` has the same input, but takes a text such as `01/15/2027` or `15 January 2027` too, and does not check that the day exists.
 
 A date with a time is entered in the time zone of the browser. A date alone has no time zone: everybody sees the same day. More about that is in [Numbers, Currencies and Units](./locale#dates).
 

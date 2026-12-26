@@ -182,6 +182,8 @@ describe("ValueHelpClient.search", () => {
         ["UuidKeyed", UUID.toUpperCase(), []],
         ["NullableUuidKeyed", UUID, ["Ac"]],
         ["DateKeyed", "2026-02-28", ["2026", "2026-02-30", "02/28/2026", "28 February 2026"]],
+        ["DayKeyed", "2026-02-28", ["2026", "2026-02-30", "02/28/2026", "28 February 2026"]],
+        ["DayKeyed", "2028-02-29", ["2027-02-29", "28-02-29"]],
         ["IsoDateKeyed", "1970-01-01T00:00:00Z", ["2026-02-28", "2026-02-30T00:00:00Z"]],
         ["IsoDateKeyed", "2026-02-28T10:00:00.5+02:00", ["2026-02-28T25:00:00Z"]],
         ["Ipv4Keyed", "10.0.0.1", ["10.0", "Ac"]],
@@ -195,7 +197,7 @@ describe("ValueHelpClient.search", () => {
         }
       });
 
-      it.each(["UuidKeyed", "DateKeyed"] as const)(
+      it.each(["UuidKeyed", "DateKeyed", "DayKeyed"] as const)(
         "%s: by its beginning where the server takes $regex, as any text",
         async (name) => {
           expect(await searched(formats[name], "20")).toEqual([

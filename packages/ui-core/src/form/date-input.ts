@@ -23,12 +23,12 @@ export interface UseAsDateOptions {
   /** Variant: `'date'` (default), `'datetime'`, `'time'`. Drives both parse and serialize. */
   kind: "date" | "datetime" | "time";
   /**
-   * The field's type: a `string`-stored date (`string.date`, `string.isoDate`)
+   * The field's type: a `string`-stored date (`string.day`, `string.date`, `string.isoDate`)
    * commits text even while it is unset. Without it — or for a field of another
    * type — the value it holds decides.
    */
   prop?: TAtscriptAnnotatedType;
-  /** Commit the parsed value. Text when the field stores text (see `prop`) or holds a string — in its stored type's format: the ISO instant (`toISOString()`) for a `string.isoDate`, `YYYY-MM-DD` for a `string.date`, else the input's own text — numeric epoch-ms otherwise. `null` clears. */
+  /** Commit the parsed value. Text when the field stores text (see `prop`) or holds a string — in its stored type's format: the ISO instant (`toISOString()`) for a `string.isoDate`, `YYYY-MM-DD` for a `string.day` or `string.date`, else the input's own text — numeric epoch-ms otherwise. `null` clears. */
   onCommit: (value: number | string | null) => void;
 }
 
@@ -101,7 +101,7 @@ function formatTime(v: DateInputValue): string {
  * - A string-stored field (`prop`, a `T | null` read through its value
  *   member) or one holding a `string` commits text in its stored type's
  *   format, whatever the input: a `string.isoDate` the picked
- *   moment's ISO instant, a `string.date` the picked day, other text the
+ *   moment's ISO instant, a `string.day` or `string.date` the picked day, other text the
  *   input's own.
  * - `'time'`: prev-string ↔ `HH:mm`. Numeric storage isn't meaningful
  *   for naked time-of-day, so we commit a string.
@@ -116,6 +116,11 @@ export function createDateInput(opts: UseAsDateOptions): UseAsDateReturn {
   const displayValue = computed<string>(() => {
     const v = opts.modelValue();
     if (opts.kind === "time") return formatTime(v);
+    if (opts.kind === "date") {
+      // A calendar day is written as it is: the local clock may have skipped that day.
+      const read = toDate(v);
+      if (read?.dateOnly) return read.date.toISOString().slice(0, 10);
+    }
     const d = onLocalClock(v);
     if (!d) return "";
     return formatLocal(d, opts.kind === "datetime" ? "datetime" : "date");
@@ -141,7 +146,7 @@ export function createDateInput(opts: UseAsDateOptions): UseAsDateReturn {
         storedDate === "datetime"
           ? d.toISOString()
           : storedDate === "date"
-            ? formatLocal(d, "date")
+            ? raw.slice(0, 10)
             : raw,
       );
       return;

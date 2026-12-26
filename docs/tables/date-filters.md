@@ -12,7 +12,9 @@ You need nothing but the [right type](https://atscript.dev/packages/typescript/p
 | ------------------ | ------------------------------------ | ------------------------------------------- |
 | `number.timestamp` | milliseconds                         | days, and a time after a click on the clock |
 | `string.isoDate`   | `"2026-10-05T12:00:00.000Z"`         | the same                                    |
-| `string.date`      | `"2026-10-05"`, a day without a time | days                                        |
+| `string.day`       | `"2026-10-05"`, a day without a time | days                                        |
+
+For a day take `string.day`. The filter of a `string.date` is the same, but it finds only days stored as `2026-10-05`.
 
 A plain `number` or `string` that holds a date is not known as one. For a number in milliseconds, `@ui.table.type 'date'` helps; better use the right type.
 
@@ -26,16 +28,16 @@ Today, Yesterday, Last 7 days, Last 30 days, This week, Last week, This month, L
 
 In the [filter bar](./filtering) a user can type it. Enter makes a condition of it, and a text that is no date does nothing:
 
-| Typed                       | Means                                   |
-| --------------------------- | --------------------------------------- |
-| `2026-10-05`                | this day                                |
-| `2026-10`                   | the whole month                         |
-| `2026-10-05T14:30`          | this minute. For `string.date`, the day |
-| `today`, `today-1`          | today, yesterday                        |
-| `week`, `month-1`, `year`   | this week, last month, this year        |
-| `>=2026-10-01`, `<today-30` | since October 1, older than 30 days     |
-| `2026-10-01...2026-10-05`   | these five days, the last one included  |
-| `today-6...today`           | the last 7 days                         |
+| Typed                       | Means                                  |
+| --------------------------- | -------------------------------------- |
+| `2026-10-05`                | this day                               |
+| `2026-10`                   | the whole month                        |
+| `2026-10-05T14:30`          | this minute. For `string.day`, the day |
+| `today`, `today-1`          | today, yesterday                       |
+| `week`, `month-1`, `year`   | this week, last month, this year       |
+| `>=2026-10-01`, `<today-30` | since October 1, older than 30 days    |
+| `2026-10-01...2026-10-05`   | these five days, the last one included |
+| `today-6...today`           | the last 7 days                        |
 
 The order is always year, month, day: `5.10.2026` and `10/05/2026` are no dates here.
 
@@ -121,7 +123,7 @@ The first day of the week follows the [language of the cells](./cells#cell-local
 
 :::
 
-A `string.date` has no zone: October 5 is the same everywhere. Only "today" depends on the user.
+A `string.day` has no zone: October 5 is the same everywhere. Only "today" depends on the user.
 
 ::: warning Store ISO texts in UTC
 A `string.isoDate` is compared as a text. That is right as long as every value ends with `Z`, as `toISOString()` writes it. A value with an offset, `"2026-10-05T01:00:00+02:00"`, is found on the wrong day.

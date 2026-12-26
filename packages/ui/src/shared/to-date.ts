@@ -9,7 +9,7 @@ export interface DateValue {
   dateOnly: boolean;
 }
 
-/** The numeric date-only shapes of `string.date`. */
+/** The numeric date-only shapes of `string.date`; the first one is that of `string.day`. */
 const DAY_SHAPES = [
   /^(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2})$/, // YYYY-MM-DD
   /^(?<m>\d{2})\/(?<d>\d{2})\/(?<y>\d{4})$/, // MM/DD/YYYY
@@ -56,7 +56,7 @@ function calendarDay(text: string): Date | null | undefined {
  * `1970-01-01` is a date). The one date reader of the form's date inputs and
  * the table's date cells.
  *
- * The time-zone rule: a calendar date — a value with no time part, the
+ * The time-zone rule: a calendar date — a value with no time part, a `string.day` or the
  * `string.date` shapes `YYYY-MM-DD`, `MM/DD/YYYY`, `DD-MM-YYYY`, `D Month YYYY` —
  * is the same day in every time zone (`dateOnly`). The zone applies only to a
  * value that carries a time (a number, a `Date`, a text with a time): a form's

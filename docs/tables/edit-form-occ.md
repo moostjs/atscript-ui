@@ -22,7 +22,7 @@ export interface Order {
     status: 'open' | 'paid' | 'shipped'
 
     @meta.label 'Due'
-    due: string.date
+    due: string.day
 
     @meta.label 'Note'
     note?: string

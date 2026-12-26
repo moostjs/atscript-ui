@@ -59,8 +59,8 @@ export interface Order {
 ```atscript
 @ui.form.validate '(v) => !v.due || !v.ordered || v.due >= v.ordered || "Due before it was ordered"'
 export interface Delivery {
-    ordered: string.date
-    due: string.date
+    ordered: string.day
+    due: string.day
 }
 ```
 

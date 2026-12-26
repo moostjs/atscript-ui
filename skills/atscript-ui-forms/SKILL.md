@@ -32,7 +32,7 @@ The app's `package.json` decides: `@atscript/react-*` or `react` → read [react
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Pieces'
     @expect.min 1, 'At least one'

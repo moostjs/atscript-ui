@@ -100,7 +100,7 @@ export interface OrderLine {
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Lines'
     @ui.form.label.singular 'line'

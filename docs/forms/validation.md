@@ -122,10 +122,10 @@ When a rule belongs to no single field, write it above the interface. Its messag
 @ui.form.validate '(v) => !v.due || !v.ordered || v.due >= v.ordered || "Due before it was ordered"' // [!code highlight]
 export interface Delivery {
     @meta.label 'Ordered'
-    ordered: string.date
+    ordered: string.day
 
     @meta.label 'Due'
-    due: string.date
+    due: string.day
 }
 ```
 

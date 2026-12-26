@@ -9,7 +9,7 @@
 | `string`                                | `text`     | the text; a line break is a space, HTML is text                       |
 | `number`, `decimal`, `long`             | `number`   | `1250`, `€1,250.00`, `12.5 kg`, at the right                          |
 | `boolean`                               | `boolean`  | Yes, No, or the labels                                                |
-| `string.date`                           | `date`     | `Oct 05, 2026`                                                        |
+| `string.day`, `string.date`             | `date`     | `Oct 05, 2026`                                                        |
 | `number.timestamp`, `string.isoDate`    | `datetime` | `Oct 05, 2026, 02:30 PM`; tooltip in UTC                              |
 | a date with `@ui.table.type 'relative'` | `relative` | `3 days ago`, worked out once                                         |
 | `'open' \| 'paid'`                      | `enum`     | the `@ui.literalLabel`                                                |
@@ -50,7 +50,7 @@ export interface Invoice {
     @db.amount.currency.ref 'currency'
     amount: decimal
 
-    dueOn: string.date
+    dueOn: string.day
 }
 ```
 

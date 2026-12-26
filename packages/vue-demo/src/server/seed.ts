@@ -442,7 +442,7 @@ export const seedTasks = () => {
       // negative for over-budget tasks.
       estimate: (i % 8) + 1,
       spent: (i * 3) % 7,
-      // Calendar days (`string.date`) and ISO date-times (`string.isoDate`): task 1
+      // Calendar days (`string.day`) and ISO date-times (`string.isoDate`): task 1
       // is due 2026-10-01, one more day per task; every 5th has no due date.
       dueOn: i % 5 === 0 ? undefined : isoDay(Date.UTC(2026, 9, i)),
       reviewedAt:

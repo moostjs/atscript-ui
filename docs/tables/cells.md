@@ -49,7 +49,7 @@ Without `types` the values are written the same way, but every cell is a plain t
 | `string`                                                       | `text`      | `AsTableCellValue` | `Ring twice`                                                          |
 | `number`, `decimal`, `long`                                    | `number`    | `AsCellNumber`     | `1250`, `€1,250.00`, `12.5 kg`, at the right                          |
 | `boolean`                                                      | `boolean`   | `AsTableCellValue` | `Yes`, `No`, or [your labels](./value-labels)                         |
-| `string.date`                                                  | `date`      | `AsCellDate`       | `Oct 05, 2026`                                                        |
+| `string.day`, `string.date`                                    | `date`      | `AsCellDate`       | `Oct 05, 2026`                                                        |
 | `number.timestamp`, `string.isoDate`                           | `datetime`  | `AsCellDate`       | `Oct 05, 2026, 02:30 PM`                                              |
 | a date with `@ui.table.type 'relative'`                        | `relative`  | `AsCellDate`       | `3 days ago`                                                          |
 | fixed values, `'open' \| 'paid'`                               | `enum`      | `AsTableCellValue` | the [label](./value-labels) of the value                              |
@@ -178,7 +178,7 @@ export interface Invoice {
     @db.amount.currency.ref 'currency'
     amount: decimal
 
-    dueOn: string.date
+    dueOn: string.day
 }
 ```
 

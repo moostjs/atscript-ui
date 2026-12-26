@@ -27,7 +27,7 @@ export interface Order {
 
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 }
 ```
 

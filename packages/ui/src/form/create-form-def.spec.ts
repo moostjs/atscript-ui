@@ -24,6 +24,7 @@ import {
   ArrayOfString,
   ArrayWithFormType,
   ComponentNestedObject,
+  DayOrWord,
   DecimalCurrencyObject,
   DecimalObject,
   DecimalPrefixRefObject,
@@ -593,7 +594,7 @@ describe("createFormDef", () => {
       expect(def.fields[0]!.type).toBe("datetime");
     });
 
-    it("string.date → 'date', string.isoDate → 'datetime'; a declared type wins", () => {
+    it("string.day and string.date → 'date', string.isoDate → 'datetime'; a declared type wins", () => {
       const def = createFormDef(TextDateObject);
 
       expect(def.fields.map((f) => [f.path, f.type])).toEqual([
@@ -601,6 +602,26 @@ describe("createFormDef", () => {
         ["at", "datetime"],
         ["typed", "text"],
         ["plain", "text"],
+        ["exact", "date"],
+        ["exactOrNone", "union"],
+      ]);
+    });
+
+    it('names a day in a union "Date", and edits it as one', () => {
+      const variants = createFormDef(DayOrWord).fields.map((f) =>
+        isUnionField(f)
+          ? f.unionVariants.map((v) => [v.label, v.labelCode, v.itemField?.type])
+          : [],
+      );
+      expect(variants).toEqual([
+        [
+          ["1. Date", "UI_FORM_TYPE_DATE", "date"],
+          ["2. String", "UI_FORM_TYPE_STRING", "text"],
+        ],
+        [
+          ["1. Date", "UI_FORM_TYPE_DATE", "date"],
+          ["2. Number", "UI_FORM_TYPE_NUMBER", "number"],
+        ],
       ]);
     });
 

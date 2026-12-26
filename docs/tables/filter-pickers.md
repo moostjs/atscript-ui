@@ -52,7 +52,7 @@ export interface Order {
     customerId: Customer.id
 
     @meta.label 'Due'
-    due: string.date
+    due: string.day
 }
 ```
 

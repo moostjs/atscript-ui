@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createColumnValueEncoder } from "./value-encoder";
 import { filtersToUniqueryFilter } from "./filters-to-uniquery";
 import type { FilterCondition } from "./filter-types";
@@ -102,6 +102,28 @@ describe("createColumnValueEncoder", () => {
     // an epoch number is read on the table's clock
     expect(enc("day", c("eq", Date.UTC(2026, 9, 5, 22, 30)))).toEqual({
       day: { $gte: "2026-10-06", $lt: "2026-10-07" },
+    });
+  });
+
+  // WHY: the day after was "10000-01-01", which a database compares as a text: before every day.
+  it("date: the last day of four digits, as in a contract without an end, has no day after it", () => {
+    const LAST = "9999-12-31";
+    expect(enc("day", c("eq", LAST))).toEqual({ day: { $gte: LAST, $lte: LAST } });
+    expect(enc("day", c("lte", LAST))).toEqual({ day: { $lte: LAST } });
+    expect(enc("day", c("gt", LAST))).toEqual({ day: { $gt: LAST } });
+    expect(enc("day", c("ne", LAST))).toEqual({
+      $or: [{ day: { $lt: LAST } }, { day: { $gt: LAST } }],
+    });
+    expect(enc("day", c("bw", "2026-10-05", LAST))).toEqual({
+      day: { $gte: "2026-10-05", $lte: LAST },
+    });
+    expect(enc("day", c("lt", LAST))).toEqual({ day: { $lt: LAST } });
+  });
+
+  // WHY: the year 26 was read as 1926.
+  it("date: a year below 100 is that year", () => {
+    expect(enc("day", c("eq", "0026-12-31"))).toEqual({
+      day: { $gte: "0026-12-31", $lt: "0027-01-01" },
     });
   });
 
@@ -255,3 +277,48 @@ describe("distinct-picker isoDate columns", () => {
     });
   });
 });
+
+// In the zone of the table, and in that of the runtime. Apia had no 30 December 2011.
+describe.each(["Pacific/Auckland", "America/Los_Angeles", "UTC", "Pacific/Apia"])(
+  "a date column keeps the day, in %s",
+  (zone) => {
+    beforeAll(() => vi.stubEnv("TZ", zone));
+    afterAll(() => vi.unstubAllEnvs());
+
+    it.each([undefined, zone])("timeZone: %s", (timeZone) => {
+      const now = new Date(2026, 8, 27, 0, 30).getTime();
+      const enc = createColumnValueEncoder([{ path: "day", type: "date", valueKind: "date" }], {
+        timeZone,
+        now,
+      });
+      const days = (type: FilterCondition["type"], ...value: string[]) =>
+        enc("day", { type, value });
+      for (const [day, next] of [
+        // around the changes of the clock in New Zealand and in California
+        ["2026-04-04", "2026-04-05"],
+        ["2026-04-05", "2026-04-06"],
+        ["2026-09-27", "2026-09-28"],
+        ["2026-03-08", "2026-03-09"],
+        ["2026-11-01", "2026-11-02"],
+        ["2026-12-31", "2027-01-01"],
+        ["2028-02-28", "2028-02-29"],
+        ["2011-12-29", "2011-12-30"],
+        ["2011-12-30", "2011-12-31"],
+      ]) {
+        expect(days("eq", day)).toEqual({ day: { $gte: day, $lt: next } });
+        expect(days("gt", day)).toEqual({ day: { $gte: next } });
+      }
+      expect(days("bw", "2026-04-01", "2026-04")).toEqual({
+        day: { $gte: "2026-04-01", $lt: "2026-05-01" },
+      });
+      // Half past midnight on the day that New Zealand moves its clock.
+      expect(days("eq", "today")).toEqual({ day: { $gte: "2026-09-27", $lt: "2026-09-28" } });
+      expect(days("bw", "today-6", "today")).toEqual({
+        day: { $gte: "2026-09-21", $lt: "2026-09-28" },
+      });
+      expect(days("eq", "week")).toEqual({ day: { $gte: "2026-09-21", $lt: "2026-09-28" } });
+      expect(days("eq", "month-9")).toEqual({ day: { $gte: "2025-12-01", $lt: "2026-01-01" } });
+      expect(days("eq", "year-1")).toEqual({ day: { $gte: "2025-01-01", $lt: "2026-01-01" } });
+    });
+  },
+);

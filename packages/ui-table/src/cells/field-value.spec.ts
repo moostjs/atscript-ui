@@ -36,6 +36,7 @@ const row = {
   vat: 21,
   rate: 1.5,
   dueOn: "2026-10-05",
+  paidOn: "2026-09-27",
   sentAt: Date.UTC(2026, 9, 5, 22, 30),
   createdAt: "2026-10-05T22:30:00.000Z",
   seenAt: NOW - 3 * DAY,
@@ -126,6 +127,8 @@ describe("formatFieldValue", () => {
     ["vat", "21,0 %"],
     ["rate", "1,500"],
     ["dueOn", "05 okt 2026"],
+    ["paidOn", "27 sep 2026"],
+    ["paidOn", "", at({ paidOn: undefined })],
     ["sentAt", "06 okt 2026, 00:30"],
     ["createdAt", "06 okt 2026, 00:30"],
     ["seenAt", "3 dagen geleden"],
@@ -155,6 +158,20 @@ describe("formatFieldValue", () => {
     expect(text("dueOn", tokyo)).toBe("Oct 05, 2026");
     expect(text("dueOn", { locale: "en-US", timeZone: "America/New_York" })).toBe("Oct 05, 2026");
   });
+
+  it.each(["Pacific/Auckland", "America/Los_Angeles", "UTC"])(
+    "a string.day is the same in %s, on the day a clock changes too",
+    (zone) => {
+      vi.stubEnv("TZ", zone);
+      for (const day of [27, 28].map((d) => `2026-09-${d}`)) {
+        const row = at({ paidOn: day });
+        const expected = `Sep ${day.slice(8)}, 2026`;
+        expect(text("paidOn", { locale: "en-US" }, row)).toBe(expected);
+        expect(text("paidOn", { locale: "en-US", timeZone: zone }, row)).toBe(expected);
+      }
+      vi.unstubAllEnvs();
+    },
+  );
 
   it("writes a field that no table shows", () => {
     expect(text("internal")).toBe("for us");

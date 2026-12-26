@@ -1,4 +1,4 @@
-// Section 4 — Filtering: date conditions from a deep link, and `string.date` /
+// Section 4 — Filtering: date conditions from a deep link, and `string.day` /
 // `string.isoDate` columns (0.1.148).
 //
 // Every condition source reaches the server through one encoder. A deep link
@@ -7,7 +7,7 @@
 // which the server's integer guard answers with a 400. These specs run against
 // the real filter-value guard of the demo's atscript-db server.
 //
-// Seed facts used (tasks): `dueOn` (`string.date`) is 2026-10-<i> for task i
+// Seed facts used (tasks): `dueOn` (`string.day`) is 2026-10-<i> for task i
 // (rolling into November past the 31st), absent for every 5th task; `reviewedAt`
 // (`string.isoDate`) is an ISO date-time, absent for every 4th task.
 
@@ -69,8 +69,8 @@ test.describe("Section 4.14 — Date conditions from a deep link", () => {
   });
 });
 
-test.describe("Section 4.15 — string.date and string.isoDate columns", () => {
-  test("`string.date`: a deep-link range filters by calendar day (4 of the seeded tasks)", async ({
+test.describe("Section 4.15 — string.day and string.isoDate columns", () => {
+  test("`string.day`: a deep-link range filters by calendar day (4 of the seeded tasks)", async ({
     page,
   }) => {
     const { response, wire, body } = await openAndRead(
@@ -90,7 +90,7 @@ test.describe("Section 4.15 — string.date and string.isoDate columns", () => {
     expect(wire).toMatch(/dueOn>='2026-10-03'/u);
   });
 
-  test("`string.date`: the filter bar and the dialog send day bounds and show a date chip", async ({
+  test("`string.day`: the filter bar and the dialog send day bounds and show a date chip", async ({
     page,
   }) => {
     await page.goto("/tasks");
