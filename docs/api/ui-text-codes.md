@@ -194,18 +194,29 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Charts
 
-| Code                  | English text                     |
-| --------------------- | -------------------------------- |
-| `UI_CHART_BY_FIELD`   | `{total} by {field}`             |
-| `UI_CHART_BY_HOUR`    | `{total} by hour`                |
-| `UI_CHART_BY_DAY`     | `{total} by day`                 |
-| `UI_CHART_BY_WEEK`    | `{total} by week`                |
-| `UI_CHART_BY_MONTH`   | `{total} by month`               |
-| `UI_CHART_BY_QUARTER` | `{total} by quarter`             |
-| `UI_CHART_BY_YEAR`    | `{total} by year`                |
-| `UI_CHART_OTHERS`     | `Others`                         |
-| `UI_CHART_NO_VALUE`   | `no value`                       |
-| `UI_CHART_FAILED`     | `The chart could not be loaded.` |
+| Code                            | English text                         |
+| ------------------------------- | ------------------------------------ |
+| `UI_CHART_BY_FIELD`             | `{total} by {field}`                 |
+| `UI_CHART_BY_HOUR`              | `{total} by hour`                    |
+| `UI_CHART_BY_DAY`               | `{total} by day`                     |
+| `UI_CHART_BY_WEEK`              | `{total} by week`                    |
+| `UI_CHART_BY_MONTH`             | `{total} by month`                   |
+| `UI_CHART_BY_QUARTER`           | `{total} by quarter`                 |
+| `UI_CHART_BY_YEAR`              | `{total} by year`                    |
+| `UI_CHART_TOTAL_AVG`            | `Average {field}`                    |
+| `UI_CHART_TOTAL_MIN`            | `Minimum {field}`                    |
+| `UI_CHART_TOTAL_MAX`            | `Maximum {field}`                    |
+| `UI_CHART_TOTAL_COUNT`          | `Number of {field} values`           |
+| `UI_CHART_TOTAL_COUNT_DISTINCT` | `Number of different {field} values` |
+| `UI_CHART_TREND_HOUR`           | `Trend: {change} per hour`           |
+| `UI_CHART_TREND_DAY`            | `Trend: {change} per day`            |
+| `UI_CHART_TREND_WEEK`           | `Trend: {change} per week`           |
+| `UI_CHART_TREND_MONTH`          | `Trend: {change} per month`          |
+| `UI_CHART_TREND_QUARTER`        | `Trend: {change} per quarter`        |
+| `UI_CHART_TREND_YEAR`           | `Trend: {change} per year`           |
+| `UI_CHART_OTHERS`               | `Others`                             |
+| `UI_CHART_NO_VALUE`             | `no value`                           |
+| `UI_CHART_FAILED`               | `The chart could not be loaded.`     |
 
 ## Filters
 
