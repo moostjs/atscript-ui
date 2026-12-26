@@ -6,6 +6,7 @@ import {
   comparePeriods,
   dayText,
   DEV,
+  filledFilterCount,
   filterExprFields,
   hasRanges,
   isColumnFilterable,
@@ -20,6 +21,7 @@ import {
   rangesOfConditions,
   rangesOfFilter,
   ROW_COUNT,
+  selectionSignature,
   sparkLine,
   targetPercent,
   totalKey,
@@ -43,8 +45,16 @@ import { startUnits } from "../../units";
 import { infoOf, statusWords, type UiStatusAnswer, type UiStatusInfo } from "../status";
 import type { ReactiveTableState } from "../types";
 import { filterOn } from "./choices";
-import { createLoader, createLoads, type Asked } from "./loader";
-import { tableRefOf, type Ask, type ChartRef, type RefChoice, type TableRef } from "./refs";
+import { createLoader, createLoads, type Asked, type Loader } from "./loader";
+import {
+  pickRef,
+  tableRefOf,
+  type Ask,
+  type ChartRef,
+  type FoundRefs,
+  type RefChoice,
+  type TableRef,
+} from "./refs";
 import { roundOf, type Round } from "./rounds";
 import { createGroupingTexts, totalOf } from "./texts";
 
@@ -59,19 +69,32 @@ export interface KpiJudged {
   target: number | undefined;
 }
 
-/** What a target is asked for. */
+/** What a target is asked for: a target for all sales is none for a part of them. */
 export interface KpiTargetFor {
   /** The currency the tiles show now; `undefined` for a number without one. */
   currency: string | undefined;
   unit: string | undefined;
   /**
    * The period of the number in milliseconds, `end` being the first moment after it: a running period
-   * ends now. `undefined` without a single period.
+   * ends now. `undefined` without a single period: `isPeriodKnown` says whether that is all time.
    */
   start: number | undefined;
   end: number | undefined;
-  /** What the user has filtered, by field: a target for all sales is none for those of France. */
+  /**
+   * The tiles know which time the number covers: from `start` to `end`, or without them all of it.
+   * `false` for several periods or one that is open or cut, and without a timestamp as soon as
+   * anything is filtered, as that may be a month. A target has no verdict by `better` then.
+   */
+  isPeriodKnown: boolean;
+  /** What the user has filtered, by field; a click in a chart is a filter, too. */
   filters: FieldFilters;
+  /** What the user has searched for; `""` for nothing. */
+  search: string;
+  /**
+   * Conditions of an address limit the rows that are no filter of one field, so that they are not in
+   * `filters`. The `forceFilters` of the page itself do not count.
+   */
+  hasOtherConditions: boolean;
 }
 
 /** One key figure. */
@@ -80,11 +103,14 @@ export interface KpiTile {
   total: string | GroupingTotal;
   /** In place of the label of the field. */
   label?: string | undefined;
-  /** Which way is good. Without it a change has no verdict, and stays grey. */
+  /**
+   * Which way is good. Without it a change has no verdict, and stays grey; so does the part of a
+   * target while the period is not known (`KpiTargetFor.isPeriodKnown`).
+   */
   better?: "more" | "less" | undefined;
   /** Worse by up to this part is a warning, by more an error: `0.05` by default. */
   tolerance?: number | undefined;
-  /** The verdict of the page, in place of `better` and `tolerance`. */
+  /** The verdict of the page, in place of `better` and `tolerance`; also while no period is known. */
   status?: ((of: KpiJudged) => UiStatusAnswer) | undefined;
   /** What the number should be. Without an answer the tile compares with the period before. */
   target?: ((of: KpiTargetFor) => number | null | undefined) | undefined;
@@ -142,7 +168,10 @@ export interface Kpi {
   column: ColumnDef | undefined;
   /** "Revenue", "Average price". Empty while the fields are not known, unless the page has one. */
   label: string;
-  /** Beside the label: `EUR`, `all currencies`. Empty while the table has a single one. */
+  /**
+   * Beside the label: `EUR`; for a number of rows `all currencies`, or by a filter on the currency
+   * those it has left, `EUR, USD`. Empty while the table has a single one, and for many names.
+   */
   refText: string;
   /** The large number: `€302,290`, and "–" for none. Empty before the first. */
   text: string;
@@ -221,6 +250,8 @@ export interface TableKpis extends Unit {
 
 const MONTHS = 12;
 const MAX_BUTTONS = 5;
+/** So many letters of currencies fit beside the name of a tile: as many as "all currencies" has. */
+const MAX_NAMES = 14;
 const TOLERANCE = 0.05;
 /** Less is said as "no change". */
 const NO_CHANGE = 0.005;
@@ -243,7 +274,8 @@ type TemporalPeriod = TimeRanges[number];
 interface Plan {
   what: AskedKpis;
   clock: PeriodClock;
-  filters: FieldFilters;
+  chosen: Pick<KpiTargetFor, "filters" | "search" | "hasOtherConditions">;
+  isPeriodKnown: boolean;
   compared: ComparedPeriods;
   why: KpiWhyNot | undefined;
   /** For "until": the end of a filter without a beginning. */
@@ -254,6 +286,14 @@ interface Plan {
   now: Round;
   before?: Round;
   line?: Round;
+}
+
+type FoundByChoice = ReadonlyMap<TableRef, FoundRefs>;
+
+/** The numbers, and the currencies found for the same rows. */
+interface NowPage {
+  totals: TotalsPage;
+  found: FoundByChoice;
 }
 
 interface BeforePage {
@@ -351,7 +391,12 @@ export function createTableKpis(
       compare,
       hasLine: !!byMonth && byMonth.by[0]?.period === "month",
       hasPeriods: true,
-      key: JSON.stringify([[...totals.keys()].toSorted(), date]),
+      // The same filter may be one of the user or of the app: the first day and the switch go by that.
+      key: JSON.stringify([
+        [...totals.keys()].toSorted(),
+        date,
+        selectionSignature(grouped.base()),
+      ]),
     };
   });
 
@@ -372,6 +417,15 @@ export function createTableKpis(
 
   const plan = shallowRef<Plan | null>(null);
   const view = shallowRef<View | null>(null);
+  /**
+   * The currencies of `view`: they change with its numbers, never before. After an error they stay,
+   * and so does the switch.
+   */
+  const known = shallowRef<FoundByChoice>(new Map());
+  const refOf = (choice: TableRef): RefChoice | undefined => {
+    const found = known.value.get(choice);
+    return found && pickRef(found, choice.asked.value);
+  };
 
   /** One clock reading for the same rows: time goes on, and nothing loads for that. */
   let read: { key: string; now: number } | undefined;
@@ -383,9 +437,18 @@ export function createTableKpis(
 
   function planOf(what: AskedKpis, round: Round): Plan {
     const { date, compare, hasLine } = what;
-    const own = { what, clock: round.clock, filters: state.filters.value, now: round };
+    const chosen = {
+      filters: state.filters.value,
+      search: round.scope.search ?? "",
+      hasOtherConditions: state.residualFilters.value.length > 0,
+    };
+    const own = { what, clock: round.clock, chosen, now: round };
     const column = date === undefined ? undefined : columnOf(date);
-    if (!column) return { ...own, compared: {}, why: undefined };
+    if (!column) {
+      const isAll =
+        filledFilterCount(chosen.filters) === 0 && !chosen.search && !chosen.hasOtherConditions;
+      return { ...own, compared: {}, why: undefined, isPeriodKnown: isAll };
+    }
 
     const clock = { ...round.clock, now: readClock(round) };
     /** The rows of all times: the filter of the user on the date is taken out. */
@@ -414,6 +477,7 @@ export function createTableKpis(
       ...own,
       compared,
       why: isCut || isOwnLimit ? "other" : compared.why,
+      isPeriodKnown: compared.now ? isInside(compared.now) : compared.why === "all" && !isOwnLimit,
       until: ranges?.at(-1)?.end,
       from: ranges?.[0]?.start,
       now: compared.isRunning ? roundFor(compared.now!) : round,
@@ -423,14 +487,14 @@ export function createTableKpis(
     };
   }
 
-  const nowPart = createLoader<AskedKpis, TotalsPage>(state, {
+  const nowPart = createLoader<AskedKpis, NowPage>(state, {
     asked: () => asked.value,
     async load({ totals, choices }, { scope, clock, epoch }, ask) {
-      const [page] = await Promise.all([
+      const [page, ...found] = await Promise.all([
         loadTotals(state.tableDef.value!, { scope, totals, clock }, ask),
-        ...choices.map((choice) => choice.find(epoch, ask)),
+        ...choices.map(async (choice) => [choice, await choice.find(epoch, ask)] as const),
       ]);
-      return page;
+      return { totals: page, found: new Map(found) };
     },
     onLanded: publish,
   });
@@ -468,13 +532,14 @@ export function createTableKpis(
   async function beginOf(
     { totals, date }: AskedKpis,
     latest: number,
-    { clock, epoch }: Round,
+    { clock, clockKey, epoch }: Round,
     ask: Ask,
   ): Promise<Pick<BeforePage, "isLate" | "firstDay">> {
     const source = state.tableDef.value!;
-    const key = `${epoch} ${date}`;
-    const known = begin?.key === key ? begin : undefined;
     const base = grouped.base();
+    // Of these rows, and the day in this zone.
+    const key = [roundOf(base, epoch).signature, clockKey, date].join(" ");
+    const known = begin?.key === key ? begin : undefined;
     if (source.totals?.firstLast) {
       const by = { field: date! };
       const day = known ? known.day : await loadFirstDay(source, { scope: base, by, clock }, ask);
@@ -521,10 +586,11 @@ export function createTableKpis(
     if (silent && ((before && !hasBefore) || (line && !hasLine))) return;
     view.value = {
       plan: next,
-      now: nowPart.page.value,
+      now: nowPart.page.value.totals,
       before: (hasBefore && beforePart.page.value) || undefined,
       line: (hasLine && linePart.page.value) || undefined,
     };
+    known.value = nowPart.page.value.found;
   }
 
   function run(round: Round | null): void {
@@ -534,9 +600,10 @@ export function createTableKpis(
       explain();
     }
     plan.value = round && what ? planOf(what, round) : null;
-    nowPart.run(plan.value?.now ?? null);
-    beforePart.run(plan.value?.before ?? null);
-    linePart.run(plan.value?.line ?? null);
+    if (round) for (const choice of what?.choices ?? []) choice.recall(round.epoch);
+    runPart(nowPart, plan.value?.now);
+    runPart(beforePart, plan.value?.before);
+    runPart(linePart, plan.value?.line);
     publish();
   }
 
@@ -611,7 +678,8 @@ export function createTableKpis(
         const of = { value: value!, before, change, target };
         return infoOf(state.askApp(`status of the tile ${kpi.key}`, () => status(of), undefined));
       }
-      if (!better) return undefined;
+      // A part of the target of a year says nothing about what may be a month.
+      if (!better || (target !== undefined && !view.value!.plan.isPeriodKnown)) return undefined;
       const good = better === "more" ? gain : -gain;
       if (target === undefined && Math.abs(gain) < NO_CHANGE) {
         return { status: "neutral", text: t("UI_KPI_NO_CHANGE") };
@@ -660,7 +728,8 @@ export function createTableKpis(
     const wanted = options().total;
     const chosen = wanted === undefined ? undefined : totalKey(totalOf(state, wanted));
     const several = asked.value?.choices.filter(hasSeveral) ?? [];
-    const isCurrency = several.some(({ fields }) => isCurrencyField(fields[0]!));
+    /** What a number without a currency of its own is made of. */
+    const mixed = several.find(({ fields }) => isCurrencyField(fields[0]!)) ?? several[0];
     if (isUnknown.value) {
       return written.value.map(({ key, tile, total }) => ({
         ...EMPTY,
@@ -674,7 +743,7 @@ export function createTableKpis(
     return tilesAsked.value.map(({ key, tile, total }) => {
       const column = columnOf(total.field);
       const choice = choiceOf(total);
-      const ref = choice?.shown();
+      const ref = choice && refOf(choice);
       const measure = totalMeasure(total, column, ref?.refs, locale);
       const numberOf = (entry: TotalEntry) => chartNumber(entry.value, measure);
       const largeOf = (entry: TotalEntry) => largeText(total, column, entry, textOptions);
@@ -694,13 +763,12 @@ export function createTableKpis(
       const hasChange =
         isThere && (target !== undefined ? value !== null : isCompared && !!measure);
 
-      const all = isCurrency ? "UI_KPI_ALL_CURRENCIES" : "UI_KPI_ALL_UNITS";
       const refText = choice
         ? several.includes(choice)
           ? (ref?.text ?? "")
           : ""
-        : several.length > 0
-          ? (measure?.currency ?? measure?.unit ?? t(all))
+        : mixed
+          ? (measure?.currency ?? measure?.unit ?? namesOf(mixed))
           : "";
       return {
         ...kpi,
@@ -726,19 +794,41 @@ export function createTableKpis(
   function targetOf(
     { target }: KpiTile,
     key: string,
-    { compared, filters }: Plan,
+    { compared, chosen, isPeriodKnown }: Plan,
     measure: ReturnType<typeof totalMeasure>,
   ): number | undefined {
     if (!target) return undefined;
     const { start, end } = compared.now ?? {};
-    const of = { currency: measure?.currency, unit: measure?.unit, start, end, filters };
+    const of = {
+      currency: measure?.currency,
+      unit: measure?.unit,
+      start,
+      end,
+      isPeriodKnown,
+      ...chosen,
+    };
     const answer = state.askApp(`target of the tile ${key}`, () => target(of), undefined);
     return typeof answer === "number" && Number.isFinite(answer) && answer > 0 ? answer : undefined;
   }
 
+  /**
+   * The currencies in a number that counts the rows of all: "all currencies" is not said beside a
+   * filter that has left some of them out.
+   */
+  function namesOf(choice: TableRef): string {
+    const { all, there } = known.value.get(choice)!;
+    const filtered = filterExprFields(view.value?.plan.now.scope.filter);
+    if (there.size !== 1 && !choice.fields.some((field) => filtered.includes(field))) {
+      const isCurrency = isCurrencyField(choice.fields[0]!);
+      return t(isCurrency ? "UI_KPI_ALL_CURRENCIES" : "UI_KPI_ALL_UNITS");
+    }
+    const names = all.flatMap(({ value, text }) => (there.has(value) ? [text] : [])).join(", ");
+    return there.size === 1 || names.length <= MAX_NAMES ? names : "";
+  }
+
   const isCurrencyField = (field: string): boolean =>
     !!state.tableDef.value?.columns.some((c) => c.currencyRefField === field);
-  const hasSeveral = ({ known }: TableRef): boolean => (known.value?.all.length ?? 0) > 1;
+  const hasSeveral = (choice: TableRef): boolean => (known.value.get(choice)?.all.length ?? 0) > 1;
 
   const period = computed<KpiPeriod | undefined>(() => {
     const now = view.value;
@@ -786,8 +876,8 @@ export function createTableKpis(
 
   const switches = computed<KpiSwitch[]>(() =>
     (asked.value?.choices ?? []).filter(hasSeveral).map((choice) => {
-      const { all, there } = choice.known.value!;
-      const ref = choice.shown()?.value;
+      const { all, there } = known.value.get(choice)!;
+      const ref = refOf(choice)?.value;
       const isDisabled = (value: string) => value !== ref && !there.has(value);
       return {
         key: choice.key,
@@ -832,6 +922,12 @@ const EMPTY = {
   line: undefined,
   loading: { number: true, change: true, line: true },
 } satisfies Partial<Kpi>;
+
+function runPart({ run, isComing }: Loader<unknown>, round: Round | undefined): void {
+  run(round ?? null);
+  // A silent refresh of it may have failed: with another comparison the user waits for it.
+  if (round && !round.silent) isComing(round, true);
+}
 
 /** Tells the charts that the switch for these currencies is here. */
 const leading = (asked: ComputedRef<AskedKpis | null>): Unit => ({

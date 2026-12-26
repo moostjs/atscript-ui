@@ -309,7 +309,7 @@ export function createTableChart(
       refFields,
     };
     const isFollowing = choice !== undefined && isFollower(choice);
-    const ref = isFollowing ? choice.shown()?.value : choice && askedRef.value;
+    const ref = isFollowing ? choice.coming()?.value : choice && askedRef.value;
     // Without the tiles it needs the list of currencies for its own switch.
     const key = JSON.stringify([out, ref, isFollowing]);
     return { ...out, choice, type, hasPeriods: by.period !== undefined, key };
@@ -416,10 +416,10 @@ export function createTableChart(
 
   /** The one of the tiles, which the chart has as well: it leaves out no row that they count. */
   async function followedRef(choice: TableRef, { epoch }: Round, ask: Ask): Promise<ChartRefs> {
-    const known = await choice.find(epoch, ask);
+    const found = await choice.find(epoch, ask);
     // If this has changed the currency, the chart asks again by itself, and this load is cancelled.
     await nextTick();
-    return { refs: [], ref: pickRef(known, choice.asked.value) };
+    return { refs: [], ref: pickRef(found, choice.asked.value) };
   }
 
   /**
@@ -696,14 +696,16 @@ export function createTableChart(
     refs,
     ref: computed(() => {
       const choice = asked.value?.choice;
-      if (choice && isFollower(choice)) return choice.shown()?.value;
+      if (choice && isFollower(choice)) {
+        return (page.value?.ref ?? choice.coming())?.value;
+      }
       const isThere = refs.value.some(({ value }) => value === askedRef.value);
       return isThere ? askedRef.value : page.value?.ref?.value;
     }),
     setRef(value) {
       const choice = asked.value?.choice;
       if (choice && isFollower(choice)) {
-        if (choice.known.value?.there.has(value)) choice.asked.value = value;
+        if (choice.has(value)) choice.asked.value = value;
       } else if (refs.value.some((one) => one.value === value)) askedRef.value = value;
     },
     refLabel: computed(() => (page.value?.what.refFields ?? []).map(texts.label).join(" / ")),
