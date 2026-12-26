@@ -50,6 +50,7 @@ const below = computed(() => chartNames(points.value));
           :key="point.key"
           class="as-chart-point as-chart-column"
           v-bind="getOptionProps(point)"
+          :data-rest="point.isRest ? '' : undefined"
         >
           <span
             v-if="point.size"

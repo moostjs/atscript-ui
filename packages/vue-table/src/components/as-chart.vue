@@ -2,8 +2,9 @@
 import type { ChartPoint, ChartRef, ChartType } from "@atscript/ui-core/table";
 import type { GroupingField, GroupingTotal } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { computed, useId } from "vue";
+import { computed, useId, useTemplateRef } from "vue";
 import { useAsChartShown } from "../composables/use-as-chart-shown";
+import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableChart } from "../composables/use-table-chart";
 import { useTableContext } from "../composables/use-table-state";
 import type { AsChartDrawingProps } from "../types";
@@ -52,6 +53,7 @@ const { points, title, refs, ref: currentRef, refLabel, loading, outdated, error
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
 const id = useId();
+useKeptFocus(useTemplateRef<HTMLElement>("root"));
 
 const drawing = computed<AsChartDrawingProps>(() => ({
   chart,
@@ -63,7 +65,12 @@ const drawing = computed<AsChartDrawingProps>(() => ({
 </script>
 
 <template>
-  <figure class="as-chart" :aria-labelledby="id" :aria-busy="(loading && !outdated) || undefined">
+  <figure
+    ref="root"
+    class="as-chart"
+    :aria-labelledby="id"
+    :aria-busy="(loading && !outdated) || undefined"
+  >
     <figcaption class="as-chart-head">
       <slot name="head" v-bind="{ id, title, shown, refs, ref: currentRef, setRef: chart.setRef }">
         <span :id="id" class="as-chart-title">{{ title }}</span>
