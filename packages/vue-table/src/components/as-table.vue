@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import type { SelectionMode } from "@atscript/ui-table";
 import {
+  type CellStatusMap,
   type ColumnMenuConfig,
   type EnterAction,
   type RowActionsColumnPlacement,
@@ -10,6 +11,7 @@ import {
   type RowClassHook,
   type RowDeleteOpt,
   type RowSelectableHook,
+  type RowStatusHook,
   type SelectOn,
 } from "../types";
 import { useRegisterMainActionListener, useTableContext } from "../composables/use-table-state";
@@ -107,6 +109,20 @@ const props = withDefaults(
      * decorate a row but never rewrite its accessibility contract.
      */
     rowAttrs?: RowAttrsHook;
+    /**
+     * The status of cells, a function per column path: `good`, `warning`, `error`, `info` or
+     * `neutral`, with a text that says why when it needs one, or nothing. Our own cells show it with
+     * colour and icon; one of yours asks `state.cellStatus(row, column)`.
+     *
+     * @example
+     * `:cell-status="{ stock: (row) => (row.stock < 10 ? 'warning' : undefined) }"`
+     */
+    cellStatus?: CellStatusMap;
+    /**
+     * The status of a row: a mark at its side. A screen reader does not say it: show the column it
+     * comes from, too.
+     */
+    rowStatus?: RowStatusHook;
   }>(),
   {
     stickyHeader: true,
@@ -140,6 +156,7 @@ const effectiveColumns = useTableRenderer({
   rowActionsColumn: () => props.rowActionsColumn,
   rowDelete: () => props.rowDelete,
   rowSelectable: () => props.rowSelectable,
+  cellStatus: () => props.cellStatus,
   columns: () => props.columns,
 });
 
@@ -195,6 +212,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
       :column-widths="state.columnWidths.value"
       :row-class="rowClass"
       :row-attrs="rowAttrs"
+      :row-status="rowStatus"
       :slot-source="$slots"
       @sort="onSort"
       @hide="onHide"

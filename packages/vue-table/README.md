@@ -15,6 +15,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Buil
 ## What it provides
 
 - `<AsTableRoot>` runs a table and renders no rows; `<AsTable>`, `<AsWindowTable>` (one scrollbar over all rows, only those in view are in the page), `<AsAnalyticalTable>` (totals per group), `<AsNumbers>`, `<AsChart>`, `<AsFilters>`, `<AsTableActions>` and `<AsPresetPicker>` go inside it
+- `<AsStatusBadge>`: a word with the color and the icon of a status, anywhere on a page
 - Default cell renderers (`AsCellDate`, `AsCellNumber`, `AsCellArray`, …) and dialogs (`AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, …), which you can replace one by one; each is also at `@atscript/vue-table/as-*`
 - Composables for markup of your own: `useTableContext` (the state of the table around it, and the functions that change it), `useTableRenderer`, `useTableTotals`, `useTableChart`, …
 

@@ -286,6 +286,16 @@
         "default": "./dist/as-row-actions.cjs"
       }
     },
+    "./as-status-badge": {
+      "import": {
+        "types": "./dist/as-status-badge.d.mts",
+        "default": "./dist/as-status-badge.mjs"
+      },
+      "require": {
+        "types": "./dist/as-status-badge.d.cts",
+        "default": "./dist/as-status-badge.cjs"
+      }
+    },
     "./as-table": {
       "import": {
         "types": "./dist/as-table.d.mts",

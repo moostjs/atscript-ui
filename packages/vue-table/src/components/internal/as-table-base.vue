@@ -13,6 +13,7 @@ import type {
   EnterAction,
   RowAttrsHook,
   RowClassHook,
+  RowStatusHook,
   SelectAllState,
   SelectOn,
 } from "../../types";
@@ -34,6 +35,7 @@ import {
   hasRowHooks,
   PLAIN_ROW_META,
   resolveRowMeta,
+  resolveRowStatus,
   type RowMeta,
 } from "@atscript/ui-core/table";
 import { useMountedUnit } from "../../composables/use-mounted-unit";
@@ -117,6 +119,8 @@ const props = withDefaults(
      * `aria-*`, `data-*`, `class` and `style` win. Standalone only.
      */
     rowAttrs?: RowAttrsHook;
+    /** The status of the row: a mark at its side. Standalone only. */
+    rowStatus?: RowStatusHook;
     /**
      * The consumer's own slots when they are re-forwarded (by `<AsTable>`):
      * rows re-render on a change of THESE functions, not of the forwarding
@@ -174,6 +178,13 @@ const rowMetas = computed<RowMeta[]>(() => {
 function metaFor(index: number): RowMeta {
   return rowMetas.value[index] ?? PLAIN_ROW_META;
 }
+
+/**
+ * For `<AsTableRow>`, which asks for itself: only the rows that are rendered, each again when it
+ * changes. The same function for another hook, or every row would render for it.
+ */
+const rowStatusOf = (row: Record<string, unknown>) =>
+  props.rowStatus && resolveRowStatus(props.rowStatus, row, ctx?.state.askApp);
 
 const hasActiveFilters = computed(() =>
   props.filters ? filledFilterCount(props.filters) > 0 : false,
@@ -503,6 +514,7 @@ function rowTextValue(row: Record<string, unknown>): string {
               :selectable="meta.selectable"
               :row-class="meta.cls"
               :row-attrs="meta.attrs"
+              :status-of="rowStatus && rowStatusOf"
               :selected="selected"
               :active="isActiveRow(index)"
               :row-id="rowIdFor(index)"
