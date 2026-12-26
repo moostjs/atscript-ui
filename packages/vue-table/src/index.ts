@@ -80,8 +80,29 @@ export {
   type ExportResult,
   type ExportResultBase,
   type ExportRowsOptions,
+  type ExportSettings,
   type UseTableExportReturn,
 } from "./composables/use-table-export";
+export {
+  useAsExportButton,
+  type UseAsExportButtonOptions,
+  type UseAsExportButtonReturn,
+} from "./composables/use-as-export-button";
+export {
+  useAsExportDialog,
+  type UseAsExportDialogOptions,
+  type UseAsExportDialogReturn,
+} from "./composables/use-as-export-dialog";
+export type {
+  ExportButtonOptions,
+  ExportButtonRun,
+  ExportDialogChange,
+  ExportDialogColumn,
+  ExportOption,
+  ExportPreviewCell,
+  ExportPreviewSheet,
+  ExportWay,
+} from "@atscript/ui-core/table";
 export { useTableSelection, type SelectionPersistence } from "./composables/use-table-selection";
 export { useTableRenderer, type UseTableRendererOptions } from "./composables/use-table-renderer";
 export { useTableNavBridge } from "./composables/use-table-nav-bridge";
@@ -196,6 +217,8 @@ export type {
   PresetSnapshotWire,
   SystemPreset,
   SystemPresetInput,
+  ExportValue,
+  ExportValues,
   UserConfData,
   XlsxCell,
   XlsxFormat,

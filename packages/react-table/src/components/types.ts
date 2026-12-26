@@ -14,6 +14,8 @@ import type {
 } from "@atscript/ui-table";
 import type { FilterExpr } from "@uniqu/core";
 import type { AsRow } from "../hooks/table-types";
+import type { UseAsExportButtonReturn } from "../hooks/use-as-export-button";
+import type { UseAsExportDialogOptions } from "../hooks/use-as-export-dialog";
 import type { UseAsChartShownReturn, UseTableChartReturn } from "../hooks/use-table-chart";
 
 /** One cell, for a function of `cells`. */
@@ -163,6 +165,12 @@ export interface AsGroupRowsDialogProps {
   onCloseAutoFocus?: ((event: Event) => void) | undefined;
 }
 
+/** The dialog of `<AsExportButton>` gets these. */
+export interface AsExportDialogProps extends UseAsExportDialogOptions {
+  /** What `useAsExportButton()` gives; `open` tells whether to show it. */
+  exporter: UseAsExportButtonReturn;
+}
+
 /** The drawing of `<AsChart>` gets these: ours, `controls.chart`, and a function as its `children`. */
 export interface AsChartDrawingProps extends UseAsChartShownReturn {
   chart: UseTableChartReturn;
@@ -200,6 +208,8 @@ export interface AsTableControls {
   presetDialog?: ComponentType | null | undefined;
   /** The single rows of a group of `<AsAnalyticalTable>`. */
   groupRowsDialog?: ComponentType<AsGroupRowsDialogProps> | null | undefined;
+  /** The settings before an export of `<AsExportButton>`. `null`: the button exports at once. */
+  exportDialog?: ComponentType<AsExportDialogProps> | null | undefined;
   /** The drawing of each `<AsChart>`: its bars or columns, not its head. */
   chart?: ComponentType<AsChartDrawingProps> | undefined;
 }

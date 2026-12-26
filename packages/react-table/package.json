@@ -183,6 +183,16 @@
         "default": "./dist/as-export-button.cjs"
       }
     },
+    "./as-export-dialog": {
+      "import": {
+        "types": "./dist/as-export-dialog.d.mts",
+        "default": "./dist/as-export-dialog.mjs"
+      },
+      "require": {
+        "types": "./dist/as-export-dialog.d.cts",
+        "default": "./dist/as-export-dialog.cjs"
+      }
+    },
     "./as-filter-dialog": {
       "import": {
         "types": "./dist/as-filter-dialog.d.mts",

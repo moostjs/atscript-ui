@@ -296,6 +296,9 @@ sweep(
     ...both("useAsWindowScrollbar", (t) => table.useAsWindowScrollbar({}, t)),
     ...both("useAsSelectionBanner", (t) => table.useAsSelectionBanner("page", t)),
     ...both("useAsExportButton", (t) => table.useAsExportButton({ filename: "a" }, t)),
+    ...both("useAsExportDialog", (t) =>
+      table.useAsExportDialog(table.useAsExportButton({ format: "xlsx" }, t), {}, t),
+    ),
     useAsHeaderLabel: beside(() => table.useAsHeaderLabel(column("name"))),
     useAsCellComponents: below(() => table.useAsCellComponents(columns())),
     useAsControls: below(() => table.useAsControls({ confirmDialog: () => null } as never)),

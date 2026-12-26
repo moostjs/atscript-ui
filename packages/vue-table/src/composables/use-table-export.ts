@@ -11,6 +11,7 @@ export {
   type ExportResult,
   type ExportResultBase,
   type ExportRowsOptions,
+  type ExportSettings,
   type UseTableExportReturn,
 } from "@atscript/ui-core/table";
 

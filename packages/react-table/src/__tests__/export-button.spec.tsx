@@ -35,6 +35,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The button that exports at once; the dialog has a spec of its own. */
 async function open(api: Api, props: AsExportButtonProps = {}) {
   const page = (own: AsExportButtonProps) => (
     <StrictMode>
@@ -44,7 +45,7 @@ async function open(api: Api, props: AsExportButtonProps = {}) {
         defaultGrouping={{ by: ["country"] }}
         queryRows={false}
       >
-        <AsExportButton {...own} />
+        <AsExportButton direct {...own} />
       </AsTableRoot>
     </StrictMode>
   );
@@ -65,7 +66,7 @@ async function open(api: Api, props: AsExportButtonProps = {}) {
   };
 }
 
-describe("<AsExportButton>", () => {
+describe("<AsExportButton direct>", () => {
   it("saves an Excel file with groups, totals and filters, with the props it has when pressed", async () => {
     const onExported = vi.fn<(result: ExportResult) => void>();
     const { press, change, main, said, container } = await open(await salesServer(), {
@@ -128,12 +129,35 @@ describe("<AsExportButton>", () => {
     const onError = vi.fn();
     const { press, failure } = await open(api, { onError });
     await press();
-    expect(failure()).toBe("The export did not work. Try again.");
+    expect(failure()).toBe("The export did not work, and nothing was saved. Try again.");
     expect(onError.mock.calls[0]![0].message).toBe("no connection");
     await press();
     await vi.waitFor(() => expect(saved.map(({ name }) => name)).toEqual(["export.csv"]));
     await settle();
     expect(failure()).toBeUndefined();
+  });
+
+  it("takes the options as one object, and the file comes when the page is gone", async () => {
+    const api = await salesServer();
+    const read = api.pages.getMockImplementation()!;
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    api.pages.mockImplementation(async (...args) => held.then(() => read(...args)));
+    const onExported = vi.fn<(result: ExportResult) => void>();
+    const settings = { format: "csv", filename: "kept" } as const;
+    const { press, unmount } = await open(api, {
+      settings,
+      filename: "own",
+      pageSize: 6,
+      onExported,
+    });
+    await press();
+    unmount();
+    expect(saved).toHaveLength(0);
+    answer();
+    await vi.waitFor(() => expect(onExported).toHaveBeenCalled());
+    expect(saved.map(({ name }) => name)).toEqual(["own.csv"]);
+    expect(onExported.mock.calls[0]![0].rowCount).toBe(24);
   });
 
   it("names the limit of Excel, and shows what the app gives it", async () => {

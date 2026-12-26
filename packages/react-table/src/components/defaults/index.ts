@@ -1,3 +1,5 @@
+// The export dialog is left out: `@atscript/react-table/as-export-dialog`. The button loads it with
+// the first press, whatever the bundler of the app does.
 export { AsActionFormDialog } from "./as-action-form-dialog";
 export { AsCellArray } from "./as-cell-array";
 export { AsCellDate } from "./as-cell-date";

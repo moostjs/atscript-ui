@@ -1,14 +1,15 @@
-import type { ButtonHTMLAttributes, Ref } from "react";
+import { useCallback, type ButtonHTMLAttributes, type RefCallback } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { OrUndefined } from "@atscript/react-form/internal";
 import { useUnit } from "@atscript/react-form/reactivity";
 import {
   createExportButton,
+  type ExportButton,
   type ExportButtonOptions,
   type ExportResult,
 } from "@atscript/ui-core/table";
 import { useCoreState } from "./context";
-import { useView } from "./plain";
+import { useView, type Plain } from "./plain";
 import type { AsTableHandle } from "./table-types";
 import { useElement } from "./use-element";
 
@@ -21,22 +22,24 @@ export interface UseAsExportButtonOptions extends OrUndefined<ExportButtonOption
   onError?: ((error: Error) => void) | undefined;
 }
 
-export interface UseAsExportButtonReturn {
-  running: boolean;
-  /** How far it is: "3,000 of 12,345 rows"; empty before the first answer. */
-  text: string;
-  /** The same in percent; `undefined` while nobody knows. */
-  part: number | undefined;
-  /** Why the last export gave no file, for the user. */
-  error: string;
-  /** For a screen reader (`role="status"`): the start and the end, not each page. */
-  message: string;
-  buttonProps: ButtonProps & { ref: Ref<HTMLButtonElement> };
+/**
+ * `text`: how far it is, "3,000 of 12,345 rows"; `part`: the same in percent. `error`: why the last
+ * export gave no file, for the user; `message`: its start and end, for `role="status"`. `open`,
+ * `show` and `setOpen` are for a dialog with settings.
+ */
+export interface UseAsExportButtonReturn extends Omit<Plain<ExportButton>, "open"> {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  /** For a button that exports at once. */
+  buttonProps: ButtonProps & { ref: RefCallback<HTMLButtonElement> };
   /** For a button beside it, while `running`. */
   cancelProps: ButtonProps;
 }
 
-/** What `<AsExportButton>` does, for buttons of your own. */
+/**
+ * What `<AsExportButton>` does, for buttons of your own: the export with its progress and cancel. It
+ * goes on when the component goes away.
+ */
 export function useAsExportButton(
   options: UseAsExportButtonOptions = {},
   table?: AsTableHandle,
@@ -52,32 +55,14 @@ export function useAsExportButton(
         onExported: (result) => live.onExported?.(result),
         onError: (error) => live.onError?.(error),
       }),
-    {
-      format: options.format,
-      content: options.content,
-      totals: options.totals,
-      filters: options.filters,
-      filename: options.filename,
-      columns: options.columns,
-      formatters: options.formatters,
-      formatCell: options.formatCell,
-      csv: options.csv,
-      maxRows: options.maxRows,
-      maxGroups: options.maxGroups,
-      pageSize: options.pageSize,
-      concurrency: options.concurrency,
-      onExported: options.onExported,
-      onError: options.onError,
-    },
+    options,
     [state],
   );
-  const { run, cancel, running, text, part, error, message } = useView(unit);
+  const { set, ...view } = useView(unit);
+  const { running, run, cancel } = view;
   return {
-    running,
-    text,
-    part,
-    error,
-    message,
+    ...view,
+    setOpen: useCallback((open: boolean) => set({ open }), [set]),
     buttonProps: {
       ref,
       type: "button",

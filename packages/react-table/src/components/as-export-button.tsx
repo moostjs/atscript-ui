@@ -1,12 +1,29 @@
-import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
+import { useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
+import { loadAgain } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
-import { useAsExportButton, type UseAsExportButtonOptions } from "../hooks";
+import {
+  useAsExportButton,
+  useAsTableMaps,
+  type UseAsExportButtonOptions,
+  type UseAsExportDialogOptions,
+} from "../hooks";
+import { lazyPart } from "./internal/lazy-part";
+import type { AsExportDialogProps } from "./types";
+
+const loadDialog = loadAgain(
+  () => import("./defaults/as-export-dialog"),
+  (part) => typeof part.AsExportDialog === "function",
+);
+const ExportDialog = lazyPart<AsExportDialogProps>(async () => (await loadDialog()).AsExportDialog);
 
 export interface AsExportButtonProps
   extends
     UseAsExportButtonOptions,
+    UseAsExportDialogOptions,
     Omit<HTMLAttributes<HTMLElement>, "children" | "onError" | "content"> {
+  /** No dialog: exports at once. */
+  direct?: boolean | undefined;
   /** What the button shows. `text`: how far it is, `"3,000 of 12,345 rows"`. */
   children?:
     | ReactNode
@@ -14,18 +31,23 @@ export interface AsExportButtonProps
 }
 
 /**
- * Exports all rows of the table around it and saves the file: a button with its progress, and
- * "Cancel" beside it while it runs. It asks nothing; for a dialog of your own use `useTableExport`.
- * The props are the options of `exportRows`, read at each start. Other attributes (`id`,
+ * Exports all rows of the table around it: a button that opens a dialog with the settings, and shows
+ * how far the export is. The props are the options of `exportRows`: the defaults of the dialog, or
+ * with `direct` what is exported at once, with "Cancel" beside the button. Other attributes (`id`,
  * `className`, `data-…`) go to its outer element.
  */
 export function AsExportButton({
+  direct,
+  choice,
+  onChoiceChange,
+  settings,
   format,
   content,
   totals,
   filters,
   filename,
   columns,
+  values,
   formatters,
   formatCell,
   csv,
@@ -40,13 +62,16 @@ export function AsExportButton({
   ...attributes
 }: AsExportButtonProps) {
   const { t } = useAsLocale();
-  const { running, text, part, error, message, buttonProps, cancelProps } = useAsExportButton({
+  const { exportDialog: OwnDialog } = useAsTableMaps().controls ?? {};
+  const exporter = useAsExportButton({
+    settings,
     format,
     content,
     totals,
     filters,
     filename,
     columns,
+    values,
     formatters,
     formatCell,
     csv,
@@ -57,13 +82,27 @@ export function AsExportButton({
     onExported,
     onError,
   });
+  const { open, running, text, part, error, message, buttonProps, cancelProps } = exporter;
+  const hasDialog = !direct && OwnDialog !== null;
+  // From the first opening on: its end can then be seen.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open && !wasOpen) setWasOpen(true);
+  const Dialog = OwnDialog ?? ExportDialog;
   const shown =
     typeof children === "function"
       ? children({ running, text, part })
       : (children ?? (running ? text || "…" : t("UI_EXPORT")));
   return (
     <span {...attributes} className={cx("as-export-button", className)}>
-      <button {...buttonProps} className="as-export-button-btn">
+      <button
+        {...buttonProps}
+        {...(hasDialog && {
+          "aria-haspopup": "dialog",
+          "aria-disabled": undefined,
+          onClick: exporter.show,
+        })}
+        className="as-export-button-btn"
+      >
         {running && (
           <span
             className="as-export-button-fill"
@@ -73,19 +112,32 @@ export function AsExportButton({
         )}
         <span className="as-export-button-label">{shown}</span>
       </button>
-      {running && (
+      {running && !hasDialog && (
         <button {...cancelProps} className="as-export-button-cancel">
           {t("UI_CANCEL")}
         </button>
       )}
-      {error && (
+      {error && !open && (
         <span className="as-export-button-error" role="alert">
           {error}
         </span>
       )}
       <span className="as-sr-only" role="status">
-        {message}
+        {open ? "" : message}
       </span>
+      {hasDialog && wasOpen && (
+        <Dialog
+          exporter={exporter}
+          choice={choice}
+          onChoiceChange={onChoiceChange}
+          onFailed={(reason: Error) => {
+            // The next press asks for its code again.
+            exporter.setOpen(false);
+            setWasOpen(false);
+            exporter.fail(reason);
+          }}
+        />
+      )}
     </span>
   );
 }

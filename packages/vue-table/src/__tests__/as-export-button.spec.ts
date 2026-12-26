@@ -43,6 +43,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The button that exports at once; the dialog has a spec of its own. */
 async function open(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
   const shown = ref(true);
   const exported = vi.fn<(result: ExportResult) => void>();
@@ -52,7 +53,7 @@ async function open(props: Record<string, unknown> = {}, slots: Record<string, u
       ? [
           h(
             AsExportButton,
-            { ...props, onExported: exported, onError: failed } as never,
+            { direct: true, ...props, onExported: exported, onError: failed } as never,
             slots as never,
           ),
         ]
@@ -70,7 +71,7 @@ async function open(props: Record<string, unknown> = {}, slots: Record<string, u
   return { ...out, shown, exported, failed, button, cancel, said, press };
 }
 
-describe("<AsExportButton>", () => {
+describe("<AsExportButton direct>", () => {
   it("saves a CSV file, and says so", async () => {
     const { press, button, said, exported } = await open({ filename: "sales", columns: ["id"] });
     expect([button().text(), said()]).toEqual(["Export", ""]);
@@ -138,7 +139,9 @@ describe("<AsExportButton>", () => {
     sales.pages.mockRejectedValueOnce(new Error("no connection"));
     const { press, wrapper, failed } = await open();
     await press();
-    expect(wrapper.get("[role=alert]").text()).toBe("The export did not work. Try again.");
+    expect(wrapper.get("[role=alert]").text()).toBe(
+      "The export did not work, and nothing was saved. Try again.",
+    );
     expect(failed.mock.calls[0]![0].message).toBe("no connection");
     await press();
     await vi.waitFor(() => expect(saved).toHaveLength(1));
@@ -156,17 +159,52 @@ describe("<AsExportButton>", () => {
     expect(wrapper.get("[role=alert]").text()).toContain("1,048,576 rows");
   });
 
-  it("has another content, and ends the export when it goes", async () => {
-    sales.pages.mockImplementation(() => new Promise(() => {}));
-    const { press, button, shown } = await open(
-      {},
+  it("takes the options as one object; a prop of its own wins", async () => {
+    const settings = { format: "xlsx", filename: "kept", totals: true, columns: ["id", "revenue"] };
+    const { press } = await open({ settings, filename: "own" });
+    await press();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.name).toBe("own.xlsx");
+    const sheets = await readSheets(saved[0]!.file);
+    expect(sheets.get("own")!.at(-1)!.cells[0]).toBe("Total");
+  });
+
+  it("has another content, and the file comes when the button and its table are gone", async () => {
+    const read = sales.pages.getMockImplementation()!;
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    sales.pages.mockImplementation(async (...args) => held.then(() => read(...args)));
+    const { press, button, shown, wrapper } = await open(
+      { pageSize: 30 },
       { default: ({ running }: { running: boolean }) => (running ? "…" : "Excel") },
     );
     expect(button().text()).toBe("Excel");
     await press();
-    const { signal } = (sales.pages.mock.calls as unknown[][])[0]![3] as { signal: AbortSignal };
+    expect(button().text()).toBe("…");
     shown.value = false;
     await settle();
-    expect(signal.aborted).toBe(true);
+    wrapper.unmount();
+    expect(saved).toHaveLength(0);
+    answer();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    // More than one page, each after the table had gone.
+    expect((await saved[0]!.file.text()).split("\r\n").length).toBeGreaterThan(120);
+  });
+
+  it("an export that fails after its button had gone is told to the app", async () => {
+    const { press, shown, wrapper, failed } = await open();
+    const { config } = wrapper.vm.$.appContext;
+    config.errorHandler = vi.fn();
+    let refuse!: (error: Error) => void;
+    sales.pages.mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
+    await press();
+    shown.value = false;
+    await settle();
+    refuse(new Error("no connection"));
+    await vi.waitFor(() => expect(config.errorHandler).toHaveBeenCalledOnce());
+    expect(vi.mocked(config.errorHandler).mock.calls[0]![0]).toMatchObject({
+      message: "no connection",
+    });
+    expect(failed).not.toHaveBeenCalled();
   });
 });
