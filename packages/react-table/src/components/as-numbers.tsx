@@ -46,13 +46,21 @@ export function AsNumbers({ totals, children, className, ...attributes }: AsNumb
   );
 }
 
-const Item = ({ number: { label, fn, lines, lineCount, loading } }: { number: TotalNumber }) => (
+const Item = ({
+  number: { label, fn, lines, lineCount, roomLines, loading },
+}: {
+  number: TotalNumber;
+}) => (
   <>
     <dt className="as-numbers-label">
       <TotalLabel label={label} fn={fn} />
     </dt>
-    {/* It keeps its height when a filter leaves fewer currencies. */}
-    <dd className="as-numbers-value" style={{ "--as-numbers-lines": lineCount } as CSSProperties}>
+    {/* It keeps its size when a filter leaves fewer currencies. */}
+    <dd
+      className="as-numbers-value"
+      data-room={roomLines.join("\n")}
+      style={{ "--as-numbers-lines": lineCount } as CSSProperties}
+    >
       {loading && <span className="as-numbers-line as-numbers-line-loading" aria-hidden="true" />}
       {lines.map(({ key, text }) => (
         <span key={key} className="as-numbers-line">
