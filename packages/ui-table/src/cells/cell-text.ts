@@ -115,7 +115,12 @@ export function cellCodes(column: ColumnDef, rows: readonly Record<string, unkno
   });
 }
 
-function itemText(
+/**
+ * One item of an array cell, as {@link formatCellText} writes it.
+ *
+ * @internal Shared with `formatFieldValue`.
+ */
+export function itemText(
   column: ColumnDef,
   item: unknown,
   row: Record<string, unknown>,

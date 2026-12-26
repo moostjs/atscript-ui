@@ -78,7 +78,10 @@
     "@uniqu/url": "catalog:"
   },
   "devDependencies": {
+    "@atscript/core": "catalog:",
+    "@atscript/db": "catalog:",
     "@atscript/db-client": "catalog:",
+    "@atscript/typescript": "catalog:",
     "@uniqu/core": "catalog:",
     "vitest": "catalog:"
   },

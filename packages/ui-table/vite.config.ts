@@ -1,6 +1,9 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  test: {
+    globalSetup: "src/__tests__/global-setup.ts",
+  },
   pack: {
     // `csv` is its own entry: the CSV writer imports nothing, so a server can
     // load `@atscript/ui-table/csv` without the table engine. `grouping` too: only a table with a
