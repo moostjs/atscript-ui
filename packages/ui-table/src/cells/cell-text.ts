@@ -196,21 +196,41 @@ function numberText(
   const number = typeof value === "bigint" ? String(value) : value;
   if (typeof number !== "number" && typeof number !== "string") return scalarText(value);
   if (number === "") return "";
-  const measured = measure(column, row, locale);
-  const { currency, unit, shownScale: scale, minorDigits } = measured;
+  return measuredText(column, number, (path) => getCellValue(row, path), { locale });
+}
+
+/**
+ * A number of `column` in its currency, unit and scale; a currency or unit in another field comes
+ * from `read`. `round` cuts the digits, given the scale the number is shown with.
+ *
+ * @internal Shared with the totals.
+ */
+export function measuredText(
+  column: ColumnDef,
+  number: number | string,
+  read: (path: string) => unknown,
+  opts: {
+    locale?: string;
+    useGrouping?: boolean;
+    round?: (value: number | string, scale: number | undefined) => number | string;
+  },
+): string {
+  const { locale, useGrouping, round } = opts;
+  const measured = resolveMeasurement(column, column.path, read, locale);
+  const { currency, unit, minorDigits } = measured;
+  // Without a currency an amount in the smallest unit is a number as it is stored.
+  const scale = column.minor && minorDigits === undefined ? undefined : measured.shownScale;
+  const value = minorDigits === undefined ? number : (toMainUnit(number, minorDigits) ?? number);
   const out = formatDecimalForDisplay({
-    value: minorDigits === undefined ? number : (toMainUnit(number, minorDigits) ?? number),
+    value: round ? round(value, scale) : value,
     locale,
     currency,
     unit,
-    // Without a currency an amount in the smallest unit is a number as it is stored.
-    scale: column.minor && minorDigits === undefined ? undefined : scale,
+    scale,
+    useGrouping,
   });
   return out === "" ? String(number) : out;
 }
-
-const measure = (column: ColumnDef, row: Record<string, unknown>, locale?: string) =>
-  resolveMeasurement(column, column.path, (path) => getCellValue(row, path), locale);
 
 /**
  * An amount stored in the smallest unit (`@db.amount.minor`), as `value` of `column` in `row`, in
@@ -225,7 +245,8 @@ export function cellMainUnit(
   value: unknown,
 ): string | undefined {
   if (!column.minor) return undefined;
-  const { minorDigits } = measure(column, row);
+  const read = (path: string) => getCellValue(row, path);
+  const { minorDigits } = resolveMeasurement(column, column.path, read);
   return minorDigits === undefined ? undefined : toMainUnit(value, minorDigits);
 }
 

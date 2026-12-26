@@ -45,8 +45,12 @@ function formatRelative(unit: RelativeUnit, n: number, t: UiT): string {
   return t(RELATIVE[unit][Math.min(n, 2)], { count: n });
 }
 
-/** A wall-clock reading formatted as it reads, without any zone shift. */
-function formatWall(
+/**
+ * A wall-clock reading formatted as it reads, without any zone shift.
+ *
+ * @internal Shared with the totals.
+ */
+export function formatWall(
   p: { y: number; m: number; d: number; h?: number; mi?: number },
   locale: string | undefined,
   withYear = true,
