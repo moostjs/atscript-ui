@@ -15,6 +15,8 @@ const pointOf = (key: string, over: Partial<ChartPoint> = {}): ChartPoint => ({
   isRest: false,
   isEmptyGroup: false,
   canChoose: true,
+  part: null,
+  partText: "",
   entry: undefined,
   ...over,
 });
@@ -233,6 +235,55 @@ describe("choosing", () => {
     fire("b", "pointerup", touch);
     fire("b", "click", { detail: 1 });
     expect(choose.mock.calls).toEqual([["b"]]);
+  });
+});
+
+describe("the other types", () => {
+  it("a line is as columns, the legend of a donut as bars", () => {
+    const line = setup("line", abcd());
+    line.nodes.get("a")!.focus();
+    expect([line.press("ArrowRight"), line.focused()]).toEqual([true, "b"]);
+    line.fire("a", "pointerdown", { pointerType: "touch", clientX: 60 });
+    line.fire("a", "pointerup", { pointerType: "touch", clientX: 140 });
+    expect(line.choose.mock.calls).toEqual([["d"]]);
+    const donut = setup("donut", abcd());
+    donut.nodes.get("a")!.focus();
+    expect([donut.press("ArrowDown"), donut.press("ArrowRight"), donut.focused()]).toEqual([
+      true,
+      false,
+      "b",
+    ]);
+  });
+
+  it("the slices act as the points; a finger does not hover", () => {
+    const {
+      onSliceClick,
+      onSlicePointermove,
+      onSlicePointerleave,
+      choose,
+      name,
+      tabStop,
+      nodes,
+      points,
+    } = setup("donut", abcd());
+    points.value = points.value.map((p) => ({ ...p, canChoose: p.key !== "d" }));
+    const slice = (key: string) => {
+      const path = document.createElement("i");
+      path.setAttribute("data-key", key);
+      return path;
+    };
+    onSlicePointermove({ target: slice("c"), pointerType: "touch" });
+    expect(name()).toBeUndefined();
+    nodes.get("a")!.focus();
+    onSlicePointermove({ target: slice("c"), pointerType: "mouse" });
+    expect(name()).toBe("c");
+    onSlicePointermove({ target: document.body, pointerType: "mouse" });
+    expect(name()).toBe("a");
+    onSlicePointerleave();
+    onSliceClick({ target: slice("c") });
+    onSliceClick({ target: slice("d") });
+    onSliceClick({ target: document.body });
+    expect([choose.mock.calls, tabStop.value]).toEqual([[["c"]], "d"]);
   });
 });
 

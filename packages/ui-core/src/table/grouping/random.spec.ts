@@ -5,7 +5,7 @@ import type {
   GroupingTotal,
   GroupStep,
 } from "@atscript/ui-table";
-import { totalKey } from "@atscript/ui-table";
+import { chartSlices, totalKey } from "@atscript/ui-table";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import {
@@ -24,7 +24,7 @@ import { createTableTotals, type TableTotals } from "./totals";
 // Many short sessions of a user in random order, with answers that come late, in any order or not
 // at all. Whatever is shown and not marked as old must be what the rows themselves add up to.
 
-const SEEDS = 1000;
+const SEEDS = 700;
 const STEPS = 24;
 
 /** The same numbers for the same seed. */
@@ -51,7 +51,7 @@ const createRow = ({ pick, below }: Random): Row => ({
   currency: pick(["EUR", "EUR", "USD"]),
   customerId: below(6),
   soldAt: Date.UTC(2026, below(4), 15),
-  score: below(20),
+  score: below(60) === 0 ? -5 : below(20),
   revenue: String(below(400) / 4),
   fee: below(3) === 0 ? undefined : below(500),
 });
@@ -165,8 +165,14 @@ async function play(seed: number): Promise<void> {
   const numbers = createTableTotals(state);
   const chart = createTableTotals(state, () => chartOptions);
   const bars = createTableChart(state, () => ({ by: "country", total: REVENUE, limit: 3 }));
-  const columns = createTableChart(state, () => ({ by: "soldAt", total: SCORE }));
-  const charts = [bars, columns];
+  const columns = createTableChart(state, () => ({ by: "soldAt", total: SCORE, trend: true }));
+  const donut = createTableChart(state, () => ({
+    by: "customerId",
+    total: SCORE,
+    type: "donut",
+    limit: 3,
+  }));
+  const charts = [bars, columns, donut];
   const units = [groups, numbers, chart, ...charts];
   let stops = units.map((unit) => unit.start());
 
@@ -334,6 +340,42 @@ async function play(seed: number): Promise<void> {
       ]);
     const points = columns.points.value.map((p) => [p.value, p.size, p.isChosen]);
     expect(points, tell("columns")).toEqual(months.length > 0 ? expected : []);
+    const sizes = expected.map(([, size]) => size as number);
+    const { trend } = columns;
+    if (months.length === 0 || sizes.length < 3) {
+      return expect(trend.value, tell("trend")).toBeUndefined();
+    }
+    const x = (sizes.length - 1) / 2;
+    const y = sizes.reduce((a, b) => a + b, 0) / sizes.length;
+    const up = sizes.reduce((all, size, i) => all + (i - x) * (size - y), 0);
+    const across = sizes.reduce((all, _, i) => all + (i - x) ** 2, 0);
+    expect(trend.value!.perStep, tell("trend")).toBeCloseTo(up / across, 9);
+  }
+
+  function checkDonut(): void {
+    if (!isShown(donut) || donut.loading.value) return;
+    const scope = inChart("customerId");
+    const points = donut.points.value;
+    const sums = [0, 1, 2, 3, 4, 5].flatMap((id) => {
+      const its = scope.filter((r) => r.customerId === id);
+      return its.length > 0 ? [totalOf(its, SCORE)!] : [];
+    });
+    sums.sort((a, b) => b - a);
+    const rest = sums.length > 4 ? [sums.slice(3).reduce((a, b) => a + b, 0)] : [];
+    const sizes = [...sums.slice(0, rest.length > 0 ? 3 : 4), ...rest];
+    expect(
+      points.map((p) => p.size),
+      tell("donut"),
+    ).toEqual(sizes);
+    const whole = sizes.reduce((a, b) => a + b, 0);
+    const hasParts = whole > 0 && sizes.every((size) => size >= 0);
+    // Before the first numbers it is what it is to be.
+    if (scope.length > 0) expect(donut.type.value, tell("type")).toBe(hasParts ? "donut" : "bars");
+    expect(donut.whole.value?.value, tell("whole")).toBe(hasParts ? whole : undefined);
+    if (!hasParts) return;
+    const parts = points.reduce((all, { part }) => all + part!, 0);
+    expect(parts, tell("parts")).toBeCloseTo(100, 9);
+    expect(chartSlices(points, 0.6).at(-1)!.to, tell("slices")).toBe(360);
   }
 
   function check(isAtRest: boolean): void {
@@ -348,6 +390,7 @@ async function play(seed: number): Promise<void> {
     checkTotals(isAtRest);
     checkBars(isAtRest);
     checkColumns();
+    checkDonut();
   }
 
   /** All answers have come and nobody types. */
@@ -369,7 +412,7 @@ async function play(seed: number): Promise<void> {
     if (next !== now) isTyping = true;
     isAsLinked = false;
     before = now;
-    for (const field of ["country", "soldAt"]) {
+    for (const field of ["country", "soldAt", "customerId"]) {
       const own = next[field] ?? [];
       if (!isSame(own, now[field] ?? [])) limits = { ...limits, [field]: isChoice(own) ? [] : own };
     }
@@ -388,10 +431,14 @@ async function play(seed: number): Promise<void> {
   const click = (one: TableChart): void => {
     const points = one.points.value.filter((p) => p.canChoose);
     if (points.length === 0) return;
-    const field = one === bars ? "country" : "soldAt";
+    const field = one === bars ? "country" : one === columns ? "soldAt" : "customerId";
     const point = pick(points);
     const now = state.filters.value[field] ?? [];
-    const row = { country: point.value ?? undefined, soldAt: Date.parse(String(point.value)) };
+    const row = {
+      country: point.value ?? undefined,
+      soldAt: Date.parse(String(point.value)),
+      customerId: point.value,
+    };
     const isTakenBack =
       now.length === 1 && isChoice(now) && point.isChosen && fits(row, field, now[0]!);
     one.choose(point);

@@ -78,6 +78,26 @@ export function totalText(
   return measuredText(column, number, (path) => refs?.[path], { locale, useGrouping: true, round });
 }
 
+/**
+ * The text of a change of a total, with its sign: `+€1,234.50`, `-3`, `€0.00`. Rounded as an average
+ * is. `value` is in the unit of {@link TotalEntry.value}.
+ */
+export function changeText(
+  total: GroupingTotal,
+  column: ColumnDef | undefined,
+  { value, refs }: { value: number; refs?: TotalEntry["refs"] },
+  opts: CellTextOptions = {},
+): string {
+  const isCount = !column || total.fn === "count" || total.fn === "countDistinct";
+  const textOf = (one: number) =>
+    isCount
+      ? totalText(total, undefined, { value: roundAverage(one, undefined) }, opts)
+      : totalText({ ...total, fn: "avg" }, column, { value: one, refs }, opts);
+  const none = textOf(0);
+  if (textOf(Math.abs(value)) === none) return none;
+  return value > 0 ? `+${textOf(value)}` : textOf(value);
+}
+
 /** What the values of a total are, as {@link totalText} writes them. */
 export interface TotalMeasure {
   currency?: string;

@@ -269,8 +269,18 @@ export { loadTotals, totalSortIssue } from "./grouping/totals-query";
 export type { TotalMeasure } from "./grouping/group-text";
 export type { ChartScale, ChartScaleOptions } from "./grouping/chart-scale";
 export { chartScale, periodSeries, tickText } from "./grouping/chart-scale";
+export type {
+  ChartLine,
+  ChartNode,
+  ChartShapePoint,
+  ChartSlice,
+  ChartTrendLine,
+} from "./grouping/chart-shapes";
+export { chartLine, chartSlices, chartTrend } from "./grouping/chart-shapes";
 /** @internal Shared with `@atscript/ui-core`. */
-export { totalMeasure } from "./grouping/group-text";
+export { partText, sumOfValues } from "./grouping/chart-shapes";
+/** @internal Shared with `@atscript/ui-core`. */
+export { changeText, totalMeasure } from "./grouping/group-text";
 /** @internal Shared with `@atscript/ui-core`. */
 export { onlyValueOf } from "./grouping/totals-query";
 /** @internal Shared with `@atscript/ui-core`. */
@@ -295,7 +305,7 @@ export {
   valueConditions,
 } from "./grouping/chart-filter";
 /** @internal Shared with `@atscript/ui-core`. */
-export { periodRange } from "./grouping/group-filter";
+export { periodRange, periodWeekStart, periodZone } from "./grouping/group-filter";
 
 // ── Selection ──────────────────────────────────────────────
 export type { SelectionMode, SelectionQuery } from "./selection/selection-fns";
