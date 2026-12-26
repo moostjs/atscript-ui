@@ -79,11 +79,11 @@ export const asChartShortcuts = defineShortcuts({
   "as-chart-head": {
     "": "text-body flex flex-wrap items-center gap-x-$s shrink-0",
     "before:": "content-[''] order-1 basis-full",
-    "[&>.as-segment]:": "max-w-[calc(100%-8em)]",
+    "[&>.as-segment]:": "max-w-[calc(100%-6.7em)]",
   },
   // As high as the switch beside it, which may come with the first points.
   "as-chart-title": {
-    "": "flex-1 inline-flex items-center min-h-fingertip-m min-w-[7em] leading-tight font-600 break-words",
+    "": "flex-1 inline-flex items-center min-h-fingertip-m min-w-[6em] leading-tight font-600 break-words",
     [whenCoarse]: "min-h-fingertip-l",
   },
   "as-chart-tools": "order-1 flex flex-wrap items-center gap-$s min-w-0 max-w-full mt-$xs",
@@ -103,10 +103,10 @@ export const asChartShortcuts = defineShortcuts({
     "": "flex items-baseline gap-$xs min-w-0 ml-auto",
     // The name above the amount, together as high as the tools.
     [`${narrower(HEAD_WIDE)}[.as-chart-tools~*>&]:`]:
-      "order-1 flex-[1_1_7em] flex-col items-end justify-center gap-0 h-[2.6em] mt-$xs",
+      "order-1 flex-[1_1_6.5em] flex-col items-end justify-center gap-0 h-[2.6em] mt-$xs",
   },
   "as-chart-value-name": "min-w-0 max-w-full truncate text-current/70",
-  "as-chart-value-amount": "shrink-0 max-w-full truncate font-600 tabular-nums",
+  "as-chart-value-amount": "shrink-0 font-600 tabular-nums",
   "as-chart-trend": {
     "": "flex items-center gap-$xs min-w-0 shrink-0 text-current/70 tabular-nums whitespace-nowrap",
     // No room for both.
