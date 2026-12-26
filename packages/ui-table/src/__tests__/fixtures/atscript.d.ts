@@ -102,6 +102,7 @@ declare global {
     "db.table.sortable": string | true
     "db.table.renamed": string
     "db.table.appendOnly": boolean
+    "db.table.ownedBy": (string)[]
     "db.table.preferredId.uniqueIndex": string | true
     "db.schema": string
     "db.space": string
