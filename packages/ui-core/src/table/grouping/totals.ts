@@ -1,6 +1,7 @@
 import {
   groupKey,
   loadTotals,
+  measureRefs,
   totalKey,
   type GroupingField,
   type GroupingSort,
@@ -9,8 +10,15 @@ import {
   type TableGroupingInput,
   type TotalsPage,
 } from "@atscript/ui-table";
-import { computed, type ComputedRef, type ShallowRef, type Unit } from "../../reactivity";
+import {
+  computed,
+  shallowRef,
+  type ComputedRef,
+  type ShallowRef,
+  type Unit,
+} from "../../reactivity";
 import type { ReactiveTableState } from "../types";
+import { filterOn } from "./choices";
 import { createLoader, createLoads, type Asked, type Loader } from "./loader";
 import { requestShareOf, type RequestShare } from "./request-share";
 import { pageSizeOf, type Round } from "./rounds";
@@ -49,6 +57,12 @@ export interface TotalsRow {
 export interface TotalNumber extends TotalInfo {
   /** One per currency or unit, "–" for no value at all. Empty before the first numbers. */
   lines: TotalLine[];
+  /**
+   * The lines to keep room for, so that what stands below does not move when a filter leaves fewer
+   * currencies: the most there were since these totals are shown and the user filters by another
+   * currency. A click in a chart by the currency is none.
+   */
+  lineCount: number;
   /** Its first number is on its way. */
   loading: boolean;
 }
@@ -161,8 +175,9 @@ export function createTotalsPart(
     load: ({ totals, by, sort, limit }, { scope, clock }, ask) =>
       loadTotals(state.tableDef.value!, { scope, totals, by, sort, limit, clock }, ask),
     onLoaded(next, { by }, round) {
-      if (by) texts.load(by, next.groups);
-      else rememberRefs(share.refs, round, next);
+      if (by) return texts.load(by, next.groups);
+      rememberRefs(share.refs, round, next);
+      keepRoom();
     },
     onLanded,
   });
@@ -184,15 +199,37 @@ export function createTotalsPart(
     });
   });
 
+  /** The most lines of each total, by its key, and what they were counted for. */
+  const room = shallowRef<{ key: string; lines: ReadonlyMap<string, number> }>();
+
+  const numbers = computed<TotalNumber[]>(() => {
+    const [all] = rows.value;
+    return totals.value.map((info, i) => {
+      const filled = all?.cells[i]!.lines.filter((line) => line.text) ?? [];
+      const lines = all && filled.length === 0 ? [NO_VALUE] : filled;
+      const lineCount = Math.max(1, lines.length, room.value?.lines.get(info.key) ?? 0);
+      return { ...info, lines, lineCount, loading: !all && loading.value };
+    });
+  });
+
+  /** With the numbers, not with the filter: until they come, the old ones need their room. */
+  function keepRoom(): void {
+    const fields = totals.value.flatMap(({ column }) => (column ? measureRefs(column) : []));
+    const filters = [...new Set(fields)].map((field) => {
+      const { conditions, click } = filterOn(state, field);
+      return [field, click?.before ?? conditions];
+    });
+    const key = JSON.stringify([asked.value?.key, filters]);
+    const before = room.value?.key === key ? room.value.lines : undefined;
+    const lines = numbers.value.map(({ key, lines }): [string, number] => [
+      key,
+      Math.max(lines.length, before?.get(key) ?? 0),
+    ]);
+    room.value = { key, lines: new Map(lines) };
+  }
+
   const view: TotalsPart["view"] = {
-    numbers: computed(() => {
-      const [all] = rows.value;
-      return totals.value.map((info, i) => {
-        const filled = all?.cells[i]!.lines.filter((line) => line.text) ?? [];
-        const lines = all && filled.length === 0 ? [NO_VALUE] : filled;
-        return { ...info, lines, loading: !all && loading.value };
-      });
-    }),
+    numbers,
     totals,
     rows,
     loading,

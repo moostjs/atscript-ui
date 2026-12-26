@@ -1,4 +1,4 @@
-import type { TableGroupingInput } from "@atscript/ui-table";
+import type { FieldFilters, TableGroupingInput } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowRef } from "vue";
 import {
@@ -9,6 +9,7 @@ import {
   type Sales,
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
+import { createTableChart } from "./chart";
 import { createTableTotals, type TableTotalsOptions } from "./totals";
 
 const rows = saleRows();
@@ -71,6 +72,46 @@ describe("the totals of one place", () => {
     );
     await load();
     expect(totals.numbers.value.map(lines)).toEqual([["–"], ["–"], ["0"]]);
+  });
+
+  it("keeps room for the most lines there were, anew with other totals or another currency", async () => {
+    const eur = await setup({}, { totals: [COUNT, REVENUE] });
+    const { totals, load, state, live, gate } = eur;
+    const counts = () => totals.numbers.value.map((n) => n.lineCount);
+    const filter = async (filters: FieldFilters) => {
+      state.filters.value = filters;
+      state.grouped.settleFilters();
+      await settle();
+      return [totals.numbers.value.map((n) => n.lines.length), counts()];
+    };
+    expect(counts()).toEqual([]);
+    await load();
+    expect(counts()).toEqual([1, 3]);
+    expect(await filter({ id: [{ type: "eq", value: [1] }] })).toEqual([
+      [1, 1],
+      [1, 3],
+    ]);
+    // The user has asked for one currency: no hole below it, once its numbers are there.
+    gate.close();
+    await filter({ currency: eq("EUR") });
+    expect(counts()).toEqual([1, 3]);
+    gate.open();
+    await settle();
+    expect(counts()).toEqual([1, 1]);
+    expect(await filter({})).toEqual([
+      [1, 3],
+      [1, 3],
+    ]);
+    // In a chart a second click is to hit the same bar.
+    const chart = createTableChart(state, () => ({ by: "currency", total: COUNT }));
+    chart.start();
+    await settle();
+    chart.choose(chart.points.value[0]!);
+    await settle();
+    expect([state.filters.value.currency, counts()]).toEqual([eq("EUR"), [1, 3]]);
+    live.value = { totals: [REVENUE] };
+    await settle();
+    expect(counts()).toEqual([1]);
   });
 
   it("by a field: groups in their order, up to a limit", async () => {

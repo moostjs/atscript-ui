@@ -1503,6 +1503,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const groupedReady = computed(
     () => grouping.value !== null && allColumns.value.length > 0 && gatesOpen() && isGroupedAsked(),
   );
+  const settledFilters = shallowRef(0);
   const grouped: GroupedSource = {
     isOn: groupingModel.isOn,
     explain: groupingModel.explain,
@@ -1520,6 +1521,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     scope: currentSelectionQuery,
     clock: computed(() => ({ timeZone: timeZone.value, weekStart: weekStart.value })),
     typed: () => [filters.value, residualFilters.value, searchTerm.value],
+    settled: settledFilters,
+    settleFilters() {
+      settledFilters.value++;
+    },
     isRestoring: () => hydratingFromUrl,
     refreshes,
     resolve(input) {
@@ -2297,13 +2302,25 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // ── Watchers that schedule queries ──────────────────────────────────────
   // Filter / search are noisy — debounce the actual query but flag mustRefresh
   // + reset pagination synchronously so the pagination watcher doesn't double-fire.
-  onChange([() => filters.value, () => residualFilters.value, () => searchTerm.value], () => {
-    if (leftToHydration()) return;
-    if (!queryDetected) return;
-    mustRefresh.value = true;
-    resetPagination();
-    debouncedFilterQuery();
-  });
+  // A writer whose change is finished says so (`grouped.settleFilters`): then the query goes now.
+  onChange(
+    [
+      () => filters.value,
+      () => residualFilters.value,
+      () => searchTerm.value,
+      () => settledFilters.value,
+    ],
+    ([filter, residual, search, settled], [wasFilter, wasResidual, wasSearch, wasSettled]) => {
+      if (leftToHydration()) return;
+      if (!queryDetected) return;
+      if (filter !== wasFilter || residual !== wasResidual || search !== wasSearch) {
+        mustRefresh.value = true;
+        resetPagination();
+        debouncedFilterQuery();
+      }
+      if (settled !== wasSettled && mustRefresh.value) scheduleQuery();
+    },
+  );
 
   // The query scope is live: a host that derives the forced filter / sorters
   // from a route or a picker changes them on the mounted table, and the zone
