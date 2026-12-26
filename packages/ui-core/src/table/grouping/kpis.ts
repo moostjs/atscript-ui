@@ -151,7 +151,10 @@ export interface Kpi {
   column: ColumnDef | undefined;
   /** "Revenue", "Average price". Empty while the fields are not known, unless the page has one. */
   label: string;
-  /** Beside the label: `EUR`, `all currencies`. Empty while the table has a single one. */
+  /**
+   * Beside the label: `EUR`; for a number of rows `all currencies`, or by a filter on the currency
+   * those it has left, `EUR, USD`. Empty while the table has a single one, and for many names.
+   */
   refText: string;
   /** The large number: `€302,290`, and "–" for none. Empty before the first. */
   text: string;
@@ -230,6 +233,8 @@ export interface TableKpis extends Unit {
 
 const MONTHS = 12;
 const MAX_BUTTONS = 5;
+/** So many letters of currencies fit beside the name of a tile: as many as "all currencies" has. */
+const MAX_NAMES = 14;
 const TOLERANCE = 0.05;
 /** Less is said as "no change". */
 const NO_CHANGE = 0.005;
@@ -700,7 +705,8 @@ export function createTableKpis(
     const wanted = options().total;
     const chosen = wanted === undefined ? undefined : totalKey(totalOf(state, wanted));
     const several = asked.value?.choices.filter(hasSeveral) ?? [];
-    const isCurrency = several.some(({ fields }) => isCurrencyField(fields[0]!));
+    /** What a number without a currency of its own is made of. */
+    const mixed = several.find(({ fields }) => isCurrencyField(fields[0]!)) ?? several[0];
     if (isUnknown.value) {
       return written.value.map(({ key, tile, total }) => ({
         ...EMPTY,
@@ -734,13 +740,12 @@ export function createTableKpis(
       const hasChange =
         isThere && (target !== undefined ? value !== null : isCompared && !!measure);
 
-      const all = isCurrency ? "UI_KPI_ALL_CURRENCIES" : "UI_KPI_ALL_UNITS";
       const refText = choice
         ? several.includes(choice)
           ? (ref?.text ?? "")
           : ""
-        : several.length > 0
-          ? (measure?.currency ?? measure?.unit ?? t(all))
+        : mixed
+          ? (measure?.currency ?? measure?.unit ?? namesOf(mixed))
           : "";
       return {
         ...kpi,
@@ -774,6 +779,21 @@ export function createTableKpis(
     const of = { currency: measure?.currency, unit: measure?.unit, start, end, filters };
     const answer = state.askApp(`target of the tile ${key}`, () => target(of), undefined);
     return typeof answer === "number" && Number.isFinite(answer) && answer > 0 ? answer : undefined;
+  }
+
+  /**
+   * The currencies in a number that counts the rows of all: "all currencies" is not said beside a
+   * filter that has left some of them out.
+   */
+  function namesOf(choice: TableRef): string {
+    const { all, there } = known.value.get(choice)!;
+    const filtered = filterExprFields(view.value?.plan.now.scope.filter);
+    if (there.size !== 1 && !choice.fields.some((field) => filtered.includes(field))) {
+      const isCurrency = isCurrencyField(choice.fields[0]!);
+      return t(isCurrency ? "UI_KPI_ALL_CURRENCIES" : "UI_KPI_ALL_UNITS");
+    }
+    const names = all.flatMap(({ value, text }) => (there.has(value) ? [text] : [])).join(", ");
+    return there.size === 1 || names.length <= MAX_NAMES ? names : "";
   }
 
   const isCurrencyField = (field: string): boolean =>

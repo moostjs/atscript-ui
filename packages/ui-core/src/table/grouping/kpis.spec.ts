@@ -897,6 +897,38 @@ describe("one currency for the whole page", () => {
     expect(sent.every(({ query }) => /^(currency|country)/.test(groupsOf(query)))).toBe(true);
   });
 
+  it("a number of all currencies says so only when it has all of them", async () => {
+    const { load, filter, tile } = await setup();
+    await load();
+    const named = async (filters: FieldFilters) => {
+      await filter({ ...YEAR, ...filters });
+      return tile(1).refText;
+    };
+    expect(await named({})).toBe("all currencies");
+    expect(await named({ currency: is("eq", "JPY") })).toBe("JPY");
+    expect(await named({ country: is("eq", "US") })).toBe("USD");
+    // Those of the most rows first. One of them has no rows this year.
+    const some = ["USD", "EUR", "GBP"].flatMap((code) => is("eq", code));
+    expect(await named({ currency: some })).toBe("EUR, USD");
+    // Two of three by another filter: of these rows there are no others.
+    expect(await named({ country: is("eq", "DE") })).toBe("all currencies");
+    // None of them at all.
+    expect([await named({ currency: is("eq", "CHF") }), tile(1).text]).toEqual(["CHF", "0"]);
+  });
+
+  it("many or long names are left out", async () => {
+    const codes = ["EUR", "USD", "JPY", "GBP", "CHF"];
+    const own = await openSales(
+      codes.map((currency, id) => ({ ...rows[0]!, id, currency }) as unknown as Row),
+    );
+    const { load, tile } = await setup(
+      {},
+      { from: own, filters: { currency: codes.slice(1).flatMap((code) => is("eq", code)) } },
+    );
+    await load();
+    expect([tile(1).text, tile(1).refText]).toEqual(["4", ""]);
+  });
+
   it("one currency: no switch and no name for it", async () => {
     const own = await openSales(rows.filter((row) => row.currency === "EUR"));
     const { kpis, load } = await setup({}, { from: own });
