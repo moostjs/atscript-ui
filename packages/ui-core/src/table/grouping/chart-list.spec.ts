@@ -185,6 +185,22 @@ describe("the point in the head", () => {
 });
 
 describe("choosing", () => {
+  it("an arrow key names its point, also after a focus that the browser does not show", () => {
+    isFocusVisible = false;
+    const { nodes, press, name } = setup("bars", abcd());
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    nodes.get("a")!.focus();
+    expect(name()).toBeUndefined();
+    press("ArrowDown");
+    expect(name()).toBe("b");
+    expect(focus).toHaveBeenLastCalledWith({ focusVisible: true });
+    // Already there.
+    nodes.get("a")!.focus();
+    expect(name()).toBeUndefined();
+    press("Home");
+    expect(name()).toBe("a");
+  });
+
   it("a click chooses, not on the rest", () => {
     const { fire, choose, render } = setup("bars", abcd());
     render([...abcd(), pointOf("rest", { canChoose: false, isRest: true })]);

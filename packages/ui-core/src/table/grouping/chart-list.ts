@@ -79,7 +79,7 @@ export function createChartList(opts: ChartListOptions): ChartList {
   const held = shallowRef<{ key: string; index: number; currency: string | undefined }>();
   let pointed: ChartPoint | null = null;
   let focused: ChartPoint | null = null;
-  /** The focus came by a key, not by a click: only then the head names its point. */
+  /** The focus came by a key, not by a click or a script: only then the head names its point. */
   let isFocusVisible = false;
   /** The finger that goes over the columns. */
   let finger: number | undefined;
@@ -174,7 +174,10 @@ export function createChartList(opts: ChartListOptions): ChartList {
       const to = { [back!]: at - 1, [on!]: at + 1, Home: 0, End: all.length - 1 }[event.key];
       if (to === undefined) return;
       event.preventDefault();
-      all[Math.min(all.length - 1, Math.max(0, to))]!.focus();
+      // Safari shows no focus after a key whose default is prevented, unless it is told to.
+      all[Math.min(all.length - 1, Math.max(0, to))]!.focus({ focusVisible: true } as FocusOptions);
+      isFocusVisible = true;
+      show();
     },
     onFocusin({ target }) {
       const point = pointAt(target);
