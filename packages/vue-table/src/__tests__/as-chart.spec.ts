@@ -110,6 +110,13 @@ describe("<AsChart>", () => {
     const below = wrapper.findAll(".as-chart-name");
     expect(below[0]!.attributes()).toMatchObject({ "data-rank": "1", "data-edge": "start" });
     expect(below.at(-1)!.attributes("data-edge")).toBe("end");
+
+    const values = await open({ ...COUNTRIES, type: "columns", limit: 2 });
+    expect(values.options().map((o) => o.attributes("data-rest"))).toEqual([
+      undefined,
+      undefined,
+      "",
+    ]);
   });
 
   it("a click filters the table, and the chart keeps its bars; the second one takes it back", async () => {
@@ -207,6 +214,43 @@ describe("<AsChart>", () => {
     await settle();
     expect(wrapper.find("[role=alert]").exists()).toBe(false);
     expect(options()).toHaveLength(5);
+  });
+
+  it("the focus of “Try again” goes to the bars, and to the button when they go", async () => {
+    sales.gate.fail(new Error("no totals today"));
+    const { wrapper, state, props, options } = await open(COUNTRIES);
+    const button = () => wrapper.get<HTMLElement>("[role=alert] button");
+    const press = async () => {
+      button().element.focus();
+      await button().trigger("click");
+      await settle();
+    };
+    await press();
+    expect(document.activeElement).toBe(button().element);
+    sales.gate.fail(null);
+    await press();
+    expect(document.activeElement).toBe(options()[0]!.element);
+    sales.gate.fail(new Error("no totals today"));
+    state.query();
+    await settle();
+    expect(document.activeElement).toBe(button().element);
+    // Nothing to draw: the chart itself has it, until it goes on.
+    sales.gate.fail(null);
+    button().element.focus();
+    props.forceFilters = { country: "XX" };
+    await settle();
+    const figure = wrapper.get("figure").element;
+    expect(document.activeElement).toBe(figure);
+    expect(figure.getAttribute("tabindex")).toBe("-1");
+    figure.blur();
+    expect(figure.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("requests held back: an empty body, no word on missing rows", async () => {
+    const { wrapper } = await open(COUNTRIES, {}, { blockQuery: true });
+    expect(sales.aggregate).not.toHaveBeenCalled();
+    expect(wrapper.get(".as-chart-body").text()).toBe("");
+    expect(wrapper.find(".as-chart-note").exists()).toBe(false);
   });
 
   it("no rows: a note, or the slot `empty`", async () => {
