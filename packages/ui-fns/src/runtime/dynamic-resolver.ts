@@ -47,7 +47,7 @@ const TEXT_FN_KEYS = new Set<string>([
 ]);
 
 /**
- * Option labels and descriptions through `t` — new option objects only for texts that change
+ * Option labels, descriptions and groups through `t` — new option objects only for texts that change
  * (the fn may return objects it shares, e.g. from `context`); the list itself
  * when none does.
  */
@@ -59,16 +59,17 @@ function translateOptionTexts(options: TFormEntryOptions[], t: UiT): TFormEntryO
     const label = t(option.label);
     const source = optDescription(option);
     const description = source && t(source);
-    if (label === option.label && description === source) continue;
+    const group = option.group && t(option.group);
+    if (label === option.label && description === source && group === option.group) continue;
     out ??= options.slice();
-    out[i] = { ...option, label, ...(description && { description }) };
+    out[i] = { ...option, label, ...(description && { description }), ...(group && { group }) };
   }
   return out ?? options;
 }
 
 /**
  * A fn result in the app's language: a text result translated by exact
- * match, the labels and descriptions of computed options too (never their keys: a string
+ * match, the texts of computed options too (never their keys: a string
  * option is its own key).
  */
 function translateResult(fnKey: string, result: unknown, scope: TFnScope): unknown {

@@ -27,6 +27,7 @@ const de: Record<string, string> = {
   Red: "Rot",
   "Dark blue": "Dunkelblau",
   Open: "Offen",
+  Closed: "Geschlossen",
   "Not paid yet.": "Noch nicht bezahlt.",
   EUR: "€",
   "per month": "pro Monat",
@@ -76,7 +77,7 @@ describe("@ui.* texts in a served type", () => {
     ]);
   });
 
-  it("translates the label and the description of a computed option", () => {
+  it("translates the label, the description and the group of a computed option", () => {
     const { value, texts } = served();
     const appTexts = createUiTexts({ locale: () => "de" });
     appTexts.merge("de", texts);
@@ -92,7 +93,7 @@ describe("@ui.* texts in a served type", () => {
     );
     expect(options).toEqual([
       { key: "open", label: "Offen", description: "Noch nicht bezahlt." },
-      { key: "x", label: "X" },
+      { key: "x", label: "X", group: "Geschlossen" },
     ]);
   });
 

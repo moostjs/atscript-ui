@@ -3,11 +3,18 @@ import type { ValueLabelArrangement } from "../shared/value-label";
 
 /**
  * An option of a select or radio field: a plain string, or `{ key, label }` — plus the typed
- * `value` (`true`, `3`) the field stores, where that is no text, and a `description`, the
- * sentence a radio shows below the label.
+ * `value` (`true`, `3`) the field stores, where that is no text, a `description`, the
+ * sentence a radio shows below the label, and a `group`, the heading it stands under with the
+ * others of its group (`groupOptions`).
  */
 export type TFormEntryOptions =
-  | { key: string; label: string; value?: string | number | boolean; description?: string }
+  | {
+      key: string;
+      label: string;
+      value?: string | number | boolean;
+      description?: string;
+      group?: string;
+    }
   | string;
 
 // ── Value-help types (FK reference resolution) ──────────────
