@@ -1,6 +1,6 @@
 # Your own rows and filters
 
-`<AsTableRoot>` loads, filters, sorts, selects and runs actions, and renders no rows, only its dialogs. What stands inside is yours. Only write the state; the table loads by itself. First look at [customization.md](customization.md): often one cell or a class is enough. React: this file for the rules, the code in [react-own-ui.md](react-own-ui.md).
+`<AsTableRoot>` loads, filters, sorts, selects and runs actions, and renders no rows, only its dialogs. What stands inside is yours. Only write the state; the table loads by itself. First look at [customization.md](customization.md): often one cell or a class is enough. Numbers, charts and groups: [totals.md](totals.md). React: this file for the rules, the code in [react-own-ui.md](react-own-ui.md).
 
 ## Cards
 

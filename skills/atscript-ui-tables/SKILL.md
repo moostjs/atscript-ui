@@ -7,12 +7,12 @@ description: >-
   `useTable`, `useTableState`; paging, endless scrolling, sorting, search,
   filters, date ranges, refresh; cells and columns (`@ui.table.*`,
   `createDefaultCellTypes`, `displayColumns`); row and bulk actions
-  (`@DbAction`, `rowActions`, `@action`), selection, "select all matching";
-  CSV export (`useTableExport`); the table in the URL (`useTableUrlQuery`,
-  `$snapshot`); saved views (`preset`, `@atscript/moost-ui-presets`),
-  `useAppPrefs`; `queryFn`, `forceFilters`, local `rows`; cards, own `<table>`
-  and dialogs (`controls`, `useTableRenderer`, `useAsTableGrid`); editing a row
-  in a form. Out of scope: set-up and annotations (`atscript-ui`), forms
+  (`@DbAction`, `rowActions`, `@action`), "select all matching"; totals per
+  group, dashboard numbers, charts (`<AsAnalyticalTable>`, `<AsNumbers>`,
+  `useTableTotals`); CSV export; the table in the URL (`useTableUrlQuery`);
+  saved views (`preset`), `useAppPrefs`; `queryFn`, `forceFilters`, local
+  `rows`; cards, own `<table>` and dialogs (`controls`); editing a row in a
+  form. Out of scope: set-up and annotations (`atscript-ui`), forms
   (`atscript-ui-forms`), colors and classes (`atscript-ui-styles`), the server
   behind `/meta` and `@DbAction` (`atscript-db`).
 ---
@@ -140,6 +140,7 @@ function Settings() {
 | Which columns, order, widths, a column the server does not have                                             | [columns.md](references/columns.md)                                                                      |
 | Buttons for rows, bulk and table actions; messages, links, forms, delete, main action                       | [actions.md](references/actions.md)                                                                      |
 | Checkboxes, rows that cannot be picked, all matching rows                                                   | [selection.md](references/selection.md)                                                                  |
+| **Totals per group**, numbers on top, a chart that filters, several currencies                              | [totals.md](references/totals.md)                                                                        |
 | **Edit a row**: open the form from the table, refresh after the save, conflicts                             | [edit-form-occ.md](references/edit-form-occ.md)                                                          |
 | CSV or Excel                                                                                                | [export.md](references/export.md)                                                                        |
 | Reload and Back keep the view, links to a filtered table, two tables on a page                              | [url.md](references/url.md)                                                                              |

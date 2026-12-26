@@ -114,7 +114,7 @@ A table needs no type in the browser, only the address of its data: `<AsTableRoo
 | Tokens or headers for requests, sign-out, validation or patches without a component, formatting values | [core-functions.md](references/core-functions.md)                            |
 | A form: fields, validation, errors, pickers, change tracking, own components                           | [atscript-ui-forms](../atscript-ui-forms/SKILL.md)                           |
 | Load a record, edit, save, conflict                                                                    | [canonical-example.md](../atscript-ui-forms/references/canonical-example.md) |
-| A table: filters, cells, actions, saved views, export                                                  | [atscript-ui-tables](../atscript-ui-tables/SKILL.md)                         |
+| A table: filters, cells, actions, saved views, export, totals per group, numbers and charts            | [atscript-ui-tables](../atscript-ui-tables/SKILL.md)                         |
 | Edit a row of a table in a form                                                                        | [edit-form-occ.md](../atscript-ui-tables/references/edit-form-occ.md)        |
 | Forms of several steps led by a server                                                                 | [atscript-ui-wf](../atscript-ui-wf/SKILL.md)                                 |
 | Colors, icons, dark mode, one detail of the look                                                       | [atscript-ui-styles](../atscript-ui-styles/SKILL.md)                         |

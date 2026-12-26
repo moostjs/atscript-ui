@@ -56,7 +56,7 @@ export function QuickViews() {
 
 ## What it holds
 
-**To write** (Vue `state.x.value = …`, React `table.set({ x: … })`, always a new array or object): `filters` (`{ status: [{ type: "eq", value: ["open"] }] }`), `filterFields`, `residualFilters`, `sorters` (the first is the most important), `searchTerm`, `ignoreSortersWhenSearched`, `pagination` (`{ page: 1, itemsPerPage: 25 }`), `columnNames` (visible, in order), `columnWidths` (`{ due: { w: "160px", d: "160px" } }`: now, default), `selectedRows`, `querySelection`, `configDialogOpen`.
+**To write** (Vue `state.x.value = …`, React `table.set({ x: … })`, always a new array or object): `filters` (`{ status: [{ type: "eq", value: ["open"] }] }`), `filterFields`, `residualFilters`, `sorters` (the first is the most important), `grouping` ([totals.md](totals.md)), `searchTerm`, `ignoreSortersWhenSearched`, `pagination` (`{ page: 1, itemsPerPage: 25 }`), `columnNames` (visible, in order), `columnWidths` (`{ due: { w: "160px", d: "160px" } }`: now, default), `selectedRows`, `querySelection`, `configDialogOpen`.
 
 **To read:**
 
@@ -77,17 +77,17 @@ A `ColumnDef` has `path`, `label`, `type`, `valueKind`, `sortable`, `filterable`
 
 **Functions** (Vue `state.…`, React `table.…`):
 
-| Function                                                                            |                                                                                       |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `setFieldFilter(path, conditions)`, `removeFieldFilter(path)`, `resetFilters()`     | conditions; an empty list removes. The inputs stay                                    |
-| `addFilterField(path)`, `removeFilterField(path)`                                   | shows, hides an input. The condition stays                                            |
-| `setResidualFilters(list)`, `removeResidualFilter(index)`                           | [conditions no field can hold](filtering.md#conditions-no-field-can-hold)             |
-| `setColumnWidth(path, "160px")`, `resetColumnWidth(path)`                           |                                                                                       |
-| `showConfigDialog("columns" \| "filters" \| "sorters")`, `openFilterDialog(column)` | our dialogs                                                                           |
-| `prompt(message, { confirmButton, cancelButton, scope })`                           | asks the user in the dialog of the table: `Promise<boolean>`. `scope: "error"` is red |
-| `query(options)`, `queryImmediate(options)`                                         | below                                                                                 |
-| `buildQuery()`, `fetchPage(query, page, size)`                                      | the query the table would send; any page of it, without a change of the table         |
-| `applyUrlQuery(text, { mode })`                                                     | applies a link: [url.md](url.md#write-a-link)                                         |
+| Function                                                                                        |                                                                                       |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `setFieldFilter(path, conditions)`, `removeFieldFilter(path)`, `resetFilters()`                 | conditions; an empty list removes. The inputs stay                                    |
+| `addFilterField(path)`, `removeFilterField(path)`                                               | shows, hides an input. The condition stays                                            |
+| `setResidualFilters(list)`, `removeResidualFilter(index)`                                       | [conditions no field can hold](filtering.md#conditions-no-field-can-hold)             |
+| `setColumnWidth(path, "160px")`, `resetColumnWidth(path)`                                       |                                                                                       |
+| `showConfigDialog("columns" \| "filters" \| "sorters" \| "groups")`, `openFilterDialog(column)` | our dialogs                                                                           |
+| `prompt(message, { confirmButton, cancelButton, scope })`                                       | asks the user in the dialog of the table: `Promise<boolean>`. `scope: "error"` is red |
+| `query(options)`, `queryImmediate(options)`                                                     | below                                                                                 |
+| `buildQuery()`, `fetchPage(query, page, size)`                                                  | the query the table would send; any page of it, without a change of the table         |
+| `applyUrlQuery(text, { mode })`                                                                 | applies a link: [url.md](url.md#write-a-link)                                         |
 
 ## From outside of the table
 
@@ -150,7 +150,7 @@ Changes made together are one request. Order and width of columns and the select
 
 ## Load again
 
-- `query()`: the data on the server have changed, for example a form next to the table has saved. A window table goes to the top.
+- `query()`: the data on the server have changed, for example a form next to the table has saved. It loads [totals](totals.md) again too, also with `blockQuery`. A window table goes to the top.
 - `query({ silent: true })`: the user sees only the new values, no sign of loading; page and place stay. For a timer, `if (!document.hidden)`, cleared when the component goes. So does the selection ([rows without a key](selection.md) need `rowValueFn`). If it fails, the old rows stay, `queryError` stays empty, and the listener below gets the kind `"refresh"`: say there that the numbers are old. The table does the same after each action and Delete. **With endless scrolling (`queryNext()`) it reads all loaded rows again, one request for each block**: ten blocks are ten requests, also at each tick of a timer. A window table reads only the blocks in view.
 - `queryImmediate()`: also ends the wait of 500 ms (search on Enter), and its promise ends when the rows are there. It never rejects: look at `queryError`.
 

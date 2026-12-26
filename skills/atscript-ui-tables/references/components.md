@@ -22,7 +22,7 @@ Holds the table and brings its dialogs (settings, filter, question, form of an a
 | `limit`                                         | `25`            | rows on a page at the start                                                                            |
 | `blockSize`, `dragReleaseDebounceMs`            | `100`, `300`    | rows per request, and the wait after a jump, of `<AsWindowTable>`                                      |
 | `queryOnMount`                                  | `true`          | `false`: no rows before the first change or `query()`                                                  |
-| `blockQuery` ●                                  | `false`         | `true` holds every request for rows back                                                               |
+| `blockQuery` ●                                  | `false`         | `true` holds every request for rows back, but not [totals](totals.md)                                  |
 | `forceFilters` ●, `forceSorters` ●              |                 | [data.md](data.md#filters-the-user-cannot-remove)                                                      |
 | `alwaysSelected` ●                              |                 | fields to load without a visible column                                                                |
 | `timeZone` ●, `weekStart` ●                     | of the cells    | where "today" begins; `1` Monday to `7` Sunday                                                         |
@@ -38,7 +38,7 @@ Holds the table and brings its dialogs (settings, filter, question, form of an a
 
 ### What your page can hold
 
-`filters`, `filterFields`, `sorters`, `searchTerm`, `ignoreSortersWhenSearched`, `pagination`, `columnNames`, `columnWidths`, `selectedRows`, `querySelection`; `urlQuery` comes from `useTableUrlQuery()`.
+`filters`, `filterFields`, `sorters`, `grouping`, `searchTerm`, `ignoreSortersWhenSearched`, `pagination`, `columnNames`, `columnWidths`, `selectedRows`, `querySelection`; `urlQuery` comes from `useTableUrlQuery()`.
 
 - Vue: `v-model:sorters="sorters"` holds it in your page, `:sorters="…"` alone is only the start.
 - React: `sorters` + `onSortersChange` holds it, `defaultSorters` is only the start.
@@ -98,6 +98,10 @@ The button is yours with Vue `#overflow-trigger="{ activeCount, open }"`, React 
 ## `<AsTableActions>`, `<AsPresetPicker>`
 
 `<AsTableActions>` shows the actions that fit the selection: none → those of the table, one row → its own, several → bulk. `level="table"`, `"row"` or `"rows"` fixes that. With nothing to show it is empty. `<AsPresetPicker>` is the menu of saved views, without props; it shows nothing without `preset` or when the server refuses.
+
+## `<AsAnalyticalTable>`, `<AsNumbers>`
+
+Totals per group (`label`, `bar`, `pageSize`, `@open-rows` / `onOpenRows`) and the totals over all rows (`totals`), in a table with `grouping`: [totals.md](totals.md).
 
 ## One import per file
 

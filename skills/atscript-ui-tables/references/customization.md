@@ -50,18 +50,19 @@ React: `rowClass` returns a text or `undefined`; for the type of the row write `
 | `residualFilter`                                                                    | `expr`, `index`                                                                                                                                                                                                           | the same                                                                                                                                                         |
 | `fieldsSelector`                                                                    | `columns`, `modelValue` (`update:modelValue`); slot `label`                                                                                                                                                               | `columns`, `value`, `onChange`, `renderLabel`                                                                                                                    |
 | `sortersConfig`                                                                     | `columns`, `forceSorters`, `modelValue` (`update:modelValue`)                                                                                                                                                             | `columns`, `forceSorters`, `value`, `onChange`                                                                                                                   |
+| `groupingConfig`, `groupRowsDialog`                                                 | [totals.md](totals.md#change-ours)                                                                                                                                                                                        |
 
 Types: `TAsTableControls` (Vue), `AsTableControls` and `As…Props` (React). Parts of ours can stand inside yours: `AsFilterInput`, `AsFilterField`, `AsColumnMenu`, `AsRowActions`.
 
 **A dialog is on the page all the time, gets no props, and asks the table whether it is open:**
 
-| Key                | Vue: open while (functions of `state`)                                                                       | React                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| `confirmDialog`    | `confirmRequest` is set (`acceptPrompt()`, `dismissPrompt()`, `releaseConfirm()`)                            | `useAsConfirm()`                                         |
-| `actionFormDialog` | `actionFormRequest` is set (`actionForm`, `acceptActionForm(input)`, `dismissActionForm()`)                  | `useAsActionForm()`                                      |
-| `filterDialog`     | `filterDialogColumn` is set (`useTableFilter(column, state)`, `closeFilterDialog()`)                         | `filterDialogColumn` of the state, `useAsFilterDialog()` |
-| `configDialog`     | `configDialogOpen` (copy `columnNames`, `filterFields`, `sorters` when it opens, write them back at the end) | `configDialogOpen` of the state, `useAsConfigDialog()`   |
-| `presetDialog`     | `preset.dialogOpen`                                                                                          | `preset.dialogOpen` of the state, `useAsPresetManager()` |
+| Key                | Vue: open while (functions of `state`)                                                                                   | React                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `confirmDialog`    | `confirmRequest` is set (`acceptPrompt()`, `dismissPrompt()`, `releaseConfirm()`)                                        | `useAsConfirm()`                                         |
+| `actionFormDialog` | `actionFormRequest` is set (`actionForm`, `acceptActionForm(input)`, `dismissActionForm()`)                              | `useAsActionForm()`                                      |
+| `filterDialog`     | `filterDialogColumn` is set (`useTableFilter(column, state)`, `closeFilterDialog()`)                                     | `filterDialogColumn` of the state, `useAsFilterDialog()` |
+| `configDialog`     | `configDialogOpen` (copy `columnNames`, `filterFields`, `sorters`, `grouping` when it opens, write them back at the end) | `configDialogOpen` of the state, `useAsConfigDialog()`   |
+| `presetDialog`     | `preset.dialogOpen`                                                                                                      | `preset.dialogOpen` of the state, `useAsPresetManager()` |
 
 React: `useAsFilterDialog` and `useAsConfigDialog` take a copy when their component comes onto the page: call them in a component that you render only while the dialog is open. A list to put in order: `useAsOrderableList({ items, getValue, getLabel, value, onChange })`; its `onGripDown(item.index, event)` goes to `onPointerDown` of a grip with `touch-action: none`, for mouse and finger. The list that scrolls has the role `listbox`, its rows `option`, in the order of `shown`.
 

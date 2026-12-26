@@ -1,6 +1,6 @@
 # Export
 
-`useTableExport()` reads **all** rows of the filter, the search and `forceFilters`, page by page in the table's sorting, and writes the visible columns as CSV. Selected rows play no part.
+`useTableExport()` reads **all** rows of the filter, the search and `forceFilters`, page by page in the table's sorting, and writes the visible columns as CSV. Selected rows play no part. [Totals](totals.md) cannot be exported: the file has the single rows.
 
 ```vue
 <!-- src/ExportButton.vue, inside <AsTableRoot> -->

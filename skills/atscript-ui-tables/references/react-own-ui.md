@@ -226,4 +226,4 @@ The other dialogs and their hooks: [customization.md](customization.md#dialogs-m
 
 ## Hooks for single parts
 
-Toolbar `useAsActionsToolbar()`; filter bar `useAsFilterBar()`, `useAsFilterField(column)`; a filter in a dialog `useTableFilter(column)`; words of a chip `useConditionFormat()`; menu of views `useAsPresetPicker()`; line for all matching rows `useAsSelectionBanner("page")`; a table to pick from `useValueHelpTable(info, { onPick })`. Each takes the handle as its last argument when used outside of the table, and its members are in the type `Use…Return`.
+Toolbar `useAsActionsToolbar()`; filter bar `useAsFilterBar()`, `useAsFilterField(column)`; a filter in a dialog `useTableFilter(column)`; words of a chip `useConditionFormat()`; menu of views `useAsPresetPicker()`; totals and groups `useTableTotals()`, `useTableGroups()` ([totals.md](totals.md)); line for all matching rows `useAsSelectionBanner("page")`; a table to pick from `useValueHelpTable(info, { onPick })`. Each takes the handle as its last argument when used outside of the table, and its members are in the type `Use…Return`.

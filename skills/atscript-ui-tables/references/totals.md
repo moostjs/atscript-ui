@@ -1,0 +1,171 @@
+# Totals per group
+
+Revenue by country, channel and month; numbers on top; own cards and charts. The server adds up **all** rows of the filter. Groups open level by level, the last level opens its rows.
+
+## 1. Mark the fields
+
+```atscript
+// src/sale.as
+@db.table 'sales'
+export interface Sale {
+    @meta.id
+    @db.default.increment
+    id: number
+
+    @meta.label 'Country'
+    @db.column.dimension // makes groups
+    country?: string
+
+    @meta.label 'Sold at'
+    @db.column.dimension
+    @ui.table.period 'week' // first period of a number.timestamp, default 'month'
+    soldAt: number.timestamp
+
+    @meta.label 'Currency'
+    @db.column.dimension // needed: revenue refers to it
+    currency: db.currencyCode
+
+    @meta.label 'Revenue'
+    @db.column.measure // gets totals
+    @db.amount.currency.ref 'currency'
+    revenue: decimal
+
+    @meta.label 'Parcels'
+    @db.column.measure
+    @ui.table.total 'avg' // first total, default 'sum'
+    parcels: number.int
+}
+```
+
+- Totals: `sum` `avg` (numbers only) `min` `max` `count` `countDistinct` (the last one also at a dimension). Periods: `hour` `day` `week` `month` `quarter` `year`.
+- **The first mark counts for the whole table**: the server then groups only by dimensions. Mark each field with `@ui.valueHelp.distinct` as well, or it has no list of values.
+- **An amount or a quantity whose `.ref` field is no dimension is not offered**, with a warning in the console only.
+- The server needs nothing else: a table controller of Atscript DB answers at `url`.
+
+## 2. The page
+
+```vue
+<!-- src/SalesPage.vue -->
+<script setup lang="ts">
+import { AsAnalyticalTable, AsFilters, AsNumbers, AsTableRoot } from "@atscript/vue-table";
+</script>
+
+<template>
+  <AsTableRoot
+    url="/api/sales"
+    :grouping="{ by: ['country', 'soldAt'] }"
+    :filter-fields="['soldAt', 'country', 'currency']"
+    block-query
+  >
+    <AsFilters />
+    <AsNumbers />
+    <AsAnalyticalTable label="Sales by group" />
+  </AsTableRoot>
+</template>
+```
+
+```tsx
+// src/sales-page.tsx
+import { AsAnalyticalTable, AsFilters, AsNumbers, AsTableRoot } from "@atscript/react-table";
+
+const GROUPING = { by: ["country", "soldAt"] };
+
+export const SalesPage = () => (
+  <AsTableRoot
+    url="/api/sales"
+    defaultGrouping={GROUPING}
+    defaultFilterFields={["soldAt", "country", "currency"]}
+    blockQuery
+  >
+    <AsFilters />
+    <AsNumbers />
+    <AsAnalyticalTable label="Sales by group" />
+  </AsTableRoot>
+);
+```
+
+`grouping` is a model like `sorters` (`v-model:grouping`; `grouping` + `onGroupingChange`):
+
+| Part     |                                                                                       | Left out                                      |
+| -------- | ------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `by`     | `["country", { field: "soldAt", period: "month" }]`, from the outside to the inside   | no groups, only the line "Total"              |
+| `totals` | `[{ fn: "sum", field: "revenue" }, { fn: "count", field: "*" }]`; `*`: number of rows | one for each measure, then the number of rows |
+| `sort`   | `{ total: { fn: "count", field: "*" }, direction: "desc" }`, for all levels           | by the group itself, ascending                |
+
+| #   | Rule                                                                                                                                                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Give `grouping` from the start, at least `{}`.** Without it `<AsAnalyticalTable>`, `<AsNumbers>` and the functions below stay empty.                                                                  |
+| 2   | **`blockQuery` only when no `<AsTable>` is there**: it saves the request for rows. It does **not** hold the totals back: to wait for a customer id, render the table only when you have it.             |
+| 3   | **Several currencies are several lines, never one sum.** The table sorts by an amount only when one currency is left: by a filter, or as a level further up. The header says so itself. Units the same. |
+| 4   | The head and the line "Total" stay in view only in a **flex column** with a height: `display: flex; flex-direction: column; height: 70vh`. A height alone does nothing.                                 |
+| 5   | Filters, search and `forceFilters` count. Periods go by `timeZone` and `weekStart` of the table. Rows without a value are a group of their own, "empty". A month without rows has no group.             |
+| 6   | `query()` and actions load the totals again too.                                                                                                                                                        |
+| 7   | Rights are those of the server: only rows and fields this user may read. A hidden field in `grouping` is left out and reported by `@fields-dropped` with `source: "model"`.                             |
+
+The user changes groups, periods and totals in the bar (`:bar="false"` takes it away) and in the settings, `showConfigDialog("groups")`. The choice is in the [address](url.md) (`$group`, `$totals`, `$groupSort`) and in [saved views](presets.md) (`grouping`).
+
+**Not possible**: tables with `rows` or a `queryFn`; fields of a related table (make a view that joins, skill `atscript-db`); more than 100 groups in one request (`pageSize`, default 50, then "More groups"); an export of the totals; own widths of the columns. "Open all" stops after 100 groups, another click goes on. On MongoDB a dimension with `@db.column.collate 'nocase'` gives wrong rows for a group: store it with `@normalize.lowercase`.
+
+## Own cards and charts
+
+`useTableTotals(options)` in a component inside the root; no component of ours needed. Vue: refs. React: plain values.
+
+| Option          |                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `totals`        | default: those of the table                                                                                          |
+| `by`            | `"country"` or `{ field: "soldAt", period: "month" }`: one row for each group. Without it: `numbers`                 |
+| `sort`, `limit` | with `by`; `limit` is 50, at most 100                                                                                |
+| `ownFilter`     | `false`: the user's filter on the field `by` does not count. **For a chart whose click sets it**, or one bar is left |
+
+Returns `numbers` (`{ key, text, label, fn, lines, loading }`), `rows` (`{ key, value, text, cells }`), `totals`, `loading`, `outdated` (old numbers while new ones come), `error`, `more`, `refresh()`. A line is `{ key, text, entry }`: `text` is ready to show, `entry.value` the raw value (**a text for a `decimal`**), `entry.refs` its currency. `cells[i]` belongs to `totals[i]`.
+
+```vue
+<!-- src/CountryChart.vue -->
+<script setup lang="ts">
+import { useTableContext, useTableTotals, type GroupingTotal } from "@atscript/vue-table";
+
+const parcels: GroupingTotal = { fn: "sum", field: "parcels" };
+const { state } = useTableContext();
+const { rows } = useTableTotals({
+  by: "country",
+  totals: [parcels],
+  sort: { total: parcels, direction: "desc" },
+  ownFilter: false,
+});
+
+function choose(value: unknown) {
+  state.setFieldFilter("country", [
+    value === null ? { type: "null", value: [] } : { type: "eq", value: [String(value)] },
+  ]);
+}
+</script>
+
+<template>
+  <button v-for="row in rows" :key="row.key" type="button" @click="choose(row.value)">
+    {{ row.text }}: {{ row.cells[0]?.lines[0]?.text }}
+  </button>
+</template>
+```
+
+React: the same options and names, `table.setFieldFilter(…)`. For a library: `rows.map((row) => ({ x: row.text, y: Number(row.cells[0]?.lines[0]?.entry?.value ?? 0) }))`. A period has the date of its first day as `value`; `bucketSeries()` of `@atscript/db-client` gives the missing ones.
+
+## Own table of groups
+
+`useTableGroups({ pageSize })`: `rows` is a flat list of what can be seen. By `kind`: `"group"` (`level`, `text`, `cells`, `canOpen`, `open`, `loading`, `isEmpty`, `pathText`), `"more"` and `"failed"` (a button that calls `loadMore(row)`). Also `total` (`cells`, or `null`), `totals` (heads: `text`, `direction`, `issue` + `reason` when it cannot be sorted), `toggle(row)`, `openAll()`, `closeAll()`, `sortBy(total | "group")`, `filterOf(row)`, `refresh()`, `error`, `isEmpty`, `message` for `role="status"`.
+
+Other groups from code: Vue `state.grouping.value = { ...state.grouping.value!, by: [{ field: "channel" }] }`, React `table.set({ grouping: { … } })`. `state.dimensions` and `state.measures` are the columns to offer. React also: `useAsGroupingBar()`, `useAsGroupingConfig()`.
+
+## Change ours
+
+| Vue                                        | React                    | Gets                                                                   |
+| ------------------------------------------ | ------------------------ | ---------------------------------------------------------------------- |
+| `#group`                                   | `renderGroup`            | `row`, `text`                                                          |
+| `#total`                                   | `renderTotal`            | `row` (`null` in the line "Total"), `total`, `column`, `entry`, `text` |
+| `#rows`: first cell at the last level      | `renderRows`             | `row`, `text`, `filter`, `open()`                                      |
+| default slot of `<AsNumbers>`, in a `<dl>` | `children` as a function | `label`, `fn`, `lines`, `loading`                                      |
+
+- **The rows of a group elsewhere**: `controls: { groupRowsDialog: null }` and `@open-rows="(row, filter) => …"` / `onOpenRows`. Then a second `<AsTableRoot>` with `:force-filters="filter.filter"` **and** `:search-term="filter.search"`, or the rows do not match the numbers. React: `useAsGroupRowsTable(filter)` gives that table.
+- `controls.groupRowsDialog` as a component gets props, unlike the other dialogs: `row`, `filter`, `open` (`update:open` / `onOpenChange`), `onCloseAutoFocus`.
+- `controls.groupingConfig`: the tab in the settings. Vue `v-model` and `v-model:part`, React `value`, `onChange`, `part`, `onPartChange`.
+
+Docs: https://ui.atscript.dev/tables/totals, https://ui.atscript.dev/tables/own-totals.

@@ -1,6 +1,6 @@
 # The table in the address
 
-Reload, Back and a copied link then keep filters, sorting, search text and page.
+Reload, Back and a copied link then keep filters, sorting, search text, page and groups.
 
 Vue Router:
 
@@ -60,13 +60,14 @@ Hand the text over in the same call: an app that waits, with a debounce for exam
 | `$sort=-createdAt,id`                                | `-`: descending                                                                                                                                                 |
 | `$search`, `$relevance`                              | the text, and whether the best matches come first, when that differs from the option                                                                            |
 | `$skip`                                              | rows before the page                                                                                                                                            |
+| `$group`, `$totals`, `$groupSort`                    | only with a `grouping`: [totals.md](totals.md)                                                                                                                  |
 | `$snapshot`                                          | the address is the whole view                                                                                                                                   |
 
 **Not in it**: page size (`$limit` is neither written nor read), columns and widths, selection, `forceFilters`. For columns use [saved views](presets.md). What a user searches for is in the history and may get into logs: turn `search` off where that matters.
 
 ## Leave parts out
 
-`urlQuerySync` of the root, read once: `{ filters: ["status", "due"], pagination: false }`. Keys: `filters`, `sorters` (`true`, `false` or a list of paths), `search`, `pagination`, `snapshot`, `residual`. A part that is off is neither written nor read.
+`urlQuerySync` of the root, read once: `{ filters: ["status", "due"], pagination: false }`. Keys: `filters`, `sorters` (`true`, `false` or a list of paths), `search`, `grouping`, `pagination`, `snapshot`, `residual`. A part that is off is neither written nor read.
 
 ## Write a link
 
@@ -96,6 +97,7 @@ export const text = stateToUrlQueryString(state, { defaultItemsPerPage: 25 });
 - `defaultItemsPerPage` is the `limit` of the table; it counts only together with `page`.
 - With a `prefix`: `{ prefix: "orders" }` as third argument of `stateToUrlQueryRecord`; `stringifySearch(record)` makes a text of it.
 - Without a link: `applyUrlQuery("status=open", { mode: "replace" })` of the table (`"merge"`: as without the marker).
+- Groups of a [table with totals](totals.md): `?$group=channel,soldAt:month&$totals=sum(revenue),count(*)&$groupSort=-count(*)`; `$groupSort=-group` sorts by the group itself, `$group=` means none. **A missing key changes nothing**, also with `$snapshot`. From code: `grouping: { by: [{ field: "channel" }], totals: [{ fn: "count", field: "*" }] }` in the state above.
 - "Large and paid, or small and open": `?((status=paid&total>'500')^(status=open&total<='50'))&$snapshot`. It becomes a [chip](filtering.md#conditions-no-field-can-hold).
 
 ## Parts that are left out

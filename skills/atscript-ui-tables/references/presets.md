@@ -36,7 +36,7 @@ const preset = {
 React: `<AsPresetsAppProvider app="shop">` around the app, `preset={PRESET}` with an object outside of the component (type `AsPresetConfig`). `draftScope` is a text there; the user needs to be the `key` of the table as well, as `preset` is read once.
 
 - **The default view of the user replaces the filters, sorting and columns your page starts with.** Without one it is "Standard": all columns, no filter, no sorting. A link with filters is applied after the view.
-- **Without `draftScope` all users of a browser share one draft.** Kept are columns, filter inputs and sorting, not the filters themselves: these are in the [address](url.md).
+- **Without `draftScope` all users of a browser share one draft.** Kept are columns, filter inputs, sorting and groups, not the filters themselves: these are in the [address](url.md).
 - `<AsPresetPicker>` shows nothing when the endpoint answers 401, 403 or 404. If the menu is missing, look at the requests.
 
 ## Views of your app
@@ -64,8 +64,9 @@ Give the list to `preset.systemPresets`. **Such a view sets everything**, also w
 
 ## What a view holds
 
-`columns` (choice, order, widths), `filters` (which **inputs** show), `filterOps` (the **conditions**), `sorters`, and `itemsPerPage` only when you name all parts in `preset.aspects`. Never: search text, page, selection, [conditions no field can hold](filtering.md#conditions-no-field-can-hold).
+`columns` (choice, order, widths), `filters` (which **inputs** show), `filterOps` (the **conditions**), `sorters`, `grouping` (in a [table with totals](totals.md)), and `itemsPerPage` only when you name all parts in `preset.aspects`. Never: search text, page, selection, [conditions no field can hold](filtering.md#conditions-no-field-can-hold).
 
+- A view of your app with groups: `content: { grouping: { by: ["channel"], totals: [{ fn: "count", field: "*" }] } }`. Without `totals` it shows all; without `grouping` it brings back that of the page.
 - A part that is missing leaves the table as it is; an empty one clears it: `{ filterOps: {} }` removes all filters.
 - `isDirty` (the `*`) compares only the parts the view has.
 
