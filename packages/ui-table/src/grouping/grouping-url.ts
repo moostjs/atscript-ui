@@ -1,4 +1,4 @@
-import type { PeriodUnit, TotalFn } from "@atscript/ui";
+import { PERIOD_UNITS, TOTAL_FNS, type PeriodUnit, type TotalFn } from "@atscript/ui";
 import type { FilterExpr } from "@uniqu/core";
 import type { UnsupportedFilter } from "../filters/uniquery-to-filters";
 import type { GroupingField, GroupingSort, GroupingTotal, TableGrouping } from "./types";
@@ -17,36 +17,23 @@ export type GroupingUrlReader = (controls: object) => {
   unsupported: UnsupportedFilter[];
 };
 
-const FNS: Record<TotalFn, true> = {
-  sum: true,
-  avg: true,
-  min: true,
-  max: true,
-  count: true,
-  countDistinct: true,
-};
-const PERIODS: Record<PeriodUnit, true> = {
-  hour: true,
-  day: true,
-  week: true,
-  month: true,
-  quarter: true,
-  year: true,
-};
-
 const LEVEL = /^([^\s,:()*]+)(?::(\w+))?$/;
 const TOTAL = /^(\w+)\(([^\s,:()*]+|\*)\)$/;
 
+const isOneOf = <T extends string>(all: readonly T[], text: string): text is T =>
+  (all as readonly string[]).includes(text);
+
 function readLevel(text: string): GroupingField | undefined {
   const [, field, period] = LEVEL.exec(text) ?? [];
-  if (!field || (period !== undefined && !Object.hasOwn(PERIODS, period))) return undefined;
-  return period ? { field, period: period as PeriodUnit } : { field };
+  if (!field) return undefined;
+  if (period === undefined) return { field };
+  return isOneOf<PeriodUnit>(PERIOD_UNITS, period) ? { field, period } : undefined;
 }
 
 function readTotal(text: string): GroupingTotal | undefined {
   const [, fn, field] = TOTAL.exec(text) ?? [];
-  if (!fn || !field || !Object.hasOwn(FNS, fn)) return undefined;
-  return field === "*" && fn !== "count" ? undefined : { fn: fn as TotalFn, field };
+  if (!field || !isOneOf<TotalFn>(TOTAL_FNS, fn!)) return undefined;
+  return field === "*" && fn !== "count" ? undefined : { fn, field };
 }
 
 function readSort(text: string): GroupingSort | undefined {

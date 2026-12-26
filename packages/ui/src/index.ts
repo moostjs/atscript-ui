@@ -319,6 +319,8 @@ export type {
   TableQueryState,
 } from "./table/types";
 export type { PeriodUnit, TableTotalsSupport, TotalFn } from "./table/totals-types";
+/** @internal Shared with `@atscript/ui-table`. */
+export { PERIOD_UNITS, TOTAL_FNS } from "./table/totals";
 
 // ── Re-exports from @atscript/db-client (used in TableDef + MetaResponse) ──
 export type {
