@@ -273,7 +273,7 @@ test("64.6 without a comparison it says why, and shows no percentage", async ({ 
     await expect(change(page, "Revenue")).toHaveText("");
   };
   await isPlain("All time. Choose a period to compare it with an earlier one.");
-  await gotoSales(page, "?soldAt='2025'");
+  await gotoSales(page, "?soldAt>='2025-01-01'&soldAt<='2025-12-31'");
   await isPlain("2025. There is nothing in 2024 to compare with. Lines:");
   await commitPillInput(pillByLabel(page, "Sold at"), "2026-03");
   await isPlain("Several periods. Choose one to compare it.");
