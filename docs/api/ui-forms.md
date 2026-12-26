@@ -647,16 +647,26 @@ function resolveOptions(
   text?: UserTextT,
 ): TFormEntryOptions[] | undefined;
 
-type TFormEntryOptions = { key: string; label: string; value?: string | number | boolean } | string;
+type TFormEntryOptions =
+  | {
+      key: string;
+      label: string;
+      value?: string | number | boolean;
+      /** A sentence that explains the option, shown by radio buttons. */
+      description?: string;
+    }
+  | string;
 ```
 
 The choices of a field: from `@ui.form.fn.options`, else from `@ui.form.options`, else the values of its type (`'open' | 'paid'`, or Yes and No of a boolean). `undefined` when it has none. A dictionary is not asked: see [`valueHelpSource()`](/api/ui-value-help#valuehelpsource).
 
-`scope` is what a [function of the type](/api/ui-fns#tfnscope) gets. Pass `field.labelsFrom` as `labelsFrom`. `t` words Yes and No, `text` translates the labels of the type.
+`scope` is what a [function of the type](/api/ui-fns#tfnscope) gets. Pass `field.labelsFrom` as `labelsFrom`. `t` words Yes and No, `text` translates the labels and descriptions of the type.
 
 ```typescript
 function optKey(opt: TFormEntryOptions): string;
 function optLabel(opt: TFormEntryOptions): string;
+/** The sentence that explains the option; `undefined` without one. */
+function optDescription(opt: TFormEntryOptions): string | undefined;
 /** What your input has to store: `3` or `true`, not `"3"`. */
 function optionValue(opt: TFormEntryOptions): string | number | boolean;
 /** The label of a stored value; `undefined` when no option has it. Takes a column or `{ options }`. */
@@ -680,7 +690,9 @@ function extractLiteralOptions(
   outer?: TAtscriptAnnotatedType,
   t?: UiT,
   text?: UserTextT,
-): { key: string; label: string; value: string | number | boolean }[] | undefined;
+):
+  | { key: string; label: string; value: string | number | boolean; description?: string }[]
+  | undefined;
 
 /** The type is a union of values only, such as `'open' | 'paid'`. A boolean is none. */
 function isPureLiteralUnion(prop: TAtscriptAnnotatedType): boolean;

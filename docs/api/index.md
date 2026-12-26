@@ -686,6 +686,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`omitSkippedNavFields`](/api/ui-forms#formpayload) ·
 [`onMetaCacheReset`](/api/ui-clients#resetmetacache) ·
 [`onValueHelpTexts`](/api/ui-value-help#onvaluehelptexts) ·
+[`optDescription`](/api/ui-forms#resolveoptions) ·
 [`optionLabel`](/api/ui-forms#resolveoptions) ·
 [`optionValue`](/api/ui-forms#resolveoptions) ·
 [`optKey`](/api/ui-forms#resolveoptions) ·

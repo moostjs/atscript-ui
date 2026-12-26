@@ -41,6 +41,8 @@ export interface Order {
 
     @meta.label 'Shipping'
     @ui.form.type 'radio'
+    @ui.literalLabel 'road', 'By road', 'Three days.' // a radio shows the sentence below the label
+    @ui.literalLabel 'air', 'By air', 'Tomorrow.'
     shipping?: 'road' | 'air'
 
     // not in the type: any text passes on the server
@@ -65,6 +67,7 @@ export interface Order {
 - **A required choice starts with its first value**, and the user may not notice. Force a choice with `?`, or with `ui.select` and `@meta.required`, which starts empty.
 - An optional select has an empty entry. A chosen radio cannot be taken back.
 - Labels hold in forms, tables, filters and exports. On a named type (`export type Status = …`) they hold for each field of it. `boolean`: `'true'`, `'false'`.
+- The sentence of a value (third argument) shows only at radios. A field with a new label keeps the sentence of its type; `''` takes it away. An option of your own has it as `description`.
 - On a `number` with `@ui.form.type 'select'` the options are stored as numbers; write them as texts.
 - Tags: Enter, a comma or leaving the input adds the text; a pasted `red, blue` makes two. `tags` on a field that is no list does not compile. A plain `string[]` is a list with one input for each item.
 - Options that depend on other fields: [dynamic-fields.md](dynamic-fields.md#other-options). Options from a table: [pickers.md](pickers.md).

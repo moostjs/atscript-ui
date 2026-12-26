@@ -67,6 +67,24 @@ A `boolean` has the values `'true'` and `'false'`. A form shows it as a checkbox
 gift: boolean
 ```
 
+### A sentence for a value {#descriptions}
+
+The third argument of `@ui.literalLabel` explains the value in one sentence. Radio buttons show it below the label:
+
+```atscript
+export interface Document {
+    @meta.label 'Kind'
+    @ui.form.type 'radio'
+    @ui.literalLabel 'invoice', 'Invoice', 'Still to be paid.'
+    @ui.literalLabel 'receipt', 'Receipt', 'Already paid, for example in a shop.'
+    kind: 'invoice' | 'receipt'
+}
+```
+
+A click on the sentence chooses the value too, and a screen reader reads it after the label. A dropdown and a table show only the label.
+
+A field that replaces the label of its type keeps the sentence of the type. Give a third argument to replace that too; `''` takes it away.
+
 ## Options that are not in the type
 
 `@ui.form.options 'Label', 'value'` lists the choices of a text field. Without the second argument the label is also the value:

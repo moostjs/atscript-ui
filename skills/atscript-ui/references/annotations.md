@@ -59,7 +59,7 @@ Need [`installDynamicResolver()`](getting-started.md#styles-and-start). On a fie
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `hidden`, `disabled`, `readonly`                                          | `true`                                                                       |
 | `value`                                                                   | start value; with `@meta.readonly` it follows at each change                 |
-| `options`                                                                 | texts or `{ key, label }[]`                                                  |
+| `options`                                                                 | texts or `{ key, label, description? }[]`                                    |
 | `label`, `description`, `hint`, `placeholder`                             | text                                                                         |
 | `classes`, `styles`                                                       | text or object; **added** to the fixed ones                                  |
 | `attr 'name', '(v) => …'` ×n                                              | value of one prop                                                            |
@@ -92,7 +92,7 @@ On the type of the **server**: the table reads them from `/meta`.
 
 | Annotation                                                | On  | Effect                                                                                                                                                               |
 | --------------------------------------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.literalLabel 'open', 'Open'` ×n                      | F T | label of one value of a union, in forms, cells, filters, export. `boolean`: `'true'`, `'false'`                                                                      |
+| `@ui.literalLabel 'open', 'Open'` ×n                      | F T | label of one value of a union, in forms, cells, filters, export. `boolean`: `'true'`, `'false'`. Third argument: one sentence that a radio shows below the label     |
 | `@db.rel.FK` on `customerId: Customer.id`                 | F   | picker in forms, filter and text in tables. Needs `@db.http.path` on `Customer`, else a plain input                                                                  |
 | ``@ui.valueHelp City, 'id', `active = true` ``            | F T | the same without a foreign key; wins over it. The third argument, a condition, can be left out. Nothing is enforced on the server                                    |
 | ``@ui.valueHelp City, 'id', `country = ShipTo.country` `` | F   | list follows the sibling `country` of `ShipTo`, the interface of the field: only `=`, joined by `and`; left out while empty. A value picked before stays. Forms only |

@@ -1071,7 +1071,7 @@ These are the exports of [`@atscript/ui`](/api/ui), so that a form needs no seco
 | `setDefaultOptionalMode`, `getDefaultOptionalMode`, `resolveOptionalMode`, `emptiedValue`, `isFieldRequired`, `TOptionalMode`                      | [Optional fields](/api/ui-forms#setdefaultoptionalmode) |
 | `FormDef`, `FormFieldDef`, `FormUnionVariant`, `FieldPathOf`, `FieldValueAt`, `CreateFormDefOptions`, `TFormAction`                                | [Make a form](/api/ui-forms#createformdef)              |
 | `FormFieldChange`, `FormDiffOptions`, `FormRebaseOptions`                                                                                          | [Changes and patches](/api/ui-forms#form-diff-engine)   |
-| `optKey`, `optLabel`, `optionValue`, `TFormEntryOptions`, `formatIndexedLabelParts`                                                                | [Form Functions](/api/ui-forms#resolveoptions)          |
+| `optKey`, `optLabel`, `optDescription`, `optionValue`, `TFormEntryOptions`, `formatIndexedLabelParts`                                              | [Form Functions](/api/ui-forms#resolveoptions)          |
 | `isObjectField`, `isArrayField`, `isTupleField`, `isUnionField`, `isFieldHidden`, `isFieldDisabled`, `isFieldReadonly`, `hasFieldMeta`, `joinPath` | [@atscript/ui](/api/ui)                                 |
 | `META_LABEL`, `UI_FORM_FN_LABEL`, `UI_FORM_OPTIONAL_MODE`                                                                                          | [Annotation keys](/api/ui#annotation-key-constants)     |
 | `ValueHelpInfo`, `ValueHelpScope`, `ResolvedValueHelp`, `ValueText`, `ValueLabel`, `ValueLabelArrangement`                                         | [Value Help](/api/ui-value-help)                        |

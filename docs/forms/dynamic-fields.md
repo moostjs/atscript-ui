@@ -146,7 +146,7 @@ export interface Delivery {
 }
 ```
 
-The function returns a list of `{ key, label }`, or of texts that are both.
+The function returns a list of `{ key, label }`, or of texts that are both. With `description` an option has [a sentence that explains it](./choices#descriptions).
 
 ::: warning The old choice stays in the data
 When the user picks a city and then another country, the dropdown is empty, but the data still has the old city and would be sent. The rule above refuses it. Your server should do the same.
