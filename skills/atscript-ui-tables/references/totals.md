@@ -1,6 +1,6 @@
 # Totals per group
 
-Revenue by country, channel and month; numbers on top; own cards and charts. The server adds up **all** rows of the filter. Groups open level by level, the last level opens its rows.
+Revenue by country, channel and month; numbers on top; own cards and lists; [charts](charts.md). The server adds up **all** rows of the filter. Groups open level by level, the last level opens its rows.
 
 ## 1. Mark the fields
 
@@ -106,48 +106,39 @@ The user changes groups, periods and totals in the bar (`:bar="false"` takes it 
 
 **Not possible**: tables with `rows` or a `queryFn`; fields of a related table (make a view that joins, skill `atscript-db`); more than 100 groups in one request (`pageSize`, default 50, then "More groups"); an export of the totals; own widths of the columns. "Open all" stops after 100 groups, another click goes on. On MongoDB a dimension with `@db.column.collate 'nocase'` gives wrong rows for a group: store it with `@normalize.lowercase`.
 
-## Own cards and charts
+## Own cards and lists
 
 `useTableTotals(options)` in a component inside the root; no component of ours needed. Vue: refs. React: plain values.
 
-| Option          |                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `totals`        | default: those of the table                                                                                          |
-| `by`            | `"country"` or `{ field: "soldAt", period: "month" }`: one row for each group. Without it: `numbers`                 |
-| `sort`, `limit` | with `by`; `limit` is 50, at most 100                                                                                |
-| `ownFilter`     | `false`: the user's filter on the field `by` does not count. **For a chart whose click sets it**, or one bar is left |
+| Option          |                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `totals`        | default: those of the table                                                                          |
+| `by`            | `"country"` or `{ field: "soldAt", period: "month" }`: one row for each group. Without it: `numbers` |
+| `sort`, `limit` | with `by`; `limit` is 50, at most 100                                                                |
+| `ownFilter`     | `false`: the user's filter on the field `by` does not count, so the list keeps all its rows          |
 
-Returns `numbers` (`{ key, text, label, fn, lines, loading }`), `rows` (`{ key, value, text, cells }`), `totals`, `loading`, `outdated` (old numbers while new ones come), `error`, `more`, `refresh()`. A line is `{ key, text, entry }`: `text` is ready to show, `entry.value` the raw value (**a text for a `decimal`**), `entry.refs` its currency. `cells[i]` belongs to `totals[i]`.
+Returns `numbers` (`{ key, text, label, fn, lines, lineCount, loading }`), `rows` (`{ key, value, text, cells }`), `totals`, `loading`, `outdated` (old numbers while new ones come), `error`, `more`, `refresh()`. A line is `{ key, text, entry }`: `text` is ready to show, `entry.value` the raw value (**a text for a `decimal`**), `entry.refs` its currency. `cells[i]` belongs to `totals[i]`. `lineCount`: the lines to keep room for in a card, so that nothing below moves when a filter leaves fewer currencies.
 
 ```vue
-<!-- src/CountryChart.vue -->
+<!-- src/TopCountries.vue -->
 <script setup lang="ts">
-import { useTableContext, useTableTotals, type GroupingTotal } from "@atscript/vue-table";
+import { useTableTotals, type GroupingTotal } from "@atscript/vue-table";
 
 const parcels: GroupingTotal = { fn: "sum", field: "parcels" };
-const { state } = useTableContext();
 const { rows } = useTableTotals({
   by: "country",
   totals: [parcels],
   sort: { total: parcels, direction: "desc" },
-  ownFilter: false,
+  limit: 5,
 });
-
-function choose(value: unknown) {
-  state.setFieldFilter("country", [
-    value === null ? { type: "null", value: [] } : { type: "eq", value: [String(value)] },
-  ]);
-}
 </script>
 
 <template>
-  <button v-for="row in rows" :key="row.key" type="button" @click="choose(row.value)">
-    {{ row.text }}: {{ row.cells[0]?.lines[0]?.text }}
-  </button>
+  <p v-for="row in rows" :key="row.key">{{ row.text }}: {{ row.cells[0]?.lines[0]?.text }}</p>
 </template>
 ```
 
-React: the same options and names, `table.setFieldFilter(…)`. For a library: `rows.map((row) => ({ x: row.text, y: Number(row.cells[0]?.lines[0]?.entry?.value ?? 0) }))`. A period has the date of its first day as `value`; `bucketSeries()` of `@atscript/db-client` gives the missing ones.
+**A chart is no work for this function**: `<AsChart>` or `useTableChart()`, [charts.md](charts.md).
 
 ## Own table of groups
 
