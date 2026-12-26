@@ -1,4 +1,9 @@
-import type { ComponentPropsWithRef, ComponentPropsWithoutRef, SVGAttributes } from "react";
+import type {
+  ComponentPropsWithRef,
+  ComponentPropsWithoutRef,
+  MouseEventHandler,
+  PointerEventHandler,
+} from "react";
 import type { PeriodUnit } from "@atscript/ui";
 import { saysSame, useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
@@ -139,10 +144,12 @@ export interface UseAsChartListReturn {
   /** For the element with the points. It has no name: give it `aria-labelledby`. */
   listProps: ComponentPropsWithRef<"div">;
   /**
-   * For the `<svg>` of a ring: its slices act as the points. Each needs the key of its point in
-   * `data-key`.
+   * These three for the `<svg>` of a ring: its slices act as the points. Each needs the key of its
+   * point in `data-key`.
    */
-  slicesProps: Pick<SVGAttributes<SVGSVGElement>, "onClick" | "onPointerMove" | "onPointerLeave">;
+  onSliceClick: MouseEventHandler<SVGElement>;
+  onSlicePointerMove: PointerEventHandler<SVGElement>;
+  onSlicePointerLeave: PointerEventHandler<SVGElement>;
   /** For the `<button>` of a point. They stand in the order of `points`, with `key` as their key. */
   getOptionProps: (point: ChartPoint) => ComponentPropsWithoutRef<"button">;
 }
@@ -187,11 +194,9 @@ export function useAsChartList(options: UseAsChartListOptions): UseAsChartListRe
       onPointerCancel: list.onPointercancel,
       onPointerLeave: list.onPointerleave,
     },
-    slicesProps: {
-      onClick: (event) => list.onSliceClick(asCoreEvent(event)),
-      onPointerMove: (event) => list.onSlicePointermove(asCoreEvent(event)),
-      onPointerLeave: list.onSlicePointerleave,
-    },
+    onSliceClick: (event) => list.onSliceClick(asCoreEvent(event)),
+    onSlicePointerMove: (event) => list.onSlicePointermove(asCoreEvent(event)),
+    onSlicePointerLeave: list.onSlicePointerleave,
     getOptionProps: ({ key, text, label, partText, isChosen, canChoose }) => ({
       type: "button",
       role: "option",

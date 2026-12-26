@@ -17,11 +17,13 @@ const COLORS = 8;
  */
 export function AsChartPie({ chart, type, labelledby, shown, show }: AsChartDrawingProps) {
   const { points, whole, hasChoice } = chart;
-  const { listProps, slicesProps, getOptionProps } = useAsChartList({
+  const legend = useAsChartList({
     // Also when an app draws a chart of another type with it.
     chart: { ...chart, type: "pie" },
     show,
   });
+  const { listProps, getOptionProps, onSliceClick, onSlicePointerMove, onSlicePointerLeave } =
+    legend;
   const isDonut = type === "donut";
   const slices = chartSlices(points, isDonut ? HOLE : undefined);
   const pointOf = new Map(points.map((point) => [point.key, point]));
@@ -41,7 +43,14 @@ export function AsChartPie({ chart, type, labelledby, shown, show }: AsChartDraw
       data-many={named.length > 5 ? "" : undefined}
     >
       <div className="as-chart-ring">
-        <svg className="as-chart-slices" viewBox="0 0 100 100" aria-hidden="true" {...slicesProps}>
+        <svg
+          className="as-chart-slices"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          onClick={onSliceClick}
+          onPointerMove={onSlicePointerMove}
+          onPointerLeave={onSlicePointerLeave}
+        >
           {slices.map(({ key, path }) => {
             const point = pointOf.get(key)!;
             return (
