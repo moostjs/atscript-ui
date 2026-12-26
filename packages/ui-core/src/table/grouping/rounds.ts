@@ -25,6 +25,15 @@ export interface Round {
   silent: boolean;
 }
 
+/** What names a round for these rows. */
+export function roundOf(
+  scope: SelectionQuery,
+  epoch: string,
+): Pick<Round, "scope" | "scopeKey" | "signature"> {
+  const scopeKey = selectionSignature(scope);
+  return { scope, scopeKey, signature: `${epoch} ${scopeKey}` };
+}
+
 export interface RoundsOptions {
   /** Which rows; by default those of the table. */
   scope?: () => SelectionQuery;
@@ -76,8 +85,8 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
     if (!isRunning || grouped.isHeld.value || !grouped.ready.value) return;
     const scope = scopeOf();
     const clock = grouped.clock.value;
-    const name = selectionSignature(scope);
     const epoch = `${grouped.refreshes.value.all}.${share.refreshes}`;
+    const { scopeKey: name, signature } = roundOf(scope, epoch);
     const silent = isSilent && name === last && !opts.isAwaited();
     last = name;
     opts.run({
@@ -85,7 +94,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
       clock,
       clockKey: clockKeyOf(clock),
       scopeKey: name,
-      signature: `${epoch} ${name}`,
+      signature,
       epoch,
       silent,
     });

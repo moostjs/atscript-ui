@@ -8,7 +8,6 @@ import {
   groupFilter,
   groupKey,
   hasRanges,
-  isFilled,
   isOnePeriod,
   isSameValue,
   loadPeriods,
@@ -44,9 +43,10 @@ import {
 } from "../../reactivity";
 import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
+import { choicesOf, filterOn, NO_CONDITIONS, type Choice } from "./choices";
 import { createLoader, createLoads, type Asked } from "./loader";
 import { requestShareOf } from "./request-share";
-import { clockKeyOf, pageSizeOf, type Round } from "./rounds";
+import { clockKeyOf, pageSizeOf, roundOf, type Round } from "./rounds";
 import { createGroupingTexts } from "./texts";
 
 export type ChartType = "bars" | "columns";
@@ -147,7 +147,6 @@ const DEFAULT_LIMIT = 10;
 const MAX_PERIODS = 60;
 /** Periods found for other filters. */
 const MAX_KEPT = 50;
-const NO_CONDITIONS: readonly FilterCondition[] = [];
 
 interface AskedChart extends Asked {
   by: GroupingField;
@@ -174,15 +173,6 @@ interface ChartPage {
   ref?: RefChoice;
 }
 
-/** What a click in a chart has written into the filter of a field. */
-interface Choice {
-  conditions: readonly FilterCondition[];
-  /** The filter of before: it goes on limiting the charts, and comes back. */
-  before: readonly FilterCondition[];
-  /** The period asked for in the chart of the click. */
-  period: PeriodUnit | undefined;
-}
-
 /** The user's filter on the field of a chart. */
 interface OwnFilter {
   /** It chooses points, and does not limit the chart: the others stay. */
@@ -192,16 +182,6 @@ interface OwnFilter {
   /** The chosen values, or the chosen time. */
   values?: readonly unknown[];
   times?: TimeRanges;
-}
-
-type Choices = ShallowRef<ReadonlyMap<string, Choice>>;
-const choices = new WeakMap<ReactiveTableState, Choices>();
-
-/** By field, one for all charts of a table. */
-function choicesOf(state: ReactiveTableState): Choices {
-  let own = choices.get(state);
-  if (!own) choices.set(state, (own = shallowRef(new Map())));
-  return own;
 }
 
 const withEntry = <K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): Map<K, V> => {
@@ -280,11 +260,9 @@ export function createTableChart(
     const column = what && columnOf(what.by.field);
     if (!column) return { isChoice: false, limits: NO_CONDITIONS };
     const { field, period } = what.by;
-    const conditions = state.filters.value[field]?.filter(isFilled) ?? NO_CONDITIONS;
+    const { conditions, click } = filterOn(state, field);
     if (conditions.length === 0) return { isChoice: false, limits: NO_CONDITIONS };
 
-    const known = chosen.value.get(field);
-    const click = known && sameConditions(known.conditions, conditions) ? known : undefined;
     const limits = click?.before ?? NO_CONDITIONS;
     if (!period) {
       const values = chosenValues(column, conditions);
@@ -308,8 +286,13 @@ export function createTableChart(
     async load(what, round, ask) {
       const source = state.tableDef.value!;
       const { by, total, limit, refFields } = what;
-      const refs = await refsOf(what, round, ask);
-      const ref = pickRef(refs);
+      // At the start with a choice, by a link: in another currency the chosen point may be missing.
+      const isStart = own.value.isChoice && askedRef.value === undefined && firstRef === undefined;
+      const [refs, ofChosen] = await Promise.all([
+        refsOf(what, round, ask),
+        isStart ? refsOf(what, roundOf(grouped.scope(), round.epoch), ask) : [],
+      ]);
+      const ref = pickRef(refs, ofChosen[0]?.value);
       const page = { what, refs, ref, groups: [], more: false };
       currentRef.value = ref?.value;
       if (refFields.length > 0 && !ref) return page;
@@ -348,7 +331,7 @@ export function createTableChart(
 
   async function refsOf(
     { refFields }: AskedChart,
-    round: Round,
+    round: Pick<Round, "scope" | "signature">,
     ask: Parameters<typeof loadRefs>[3],
   ): Promise<RefChoice[]> {
     if (refFields.length === 0) return [];
@@ -373,9 +356,12 @@ export function createTableChart(
     });
   }
 
-  /** The one of the user or the first one shown, then the last one shown, then that of most rows. */
-  function pickRef(refs: readonly RefChoice[]): RefChoice | undefined {
-    for (const wanted of [askedRef.value ?? firstRef, page.value?.ref?.value]) {
+  /**
+   * The one of the user or the first one shown (`start`: the one to begin with), then the last one
+   * shown, then that of most rows.
+   */
+  function pickRef(refs: readonly RefChoice[], start?: string): RefChoice | undefined {
+    for (const wanted of [askedRef.value ?? firstRef ?? start, page.value?.ref?.value]) {
       const found = refs.find((one) => one.value === wanted);
       if (found) return found;
     }

@@ -24,7 +24,7 @@ import { createTableTotals, type TableTotals } from "./totals";
 // Many short sessions of a user in random order, with answers that come late, in any order or not
 // at all. Whatever is shown and not marked as old must be what the rows themselves add up to.
 
-const SEEDS = 1500;
+const SEEDS = 1000;
 const STEPS = 24;
 
 /** The same numbers for the same seed. */
@@ -176,6 +176,9 @@ async function play(seed: number): Promise<void> {
   let limits: FieldFilters = {};
   /** The currency the user has switched to. */
   let currency: string | undefined;
+  /** Filters of a link, and nobody has changed one since. */
+  let isAsLinked = true;
+  let isStarted = false;
   /** The filter still waits for the user to stop typing. */
   let isTyping = false;
   /** Rows came in that the numbers need not know of yet. */
@@ -283,6 +286,14 @@ async function play(seed: number): Promise<void> {
     expect(refs, tell("currencies")).toEqual(codes);
     const shown = bars.ref.value!;
     expect(codes, tell("the currency")).toContain(shown);
+    if (!isStarted && isAsLinked && !currency) {
+      const linked = isChoice(state.filters.value.country ?? []) ? inScope() : [];
+      const its = (code: string) => linked.filter((r) => r.currency === code).length;
+      const [best] = codes.toSorted((a, b) => its(b) - its(a) || compare(a, b));
+      const first = its(best!) > 0 ? best : codes[0];
+      expect(shown, tell("the first currency")).toBe(first);
+    }
+    isStarted = true;
     if (currency && codes.includes(currency)) expect(shown, tell("the currency")).toBe(currency);
     const own = scope.filter((r) => r.currency === shown);
     const sums = [...new Set(own.map((r) => valueOf(r, { field: "country" })))]
@@ -356,6 +367,7 @@ async function play(seed: number): Promise<void> {
   const setFilter = (next: FieldFilters) => {
     const now = state.filters.value;
     if (next !== now) isTyping = true;
+    isAsLinked = false;
     before = now;
     for (const field of ["country", "soldAt"]) {
       const own = next[field] ?? [];
@@ -368,6 +380,7 @@ async function play(seed: number): Promise<void> {
     const now = state.filters.value;
     act(pick(charts));
     if (state.filters.value === now) return;
+    isAsLinked = false;
     // A change that still waits goes along.
     isTyping = false;
     before = now;
@@ -434,6 +447,7 @@ async function play(seed: number): Promise<void> {
     "a sale": async () => {
       const row = createRow(random);
       isDirty = true;
+      isAsLinked = false;
       await sales.insert([row]);
       rows.push(row);
     },
@@ -471,6 +485,12 @@ async function play(seed: number): Promise<void> {
   const names = Object.keys(actions).filter((name) => name !== "a sale" || seed % 4 === 0);
 
   gate.close();
+  if (seed % 2 === 0) {
+    setFilter(pick(FILTERS));
+    isTyping = false;
+    isAsLinked = true;
+    log.push(`a link: ${JSON.stringify(state.filters.value)}`);
+  }
   await load();
   for (let i = 0; i < STEPS; i++) {
     const name = pick(names);

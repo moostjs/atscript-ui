@@ -300,6 +300,37 @@ describe("currencies", () => {
     expect(await shown({})).toEqual(["JPY", 3]);
   });
 
+  it("by a link with a choice: the currency of most of the chosen rows", async () => {
+    // Branch "Jena" sells in JPY alone.
+    const options = { by: "branch", total: "revenue" };
+    const { chart, load, state, sent, marked, live } = await setup(options);
+    const other = createTableChart(state, () => ({ by: "branch", total: "fee" }));
+    other.start();
+    state.filters.value = { branch: is("eq", "Jena") };
+    await load();
+    expect([chart.ref.value, other.ref.value, marked()]).toEqual(["JPY", "JPY", ["Jena"]]);
+    // The switch has all of them: one query for these, one for the currency to start with.
+    expect(chart.refs.value.map((r) => r.value)).toEqual(["EUR", "JPY", "USD"]);
+    expect(sent).toHaveLength(4);
+
+    // Only at the start: a click elsewhere, or a switch, is not undone.
+    chart.setRef("USD");
+    await settle();
+    state.filters.value = { branch: is("null") };
+    live.value = { ...options, limit: 3 };
+    await settle();
+    expect(chart.ref.value).toBe("USD");
+    sent.length = 0;
+    other.refresh();
+    await settle();
+    expect([other.ref.value, sent.length]).toEqual(["JPY", 2]);
+
+    const nothing = await setup(options);
+    nothing.state.filters.value = { branch: is("eq", "nowhere") };
+    await nothing.load();
+    expect([nothing.chart.ref.value, nothing.chart.hasChoice.value]).toEqual(["EUR", true]);
+  });
+
   it("the filter, or the totals of all rows, say the only one: no query for it", async () => {
     const { chart, load, sent, state, filter } = await setup({ by: "country", total: "revenue" });
     const line = createTableTotals(state, () => ({ totals: [REVENUE] }));
