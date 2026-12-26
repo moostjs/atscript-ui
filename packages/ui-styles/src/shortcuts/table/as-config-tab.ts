@@ -1,5 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
-import { scrollbarHidden } from "./_shared";
+import { whenForcedColors } from "../form/_shared";
+import { noOutline, scrollbarHidden } from "./_shared";
 
 export const asConfigTabShortcuts = defineShortcuts({
   // Scrolls sideways (scrollbar hidden) when the tabs outgrow a narrow
@@ -11,8 +12,10 @@ export const asConfigTabShortcuts = defineShortcuts({
     "[&:has(>:nth-child(4))_.as-config-tab-trigger]:": "max-sm:px-$s max-sm:gap-$xs",
   },
   "as-config-tab-trigger": {
-    "": "scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/65 cursor-pointer whitespace-nowrap outline-none transition-all duration-120",
+    "": `scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/65 cursor-pointer whitespace-nowrap transition-all duration-120 ${noOutline}`,
     [whenHover]: "text-current",
+    [`${whenForcedColors}aria-[selected=false]:`]: "[border-bottom-color:Canvas]",
+    [`${whenForcedColors}focus-visible:`]: "[outline-style:solid] [outline-offset:-2px]",
     "aria-[selected=true]:": "text-current [border-bottom-color:rgb(var(--current-hl))] font-600",
   },
   "as-config-tab-icon": "inline-block size-[1em] text-[1.25em] shrink-0",

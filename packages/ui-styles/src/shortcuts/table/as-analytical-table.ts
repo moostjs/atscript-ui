@@ -1,6 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
-import { focusRing } from "./_shared";
+import { focusRing, holdable } from "./_shared";
 
 /**
  * `<AsAnalyticalTable>`: an `as-table` with groups in levels and a line of totals.
@@ -31,7 +31,7 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     "[&_tbody_tr>*]:": "border-b-0",
     "[&_tbody_tr+tr>*]:": "border-t-1",
     "[&_button:focus-visible]:": focusRing,
-    [`${whenCoarse}[&_thead_button]:`]: "min-h-fingertip-s",
+    [`${whenCoarse}[&_thead_button]:`]: `min-h-fingertip-s ${holdable}`,
   },
 
   // The first cell of a row. Usual names on three levels fit into its least width, so that the
@@ -65,15 +65,12 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
 
   "as-analytical-table-head-number": "!text-right",
   "as-th-btn-number": { "[&.as-th-btn]:": "flex-row-reverse justify-start" },
-  "as-th-btn-disabled": {
-    "[&.as-th-btn]:": "cursor-not-allowed",
-    [`${whenHover}[&.as-th-btn]:`]: "text-current/80",
+  // The label of a total is its name, which is cut, and its function, which always shows.
+  "as-th-label-total": "inline-flex items-baseline gap-[0.35em] min-w-0",
+  "as-th-label-name": {
+    "[.as-th-label-total_&]:": "max-w-[15em] max-sm:max-w-[8.5em] overflow-hidden text-ellipsis",
   },
-  "as-th-label-fn": "font-400 text-current/70",
-  "as-th-sort-idle": {
-    "": "inline-flex text-body text-current/50",
-    "[[aria-disabled]_&]:": "opacity-50",
-  },
+  "as-th-label-fn": "font-400 text-current/70 shrink-0",
 
   "as-analytical-table-total": {
     "": "sticky bottom-0 z-[2] layer-1 font-600",
