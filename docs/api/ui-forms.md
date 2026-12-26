@@ -507,7 +507,7 @@ function serverErrors<E extends Pick<TError, "path" | "message" | "code" | "para
 The errors that a server sends, as a form says them. Give the result to `validatorErrorsToMap()`.
 
 - Amounts in cents are written as with [`amountErrors()`](#amounterrors).
-- A [unique index over several fields](/forms/errors#unique-together) (code `UNIQUE` with `params.fields`) names the labels of the fields: "A record with this Title and Project already exists". A label from `@ui.form.fn.label` is not known here.
+- A unique index over several fields (code `UNIQUE`) and a reference to a record that is not there (`FK_MISSING`) [name the labels of their fields](/forms/errors#labels-of-the-fields): "A record with this Title and Project already exists", "This Project does not exist". A label from `@ui.form.fn.label` is not known here.
 - All other errors stay as they are.
 
 The options are those of [`TErrorsOf`](#terrorsof). Guide: [Errors from the Server](/forms/errors).

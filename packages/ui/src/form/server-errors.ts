@@ -6,9 +6,9 @@ import { META_LABEL } from "../shared/annotation-keys";
 import { humanizePath } from "../shared/str";
 import { amountErrors, propertyAt, type AmountFailure, type TErrorsOf } from "./amount";
 
-const TAKEN = "UI_FORM_RECORD_EXISTS";
-/** What Atscript DB says of a unique key of several fields, with the names of the fields. */
-const NAMES_THE_FIELDS = /^The combination of ".+" must be unique$/;
+/** What Atscript DB says itself, with the names of fields and tables. */
+const NAMES_FIELDS = /^The combination of ".+" must be unique$/;
+const NAMES_A_TABLE = /^(References|".+" reference) a non-existent record\b/;
 
 /**
  * The `errors` a server answers with, as a form says them: `validatorErrorsToMap(serverErrors(
@@ -17,35 +17,45 @@ const NAMES_THE_FIELDS = /^The combination of ".+" must be unique$/;
  * - The numbers of amounts in the smallest unit: {@link amountErrors}.
  * - A unique key of several fields (code `UNIQUE`, `params.fields`) names their labels: "A record
  *   with this Title and Project already exists", not `The combination of "title", "projectId" must
- *   be unique`. A field the type does not have is left out. Where the server has worded the
- *   message itself, it stays unless the app has a text for `UI_FORM_RECORD_EXISTS`.
+ *   be unique`.
+ * - So does a reference to a record that is not there (`FK_MISSING`): "This Customer does not
+ *   exist", not `References a non-existent record in "customers"`. Where the database cannot tell
+ *   which reference it is (`params.ambiguous`), the message stays.
  *
- * Any other error stays as it is.
+ * A field the type does not have is left out. Where the server has worded the message itself, it
+ * stays unless the app has a text of its own for our code (`UI_FORM_RECORD_EXISTS`,
+ * `UI_FORM_NOT_FOUND`, `UI_FORM_NOT_FOUND_TOGETHER`). Any other error stays as it is.
  */
 export function serverErrors<E extends AmountFailure>(errors: readonly E[], of: TErrorsOf): E[] {
   const texts = getUiTexts();
   const { type, t = texts.t, locale = texts.locale() } = of;
   return amountErrors(errors, of).map((error) => {
-    const message = takenMessage(error, type, t, locale);
+    const message = messageWithLabels(error, type, t, locale);
     return message === undefined ? error : { ...error, message };
   });
 }
 
-function takenMessage(
+function messageWithLabels(
   { code, custom, message, params }: AmountFailure,
   type: TAtscriptAnnotatedType,
   t: UiT,
   locale: string | undefined,
 ): string | undefined {
+  const isUnique = code === "UNIQUE";
+  if (custom || !(isUnique || code === "FK_MISSING")) return undefined;
   const names = params?.fields;
-  if (custom || code !== "UNIQUE" || !Array.isArray(names) || names.length < 2) return undefined;
+  if (!Array.isArray(names) || params?.ambiguous) return undefined;
+  // "Value must be unique" at its one field says enough.
+  if (isUnique && names.length < 2) return undefined;
   const labels = names.map((name) => labelAt(type, String(name), t)).filter((l) => l !== undefined);
   if (labels.length === 0) return undefined;
+  const missing = labels.length > 1 ? "UI_FORM_NOT_FOUND_TOGETHER" : "UI_FORM_NOT_FOUND";
+  const id = isUnique ? "UI_FORM_RECORD_EXISTS" : missing;
   const fields = joinWords(labels, locale);
-  const english = formatValidatorMessage(AS_UI_MESSAGES[TAKEN], { fields });
-  const said = t(TAKEN, { fields });
-  const own = said === TAKEN || said === english ? undefined : said;
-  return own ?? (NAMES_THE_FIELDS.test(message) ? english : undefined);
+  const english = formatValidatorMessage(AS_UI_MESSAGES[id], { fields });
+  const said = t(id, { fields });
+  if (said !== id && said !== english) return said;
+  return (isUnique ? NAMES_FIELDS : NAMES_A_TABLE).test(message) ? english : undefined;
 }
 
 /** The label of the field at `path`, as a form shows it without `@ui.form.fn.label`. */

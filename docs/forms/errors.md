@@ -139,7 +139,7 @@ function errorsOf(error: unknown, data: Order) {
 
 - **`loading` locks the form** while the request runs. Without it, a second Enter makes a second order.
 - **`validatorErrorsToMap()`** makes the object from the list of the server. An entry without a path is about the whole record, so it goes to `__form`. When a path is there twice, its first message counts.
-- **`serverErrors()`** makes the messages fit the form: [amounts](#amounts-in-cents) and the [labels of its fields](#unique-together).
+- **`serverErrors()`** makes the messages fit the form: [amounts](#amounts-in-cents) and the [labels of its fields](#labels-of-the-fields).
 - When there was **no answer** at all, the client throws a [`TransportError`](https://db.atscript.dev/http/client#errors). Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
 - Also a field that the user may not write comes back with its path.
 
@@ -152,15 +152,19 @@ The server counts [amounts in cents](./locale#cents) in cents, so it answers "Ex
 - `data` is the record that was refused, with the currency in it. After a patch, pass the whole data of the form.
 - Texts of your own stay as they are, and so do all errors of other fields.
 
-### Fields that are unique together {#unique-together}
+### The labels of the fields {#labels-of-the-fields}
 
-With a [unique index over two fields](https://db.atscript.dev/api/indexes), the server refuses a second record with the same values, and names the fields as your code does: `The combination of "title", "projectId" must be unique`. With `serverErrors()` the user reads at both fields:
+Two messages of the server name fields and tables as your code does. With `serverErrors()` the user reads the labels:
 
-> A record with this Title and Project already exists
+| Refused                                                                                                  | The server says                                                 | The user reads                                      |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| the same values in a [unique index over two fields](https://db.atscript.dev/api/indexes), at both fields | `The combination of "title", "projectId" must be unique`        | A record with this Title and Project already exists |
+| a reference to a record that is not there                                                                | `References a non-existent record in "projects"`                | This Project does not exist                         |
+| the same, for a reference of several fields                                                              | `"country", "city" reference a non-existent record in "places"` | This combination of Country and City does not exist |
 
 - The words are the labels of the type (`@meta.label`), in the language of the app. A field that the type does not have, such as the tenant, is left out.
-- Translate the sentence with the code [`UI_FORM_RECORD_EXISTS`](/api/ui-text-codes). Without a translation of it, a message that your server has translated or worded itself stays.
-- One unique field keeps the message of the server: "Value must be unique".
+- Translate the sentences with their [codes](/api/ui-text-codes): `UI_FORM_RECORD_EXISTS`, `UI_FORM_NOT_FOUND` and `UI_FORM_NOT_FOUND_TOGETHER`. Without a translation, a message that your server has translated or worded itself stays.
+- One unique field keeps the message of the server: "Value must be unique". So does a reference when the database cannot say which one of several is wrong (`params.ambiguous`).
 
 ## How long they stay
 

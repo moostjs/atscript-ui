@@ -16,6 +16,13 @@ const taken = (
     ? "Value must be unique"
     : `The combination of "${fields.join('", "')}" must be unique`,
 ) => fields.map((path) => ({ path, message, code: "UNIQUE", params: { index: "key", fields } }));
+const missing = (fields: string[], message: string, more = {}) =>
+  fields.map((path) => ({
+    path,
+    message,
+    code: "FK_MISSING",
+    params: { fields, target: "projects", ...more },
+  }));
 const german = (dict: Record<string, string>) =>
   createUiTexts({ locale: () => "de", translate: () => (id, params) => fill(dict[id], params) });
 const fill = (text: string | undefined, params: Record<string, unknown> = {}) =>
@@ -89,6 +96,43 @@ it("one unique field, and errors without the names, stay as they are", () => {
     { path: "title", message: "Not today" },
   ];
   expect(serverErrors(errors, { type, data: {} })).toEqual(errors);
+});
+
+// WHY: `References a non-existent record in "projects"` names a table of the database.
+describe("a reference to a record that is not there", () => {
+  const one = 'References a non-existent record in "projects"';
+  const several = '"title", "projectId" reference a non-existent record in "projects"';
+  const of = { type, data: {} };
+
+  it("is said with the label of its field, or of its fields, and without the table", () => {
+    const messages = (errors: ReturnType<typeof missing>) =>
+      serverErrors(errors, of).map(({ message }) => message);
+    expect(messages(missing(["projectId"], one))).toEqual(["This Project does not exist"]);
+    expect(messages(missing(["projectId"], `${one} (7)`))).toEqual(["This Project does not exist"]);
+    expect(messages(missing(["projectId"], "References a non-existent record"))).toEqual([
+      "This Project does not exist",
+    ]);
+    const both = "This combination of Title and Project does not exist";
+    expect(messages(missing(["title", "projectId"], several))).toEqual([both, both]);
+    // A field the type does not have is left out.
+    expect(messages(missing(["tenantId", "projectId"], several))[1]).toBe(
+      "This Project does not exist",
+    );
+  });
+
+  it("speaks the language of the app; else the server's own words stay", () => {
+    const { t, locale } = german({ UI_FORM_NOT_FOUND: "Nicht gefunden: {fields}" });
+    const served = missing(["projectId"], "Verweist auf nichts");
+    expect(serverErrors(served, { ...of, t, locale: locale() })[0]!.message).toBe(
+      "Nicht gefunden: Project",
+    );
+    expect(serverErrors(served, of)).toEqual(served);
+  });
+
+  it("stays where the database cannot tell which reference it is", () => {
+    const errors = missing(["projectId"], one, { ambiguous: true });
+    expect(serverErrors(errors, of)).toEqual(errors);
+  });
 });
 
 it("the numbers of amounts are those the form shows, as with `amountErrors`", () => {

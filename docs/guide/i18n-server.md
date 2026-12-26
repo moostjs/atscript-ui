@@ -35,14 +35,14 @@ Every text registered with `registerMessages` is sent to the browser, with each 
 
 ## What is translated
 
-| What                                                                                   | Looked up by                                                                                                      |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Texts of a type: `@meta.label`, `@meta.description`, `@ui.*` texts, messages of rules  | the text                                                                                                          |
-| Validation errors                                                                      | the [code](https://atscript.dev/packages/typescript/validation-reference#error-codes) of the error, such as `MIN` |
-| A record that exists already: a unique index over several fields                       | `UI_FORM_RECORD_EXISTS`, by [the form](/forms/errors#unique-together)                                             |
-| Titles and questions of [table actions](https://db.atscript.dev/http/i18n#message-ids) | the text                                                                                                          |
-| `requireInput({ errors, formMessage })` in a workflow                                  | the text that you pass                                                                                            |
-| Message and buttons of [`finishWf` and `abortWf`](/workflows/finish-screens)           | the text that you pass                                                                                            |
+| What                                                                                   | Looked up by                                                                                                                  |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Texts of a type: `@meta.label`, `@meta.description`, `@ui.*` texts, messages of rules  | the text                                                                                                                      |
+| Validation errors                                                                      | the [code](https://atscript.dev/packages/typescript/validation-reference#error-codes) of the error, such as `MIN`             |
+| A record that exists already, or a reference to none                                   | `UI_FORM_RECORD_EXISTS`, `UI_FORM_NOT_FOUND`, `UI_FORM_NOT_FOUND_TOGETHER`, by [the form](/forms/errors#labels-of-the-fields) |
+| Titles and questions of [table actions](https://db.atscript.dev/http/i18n#message-ids) | the text                                                                                                                      |
+| `requireInput({ errors, formMessage })` in a workflow                                  | the text that you pass                                                                                                        |
+| Message and buttons of [`finishWf` and `abortWf`](/workflows/finish-screens)           | the text that you pass                                                                                                        |
 
 Not translated are:
 

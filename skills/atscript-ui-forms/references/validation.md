@@ -88,7 +88,7 @@ export function errorsOf(error: unknown) {
 }
 ```
 
-**`serverErrors()` words them for the form.** Amounts in cents (`@db.amount.minor`): the server answers "Expected minimum 100, got 50", the user reads "€1.00, got €0.50". A unique index over several fields: the server answers `The combination of "title", "projectId" must be unique`, the user reads "A record with this Title and Project already exists" (code `UI_FORM_RECORD_EXISTS`; labels of the type, fields it does not have are left out):
+**`serverErrors()` words them for the form.** Amounts in cents (`@db.amount.minor`): the server answers "Expected minimum 100, got 50", the user reads "€1.00, got €0.50". A unique index over several fields: the server answers `The combination of "title", "projectId" must be unique`, the user reads "A record with this Title and Project already exists" (code `UI_FORM_RECORD_EXISTS`). A reference to a record that is not there: `References a non-existent record in "projects"` becomes "This Project does not exist" (`UI_FORM_NOT_FOUND`, for several fields `UI_FORM_NOT_FOUND_TOGETHER`). Labels of the type; fields it does not have are left out:
 
 ```ts fragment
 import { serverErrors, validatorErrorsToMap } from "@atscript/ui";

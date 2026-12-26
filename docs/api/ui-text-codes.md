@@ -78,6 +78,8 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FORM_UNKNOWN_CURRENCY`   | `The currency {currency} is not known here`     |
 | `UI_FORM_AMOUNT_TOO_LARGE`   | `This amount is too large`                      |
 | `UI_FORM_RECORD_EXISTS`      | `A record with this {fields} already exists`    |
+| `UI_FORM_NOT_FOUND`          | `This {fields} does not exist`                  |
+| `UI_FORM_NOT_FOUND_TOGETHER` | `This combination of {fields} does not exist`   |
 | `UI_FORM_HIDDEN_PLACEHOLDER` | `(hidden — enter a value to replace)`           |
 | `UI_FORM_TYPE_OBJECT`        | `Object`                                        |
 | `UI_FORM_TYPE_STRING`        | `String`                                        |
