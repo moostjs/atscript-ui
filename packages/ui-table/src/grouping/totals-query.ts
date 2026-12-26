@@ -70,6 +70,11 @@ export interface TotalsPage {
    * such as "contains EUR" may leave one currency without naming it; give them to the levels.
    */
   settled?: string[];
+  /**
+   * What the input gave as `settled` is not so any more, and this page was loaded without it: a
+   * currency came in since. Leave it out for the other pages of the level, whose order goes by it.
+   */
+  isUnsettled?: boolean;
 }
 
 /** Why the groups of a level cannot be sorted by a total: its values have several of them. */
@@ -151,6 +156,8 @@ export interface TotalsPlan {
    */
   first?: AggregateQuery;
   readFirst: (rows: readonly Row[]) => TotalsPage;
+  /** Whether a group stands in this answer of `first` more than once, also behind the page. */
+  hasDoubles: (rows: readonly Row[]) => boolean;
   /** The totals per currency or unit of exactly these groups: one query per kind. */
   rest: (groups: readonly TotalsGroup[]) => AggregateQuery[];
   /**
@@ -255,6 +262,9 @@ export function planTotals(source: TotalsSource, input: TotalsInput): TotalsPlan
       });
       return { groups, more };
     },
+    hasDoubles: (answer) =>
+      by !== undefined &&
+      new Set(answer.map((row) => stableValueKey(valueOf(row)))).size < answer.length,
     rest(groups) {
       if (groups.length === 0) return [];
       const values = groups.map((g) => g.path.at(-1)?.value);
@@ -396,12 +406,13 @@ export async function loadTotals(
     return { ...page, settled: plan.settledIn(answers) };
   }
 
-  const page = plan.readFirst(await run(plan.first!));
-  const names = new Set(page.groups.map((g) => stableValueKey(g.path.at(-1)!.value)));
+  const rows = await run(plan.first!);
   // A second currency came in after `settled` was read, and cuts the groups.
-  if (names.size < page.groups.length && input.settled?.length) {
-    return loadTotals(source, { ...input, settled: undefined }, run);
+  if (input.settled?.length && plan.hasDoubles(rows)) {
+    const whole = await loadTotals(source, { ...input, settled: undefined }, run);
+    return { ...whole, isUnsettled: true };
   }
+  const page = plan.readFirst(rows);
   await Promise.all(
     addressParts(page.groups).map(async (groups) => {
       for (const group of plan.addRest(groups, await ask(groups))) {

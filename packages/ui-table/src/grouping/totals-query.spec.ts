@@ -216,6 +216,23 @@ describe("a database that names one group differently in two answers", () => {
     expect(twice).toEqual({ texts: { a: "3 EUR", b: "" }, filters: [{ city: "a" }] });
   });
 
+  it("a currency that came in since `settled` was read cuts no group, also at the end of a page", async () => {
+    const sent: AggregateQuery[] = [];
+    const page = await loadTotals(
+      source,
+      input({ totals: [REVENUE], by: { field: "city" }, limit: 2, settled: ["currency"] }),
+      async (query) => {
+        sent.push(query);
+        const first = [row("A", "EUR", "1"), row("B", "EUR", "2"), row("B", "USD", "3")];
+        if (sent.length !== 2) return first;
+        return [{ city: "A" }, { city: "B" }, { city: "C" }];
+      },
+    );
+    expect(sent).toHaveLength(3);
+    expect(page.groups.map((g) => g.totals["sum(revenue)"]!.length)).toEqual([1, 2]);
+    expect([page.more, page.isUnsettled]).toEqual([true, true]);
+  });
+
   // WHY: Node refuses an address that makes the headers longer than 16 KB.
   it("long names are asked for in several queries, each short enough for an address", async () => {
     const names = Array.from({ length: 50 }, (_, i) => `${i} ${"ä".repeat(100)}`);
