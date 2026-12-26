@@ -1,33 +1,34 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { TotalNumber } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
 import { useTableTotals, type UseTableTotalsOptions } from "../hooks";
 import { FailedText, TotalLabel } from "./internal/analytical-parts";
 
-export interface AsNumbersProps extends Pick<UseTableTotalsOptions, "totals"> {
+export interface AsNumbersProps
+  extends Pick<UseTableTotalsOptions, "totals">, Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** What a number shows, in place of its label and lines. */
   children?: ((number: TotalNumber) => ReactNode) | undefined;
-  /** For its outer element, next to our class. */
-  className?: string | undefined;
 }
 
 /**
  * The totals over all rows of a table as a few large numbers: those of its `grouping`, or `totals`
- * of its own. Inside `<AsTableRoot>` with a `grouping`.
+ * of its own. Inside `<AsTableRoot>` with a `grouping`. Other attributes (`id`, `className`, `data-…`)
+ * go to its outer element.
  */
-export function AsNumbers({ totals, children, className }: AsNumbersProps) {
+export function AsNumbers({ totals, children, className, ...attributes }: AsNumbersProps) {
   const { t } = useAsLocale();
   const { numbers, loading, outdated, error, refresh } = useTableTotals({ totals });
   if (error) {
     return (
-      <div className={cx("as-numbers-error", className)} role="alert">
+      <div {...attributes} className={cx("as-numbers-error", className)} role="alert">
         <FailedText error={error} text={t("UI_GROUP_TOTALS_FAILED")} onRetry={refresh} />
       </div>
     );
   }
   return (
     <dl
+      {...attributes}
       className={cx("as-numbers", outdated && "as-numbers-busy", className)}
       aria-busy={loading || undefined}
     >

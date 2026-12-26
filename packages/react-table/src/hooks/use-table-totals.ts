@@ -15,7 +15,7 @@ import {
   type TotalNumber,
   type TotalsRow,
 } from "@atscript/ui-core/table";
-import { computed, shallowRef, type Ref } from "@atscript/ui-core/reactivity";
+import { computed } from "@atscript/ui-core/reactivity";
 import type { GroupingTotal, SelectionQuery } from "@atscript/ui-table";
 import type { Uniquery } from "@uniqu/core";
 import { useCore, useCoreState } from "./context";
@@ -90,9 +90,6 @@ export function useTableTotals(
 
 const keyOf = ({ key }: { key: string }) => key;
 
-/** The core does not tell it yet. */
-const NO_NOTE = shallowRef("");
-
 export interface UseTableGroupsOptions extends OrUndefined<TableGroupsOptions> {}
 
 export interface UseTableGroupsReturn {
@@ -121,7 +118,7 @@ export interface UseTableGroupsReturn {
   error: Error | null;
   /** Everything is loaded, and there is no group (with levels) or no total to show. */
   isEmpty: boolean;
-  /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has. */
+  /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has, or the `note`. */
   message: string;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
   note: string;
@@ -178,10 +175,8 @@ export function useTableGroups(
         same: { path: saysSame, cells: saysSame } as object,
       });
       const keepTotals = createKeepSame<TotalHeader>(keyOf);
-      const { note = NO_NOTE } = unit as { note?: Ref<string> };
       return {
         ...unit,
-        note,
         rows: computed(() => keepRows(unit.rows.value)),
         totals: computed(() => keepTotals(unit.totals.value)),
       };
@@ -194,14 +189,15 @@ export function useTableGroups(
 
 /** What a table with totals says in place of its groups: that loading failed, or that nothing matches. */
 export function useAsGroupsStatus(
-  groups: Pick<UseTableGroupsReturn, "error" | "isEmpty" | "refresh">,
+  groups: Pick<UseTableGroupsReturn, "error" | "isEmpty" | "depth" | "totals" | "refresh">,
   table?: AsTableHandle,
 ): UseAsTableStatusReturn {
   const state = useCoreState("useAsGroupsStatus", table);
   const metadataError = useTracked(state.metadataError);
   return useStatusOf(state, {
     error: metadataError ?? groups.error,
-    isEmpty: groups.isEmpty,
+    // Without groups and totals there is nothing that could be missing.
+    isEmpty: groups.isEmpty && (groups.depth > 0 || groups.totals.length > 0),
     retry: metadataError ? undefined : () => void groups.refresh(),
   });
 }

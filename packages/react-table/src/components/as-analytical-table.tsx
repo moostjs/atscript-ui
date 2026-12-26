@@ -157,9 +157,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
                 ),
               )}
             </tbody>
-            {total && !isFirstLoad && (
-              <GroupsTotal total={total} totals={infos} renderTotal={renderTotal} />
-            )}
+            {total && <GroupsTotal total={total} totals={infos} renderTotal={renderTotal} />}
           </table>
           <StatusBlock
             status={{ ...status, retry: status.retry && retry }}

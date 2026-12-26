@@ -58,13 +58,17 @@ const typed = async () => {
 
 describe("AsNumbers", () => {
   it("shows the totals of the grouping, a line per currency", async () => {
-    const { container } = await page(await salesServer(), <AsNumbers className="mine" />);
+    const { container } = await page(await salesServer(), <AsNumbers className="mine" id="top" />);
     expect(lines(container)).toEqual([
       ["Revenue", "€2,464.00", "$212.00"],
       ["Rows", "24"],
     ]);
     const list = container.querySelector("dl")!;
-    expect([list.className, list.getAttribute("aria-busy")]).toEqual(["as-numbers mine", null]);
+    expect([list.className, list.id, list.getAttribute("aria-busy")]).toEqual([
+      "as-numbers mine",
+      "top",
+      null,
+    ]);
   });
 
   it("says where a number comes, keeps old ones, and asks again after an error", async () => {

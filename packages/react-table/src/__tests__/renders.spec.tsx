@@ -411,7 +411,10 @@ sweep(
     }, grouped),
     useAsGroupsStatus: beside(
       (t) =>
-        table.useAsGroupsStatus({ error: null, isEmpty: true, refresh: async () => undefined }, t),
+        table.useAsGroupsStatus(
+          { error: null, isEmpty: true, depth: 1, totals: [], refresh: async () => undefined },
+          t,
+        ),
       grouped,
     ),
     useAsGroupRowsTable: beside((t) => {

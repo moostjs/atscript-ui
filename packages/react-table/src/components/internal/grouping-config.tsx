@@ -50,6 +50,7 @@ export function GroupingConfig({ value, onChange, part, onPartChange }: AsGroupi
       {part === "by" ? (
         <OrderableList
           key="by"
+          label={t("UI_GROUP_BY")}
           items={levels}
           getValue={valueOf}
           getLabel={labelOf}
@@ -60,6 +61,7 @@ export function GroupingConfig({ value, onChange, part, onPartChange }: AsGroupi
       ) : (
         <OrderableList
           key="totals"
+          label={t("UI_GROUP_TOTALS")}
           items={totals}
           getValue={valueOf}
           getLabel={totalLabel}

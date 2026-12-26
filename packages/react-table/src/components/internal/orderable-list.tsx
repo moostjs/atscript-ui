@@ -5,6 +5,8 @@ import { cx } from "../../class-names";
 import { useAsOrderableList, type UseAsOrderableListOptions } from "../../hooks";
 
 export interface OrderableListProps<T> extends UseAsOrderableListOptions<T> {
+  /** What the list is called for a screen reader. */
+  label?: string;
   /** In place of the label. */
   renderLabel?: (item: { label: string; value: string }) => ReactNode;
   /** After the label. */
@@ -15,7 +17,12 @@ export interface OrderableListProps<T> extends UseAsOrderableListOptions<T> {
 const stays = () => {};
 
 /** A list to choose from and to put in order. */
-export function OrderableList<T>({ renderLabel, renderExtra, ...options }: OrderableListProps<T>) {
+export function OrderableList<T>({
+  label: name,
+  renderLabel,
+  renderExtra,
+  ...options
+}: OrderableListProps<T>) {
   const { t } = useAsLocale();
   const list = useAsOrderableList(options);
   const { shown, selected, dragIndex, dropIndex } = list;
@@ -65,7 +72,7 @@ export function OrderableList<T>({ renderLabel, renderExtra, ...options }: Order
           </button>
         </div>
       </div>
-      <div {...listProps} className="as-orderable-list-items">
+      <div {...listProps} aria-label={name} className="as-orderable-list-items">
         {shown.map((item, at) => {
           const { value, label, index } = item;
           const disabled = list.isDisabled(value);

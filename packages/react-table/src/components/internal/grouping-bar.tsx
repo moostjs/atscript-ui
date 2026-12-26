@@ -243,7 +243,7 @@ function Totals({ bar }: { bar: UseAsGroupingBarReturn }) {
           </span>
         </DropdownMenu.CheckboxItem>
       ))}
-      <Separator />
+      {bar.totals.length > 0 && <Separator />}
       <Item
         icon="i-as-settings"
         label={t("UI_TABLE_SETTINGS")}
