@@ -84,8 +84,10 @@ function filterCount(path: string): number {
 
 // Focus the active tab's orderable-list search input. The composable wraps
 // this in `nextTick` + `requestAnimationFrame` so Reka's `<Presence>` has a
-// frame to mount the new TabsContent before we query.
+// frame to mount the new TabsContent before we query. The tab of the groups has
+// a search only below what is chosen: there the focus stays where it is.
 function focusActiveTabSearch() {
+  if (activeTab.value === "groups") return;
   const search = document.querySelector<HTMLElement>(
     ".as-config-dialog-content [role='tabpanel']:not([hidden]) .as-orderable-list-search",
   );
@@ -131,18 +133,12 @@ function onOpenAutoFocus(event: Event) {
         <TabsRoot v-model="activeTab" class="as-config-dialog-tabs">
           <TabsList class="as-config-tabs-list">
             <TabsTrigger
-              v-if="groupingModel && tabs.includes('groups')"
+              v-if="tabs.includes('groups')"
               value="groups"
               class="as-config-tab-trigger"
             >
               <span class="as-config-tab-icon i-as-grouping" aria-hidden="true" />
-              {{ t("UI_TABLE_GROUPS") }}
-              <span
-                class="as-config-tab-count"
-                :class="{ 'as-config-tab-count-active': activeTab === 'groups' }"
-              >
-                {{ groupingModel.by.length }}
-              </span>
+              {{ t("UI_GROUP_SETTINGS") }}
             </TabsTrigger>
             <TabsTrigger
               v-if="tabs.includes('columns')"

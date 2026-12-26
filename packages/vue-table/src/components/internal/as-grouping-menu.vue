@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { watch } from "vue";
 import {
   DropdownMenuContent,
   DropdownMenuPortal,
@@ -9,12 +8,28 @@ import {
 } from "reka-ui";
 import { useLazyOverlay } from "../../composables/use-lazy-overlay";
 
-/** A menu of the bar above a table with totals: `#button` is its button, the default slot its items. */
-const emit = defineEmits<{ toggled: [open: boolean] }>();
+/**
+ * A menu of a table with totals. It opens at a click, not at the press: that may still become a
+ * drag, a swipe or a long tap.
+ */
+defineProps<{ label: string }>();
+defineSlots<{
+  button: () => unknown;
+  /** Its items. What `instead` gets is done once the menu is closed, and places the focus itself. */
+  default: (props: { instead: (act: () => void) => void }) => unknown;
+}>();
 
 const { open, mounted, closedTrigger, onTriggerMounted, onOpenAutoFocus, onRootUnmounted } =
   useLazyOverlay("menu");
-watch(open, (value) => emit("toggled", value));
+
+let next: (() => void) | undefined;
+const instead = (act: () => void) => void (next = act);
+function onCloseAutoFocus(event: Event) {
+  if (!next) return;
+  event.preventDefault();
+  setTimeout(next);
+  next = undefined;
+}
 </script>
 
 <template>
@@ -26,13 +41,18 @@ watch(open, (value) => emit("toggled", value));
       <slot name="button" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
+      <!-- Reka names it by its button with `aria-labelledby`, which would win over the label. -->
       <DropdownMenuContent
         class="as-grouping-menu"
+        :aria-label="label"
+        :aria-labelledby="undefined"
         :side-offset="4"
+        :collision-padding="8"
         align="start"
         @open-auto-focus="onOpenAutoFocus"
+        @close-auto-focus="onCloseAutoFocus"
       >
-        <slot />
+        <slot :instead="instead" />
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>

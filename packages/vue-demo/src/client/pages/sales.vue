@@ -42,9 +42,7 @@ const systemPresets: SystemPresetInput[] = [
 const preset = { url: "/api/db/_presets", tableKey: "sales", systemPresets };
 const tabs: { tab: ConfigTab; title: string; icon: string }[] = [
   { tab: "groups", title: "Groups", icon: "i-as-grouping" },
-  { tab: "columns", title: "Columns", icon: "i-as-columns" },
   { tab: "filters", title: "Filters", icon: "i-as-filter" },
-  { tab: "sorters", title: "Sorters", icon: "i-as-sorters" },
 ];
 
 // All kinds of charts, to try them out.

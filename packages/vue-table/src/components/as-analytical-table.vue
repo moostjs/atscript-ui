@@ -8,7 +8,13 @@ import type {
   TotalCell,
   TotalHeader,
 } from "@atscript/ui-core/table";
-import { createColumnHandlers, nearestGroup, shimmerDelay, tallOf } from "@atscript/ui-core/table";
+import {
+  createColumnHandlers,
+  nearestGroup,
+  shimmerDelay,
+  stepTowards,
+  tallOf,
+} from "@atscript/ui-core/table";
 import {
   filledFilterCount,
   type GroupingTotal,
@@ -16,12 +22,14 @@ import {
   type TotalEntry,
 } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { useAsFullNames } from "../composables/use-as-full-names";
+import { useAsGroupingBar } from "../composables/use-as-grouping";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useNotLoaded } from "../composables/use-not-loaded";
 import { useTableGroups } from "../composables/use-table-groups";
 import { useTableContext } from "../composables/use-table-state";
+import AsGroupHeader from "./internal/as-group-header.vue";
 import AsGroupingBar from "./internal/as-grouping-bar.vue";
-import AsSortIcon from "./internal/as-sort-icon.vue";
 import AsTableStatus from "./internal/as-table-status.vue";
 import AsTotalHeader from "./internal/as-total-header.vue";
 import { lazyPart } from "./internal/lazy-part";
@@ -82,6 +90,11 @@ const { t } = useAsTexts();
 const groups = useTableGroups(() => ({ pageSize: props.pageSize }));
 const { rows, total, totals, depth, groupDirection, loading, outdated, message } = groups;
 const { isEmpty, hasNothing } = groups;
+const lists = useAsGroupingBar();
+const { levels } = lists;
+/** Not while it is unknown yet: then there may be some. */
+const isUngrouped = computed(() => state.grouping.value?.by.length === 0);
+useAsFullNames();
 const { onClearFilters } = createColumnHandlers(state);
 
 const error = computed(() => groups.error.value ?? state.metadataError.value);
@@ -115,9 +128,9 @@ const dialogProps = computed(
         const nearest = nearestGroup(rows.value, opened.value!.row);
         if (focusRow(nearest)) event.preventDefault();
         else if (nearest !== key) {
-          // The group is gone. The header of the groups is always there.
+          // The group is gone.
           event.preventDefault();
-          body.value?.closest("table")!.querySelector("button")!.focus();
+          void focusHeader(null);
         }
       },
     },
@@ -164,6 +177,26 @@ function focusRow(key: string | undefined) {
   return !!button;
 }
 
+const head = useTemplateRef("head");
+const stepLeft = () => (head.value ? stepTowards("left", head.value) : -1);
+/** The header of a total, without one the first button of the table; `isOpen` opens its menu too. */
+async function focusHeader(id: string | null, isOpen = false) {
+  await nextTick();
+  const at = totals.value.findIndex((header) => header.id === id);
+  const place = at < 0 ? head.value?.closest("table") : head.value?.children[at + 1];
+  const button = place?.querySelector("button");
+  button?.focus();
+  if (isOpen) button?.click();
+}
+function addLevel(field: string) {
+  levels.add(field);
+  void focusHeader(null);
+}
+function showUsualTotals() {
+  lists.totals.addUsual();
+  void focusHeader(totals.value[0]?.id ?? null);
+}
+
 /** Waits for new groups and gives the first one the focus, unless the user has moved on. */
 async function focusFirst(loaded: Promise<string | undefined>, pressed: EventTarget | null) {
   const key = await loaded;
@@ -185,6 +218,8 @@ function startShimmer({ el }: VNode) {
 }
 
 const SKELETON_ROWS = 5;
+/** Without a total there is a column to choose some. */
+const columnCount = computed(() => 1 + Math.max(1, totals.value.length));
 const lineProps = (
   row: GroupRow | null,
   { total: of, column }: TotalHeader,
@@ -194,7 +229,7 @@ const lineProps = (
 
 <template>
   <div class="as-analytical-table-wrap">
-    <AsGroupingBar v-if="bar && !hasNothing" :groups="groups" />
+    <AsGroupingBar v-if="bar && !hasNothing" :groups="groups" :lists="lists" />
     <div class="as-table-outer-wrap">
       <div class="as-table-scroll-container as-analytical-table-scroll">
         <div v-if="hasNothing" class="as-table-empty">
@@ -210,30 +245,69 @@ const lineProps = (
           :aria-busy="loading || undefined"
         >
           <thead class="as-analytical-table-head">
-            <tr>
+            <tr ref="head">
               <th
                 scope="col"
                 class="as-analytical-table-group"
-                :aria-sort="ariaSort(groupDirection)"
+                :aria-sort="isUngrouped ? undefined : ariaSort(groupDirection)"
               >
-                <button type="button" class="as-th-btn" @click="groups.sortBy('group')">
-                  <span class="as-th-label">{{ t("UI_GROUP_COLUMN") }}</span>
-                  <AsSortIcon :direction="groupDirection" />
-                </button>
+                <AsGroupHeader v-if="!isUngrouped" :groups="groups" />
+                <span v-else class="as-th-label">{{ t("UI_GROUP_COLUMN") }}</span>
               </th>
               <th
                 v-for="header of totals"
-                :key="header.key"
+                :key="header.id"
                 scope="col"
                 class="as-analytical-table-head-number"
-                :aria-sort="ariaSort(header.direction)"
+                :class="{
+                  'as-th-reorderable': totals.length > 1,
+                  'as-th-dragging': header.dragging,
+                  'as-th-drop-indicator-before': header.drop === 'before',
+                  'as-th-drop-indicator-after': header.drop === 'after',
+                }"
+                data-as-name-box
+                v-bind="totals.length > 1 ? lists.totals.getDragProps(header) : undefined"
+                :aria-sort="isUngrouped ? undefined : ariaSort(header.direction)"
               >
-                <AsTotalHeader :total="header" @sort="groups.sortBy(header.total)" />
+                <AsTotalHeader
+                  :total="header"
+                  :totals="lists.totals"
+                  :groups="groups"
+                  :step-left="stepLeft"
+                  @go="focusHeader"
+                />
+              </th>
+              <th v-if="totals.length === 0" class="as-analytical-table-head-number">
+                <button
+                  v-if="lists.totals.canAdd.value"
+                  type="button"
+                  class="as-grouping-btn"
+                  @click="showUsualTotals"
+                >
+                  <span class="as-grouping-btn-label">{{ t("UI_GROUP_USUAL_TOTALS") }}</span>
+                </button>
               </th>
             </tr>
           </thead>
           <tbody ref="body">
-            <template v-if="loading && !outdated && !error">
+            <tr v-if="isUngrouped && !isEmpty && !error && levels.canAdd.value">
+              <td :colspan="columnCount" class="as-analytical-table-note-cell">
+                <div class="as-analytical-table-note">
+                  <span class="as-analytical-table-note-text">{{ t("UI_GROUP_NO_LEVELS") }}</span>
+                  <button
+                    v-for="{ field, label: name } of levels.addable.value.slice(0, 3)"
+                    :key="field"
+                    type="button"
+                    class="as-grouping-btn"
+                    @click="addLevel(field)"
+                  >
+                    <span class="as-grouping-btn-icon i-as-plus" aria-hidden="true" />
+                    <span class="as-grouping-btn-label">{{ name }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <template v-if="!isUngrouped && loading && !outdated && !error">
               <tr
                 v-for="n of SKELETON_ROWS"
                 :key="`skeleton ${n}`"
@@ -241,11 +315,7 @@ const lineProps = (
                 aria-hidden="true"
                 @vue:mounted="startShimmer"
               >
-                <td
-                  v-for="column of totals.length + 1"
-                  :key="column"
-                  class="as-window-skeleton-cell"
-                >
+                <td v-for="column of columnCount" :key="column" class="as-window-skeleton-cell">
                   &nbsp;
                 </td>
               </tr>
@@ -297,9 +367,10 @@ const lineProps = (
                     }}</slot></span
                   >
                 </td>
+                <td v-if="row.cells.length === 0" />
               </tr>
               <tr v-else :style="{ '--as-group-level': row.level }">
-                <td :colspan="totals.length + 1" class="as-analytical-table-note-cell">
+                <td :colspan="columnCount" class="as-analytical-table-note-cell">
                   <div v-if="row.kind === 'failed'" class="as-analytical-table-note" role="alert">
                     <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
                     <span class="as-analytical-table-note-text" :title="row.error.message">{{
@@ -373,6 +444,8 @@ const lineProps = (
       </div>
     </div>
     <span class="as-sr-only" role="status">{{ message }}</span>
+    <!-- What a change in the bar, its panels or a header has made. -->
+    <span class="as-sr-only" role="status">{{ lists.message.value }}</span>
     <template v-if="dialogProps">
       <component
         :is="controls.groupRowsDialog"

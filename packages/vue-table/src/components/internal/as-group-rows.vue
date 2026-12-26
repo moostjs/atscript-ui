@@ -4,6 +4,7 @@ import { DialogClose, DialogDescription, DialogTitle } from "reka-ui";
 import type { GroupRow } from "@atscript/ui-core/table";
 import { rowsLabel, type SelectionQuery } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { useTableContext } from "../../composables/use-table-state";
 import { useAsGroupRowsTable } from "../../composables/use-as-group-rows-table";
 import AsTableRoot from "../as-table-root.vue";
 import AsWindowTable from "../as-window-table.vue";
@@ -12,6 +13,7 @@ import AsWindowTable from "../as-window-table.vue";
 const props = defineProps<{ row: GroupRow; filter: SelectionQuery }>();
 
 const { t } = useAsTexts();
+const { controls } = useTableContext();
 const table = useAsGroupRowsTable(() => props.filter);
 const inner = useTemplateRef("inner");
 /** How many rows there are; the line stays as high until that is known. */
@@ -21,6 +23,11 @@ const count = computed(() => {
     ? rowsLabel(rows.totalCount.value, t)
     : "\u00A0";
 });
+function openSettings({ currentTarget }: Event) {
+  // Safari does not focus a button that is clicked, and the dialog gives the focus back.
+  (currentTarget as HTMLElement).focus({ preventScroll: true });
+  inner.value?.state.showConfigDialog("columns", ["columns", "sorters"]);
+}
 </script>
 
 <template>
@@ -29,9 +36,24 @@ const count = computed(() => {
       <DialogTitle class="as-group-rows-dialog-title">{{ row.pathText }}</DialogTitle>
       <DialogDescription class="as-group-rows-dialog-sub">{{ count }}</DialogDescription>
     </div>
-    <DialogClose class="as-group-rows-dialog-close" :aria-label="t('UI_CLOSE')">
-      <span class="i-as-close" aria-hidden="true" />
-    </DialogClose>
+    <div class="as-group-rows-dialog-actions">
+      <button
+        v-if="controls.configDialog !== null"
+        type="button"
+        class="as-grouping-btn"
+        :aria-label="t('UI_GROUP_ROWS_COLUMNS')"
+        :title="t('UI_GROUP_ROWS_COLUMNS')"
+        @click="openSettings"
+      >
+        <span class="as-grouping-btn-icon i-as-columns" aria-hidden="true" />
+        <span class="as-grouping-btn-label as-grouping-btn-label-wide">{{
+          t("UI_TABLE_COLUMNS")
+        }}</span>
+      </button>
+      <DialogClose class="as-group-rows-dialog-close" :aria-label="t('UI_CLOSE')">
+        <span class="i-as-close" aria-hidden="true" />
+      </DialogClose>
+    </div>
   </div>
   <div class="as-group-rows-dialog-body">
     <AsTableRoot ref="inner" v-bind="table">

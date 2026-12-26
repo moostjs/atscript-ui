@@ -2,7 +2,17 @@
 
 import { type Page, expect, test } from "../fixtures";
 import { applyPickerItem, openPresetPicker, openSaveAsPopover, resetSeed } from "../helpers";
-import { chartOf, chip, chips, gotoSales, groupsAt, openMenu, point, settled } from "./sales-page";
+import {
+  chartOf,
+  chip,
+  chips,
+  gotoSales,
+  groupsAt,
+  openPanel,
+  point,
+  settled,
+  totalsButton,
+} from "./sales-page";
 
 test.beforeAll(resetSeed);
 
@@ -21,9 +31,9 @@ test("58.1 a view holds the groups and the totals, and brings them back", async 
   await gotoSales(page);
   await page.getByRole("button", { name: "Remove Country" }).click();
   await page.getByRole("button", { name: "Remove Sold at" }).click();
-  const totals = page.locator(".as-grouping-btn", { hasText: "Totals" });
-  const menu = await openMenu(page, totals);
-  await menu.getByRole("menuitemcheckbox", { name: "Quantity" }).click();
+  const totals = totalsButton(page);
+  const panel = await openPanel(page, totals);
+  await panel.getByRole("button", { name: "Remove Quantity" }).click();
   await page.keyboard.press("Escape");
   await settled(page);
 
