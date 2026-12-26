@@ -9,13 +9,15 @@ export default defineConfig({
     ignorePatterns: ["**/*.as.d.ts", "**/atscript.d.ts", "**/dist/**"],
   },
   lint: {
-    // `check-packed.mjs` checks the types of the app in `packed-app`, where its packages are.
+    // `check-packed.mjs` checks the types of the app in `packed-app`, where its packages are, and
+    // `check-examples.mjs` those of `v-models.ts`, as an app has them.
     ignorePatterns: [
       "**/*.as",
       "**/*.as.d.ts",
       "**/atscript.d.ts",
       "**/dist/**",
       "scripts/packed-app/**",
+      "docs/scripts/v-models.ts",
     ],
     categories: {
       correctness: "error",

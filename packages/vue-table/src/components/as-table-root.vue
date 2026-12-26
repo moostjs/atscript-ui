@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch, type Component, type Ref } from "vue";
+import { computed, onScopeDispose, ref, useModel, watch, type Component, type Ref } from "vue";
 import {
   stableValueKey,
   type ClientFactory,
@@ -13,6 +13,7 @@ import type {
   ColumnWidthsMap,
   DisplayColumnDef,
   FieldFilters,
+  TableGrouping,
   TableGroupingInput,
   UnsupportedFilter,
   UrlQuerySync,
@@ -233,6 +234,13 @@ const props = withDefaults(
 
     /** See {@link PresetConfig}. Omit to disable presets. */
     preset?: PresetConfig;
+
+    /**
+     * The groups and totals of `<AsAnalyticalTable>`, `<AsKpis>` and `<AsChart>`: `{ by: ["country"] }`, the rest
+     * comes from the annotations. Give it from the start, `{}` for a table that starts without groups:
+     * without one the table has no totals. Only with `url`.
+     */
+    grouping?: TableGroupingInput | null;
   }>(),
   {
     queryOnMount: true,
@@ -297,6 +305,8 @@ const emit = defineEmits<{
    * console.
    */
   (e: "error", error: Error, kind: AsTableErrorKind): void;
+  /** Of `v-model:grouping`: always the whole grouping, with all levels, periods and totals. */
+  (e: "update:grouping", grouping: TableGrouping): void;
 }>();
 
 const filterFields = defineModel<string[]>("filterFields", { default: () => [] });
@@ -318,12 +328,8 @@ const paginationModel = defineModel<PaginationControl>("pagination", {
     itemsPerPage: props.limit ?? DEFAULT_ITEMS_PER_PAGE,
   }),
 });
-/**
- * The groups and totals of `<AsAnalyticalTable>`, `<AsKpis>` and `<AsChart>`: `{ by: ["country"] }`, the rest
- * comes from the annotations. Give it from the start, `{}` for a table that starts without groups:
- * without one the table has no totals. Only with `url`.
- */
-const groupingModel = defineModel<TableGroupingInput | null>("grouping");
+// No `defineModel`: it takes the short form, and tells the whole one.
+const groupingModel = useModel(props, "grouping");
 const filters = useOwnedModel(filtersModel);
 const searchTerm = useOwnedModel(searchTermModel);
 const pagination = useOwnedModel(paginationModel);
@@ -350,9 +356,8 @@ const querySelection = defineModel<QuerySelection | null>("querySelection", { de
  * feature is off (zero overhead); when bound the first query is gated on
  * tableDef settle + URL hydration so the table fetches once.
  */
-const urlQuery = defineModel<string | undefined>("urlQuery", {
-  default: () => undefined,
-});
+const urlQueryModel = defineModel<string>("urlQuery", { default: undefined });
+const urlQuery: Ref<string | undefined> = urlQueryModel;
 const urlQueryActive = useHasEmitListener("onUpdate:urlQuery").value;
 const urlQueryReady = ref(!urlQueryActive);
 // An app may keep the query in a store that takes a moment: what comes back late is not read.
