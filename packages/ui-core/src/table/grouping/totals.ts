@@ -14,7 +14,6 @@ import {
   ref,
   shallowRef,
   type ComputedRef,
-  type Ref,
   type ShallowRef,
   type Unit,
 } from "../../reactivity";
@@ -78,13 +77,24 @@ export interface TableTotals extends Unit {
   refresh: () => void;
 }
 
-/** {@link TableTotals} as the line over all rows of the groups, which go by what it finds. */
-export interface TotalsPart extends TableTotals {
-  /** `TotalsPage.settled` of the numbers there are. */
-  settled: () => readonly string[] | undefined;
-  isBusy: Ref<boolean>;
-  /** Loads again; `share.refreshes` has been counted. */
-  now: () => void;
+/** {@link TableTotals} without the rounds that tell it when to load. */
+export interface TotalsPart {
+  view: Omit<TableTotals, "refresh" | "start">;
+  /** Names what is asked; empty: nothing. */
+  key: () => string;
+  run: (round: Round | null) => void;
+  /** Cancels what is under way. */
+  drop: () => void;
+  /**
+   * `TotalsPage.settled` of the numbers there are, or with a round only if they were loaded for it:
+   * another filter may let in more currencies.
+   */
+  settled: (round?: Round) => readonly string[] | undefined;
+  /**
+   * Whether numbers for the round are still to come. `isWanted`: the user waits for them, so that
+   * they are asked for again when a silent refresh has failed, and an error is shown.
+   */
+  isComing: (round: Round, isWanted: boolean) => boolean;
 }
 
 const NO_VALUE: TotalLine = { key: "0", text: "–", entry: undefined };
@@ -101,8 +111,26 @@ export function createTableTotals(
   state: ReactiveTableState,
   options: () => TableTotalsOptions = () => ({}),
 ): TableTotals {
-  const { settled: _, isBusy: __, now: ___, ...part } = createTotalsPart(state, options);
-  return part;
+  const share = requestShareOf(state);
+  const { view, key, run, drop } = createTotalsPart(state, options);
+  const rounds = createRounds(state, {
+    without() {
+      const { by, ownFilter } = options();
+      return ownFilter === false && by ? (typeof by === "string" ? by : by.field) : undefined;
+    },
+    also: key,
+    isAwaited: () => view.loading.value,
+    run,
+    drop,
+  });
+  return {
+    ...view,
+    refresh() {
+      share.refreshes++;
+      rounds.now();
+    },
+    start: () => rounds.start(),
+  };
 }
 
 /** `onLanded`: a request has ended, with numbers or without. */
@@ -116,10 +144,11 @@ export function createTotalsPart(
   const texts = createGroupingTexts(state);
   const page = shallowRef<TotalsPage | null>(null);
   const error = shallowRef<Error | null>(null);
-  const isBusy = ref(false);
-  let load: { signature: string; silent: boolean; abort: AbortController } | undefined;
+  const busy = ref<false | "silent" | "loud">(false);
+  let load: { signature: string; abort: AbortController } | undefined;
   let loadedFor: string | undefined;
-  let isRunning = false;
+  /** The round of `page`: after a silent refresh that failed, an older one than in `loadedFor`. */
+  let pageRound: string | undefined;
 
   /** What the options say, where they say more than the grouping of the table. */
   const input = computed<TableGroupingInput | undefined>(() => {
@@ -159,24 +188,29 @@ export function createTotalsPart(
   function drop(): void {
     load?.abort.abort();
     load = undefined;
-    isBusy.value = false;
+    busy.value = false;
   }
+
+  const signatureOf = (round: Round, what: Asked) =>
+    [round.signature, what.by?.period && round.clockKey, what.key].join(" ");
 
   function run(round: Round | null): void {
     const what = asked.value;
     if (round && input.value) grouped.report(input.value);
     if (!round || !what) return clear();
-    const signature = [round.signature, what.by?.period && round.clockKey, what.key].join(" ");
-    if (loadedFor === signature || load?.signature === signature) return;
-    void ask(what, round, signature);
+    const signature = signatureOf(round, what);
+    if (load?.signature === signature) return;
+    // What is under way is for a filter or for totals that were taken back.
+    if (loadedFor === signature) drop();
+    else void ask(what, round, signature);
   }
 
   async function ask(what: Asked, round: Round, signature: string): Promise<void> {
     drop();
     const silent = round.silent && page.value !== null;
-    const mine = { signature, silent, abort: new AbortController() };
+    const mine = { signature, abort: new AbortController() };
     load = mine;
-    isBusy.value = true;
+    busy.value = silent ? "silent" : "loud";
     const { totals, by, sort, limit } = what;
     const { scope, clock, epoch } = round;
     let next: TotalsPage | null = null;
@@ -185,7 +219,7 @@ export function createTotalsPart(
       next = await loadTotals(
         state.tableDef.value!,
         { scope, totals, by, sort, limit, clock },
-        (query) => share.ask(query, { epoch, silent, signal: mine.abort.signal }),
+        (query) => share.ask(query, { epoch, silent, isInner: false, signal: mine.abort.signal }),
       );
     } catch (err) {
       failure = toError(err);
@@ -194,29 +228,17 @@ export function createTotalsPart(
     load = undefined;
     loadedFor = signature;
     // After a silent refresh that failed the numbers stay.
-    if (next || !silent) {
+    if (next || busy.value === "loud") {
       page.value = next;
+      pageRound = round.signature;
       error.value = failure;
     }
     if (next && by) texts.load(by, next.groups);
-    isBusy.value = false;
+    busy.value = false;
     onLanded?.();
   }
 
-  const loading = computed(() => {
-    if (grouped.waiting.value) return true;
-    return isBusy.value && !load?.silent;
-  });
-
-  const rounds = createRounds(state, {
-    without() {
-      const { by, ownFilter } = options();
-      return ownFilter === false && by ? (typeof by === "string" ? by : by.field) : undefined;
-    },
-    also: () => asked.value?.key ?? "",
-    isAwaited: () => loading.value,
-    run,
-  });
+  const loading = computed(() => grouped.waiting.value || busy.value === "loud");
 
   const totals = computed(() => (asked.value ? texts.totals(asked.value.totals) : []));
   const rows = computed<TotalsRow[]>(() => {
@@ -234,7 +256,7 @@ export function createTotalsPart(
     });
   });
 
-  return {
+  const view: TotalsPart["view"] = {
     numbers: computed(() => {
       const [all] = rows.value;
       return totals.value.map((info, i) => {
@@ -249,25 +271,22 @@ export function createTotalsPart(
     outdated: computed(() => loading.value && page.value !== null),
     error,
     more: computed(() => page.value?.more ?? false),
-    refresh() {
-      share.refreshes++;
-      rounds.now();
-    },
-    settled: () => page.value?.settled,
-    isBusy,
-    now: rounds.now,
-    start() {
-      isRunning = true;
-      grouped.explain();
-      const stop = rounds.start();
-      return () => {
-        isRunning = false;
-        stop();
-        // Unless it starts again at once.
-        queueMicrotask(() => {
-          if (!isRunning) drop();
-        });
-      };
+  };
+  return {
+    view,
+    key: () => asked.value?.key ?? "",
+    run,
+    drop,
+    settled: (round) => (round && round.signature !== pageRound ? undefined : page.value?.settled),
+    isComing(round, isWanted) {
+      if (load) {
+        if (isWanted) busy.value = "loud";
+        return true;
+      }
+      const what = asked.value;
+      if (!isWanted || !what || !page.value || pageRound === round.signature) return false;
+      void ask(what, { ...round, silent: false }, signatureOf(round, what));
+      return true;
     },
   };
 }

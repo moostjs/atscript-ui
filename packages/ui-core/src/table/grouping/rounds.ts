@@ -16,6 +16,8 @@ export interface Round {
   clock: PeriodClock;
   /** Names the clock, for the parts with periods. */
   clockKey: string;
+  /** Names the scope. */
+  scopeKey: string;
   /** Names the scope and the refresh: with another one, all numbers are old. */
   signature: string;
   epoch: string;
@@ -32,6 +34,8 @@ export interface RoundsOptions {
   isAwaited: () => boolean;
   /** Loads what is missing for the round; `null`: the table has no grouping, or not yet. */
   run: (round: Round | null) => void;
+  /** It has stopped for good: cancels what is under way. */
+  drop: () => void;
 }
 
 /**
@@ -42,6 +46,7 @@ export interface RoundsOptions {
 export interface Rounds extends Unit {
   /** Starts a round now, with a change that still waits. */
   now: () => void;
+  isRunning: () => boolean;
 }
 
 export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Rounds {
@@ -75,6 +80,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
       scope,
       clock,
       clockKey: clockKeyOf(clock),
+      scopeKey: name,
       signature: `${epoch} ${name}`,
       epoch,
       silent,
@@ -84,8 +90,10 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
 
   return {
     now: () => go(false),
+    isRunning: () => isRunning,
     start() {
       isRunning = true;
+      grouped.explain();
       const stop = watch(
         read,
         (next, prev) => {
@@ -112,6 +120,10 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
         isRunning = false;
         stop();
         later.cancel();
+        // Unless it starts again at once, as StrictMode does.
+        queueMicrotask(() => {
+          if (!isRunning) opts.drop();
+        });
       };
     },
   };

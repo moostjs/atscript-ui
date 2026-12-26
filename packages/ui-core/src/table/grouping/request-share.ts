@@ -11,19 +11,31 @@ export interface AskOptions {
   signal: AbortSignal;
   /** Nothing on the page shows it, so of several failures one after the other only the first is told. */
   silent: boolean;
+  /** It is for the groups in a group: those at the top and the totals over all rows go first. */
+  isInner: boolean;
 }
 
-/** The requests of the grouped parts of one table: the same one at the same time is sent once. */
+/** Open groups have a request each; the rows, and the rest of the page, need room as well. */
+const MAX_AT_ONCE = 6;
+
+/**
+ * The requests of the grouped parts of one table: the same one at the same time is sent once, and
+ * only so many at a time.
+ */
 export interface RequestShare {
   /** Refreshes a part has asked for by itself. */
   refreshes: number;
   ask: (query: AggregateQuery, options: AskOptions) => Promise<readonly Row[]>;
 }
 
-interface Running {
+interface Request {
   answer: Promise<readonly Row[]>;
   users: number;
-  abort: AbortController;
+  silent: boolean;
+  isInner: boolean;
+  /** Sends it, when its turn has come. */
+  send: () => void;
+  cancel: () => void;
 }
 
 const shares = new WeakMap<ReactiveTableState, RequestShare>();
@@ -38,49 +50,90 @@ export const toError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
 
 function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
-  const running = new Map<string, Running>();
+  /** Those that have no answer yet. */
+  const requests = new Map<string, Request>();
+  /** Those of them that are not sent yet, in their order. */
+  const waiting = new Set<Request>();
+  let running = 0;
   let hasFailed = false;
 
-  function send(key: string, query: AggregateQuery, silent: boolean): Running {
-    const abort = new AbortController();
-    const answer = grouped.aggregate(query, { signal: abort.signal });
-    const one: Running = { answer, users: 0, abort };
-    running.set(key, one);
-    answer.then(
-      () => {
-        hasFailed = false;
-        forget(key, one);
-      },
-      (error) => {
-        forget(key, one);
-        if (abort.signal.aborted) return;
-        if (!silent || !hasFailed)
-          grouped.reportError(toError(error), silent ? "refresh" : "query");
-        hasFailed = true;
-      },
-    );
-    return one;
+  function sendNext(): void {
+    while (running < MAX_AT_ONCE && waiting.size > 0) {
+      const all = [...waiting];
+      const next = all.find((one) => !one.isInner) ?? all[0]!;
+      waiting.delete(next);
+      running++;
+      next.send();
+    }
   }
 
-  function forget(key: string, one: Running): void {
-    if (running.get(key) === one) running.delete(key);
+  function create(key: string, query: AggregateQuery, silent: boolean, isInner: boolean): Request {
+    const abort = new AbortController();
+    let resolve!: (rows: readonly Row[]) => void;
+    let reject!: (error: unknown) => void;
+    const answer = new Promise<readonly Row[]>((...both) => ([resolve, reject] = both));
+    let isOver = false;
+    function end(): void {
+      isOver = true;
+      requests.delete(key);
+      if (!waiting.delete(one)) running--;
+    }
+    const one: Request = {
+      answer,
+      users: 0,
+      silent,
+      isInner,
+      send() {
+        grouped.aggregate(query, { signal: abort.signal }).then(
+          (rows) => {
+            if (isOver) return;
+            hasFailed = false;
+            end();
+            resolve(rows);
+            sendNext();
+          },
+          (error) => {
+            if (isOver) return;
+            if (!one.silent || !hasFailed) {
+              grouped.reportError(toError(error), one.silent ? "refresh" : "query");
+            }
+            hasFailed = true;
+            end();
+            reject(error);
+            sendNext();
+          },
+        );
+      },
+      cancel() {
+        if (isOver) return;
+        end();
+        abort.abort();
+        reject(abort.signal.reason);
+        // Those behind it are often cancelled with it.
+        queueMicrotask(sendNext);
+      },
+    };
+    requests.set(key, one);
+    waiting.add(one);
+    return one;
   }
 
   return {
     refreshes: 0,
-    async ask(query, { epoch, signal, silent }) {
+    async ask(query, { epoch, signal, silent, isInner }) {
       signal.throwIfAborted();
       // The order of `$sort` counts, that of other keys does not.
       const order = Object.keys(query.controls.$sort ?? {});
       const key = [epoch, order, stableValueKey(query)].join(" ");
-      const one = running.get(key) ?? send(key, query, silent);
+      const one = requests.get(key) ?? create(key, query, silent, isInner);
       one.users++;
+      one.silent &&= silent;
+      one.isInner &&= isInner;
+      sendNext();
       signal.addEventListener(
         "abort",
         () => {
-          if (--one.users > 0) return;
-          forget(key, one);
-          one.abort.abort();
+          if (--one.users === 0) one.cancel();
         },
         { once: true },
       );
