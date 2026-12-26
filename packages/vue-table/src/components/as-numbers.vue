@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import type { TotalNumber } from "@atscript/ui-core/table";
+import type { GroupingTotal } from "@atscript/ui-table";
+import { useAsTexts } from "@atscript/vue-form/locale";
+import { useTableTotals } from "../composables/use-table-totals";
+
+/**
+ * Totals over all rows of the table around it, as large numbers with their label: those of its
+ * `grouping`, or the `totals` given here. An amount has a line per currency.
+ */
+const props = defineProps<{
+  /** Default: the totals of the table's `grouping`. */
+  totals?: readonly GroupingTotal[];
+}>();
+
+defineSlots<{
+  /** Replaces the content of one number: its label and its lines. */
+  default?: (
+    props: Pick<TotalNumber, "total" | "column" | "label" | "fn" | "lines" | "loading">,
+  ) => unknown;
+}>();
+
+const { numbers, loading, outdated, error, refresh } = useTableTotals(() => ({
+  totals: props.totals,
+}));
+const { t } = useAsTexts();
+</script>
+
+<template>
+  <div v-if="error" class="as-numbers-error" role="alert">
+    <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
+    <span class="as-analytical-table-note-text" :title="error.message">{{
+      t("UI_GROUP_TOTALS_FAILED")
+    }}</span>
+    <button type="button" class="as-analytical-table-note-btn" @click="refresh">
+      {{ t("UI_GROUP_TRY_AGAIN") }}
+    </button>
+  </div>
+  <dl
+    v-else
+    class="as-numbers"
+    :class="{ 'as-numbers-busy': outdated }"
+    :aria-busy="loading || undefined"
+  >
+    <div v-for="number of numbers" :key="number.key" class="as-numbers-item">
+      <slot
+        :total="number.total"
+        :column="number.column"
+        :label="number.label"
+        :fn="number.fn"
+        :lines="number.lines"
+        :loading="number.loading"
+      >
+        <dt class="as-numbers-label">
+          {{ number.label }} <span v-if="number.fn" class="as-th-label-fn">{{ number.fn }}</span>
+        </dt>
+        <dd class="as-numbers-value">
+          <span
+            v-if="number.loading"
+            class="as-numbers-line as-numbers-line-loading"
+            aria-hidden="true"
+          />
+          <span v-for="line of number.lines" :key="line.key" class="as-numbers-line">{{
+            line.text
+          }}</span>
+        </dd>
+      </slot>
+    </div>
+  </dl>
+</template>

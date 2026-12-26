@@ -6,6 +6,7 @@ import {
   AsFilterDialog,
   AsFilterField,
   AsFilterInput,
+  AsGroupRowsDialog,
   AsResidualFilter,
   AsTableHeaderCell,
 } from "../components/defaults";
@@ -38,5 +39,6 @@ export function createDefaultControls(): TAsTableControls {
     residualFilter: AsResidualFilter,
     configDialog: AsConfigDialog,
     confirmDialog: AsConfirmDialog,
+    groupRowsDialog: AsGroupRowsDialog,
   };
 }

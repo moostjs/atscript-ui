@@ -8,6 +8,8 @@ const bar = defineShortcuts({
   "as-grouping-bar-part": "flex items-baseline gap-$xs min-w-0",
   "as-grouping-bar-label": "text-callout text-current/70 font-500 whitespace-nowrap mr-$xxs",
   "as-grouping-bar-end": "flex items-center gap-$xs ml-auto",
+  // On a line of its own below them.
+  "as-grouping-bar-note": "as-description basis-full",
   "as-grouping-btn": {
     "": "scope-neutral c8-chrome btn h-fingertip-s px-$s font-500 tracking-normal shrink-0 whitespace-nowrap cursor-pointer outline-none disabled-soft",
     "[&[aria-expanded=true]]:": "scope-primary c8-light",

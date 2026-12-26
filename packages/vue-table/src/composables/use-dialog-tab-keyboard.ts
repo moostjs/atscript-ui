@@ -1,11 +1,11 @@
 import { tabOfKey } from "@atscript/ui-table";
-import { nextTick, type Ref, type WritableComputedRef } from "vue";
+import { nextTick, toValue, type MaybeRefOrGetter, type Ref, type WritableComputedRef } from "vue";
 
 export interface UseDialogTabKeyboardOptions<T extends string> {
   /** Writable handle on the active tab. */
   activeTab: Ref<T> | WritableComputedRef<T>;
   /** Tab values in 1-based digit order — index 0 maps to Cmd/Ctrl+1, etc. */
-  tabOrder: readonly T[];
+  tabOrder: MaybeRefOrGetter<readonly T[]>;
   /** Skip switching when this returns false. Default: always available. */
   isAvailable?: (tab: T) => boolean;
   /** Synchronous focus call; the composable wraps it in `nextTick` + `rAF`
@@ -26,7 +26,7 @@ export function useDialogTabKeyboard<T extends string>(opts: UseDialogTabKeyboar
   }
 
   function onDialogKeydown(event: KeyboardEvent): void {
-    const target = tabOfKey(event, tabOrder, isAvailable);
+    const target = tabOfKey(event, toValue(tabOrder), isAvailable);
     if (target === undefined) return;
     event.preventDefault();
     activeTab.value = target;

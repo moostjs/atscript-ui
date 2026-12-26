@@ -50,13 +50,14 @@ export function provideTable(
     UseTableOptions,
     "provideContext" | "controls" | "types" | "components" | "formTypes" | "formComponents"
   > &
-    Pick<TableContext, "locale">,
+    Pick<TableContext, "locale" | "source">,
 ): void {
   if (opts?.provideContext === false) return;
   provideTableContext({
     state,
     client,
     locale: opts?.locale,
+    source: opts?.source,
     controls: opts?.controls ?? {},
     types: opts?.types,
     components: opts?.components,
@@ -76,6 +77,16 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
     presetsApp: opts?.preset && injectPresetsApp(opts.preset.app),
   });
   onScopeDispose(table.start());
-  provideTable(table.state, table.client(), { ...opts, locale: table.locale });
+  provideTable(table.state, table.client(), {
+    ...opts,
+    locale: table.locale,
+    source: {
+      url,
+      metaKey: opts?.metaKey,
+      displayColumns: opts?.displayColumns,
+      alwaysSelected: opts?.alwaysSelected,
+      weekStart: opts?.weekStart,
+    },
+  });
   return table.state;
 }

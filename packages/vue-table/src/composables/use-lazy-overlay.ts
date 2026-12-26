@@ -3,11 +3,18 @@ import { ref, type VNode } from "vue";
 /** Focuses the first enabled item of a menu, from its content's `@open-auto-focus`. */
 export function focusFirstItem(event: Event) {
   const item = (event.target as Element).querySelector<HTMLElement>(
-    '[role="menuitem"]:not([data-disabled])',
+    '[role^="menuitem"]:not([data-disabled])',
   );
   if (!item) return;
   event.preventDefault();
   item.focus({ preventScroll: true });
+}
+
+/** The menu goes away, so its button has the focus: what the item opens gives it back to that. */
+export function focusMenuButton() {
+  const menu = document.activeElement?.closest("[role=menu]");
+  const button = document.getElementById(menu?.getAttribute("aria-labelledby") ?? "");
+  button?.focus({ preventScroll: true });
 }
 
 /**

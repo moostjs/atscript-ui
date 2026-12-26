@@ -15,6 +15,8 @@ const props = defineProps<{
   disabled?: string[];
   getLabel: (item: T) => string;
   getValue: (item: T) => string;
+  /** Those not chosen stand as `items` has them, not by their labels. */
+  keepOrder?: boolean;
 }>();
 
 // `aria-label` names the list.
@@ -35,6 +37,7 @@ const list = createOrderableList<T>({
   labelOf: (item) => props.getLabel(item),
   model: modelValue,
   disabled: () => props.disabled,
+  keepOrder: () => props.keepOrder,
 });
 onScopeDispose(list.start());
 const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
