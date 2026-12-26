@@ -23,11 +23,12 @@ async function drawnOn(
   page: Page,
   html: string,
   { className, background, color }: typeof PAGES.light,
+  around = "",
 ) {
   const other = await page.context().newPage();
   await other.setContent(
     `<html class="${className}"><body style="margin:0;background:${background};color:${color}">` +
-      `<main style="display:grid;gap:2em;width:36em">${html}</main></body></html>`,
+      `<main class="${around}" style="display:grid;gap:2em;width:36em">${html}</main></body></html>`,
   );
   for (const path of CSS_FILES) await other.addStyleTag({ path });
   // Not in the middle of a transition from no styles at all.
@@ -73,6 +74,14 @@ async function drawnOn(
     };
     const box = (style: CSSStyleDeclaration) => style.boxShadow.replace(/ 0px.*$/u, "");
     return {
+      cards: all(".as-card", (style) => {
+        const isFramed = style.borderTopWidth === "1px" && style.borderTopStyle === "solid";
+        return isFramed && parseFloat(style.paddingLeft) > 8 && isLikePage(style.backgroundColor);
+      }),
+      noCards: all(".as-card", (style) => {
+        const isPlain = style.borderTopWidth === "0px" && style.paddingLeft === "0px";
+        return isPlain && rgba(style.backgroundColor)[3] === 0;
+      }),
       grid: all(".as-chart-tick-line", (style) => {
         return style.borderTopWidth === "1px" && style.borderTopStyle === "solid";
       }),
@@ -104,14 +113,22 @@ for (const mode of ["light", "dark"] as const) {
       );
     };
 
-    await page.getByLabel("Trend").check();
+    await page.getByRole("button", { name: "Trend" }).click();
     await expect(month.locator(".as-chart-trend")).toBeVisible();
     const columns = await drawnOn(page, await html(), PAGES[mode]);
     expect(columns).toMatchObject({
+      cards: true,
       grid: true,
       trend: true,
       trendKey: true,
       trendEdge: true,
+      bars: true,
+    });
+
+    // An app with cards of its own.
+    expect(await drawnOn(page, await html(), PAGES[mode], "as-no-card")).toMatchObject({
+      noCards: true,
+      grid: true,
       bars: true,
     });
 
