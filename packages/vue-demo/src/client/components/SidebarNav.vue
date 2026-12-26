@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { usePreferredDark } from "@vueuse/core";
+import { useMounted, usePreferredDark } from "@vueuse/core";
 import { useAppPrefs } from "@atscript/vue-table";
 import { clientFactory } from "../api/client-factory";
 import { useMe } from "../api/use-me";
@@ -14,11 +14,13 @@ const { me, logout } = useMe();
 const { prefs, save } = useAppPrefs({ url: "/api/db/_presets", clientFactory });
 
 const preferredDark = usePreferredDark();
+// The server does not know it: the page starts light, as its HTML is.
+const isMounted = useMounted();
 const dark = computed(() => {
   const a = prefs.value.appearance;
   if (a === "dark") return true;
   if (a === "light") return false;
-  return preferredDark.value;
+  return isMounted.value && preferredDark.value;
 });
 
 watch(

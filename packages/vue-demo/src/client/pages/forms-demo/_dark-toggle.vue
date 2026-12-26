@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { usePreferredDark } from "@vueuse/core";
+import { useMounted, usePreferredDark } from "@vueuse/core";
 
 // Standalone demo pages don't require auth, so the appearance pref can't go
 // through the auth-gated `_presets` endpoint that AppShell uses. Local-only
@@ -16,8 +16,11 @@ function readStored(): Appearance {
 
 const appearance = ref<Appearance>(readStored());
 const preferredDark = usePreferredDark();
+// The server knows neither: the page starts light, as its HTML is.
+const isMounted = useMounted();
 
 const dark = computed(() => {
+  if (!isMounted.value) return false;
   if (appearance.value === "dark") return true;
   if (appearance.value === "light") return false;
   return preferredDark.value;
