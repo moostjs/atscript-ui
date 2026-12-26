@@ -63,6 +63,11 @@ export interface TotalNumber extends TotalInfo {
    * currency. A click in a chart by the currency is none.
    */
   lineCount: number;
+  /**
+   * The texts to keep the width of, in the same time: the longest one of each currency or unit.
+   * Numbers that wrap then stay in the row they are in.
+   */
+  roomLines: string[];
   /** Its first number is on its way. */
   loading: boolean;
 }
@@ -202,8 +207,8 @@ export function createTotalsPart(
     });
   });
 
-  /** The most lines of each total, by its key, and what they were counted for. */
-  const room = shallowRef<{ key: string; lines: ReadonlyMap<string, number> }>();
+  /** The most lines of each total and their longest texts, by its key, and what that is for. */
+  const room = shallowRef<{ key: string; totals: ReadonlyMap<string, Room> }>();
 
   const numbers = computed<TotalNumber[]>(() => {
     const [all] = rows.value;
@@ -211,8 +216,14 @@ export function createTotalsPart(
       const isThere = all !== undefined && (loaded.value.has(info.key) || !loading.value);
       const filled = all?.cells[i]!.lines.filter((line) => line.text) ?? [];
       const lines = isThere && filled.length === 0 ? [NO_VALUE] : filled;
-      const lineCount = Math.max(1, lines.length, room.value?.lines.get(info.key) ?? 0);
-      return { ...info, lines, lineCount, loading: !isThere && loading.value };
+      const { lineCount, texts } = roomOf(lines, room.value?.totals.get(info.key));
+      return {
+        ...info,
+        lines,
+        lineCount,
+        roomLines: [...texts.values()],
+        loading: !isThere && loading.value,
+      };
     });
   });
 
@@ -224,12 +235,12 @@ export function createTotalsPart(
       return [field, click?.before ?? conditions];
     });
     const key = JSON.stringify([asked.value?.key, filters]);
-    const before = room.value?.key === key ? room.value.lines : undefined;
-    const lines = numbers.value.map(({ key, lines }): [string, number] => [
+    const before = room.value?.key === key ? room.value.totals : undefined;
+    const kept = numbers.value.map(({ key, lines }): [string, Room] => [
       key,
-      Math.max(lines.length, before?.get(key) ?? 0),
+      roomOf(lines, before?.get(key)),
     ]);
-    room.value = { key, lines: new Map(lines) };
+    room.value = { key, totals: new Map(kept) };
   }
 
   const view: TotalsPart["view"] = {
@@ -252,6 +263,22 @@ export function createTotalsPart(
     isComing: loader.isComing,
     settled: (round) => (round && !loader.isOf(round) ? undefined : page.value?.settled),
   };
+}
+
+interface Room {
+  lineCount: number;
+  /** By currency and unit: the key of a line is only its place. */
+  texts: ReadonlyMap<string, string>;
+}
+
+/** The room these lines need, or `before` where that is more. Digits are equally wide. */
+function roomOf(lines: readonly TotalLine[], before?: Room): Room {
+  const texts = new Map(before?.texts);
+  for (const { entry, text } of lines) {
+    const key = JSON.stringify(entry?.refs ?? {});
+    if (text.length > (texts.get(key)?.length ?? 0)) texts.set(key, text);
+  }
+  return { lineCount: Math.max(1, lines.length, before?.lineCount ?? 0), texts };
 }
 
 /** Tells the charts of the same rows the currency and the unit of all of them. */

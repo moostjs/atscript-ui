@@ -114,6 +114,31 @@ describe("the totals of one place", () => {
     expect(counts()).toEqual([1]);
   });
 
+  it("keeps the width of the longest text of each currency for as long", async () => {
+    const { totals, load, state } = await setup({}, { totals: [COUNT, REVENUE] });
+    const room = () => totals.numbers.value.map((n) => n.roomLines);
+    const filter = async (filters: FieldFilters) => {
+      state.filters.value = filters;
+      state.grouped.settle();
+      await settle();
+    };
+    await load();
+    const all = totals.numbers.value.map(lines);
+    expect(room()).toEqual(all);
+    // Each currency for itself: dollars do not take the room of yen, whose line they get.
+    for (let id = 1; id < 12; id++) {
+      await filter({ id: [{ type: "eq", value: [id] }] });
+      expect(totals.numbers.value.map(lines)).not.toEqual(all);
+      expect(room()).toEqual(all);
+    }
+    await filter({ currency: eq("EUR") });
+    expect(room()).toEqual(totals.numbers.value.map(lines));
+    // Longer ones take the place of theirs.
+    const [, [one]] = room() as [string[], string[]];
+    await filter({ currency: eq("EUR"), id: [{ type: "eq", value: [1] }] });
+    expect(room()[1]).toEqual([one]);
+  });
+
   it("by a field: groups in their order, up to a limit", async () => {
     const { totals, load, sent, live } = await setup({
       by: "country",

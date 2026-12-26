@@ -162,6 +162,28 @@ describe("slices", () => {
     );
   });
 
+  it("have a gap of the same width from the edge to the middle", () => {
+    // Four quarters: the edges run half the gap beside the lines through the centre.
+    const [pie] = chartSlices(partsOf(25, 25, 25, 25), 0, 2);
+    expect(pie!.path).toBe("M51 0.01A50 50 0 0 1 99.99 49L51 49Z");
+    const [ring] = chartSlices(partsOf(25, 25, 25, 25), 0.6, 2);
+    expect(ring!.path).toBe("M51 0.01A50 50 0 0 1 99.99 49L79.9833 49A30 30 0 0 0 51 20.0167Z");
+    // The angles say what they are without it.
+    expect([ring!.from, ring!.to]).toEqual([0, 90]);
+  });
+
+  it("a slice narrower than the gap stays to be seen, and one alone has no gap", () => {
+    const [large, tiny] = chartSlices(partsOf(99.9, 0.1), 0, 2);
+    const [x1, , , , , , , x2] = numbersIn(tiny!.path);
+    expect(x2! - x1!).toBeCloseTo((0.36 / 360) * 100 * Math.PI * 0.5, 2);
+    // Its tip does not go far beyond the centre.
+    const [x, y] = numbersIn(large!.path).slice(-2);
+    expect(Math.hypot(x! - 50, y! - 50)).toBeLessThanOrEqual(2.001);
+    for (const hole of [0, 0.6]) {
+      expect(chartSlices(partsOf(100), hole, 2)).toEqual(chartSlices(partsOf(100), hole));
+    }
+  });
+
   it("one alone is a full circle, or a ring with a hole drawn the other way round", () => {
     const circle = "M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z";
     expect(chartSlices(partsOf(100))).toEqual([{ key: "0", from: 0, to: 360, path: circle }]);
@@ -182,7 +204,8 @@ describe("slices", () => {
     for (let run = 0; run < 500; run++) {
       const sizes = Array.from({ length: 1 + (run % 9) }, () => next() * 10 ** (next() * 12 - 6));
       const whole = sizes.reduce((a, b) => a + b, 0);
-      const slices = chartSlices(partsOf(...sizes.map((size) => (size / whole) * 100)), 0.6);
+      const parts = partsOf(...sizes.map((size) => (size / whole) * 100));
+      const slices = chartSlices(parts, run % 3 ? 0.6 : 0, run % 2);
       expect(slices[0]!.from).toBe(0);
       expect(slices.at(-1)!.to).toBe(360);
       for (const [i, slice] of slices.slice(1).entries()) expect(slice.from).toBe(slices[i]!.to);

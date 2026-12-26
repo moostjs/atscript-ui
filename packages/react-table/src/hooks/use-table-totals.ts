@@ -68,7 +68,9 @@ export function useTableTotals(
   const totals = useUnit(
     (live) => {
       const unit = createTableTotals(state, () => live.options as TableTotalsOptions);
-      const keepNumbers = createKeepSame<TotalNumber>(keyOf, { same: { lines: saysSame } });
+      const keepNumbers = createKeepSame<TotalNumber>(keyOf, {
+        same: { lines: saysSame, roomLines: saysSame },
+      });
       const keepTotals = createKeepSame<TotalInfo>(keyOf);
       const keepRows = createKeepSame<TotalsRow>(keyOf, {
         same: { path: saysSame, cells: saysSame },

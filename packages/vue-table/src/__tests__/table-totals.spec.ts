@@ -397,22 +397,35 @@ describe("<AsNumbers>", () => {
     const { wrapper, state } = mountSales(sales, { grouping }, () => h(AsNumbers));
     await settle();
     const room = () => wrapper.findAll("dd").map((dd) => dd.attributes("style"));
+    const width = () => wrapper.get("dd").attributes("data-room");
+    const all = text(wrapper)[0]!.lines.join("\n");
+    expect(width()).toBe(all);
     expect(room()).toEqual(["--as-numbers-lines: 3;", "--as-numbers-lines: 1;"]);
     state.filters.value = { isPaid: eq("true") };
     state.query();
     await settle();
     expect(text(wrapper)[0]!.lines).toHaveLength(2);
+    expect(width()).toBe(all);
     expect(room()).toEqual(["--as-numbers-lines: 3;", "--as-numbers-lines: 1;"]);
   });
 
   it("the slot gets what a number needs", async () => {
     const { wrapper } = mountSales(sales, { grouping: { totals: [SCORE] } }, () =>
       h(AsNumbers, null, {
-        default: ({ label, fn, lines, lineCount, column, total, loading }: Record<string, any>) =>
-          `${label}|${fn}|${lines.length}/${lineCount}|${column.path}|${total.fn}|${loading}`,
+        default: ({
+          label,
+          fn,
+          lines,
+          lineCount,
+          roomLines,
+          column,
+          total,
+          loading,
+        }: Record<string, any>) =>
+          `${label}|${fn}|${lines.length}/${lineCount}/${roomLines.length}|${column.path}|${total.fn}|${loading}`,
       }),
     );
     await settle();
-    expect(wrapper.get(".as-numbers-item").text()).toBe("Score||1/1|score|sum|false");
+    expect(wrapper.get(".as-numbers-item").text()).toBe("Score||1/1/1|score|sum|false");
   });
 });
