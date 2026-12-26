@@ -55,6 +55,7 @@ import { auditInterceptor } from "./auth/audit";
 import { latencyInterceptor } from "./interceptors/latency";
 import type { ArbacDbScope } from "@aooth/arbac-moost";
 import type { DemoUserAttrs } from "./auth/arbac-scope";
+import { ONLINE } from "../online";
 
 const arbac = new MoostArbac<DemoUserAttrs, ArbacDbScope>();
 registerDemoRoles(arbac);
@@ -66,7 +67,9 @@ app.setProvideRegistry(createProvideRegistry([MoostArbac, () => arbac]));
 // replace registry (see aooth e2e-demo).
 app.setReplaceRegistry(createReplaceRegistry([ArbacUserProviderToken, DemoArbacUserProvider]));
 const PORT = Number(process.env.PORT ?? 3200);
-void app.adapter(new MoostHttp()).listen(PORT);
+// Online a body has at most 1 MB: no page of the demo sends more.
+const http = new MoostHttp(ONLINE ? { requestLimits: { maxInflated: 1_048_576 } } : {});
+void app.adapter(http).listen(PORT);
 app.adapter(new MoostWf());
 // `validationErrorTransform()` (CATCH_ERROR priority) catches ValidatorError
 // throws from the global `validatorPipe()` during arg-resolve — controller-

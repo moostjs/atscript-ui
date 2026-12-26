@@ -30,8 +30,8 @@ export const db =
 /** The database without a native addon. */
 function nodeSpace(): DbSpace {
   const driver = new NodeSqliteDriver(DB_PATH);
-  // 64 MB in pages of 4 KB: then a write fails, before visitors fill the disk.
-  if (ONLINE) driver.exec("PRAGMA max_page_count = 16384");
+  // 32 MB in pages of 4 KB: then a write fails, before visitors fill the disk or the memory.
+  if (ONLINE) driver.exec("PRAGMA max_page_count = 8192");
   return new DbSpace(() => new SqliteAdapter(driver), { onClose: () => driver.close() });
 }
 
