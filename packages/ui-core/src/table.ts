@@ -191,13 +191,36 @@ export { createConditionFormat } from "./table/condition-format";
 export {
   createTableExport,
   downloadExport,
+  ExportError,
+  type ExcelExport,
   type ExportCellFormatter,
+  type ExportErrorCode,
+  type ExportSettings,
   type ExportProgress,
   type ExportResult,
   type ExportResultBase,
   type ExportRowsOptions,
   type UseTableExportReturn,
 } from "./table/table-export";
+export {
+  createExportButton,
+  type ExportButton,
+  type ExportButtonHooks,
+  type ExportButtonOptions,
+  type ExportButtonRun,
+} from "./table/export-button";
+export {
+  createExportDialog,
+  type ExportDialog,
+  type ExportDialogChange,
+  type ExportDialogColumn,
+  type ExportDialogOptions,
+  type ExportOption,
+  type ExportPreviewCell,
+  type ExportPreviewSheet,
+  type ExportWay,
+} from "./table/export-dialog";
+export { loadAgain } from "./table/load-again";
 export {
   createUrlQueryBridge,
   type TableUrlQueryRoute,

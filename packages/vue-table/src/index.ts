@@ -77,13 +77,37 @@ export {
 export {
   useTableExport,
   downloadExport,
+  ExportError,
+  type ExcelExport,
   type ExportCellFormatter,
+  type ExportErrorCode,
   type ExportProgress,
   type ExportResult,
   type ExportResultBase,
   type ExportRowsOptions,
+  type ExportSettings,
   type UseTableExportReturn,
 } from "./composables/use-table-export";
+export {
+  useAsExportButton,
+  type UseAsExportButtonOptions,
+  type UseAsExportButtonReturn,
+} from "./composables/use-as-export-button";
+export {
+  useAsExportDialog,
+  type UseAsExportDialogOptions,
+  type UseAsExportDialogReturn,
+} from "./composables/use-as-export-dialog";
+export type {
+  ExportButtonOptions,
+  ExportButtonRun,
+  ExportDialogChange,
+  ExportDialogColumn,
+  ExportOption,
+  ExportPreviewCell,
+  ExportPreviewSheet,
+  ExportWay,
+} from "@atscript/ui-core/table";
 export { useTableSelection, type SelectionPersistence } from "./composables/use-table-selection";
 export { useTableRenderer, type UseTableRendererOptions } from "./composables/use-table-renderer";
 export { useTableNavBridge } from "./composables/use-table-nav-bridge";
@@ -243,7 +267,12 @@ export type {
   PresetSnapshotWire,
   SystemPreset,
   SystemPresetInput,
+  ExportValue,
+  ExportValues,
   UserConfData,
+  XlsxCell,
+  XlsxFormat,
+  XlsxValue,
 } from "@atscript/ui-table";
 export {
   PRESET_ASPECTS,
@@ -266,6 +295,7 @@ export { default as AsAnalyticalTable } from "./components/as-analytical-table.v
 export { default as AsKpis } from "./components/as-kpis.vue";
 export { default as AsChart } from "./components/as-chart.vue";
 export { default as AsTableActions } from "./components/as-table-actions.vue";
+export { default as AsExportButton } from "./components/as-export-button.vue";
 export { default as AsFilters } from "./components/as-filters.vue";
 export { default as AsPresetPicker } from "./components/as-preset-picker.vue";
 export { default as AsStatusBadge } from "./components/as-status-badge.vue";

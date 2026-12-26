@@ -217,6 +217,24 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 
 Other attributes, such as `className`, go to its `<section>`. A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 
+### `<AsExportButton>` {#asexportbutton}
+
+Exports all rows and saves the file: a button that opens [a dialog with the settings](/tables/export-dialog) and shows the progress. Its props are the defaults of the dialog. Guide: [Export](/tables/export).
+
+| Prop                                                                                                                                                  | Default  | Meaning                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`                                                                                                                                              | `"csv"`  | `"csv"` or `"xlsx"`                                                                                                                                              |
+| `filename`, `columns`, `values`, `content`, `totals`, `filters`, `maxGroups`, `csv`, `formatters`, `formatCell`, `pageSize`, `concurrency`, `maxRows` |          | The [options of `exportRows`](/api/react-table-state#usetableexport), read at each start                                                                         |
+| `direct`                                                                                                                                              | `false`  | No dialog: exports at once, with "Cancel" beside the button                                                                                                      |
+| `settings`                                                                                                                                            | —        | The options that are data as one object of the type [`ExportSettings`](/api/react-table-state#usetableexport). A prop of its own wins                            |
+| `choice`, `onChoiceChange`                                                                                                                            | —        | [What the user has chosen](/tables/export-dialog#choice), as `ExportSettings`; `undefined`: the defaults                                                         |
+| `onExported`                                                                                                                                          | —        | Gets the [`ExportResult`](/api/react-table-state#usetableexport), when the file was given to the browser                                                         |
+| `onError`                                                                                                                                             | —        | Gets the error. The button says it by itself. A cancel is none                                                                                                   |
+| `children`                                                                                                                                            | "Export" | The text of the button, or a function that gets `running`, `text` (`"3,000 of 12,345 rows"`, empty before the first answer) and `part`, how far it is in percent |
+| `className`                                                                                                                                           | —        | For the outer element, next to our class                                                                                                                         |
+
+For buttons and a dialog of your own: [`useAsExportButton()`](/api/react-table-state#useasexportbutton), [`useAsExportDialog()`](/api/react-table-state#useasexportdialog).
+
 ### `<AsChart>` {#aschart}
 
 A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
@@ -389,6 +407,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `sortersConfig`                                                                     | `AsSortersConfigProps`   | `columns`, `forceSorters`, `value`, `onChange(sorters)`                                                                                                                                                                                                        |
 | `groupingConfig`                                                                    | `AsGroupingConfigProps`  | `value` (a [`TableGrouping`](/api/ui-table#tablegrouping)), `onChange(grouping)`                                                                                                                                                                               |
 | `groupRowsDialog`                                                                   | `AsGroupRowsDialogProps` | `open`, `onOpenChange(open)`, `row`, `filter`, `onCloseAutoFocus(event)`, which puts the focus back on the group                                                                                                                                               |
+| `exportDialog`                                                                      | `AsExportDialogProps`    | `exporter` (what [`useAsExportButton()`](/api/react-table-state#useasexportbutton) gives; `open` tells whether to show it), `choice`, `onChoiceChange(choice)`                                                                                                 |
 | `chart`                                                                             | `AsChartDrawingProps`    | `chart`, `type`, `labelledby`, `shown`, `show(point)`, `trendId` (the element with the text of the trend, for `aria-describedby` of the list): see [Another drawing](/tables/own-charts#drawing)                                                               |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | —                        | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/react-table-state#dialog-hooks)                                                                                                                                             |
 
@@ -409,6 +428,8 @@ They work inside a table, on their own or around yours:
 | `AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, `AsConfirmDialog`, `AsActionFormDialog` | The dialogs. A table loads them when they are needed. One given in `controls` is there from the start                    |
 | `AsGroupRowsDialog`                                                                           | The [rows of a group](/tables/totals#rows). It takes the props of `groupRowsDialog` above                                |
 | `AsChartBars`, `AsChartColumns`, `AsChartLine`, `AsChartPie`                                  | The drawings of a [chart](/tables/charts). `AsChartPie` is for a donut too. They take the props of `chart` above         |
+
+The [dialog of an export](/tables/export-dialog), `AsExportDialog`, is only in `@atscript/react-table/as-export-dialog`.
 
 ## Cells
 

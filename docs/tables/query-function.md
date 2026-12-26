@@ -138,7 +138,8 @@ export function OrdersPage() {
 - **Give equal rows a fixed order**, for example by adding the key at the end of each sorting. Otherwise a row can be on two pages.
 - `query.controls.$select` has the fields that the table needs. You may return more.
 - The table calls the function again for each page, sorting and search. An answer that comes too late is dropped.
-- `options` is there only for an [export](./export#options) that can be cancelled. Give its `signal` to your request, as above, and a cancel ends that too. If you leave it out, the export still ends at once.
+- **An [export](./export#options) calls it for three pages at the same time**, once the first answer has said how many rows there are. So keep nothing between two calls, such as "the last page".
+- `options` is there only for an export. Give its `signal` to your request, as above, and a cancel ends that too. If you leave it out, the export still ends at once.
 - `<AsWindowTable>`, the [export](./export) and the selection work with it. ["Select all matching"](./select-all-matching) and [the values of a column](./filter-pickers#distinct-values) as a filter do not.
 
 ### Filters {#filters}

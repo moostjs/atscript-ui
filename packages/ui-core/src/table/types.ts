@@ -608,6 +608,8 @@ export interface OfferedTotals {
 export interface GroupedSource {
   /** The app gave the table a grouping, and there is a server. */
   isOn: ComputedRef<boolean>;
+  /** The rows come from a server, which may be able to total them. */
+  hasServer: boolean;
   /** Tells a developer, once, why a table without groups has none. */
   explain: () => void;
   offered: ComputedRef<OfferedTotals>;
@@ -1287,7 +1289,11 @@ export interface ReactiveTableState extends TableStateMethods {
    * filters, sorters, search, force-filters and `$select` projection. Used by
    * `useTableExport` so an export never drifts from what is on screen.
    */
-  buildQuery: (opts?: { columnPaths?: string[]; includeActions?: boolean }) => Uniquery;
+  buildQuery: (opts?: {
+    columnPaths?: string[];
+    withoutTexts?: readonly string[];
+    includeActions?: boolean;
+  }) => Uniquery;
   /**
    * Run one page through the table's configured query function (or its
    * client). The single fetch path — a custom `queryFn` is honoured here too.

@@ -1,5 +1,7 @@
 import { stableValueKey } from "@atscript/ui";
+import type { TotalsGroup } from "@atscript/ui-table";
 import type { AggregateQuery } from "@uniqu/core";
+import { shallowRef, type ShallowRef } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
 import type { Round } from "./rounds";
 
@@ -14,6 +16,8 @@ export interface AskOptions {
   silent: boolean;
   /** It is for the groups in a group: those at the top and the totals over all rows go first. */
   isInner: boolean;
+  /** `false`: whoever asks tells of a failure. Only for an `epoch` of its own. */
+  isReported?: boolean;
 }
 
 /** Open groups have a request each; the rows, and the rest of the page, need room as well. */
@@ -26,6 +30,11 @@ const MAX_KEPT = 50;
  * only so many at a time.
  */
 export interface RequestShare {
+  /**
+   * Reads the groups at the top and the totals over all rows as they are on the page; `undefined`
+   * while no part shows groups.
+   */
+  shown: ShallowRef<(() => { groups: TotalsGroup[]; all: TotalsGroup | undefined }) | undefined>;
   /** Refreshes a part has asked for by itself. */
   refreshes: number;
   ask: (query: AggregateQuery, options: AskOptions) => Promise<readonly Row[]>;
@@ -78,7 +87,11 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
     }
   }
 
-  function create(key: string, query: AggregateQuery, silent: boolean, isInner: boolean): Request {
+  function create(
+    key: string,
+    query: AggregateQuery,
+    { silent, isInner, isReported = true }: AskOptions,
+  ): Request {
     const abort = new AbortController();
     let resolve!: (rows: readonly Row[]) => void;
     let reject!: (error: unknown) => void;
@@ -105,10 +118,12 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
           },
           (error) => {
             if (isOver) return;
-            if (!one.silent || !hasFailed) {
-              grouped.reportError(toError(error), one.silent ? "refresh" : "query");
+            if (isReported) {
+              if (!one.silent || !hasFailed) {
+                grouped.reportError(toError(error), one.silent ? "refresh" : "query");
+              }
+              hasFailed = true;
             }
-            hasFailed = true;
             end();
             reject(error);
             sendNext();
@@ -130,6 +145,7 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
   }
 
   return {
+    shown: shallowRef(),
     refreshes: 0,
     refs: {
       get: (round, fields) => refs.get(refsKey(round, fields)),
@@ -138,12 +154,13 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
         refs.set(refsKey(round, fields), list);
       },
     },
-    async ask(query, { epoch, signal, silent, isInner }) {
+    async ask(query, options) {
+      const { epoch, signal, silent, isInner } = options;
       signal.throwIfAborted();
       // The order of `$sort` counts, that of other keys does not.
       const order = Object.keys(query.controls.$sort ?? {});
       const key = [epoch, order, stableValueKey(query)].join(" ");
-      const one = requests.get(key) ?? create(key, query, silent, isInner);
+      const one = requests.get(key) ?? create(key, query, options);
       one.users++;
       one.silent &&= silent;
       one.isInner &&= isInner;

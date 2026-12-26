@@ -318,6 +318,7 @@ watch(
           :select-mode="select"
           :can-toggle-select="canWrite && !selection"
           :filters-overflow="tableMeta?.filtersOverflow"
+          :export-file="tableMeta?.exportFile"
           @toggle-select-mode="toggleSelectMode"
         />
 

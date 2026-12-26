@@ -93,10 +93,12 @@ describe("a column of amounts", () => {
     });
   });
 
-  it("is exported in the main unit, without the currency", async () => {
+  it("is exported in the main unit, with the currency beside it", async () => {
     const { state } = await table();
     const result = await createTableExport(state).exportRows({ columns: ["total", "fee"] });
-    expect(result).toMatchObject({ csv: "Total,Fee\r\n19.99,2.50\r\n1999,\r\n1999,\r\n" });
+    expect(result).toMatchObject({
+      csv: "Total,Currency,Fee\r\n19.99,EUR,2.50\r\n1999,JPY,\r\n1999,,\r\n",
+    });
   });
 
   it("is sorted by the stored number", async () => {

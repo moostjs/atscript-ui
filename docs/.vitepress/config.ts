@@ -370,6 +370,8 @@ const tablesSidebar = [
       { text: "Selection", link: "/tables/selection" },
       { text: "Select All Matching Rows", link: "/tables/select-all-matching" },
       { text: "Export", link: "/tables/export" },
+      { text: "Export Dialog", link: "/tables/export-dialog" },
+      { text: "Export on the Server", link: "/tables/export-server" },
     ],
   },
   {

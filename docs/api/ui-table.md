@@ -23,7 +23,7 @@ const filter = filtersToUniqueryFilter({
 // { $and: [{ status: "open" }, { total: { $gt: 100 } }] }
 ```
 
-`@atscript/ui-table/csv` has only [`toCsv()` and `csvCell()`](#tocsv), and loads nothing else.
+Some parts have an address of their own, so that a server or a page loads them alone: `@atscript/ui-table/csv` with [`toCsv()` and `csvCell()`](#tocsv), `@atscript/ui-table/xlsx` with [`createXlsx()`](#createxlsx), and `@atscript/ui-table/typed-sheet` with [`typedSheet()`](#typedsheet). The first two load nothing else.
 
 **Texts for people.** Functions that write words take a last parameter `t`, the [texts of a language](/api/ui-values#usertext). Without it, they use the language of the app.
 
@@ -566,38 +566,148 @@ type ExportScalar = string | number | boolean | null;
 | `escapeFormulas` | `true`  | Puts a `'` before a text that a spreadsheet would run as a formula: `=1+1`. Numbers stay, also `"-12.50"`. **Set `false` only for a file that no person opens in a spreadsheet** |
 | `delimiter`      | `","`   | `";"` for Excel in many European languages                                                                                                                                       |
 
+### `createXlsx()` {#createxlsx}
+
+```typescript
+// import { createXlsx } from "@atscript/ui-table/xlsx";
+function createXlsx(options?: XlsxOptions): XlsxBook;
+
+interface XlsxOptions {
+  /** For each `Date`: Excel has no time zones. Default: that of the computer. */
+  timeZone?: string;
+}
+
+interface XlsxBook {
+  /** The sheets stand in the file in this order. Any of them takes rows at any time. */
+  sheet: (name: string, columns: readonly XlsxColumn[], options?: XlsxSheetOptions) => XlsxSheet;
+  /** Texts longer than a cell can hold: they end with "…". */
+  readonly cutTexts: number;
+  finish: () => Promise<Blob>;
+}
+
+interface XlsxColumn {
+  label: string;
+  /** In characters. */
+  width?: number;
+}
+
+interface XlsxSheetOptions {
+  /** The header has filter buttons. Default `true`. */
+  filter?: boolean;
+  /** The largest `level` of the rows to come. */
+  levels?: number;
+}
+
+interface XlsxSheet {
+  /** Excel does not take every name, nor one twice. */
+  readonly name: string;
+  readonly rowCount: number;
+  add: (rows: readonly (readonly XlsxCell[])[], style?: XlsxRowStyle) => Promise<void>;
+  /** The filter buttons leave the rows from here on alone. */
+  endData: () => void;
+}
+
+interface XlsxRowStyle {
+  bold?: boolean;
+  /** How deep the rows stand in the groups above them, up to 7: Excel can fold them. */
+  level?: number;
+}
+```
+
+Writes an Excel file, in a browser or in Node.js. Wait for each `add`: the rows are packed as they come, and only the packed part is kept. The same rows give the same file. `XLSX_MAX_ROWS` is how many rows a sheet holds, its header among them, and `XLSX_TYPE` the content type of the file.
+
+```typescript
+type XlsxValue = string | number | boolean | Date | null | undefined;
+type XlsxCell = XlsxValue | { value: XlsxValue; format?: XlsxFormat };
+
+interface XlsxFormat {
+  /** An ISO 4217 code: `EUR 1,234.50`. */
+  currency?: string;
+  /** `12 kg` */
+  unit?: string;
+  /** After the decimal point. */
+  digits?: number;
+  /** A date: the day alone, or with its time. */
+  date?: "day" | "time";
+}
+```
+
+- A text is always a text, also `"007"` and `"=1+1"`. With a `format` it can be a number, `{ value: "12.50", format: { digits: 2 } }`, or a date, `{ value: "2026-10-05", format: { date: "day" } }`.
+- A number with more than 15 digits and a date before March 1900 are written as texts, as Excel has none of them.
+- More than 1,048,576 rows or 16,384 columns in a sheet throw an error, and so does a file over 4 GB.
+
+### `typedSheet()` {#typedsheet}
+
+```typescript
+// import { typedSheet } from "@atscript/ui-table/typed-sheet";
+function typedSheet(
+  type: TableDef["type"],
+  paths: readonly string[],
+  options?: TypedSheetOptions,
+): TypedSheet;
+
+/** `values` as in the export of a table: `{ customerId: ["raw", "label"] }`. */
+interface TypedSheetOptions extends CellTextOptions {
+  values?: ExportValues;
+}
+/** As a cell of a table shows it, the text of a code alone, or as it is stored. */
+type ExportValue = "cell" | "label" | "raw";
+/** Two for one path make two columns. */
+type ExportValues =
+  | ExportValue
+  | Readonly<Record<string, ExportValue | readonly ExportValue[] | undefined>>;
+
+interface TypedSheet {
+  columns: XlsxColumn[];
+  row: (row: object) => XlsxCell[];
+}
+```
+
+The columns and cells of `createXlsx()` from a type, for [a file on a server](/tables/export-server#excel). `paths` are those of [`formatFieldValue()`](#formatfieldvalue): they lead into objects and, by an index, into lists. An amount whose currency is in another field has a column with that currency beside it, unless `paths` has it. It throws when the type has no field at a path.
+
 ### `collectExportRows()` {#collectexportrows}
 
 ```typescript
-function collectExportRows<T = Record<string, unknown>>(opts: {
+function collectExportRows<T = Record<string, unknown>>(
+  opts: CollectExportRowsOptions<T>,
+): Promise<{ rows: T[]; total?: number }>;
+
+interface CollectExportRowsOptions<T = Record<string, unknown>> {
   query: Uniquery;
   fetchPage: ExportPageFetcher;
-  /** Default `500`. */
+  /** Default `1000`. */
   pageSize?: number;
+  /** Requests at the same time, after the first one. Default `3`. */
+  concurrency?: number;
   /** Stops after so many rows. */
   maxRows?: number;
   signal?: AbortSignal;
   onProgress?: (done: number, total?: number) => void;
   /** Turns each row into what you keep of it. */
   mapRow?: (row: Record<string, unknown>) => T;
-}): Promise<{ rows: T[]; total?: number }>;
+  /** Takes each page, in order. The result has no `rows` then, and the next pages wait for it. */
+  onRows?: (rows: T[]) => void | Promise<void>;
+  /** The fields that name a row, for an endpoint that gives fewer rows at once than asked for. */
+  primaryKeys?: readonly string[];
+}
 
 /** `page` counts from 1. */
 type ExportPageFetcher = (
   query: Uniquery,
   page: number,
   size: number,
-  /** There when the export has a `signal`. */
   options?: { signal: AbortSignal },
 ) => Promise<ExportPage>;
 interface ExportPage {
   data: Record<string, unknown>[];
   /** How many rows there are in all. */
   count?: number;
+  /** The page size used, if it is smaller than asked for. */
+  itemsPerPage?: number;
 }
 ```
 
-Loads all rows of a query, page by page. When `signal` is aborted, it throws an `ExportAbortError` at once, whose `name` is `"AbortError"`. Pass the `options` of `fetchPage` on to your request, and it is cancelled too.
+Loads all rows of a query. The first page brings the `count`; then several are loaded at the same time, and the rows keep their order. Without a `count`, one page follows the other until one is short. When `signal` is aborted, it throws an `ExportAbortError` at once, whose `name` is `"AbortError"`. Pass the `options` of `fetchPage` on to your request: an abort, or another page that fails, cancels it too.
 
 ::: warning Give the query a clear order
 Rows with equal values may change places between two pages: then one is twice in the file, and another is missing. `withStableOrder()` adds the primary key to the sorting:
@@ -615,7 +725,7 @@ import { collectExportRows, toCsv, withStableOrder } from "@atscript/ui-table";
 const client = new Client("/api/orders");
 const { rows } = await collectExportRows({
   query: withStableOrder({ filter: { status: "open" }, controls: { $sort: { due: 1 } } }, ["id"]),
-  fetchPage: (query, page, size) => client.pages(query, page, size),
+  fetchPage: (query, page, size, options) => client.pages(query, page, size, options),
   mapRow: (row) => [String(row.id), String(row.total)],
 });
 const csv = toCsv(["No.", "Total"], rows, { bom: true });
@@ -631,7 +741,7 @@ function resolveExportValue(
 ): ExportScalar;
 ```
 
-The value of a cell for a file: words where the cell shows words, as a label or `Yes`. Numbers and decimals stay plain, a `Date` becomes an ISO text, a list its items with commas, another object JSON. With the `textOptions` of a table, the file reads like the screen.
+The value of a cell for a file: words where the cell shows words, as a label or `Yes`. Numbers and decimals stay plain, a moment becomes `2026-10-05 12:30` in the `timeZone` of `opts` and a day `2026-10-05`, a list its items with commas, another object JSON. With the `textOptions` of a table, the file reads like the screen.
 
 ## Cell texts {#cell-text}
 
@@ -1024,6 +1134,7 @@ Exported for the packages for Vue and React, and for an adapter of your own. An 
 | `planFetch`, `PlanFetchArgs`, `FetchPlan`, `FetchPlanMode`                                                                             | which rows a table with all rows loads next                                                                                                         |
 | `pageAlignedBlocksFor`, `PageAlignedBlock`, `blockStartFor`, `clampTopIndex`, `walkForwardAbsorb`, `walkBackwardAbsorb`, `MergeResult` | the blocks of rows of such a table                                                                                                                  |
 | `planVirtualRows`, `VirtualRows`, `VirtualRowsOptions`, `VirtualRowItem`, `DEFAULT_ROW_HEIGHT_PX`                                      | which rows are drawn while the user scrolls                                                                                                         |
-| `DEFAULT_EXPORT_PAGE_SIZE`                                                                                                             | the default of `pageSize`: 500                                                                                                                      |
+| `DEFAULT_EXPORT_PAGE_SIZE`                                                                                                             | the default of `pageSize`: 1000                                                                                                                     |
+| `DEFAULT_EXPORT_CONCURRENCY`                                                                                                           | the default of `concurrency`: 3                                                                                                                     |
 | `getColumnWidth`                                                                                                                       | a width in `em` by the type of a column. A table does not use it: its widths are in `columnWidths`                                                  |
 | `cellAsString`, `errorMessage`, `tabOfKey`, `textAround`, `weekStartOf`                                                                | small helpers of the components                                                                                                                     |

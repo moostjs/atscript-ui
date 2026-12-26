@@ -95,7 +95,7 @@ The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup
 - [Actions](./actions): buttons that run on the server
 - [Who May Do What](./action-availability), [Actions That Are Links](./action-links), [Actions of One Screen](./row-actions), [Your Own Action Button](./run-actions)
 - [Selection](./selection) and [Select All Matching Rows](./select-all-matching)
-- [Export](./export): a CSV file of all pages
+- [Export](./export): an Excel or a CSV file of all pages
 
 ## Links and saved views
 

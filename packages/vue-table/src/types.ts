@@ -113,6 +113,13 @@ export interface TAsTableControls {
   groupRowsDialog?: Component | null;
 
   /**
+   * The settings before an export of `<AsExportButton>`. Gets `exporter`, what
+   * `useAsExportButton()` gives, and `v-model:choice`. `null`: the button exports at once. Default
+   * `AsExportDialog`.
+   */
+  exportDialog?: Component | null;
+
+  /**
    * The drawing of every `<AsChart>`, with the props {@link AsChartDrawingProps}. Default:
    * `AsChartBars`, `AsChartColumns`, `AsChartLine` or `AsChartPie`, by the type of the chart.
    */

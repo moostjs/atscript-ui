@@ -152,6 +152,11 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsDecimalPartProps`](/api/react-form-controls#useasdecimal) (React) ·
 [`asDropdownShortcuts`](/api/ui-styles#by-component) ·
 [`AsErrorDismiss`](/api/vue-form#composables-custom-container-renderers) (Vue) ·
+`AsExportButton` ([Vue](/api/vue-table#asexportbutton), [React](/api/react-table#asexportbutton)) ·
+[`asExportButtonShortcuts`](/api/ui-styles#by-component) ·
+`AsExportDialog` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
+[`AsExportDialogProps`](/api/react-table#astablecontrols) (React) ·
+[`asExportDialogShortcuts`](/api/ui-styles#by-component) ·
 [`AsExtractorOptions`](/api/ui-styles#component-class-maps) ·
 `AsField` ([Vue](/api/vue-form#asfield), [React](/api/react-form#asfield)) ·
 [`AsFieldComponent`](/api/react-form#astypecomponents) (React) ·
@@ -398,6 +403,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`codeOf`](/api/ui-values#arrangetext) ·
 [`coerceNumericText`](/api/ui-values#exact-numbers) ·
 [`collectExportRows`](/api/ui-table#collectexportrows) ·
+[`CollectExportRowsOptions`](/api/ui-table#collectexportrows) ·
 [`ColumnDef`](/api/ui-tables#columndef) ·
 [`columnDefaultCondition`](/api/ui-table#conditions-per-type) ·
 [`columnFilterConditions`](/api/ui-table#conditions-per-type) ·
@@ -449,6 +455,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`createIconsLoader`](/api/ui-styles#createiconsloader) ·
 [`createStaticTableState`](/api/vue-table-state#usetable) (Vue) ·
 [`createTableDef`](/api/ui-tables#createtabledef) ·
+[`createXlsx`](/api/ui-table#createxlsx) ·
 [`csvCell`](/api/ui-table#tocsv) ·
 [`CsvOptions`](/api/ui-table) ·
 [`currencyDigits`](/api/ui-values#tomainunit) ·
@@ -510,16 +517,30 @@ What only an adapter for another framework needs is not in this list: it stands 
 `EnterAction` ([Vue](/api/vue-table-state#usetablenavbridge), [React](/api/react-table-state)) ·
 [`escapeRegex`](/api/ui-table#parsecolumnfilterinput) ·
 `evaluatePasswordPolicies` ([Vue](/api/vue-aooth#evaluatepasswordpolicies), [React](/api/react-aooth#evaluatepasswordpolicies)) ·
+`ExcelExport` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`EXPECT_ARRAY_UNIQUE_ITEMS`](/api/ui#annotation-key-constants) ·
 [`EXPECT_MAX_LENGTH`](/api/ui#annotation-key-constants) ·
 `ExportAbortError` ([Vue](/api/vue-table-state), [React](/api/react-table-state), [ui-table](/api/ui-table#collectexportrows)) ·
+`ExportButtonOptions` ([Vue](/api/vue-table-state#useasexportbutton), [React](/api/react-table-state#useasexportbutton)) ·
+`ExportButtonRun` ([Vue](/api/vue-table-state#useasexportbutton), [React](/api/react-table-state#useasexportbutton)) ·
 `ExportCellFormatter` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`ExportDialogChange` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
+`ExportDialogColumn` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
+`ExportError` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`ExportErrorCode` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`ExportOption` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
 [`ExportPage`](/api/ui-table#collectexportrows) ·
 [`ExportPageFetcher`](/api/ui-table#collectexportrows) ·
+`ExportPreviewCell` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
+`ExportPreviewSheet` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
 `ExportResult` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `ExportResultBase` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `ExportRowsOptions` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`ExportScalar`](/api/ui-table#tocsv) ·
+`ExportSettings` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`ExportValue` ([Vue](/api/vue-table-state), [React](/api/react-table-state), [ui-table](/api/ui-table#typedsheet)) ·
+`ExportValues` ([Vue](/api/vue-table-state), [React](/api/react-table-state), [ui-table](/api/ui-table#typedsheet)) ·
+`ExportWay` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
 `extractIdentifier` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`extractLiteralOptions`](/api/ui-forms#extractliteraloptions) ·
 [`extractMeasurement`](/api/ui-values#extractmeasurement) ·
@@ -1010,7 +1031,10 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TValidatorContext`](/api/ui-fns#tvalidatorcontext) ·
 [`TVueTableActionInfo`](/api/vue-table-state#usetableactions) (Vue) ·
 [`TVunorShortcut`](/api/ui-styles#defineshortcuts) ·
-[`TypedClientFactory`](/api/ui-clients#getdefaultclientfactory)
+[`TypedClientFactory`](/api/ui-clients#getdefaultclientfactory) ·
+[`typedSheet`](/api/ui-table#typedsheet) ·
+[`TypedSheet`](/api/ui-table#typedsheet) ·
+[`TypedSheetOptions`](/api/ui-table#typedsheet)
 
 ### U
 
@@ -1162,6 +1186,12 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UseAsDualInputOptions`](/api/vue-form-controls) (Vue) ·
 [`UseAsDualInputReturn`](/api/vue-form-controls#useasdualinput) (Vue) ·
 `useAsErrorDismiss` ([Vue](/api/vue-form#composables-custom-container-renderers), [React](/api/react-form)) ·
+`useAsExportButton` ([Vue](/api/vue-table-state#useasexportbutton), [React](/api/react-table-state#useasexportbutton)) ·
+[`UseAsExportButtonOptions`](/api/vue-table-state#useasexportbutton) (Vue) ·
+`UseAsExportButtonReturn` ([Vue](/api/vue-table-state#useasexportbutton), [React](/api/react-table-state#useasexportbutton)) ·
+`useAsExportDialog` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
+`UseAsExportDialogOptions` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
+`UseAsExportDialogReturn` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
 `useAsField` ([Vue](/api/vue-form#useasfield), [React](/api/react-form#useasfield)) ·
 `UseAsFieldOptions` ([Vue](/api/vue-form), [React](/api/react-form)) ·
 `UseAsFieldReturn` ([Vue](/api/vue-form#useasfield-opts), [React](/api/react-form#useasfield)) ·
@@ -1387,5 +1417,19 @@ What only an adapter for another framework needs is not in this list: it stands 
 `WfNext` ([Vue](/api/vue-wf#wffinished), [React](/api/react-wf#wffinished), [moost-wf](/api/moost-wf#wffinished)) ·
 [`wfShortcuts`](/api/ui-styles#shortcuts) ·
 [`withStableOrder`](/api/ui-table#collectexportrows)
+
+### X
+
+[`XLSX_MAX_ROWS`](/api/ui-table#createxlsx) ·
+[`XLSX_TYPE`](/api/ui-table#createxlsx) ·
+[`XlsxBook`](/api/ui-table#createxlsx) ·
+[`XlsxCell`](/api/ui-table#createxlsx) ·
+[`XlsxColumn`](/api/ui-table#createxlsx) ·
+[`XlsxFormat`](/api/ui-table#createxlsx) ·
+[`XlsxOptions`](/api/ui-table#createxlsx) ·
+[`XlsxRowStyle`](/api/ui-table#createxlsx) ·
+[`XlsxSheet`](/api/ui-table#createxlsx) ·
+[`XlsxSheetOptions`](/api/ui-table#createxlsx) ·
+[`XlsxValue`](/api/ui-table#createxlsx)
 
 <!-- /generated -->

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  AsExportButton,
   AsFilterField,
   AsFilters,
   AsPresetPicker,
@@ -17,6 +18,8 @@ interface TableToolbarProps {
   /** Left out: the user cannot switch the checkboxes on. */
   onToggleSelect?: () => void;
   filtersOverflow?: { maxVisible: number };
+  /** Shows the button to export. */
+  exportFile?: string;
 }
 
 const TABS: [ConfigTab, string, string][] = [
@@ -30,6 +33,7 @@ export function TableToolbar({
   isMulti,
   onToggleSelect,
   filtersOverflow,
+  exportFile,
 }: TableToolbarProps) {
   const table = useTableContext();
   const searchable = useTableState((state) => state.tableDef?.searchable);
@@ -60,6 +64,15 @@ export function TableToolbar({
         <div className="as-page-header-actions">
           <AsPresetPicker />
           <AsTableActions />
+          {exportFile && (
+            <AsExportButton
+              format="xlsx"
+              filename={exportFile}
+              totals
+              filters
+              data-testid="table-export"
+            />
+          )}
           <button type="button" className="as-page-toolbar-btn" onClick={() => void table.query()}>
             <span className="i-as-refresh" aria-hidden="true" />
             <span>Refresh</span>

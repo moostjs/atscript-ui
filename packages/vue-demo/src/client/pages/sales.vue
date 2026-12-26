@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import {
   AsAnalyticalTable,
   AsChart,
+  AsExportButton,
   AsFilters,
   AsKpis,
   AsPresetPicker,
@@ -93,8 +94,31 @@ const { loaded } = useMe();
             <div class="as-page-header-eyebrow">atscript-ui demo · Totals</div>
             <h1 class="as-page-header-title">Sales</h1>
           </div>
-          <div class="as-page-header-actions">
+          <div class="as-page-header-actions flex-wrap max-w-full">
             <AsPresetPicker />
+            <!-- The dialog first, then two files at once. -->
+            <AsExportButton
+              format="xlsx"
+              filename="sales"
+              content="both"
+              totals
+              filters
+              data-testid="sales-export"
+            />
+            <AsExportButton direct filename="sales" :csv="{ bom: true }" data-testid="sales-csv">
+              <template #default="{ running, text }">{{ running ? text : "CSV" }}</template>
+            </AsExportButton>
+            <AsExportButton
+              direct
+              format="xlsx"
+              filename="sales"
+              content="both"
+              totals
+              filters
+              data-testid="sales-excel"
+            >
+              <template #default="{ running, text }">{{ running ? text : "Excel" }}</template>
+            </AsExportButton>
             <button type="button" class="as-page-toolbar-btn" @click="state.query()">
               <span class="i-as-refresh" aria-hidden="true" />
               <span>Refresh</span>

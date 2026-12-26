@@ -309,6 +309,83 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** Why a currency cannot be chosen now. */
   UI_KPI_NO_ROWS: "No rows with these filters",
   UI_KPI_FAILED: "The key figures could not be loaded.",
+  // ── Export ────────────────────────────────────────────────
+  UI_EXPORT: "Export",
+  UI_EXPORT_RUNNING: "Export is running",
+  UI_EXPORT_PROGRESS: "{count} of {total} rows",
+  /** While it is not known how many there are. */
+  UI_EXPORT_PROGRESS_OPEN: "{count} rows",
+  UI_EXPORT_PROGRESS_GROUPS: "{count} groups",
+  UI_EXPORT_CANCEL: "Cancel the export",
+  UI_EXPORT_CANCELLED: "Export cancelled",
+  UI_EXPORT_DONE: "Export finished",
+  UI_EXPORT_FAILED: "The export did not work, and nothing was saved. Try again.",
+  UI_EXPORT_TOO_MANY_ROWS:
+    "Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.",
+  UI_EXPORT_WRITER_NOT_LOADED:
+    "The part that writes Excel files could not be loaded. Try again, or load the page anew.",
+  // In the dialog
+  UI_EXPORT_DESCRIPTION: "What the file has, and how it starts.",
+  /** Above the settings: what is exported. */
+  UI_EXPORT_ROWS: "{count} rows",
+  UI_EXPORT_ROWS_ALL: "All rows",
+  UI_EXPORT_GROUPS_OF: "The groups of {count} rows",
+  UI_EXPORT_GROUPS_ALL: "All groups",
+  UI_EXPORT_LONG: "So many rows can take a minute. You can go on working here meanwhile.",
+  UI_EXPORT_TOO_LONG: "An Excel sheet holds {max} rows. Set more filters, or take CSV.",
+  UI_EXPORT_LAST_TIME: "These are your settings from last time.",
+  UI_EXPORT_USUAL: "Back to the usual ones",
+  UI_EXPORT_FILE: "File",
+  UI_EXPORT_CONTENT: "Contents",
+  UI_EXPORT_CONTENT_ROWS: "Rows",
+  UI_EXPORT_CONTENT_GROUPS: "Groups",
+  UI_EXPORT_CONTENT_BOTH: "Both",
+  /** How the references are written: a customer, a seller. */
+  UI_EXPORT_NAMES: "Names",
+  UI_EXPORT_AS_SHOWN: "As in the table",
+  UI_EXPORT_NAME: "Name",
+  UI_EXPORT_KEY: "ID",
+  UI_EXPORT_NAME_AND_KEY: "Name and ID",
+  /** The columns are written in different ways. */
+  UI_EXPORT_DIFFERS: "differs, see Columns",
+  /** How a choice such as a status is written. */
+  UI_EXPORT_CHOICE_TEXT: "Text",
+  UI_EXPORT_CHOICE_CODE: "Code",
+  UI_EXPORT_CHOICE_BOTH: "Text and code",
+  UI_EXPORT_ALSO: "Also",
+  UI_EXPORT_TOTALS: "Totals below",
+  UI_EXPORT_FILTERS: "A sheet with the filters",
+  UI_EXPORT_ONLY_EXCEL: "only in Excel",
+  UI_EXPORT_COLUMNS_ALL: "all {count} of the table",
+  UI_EXPORT_COLUMNS_SOME: "{count} of {total}",
+  /** Names the choice beside a column. */
+  UI_EXPORT_COLUMN_AS: "{label} in the file",
+  UI_EXPORT_PREVIEW: "How the file starts",
+  UI_EXPORT_SHEETS: "Sheets",
+  UI_EXPORT_MORE_ROWS: "and {count} more rows",
+  UI_EXPORT_MORE_ROWS_OPEN: "and all other rows",
+  UI_EXPORT_MORE_GROUPS: "and all other groups",
+  UI_EXPORT_HIDE: "Hide",
+  UI_EXPORT_HIDE_HINT:
+    "You can hide this and go on working. The button on the page shows how far it is.",
+  // In the Excel file
+  /** The column beside an amount whose currency stands in a field of the row. */
+  UI_EXPORT_CURRENCY: "Currency",
+  UI_EXPORT_UNIT: "Unit",
+  /** The heading of a column with the key of a reference. */
+  UI_EXPORT_ID: "{label} ID",
+  // The headings when a column is there twice
+  /** The stored value of a choice, `paid` beside "Paid". */
+  UI_EXPORT_CODE: "{label} code",
+  /** Any other value as it is stored. */
+  UI_EXPORT_RAW: "{label} (stored value)",
+  /** The text of a reference beside the text with its key. */
+  UI_EXPORT_TEXT: "{label} (text)",
+  UI_EXPORT_DATE: "Exported on",
+  UI_EXPORT_SEARCH: "Search",
+  /** The last line, when the file does not have all. */
+  UI_EXPORT_ROWS_CUT: "There are more rows. Only the first {count} are in this file.",
+  UI_EXPORT_GROUPS_CUT: "There are more groups. Only {count} are in this file.",
 
   // ── Filters ───────────────────────────────────────────────
   UI_FILTER_TITLE: "Filter",

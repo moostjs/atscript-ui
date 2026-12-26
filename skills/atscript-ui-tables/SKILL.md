@@ -9,7 +9,7 @@ description: >-
   `createDefaultCellTypes`, `displayColumns`); row and bulk actions
   (`@DbAction`, `rowActions`, `@action`), "select all matching"; totals per
   group, KPI tiles, dashboards (`<AsAnalyticalTable>`, `<AsKpis>`), charts
-  (`<AsChart>`, `useTableChart`); CSV export; the table in the URL
+  (`<AsChart>`, `useTableChart`); Excel and CSV export; the table in the URL
   (`useTableUrlQuery`); saved views (`preset`), `useAppPrefs`; `queryFn`,
   `forceFilters`, local `rows`; own design: cards on a phone, own `<table>`
   (headless), dialogs (`controls`); editing a row in a form. Out of scope:

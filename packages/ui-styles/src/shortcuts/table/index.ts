@@ -9,6 +9,8 @@ import { asColumnMenuShortcuts } from "./as-column-menu";
 import { asConfigDialogShortcuts } from "./as-config-dialog";
 import { asConfigTabShortcuts } from "./as-config-tab";
 import { asConfirmDialogShortcuts } from "./as-confirm-dialog";
+import { asExportButtonShortcuts } from "./as-export-button";
+import { asExportDialogShortcuts } from "./as-export-dialog";
 import { asFilterDialogShortcuts } from "./as-filter-dialog";
 import { asFilterFieldShortcuts } from "./as-filter-field";
 import { asFiltersShortcuts } from "./as-filters";
@@ -45,6 +47,8 @@ export {
   asConfigDialogShortcuts,
   asConfigTabShortcuts,
   asConfirmDialogShortcuts,
+  asExportButtonShortcuts,
+  asExportDialogShortcuts,
   asFilterDialogShortcuts,
   asFilterFieldShortcuts,
   asFiltersShortcuts,
@@ -105,5 +109,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asGroupingShortcuts,
   asKpisShortcuts,
   asNameBubbleShortcuts,
+  asExportButtonShortcuts,
+  asExportDialogShortcuts,
   asChartShortcuts,
 ]);

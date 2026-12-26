@@ -18,6 +18,7 @@ const GROUPS = {
   UI_GROUP_: "Groups and totals",
   UI_CHART_: "Charts",
   UI_KPI_: "Key figures",
+  UI_EXPORT: "Export",
   UI_FILTER_: "Filters",
   UI_DATE: "Date shortcuts",
   UI_ACTION_: "Actions of a table",

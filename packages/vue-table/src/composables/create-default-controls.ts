@@ -28,6 +28,8 @@ import {
  * lazy-mounts it only when an `@InputForm` action is detected. To override
  * or eager-load, import from `@atscript/vue-table/as-action-form-dialog`
  * and assign it as the `actionFormDialog` entry on this map.
+ *
+ * `exportDialog` is not seeded either: the export button loads it when it opens first.
  */
 export function createDefaultControls(): TAsTableControls {
   return {

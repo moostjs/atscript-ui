@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ExportValues } from "@atscript/ui-table";
 import type { Uniquery } from "@uniqu/core";
 import { createTableExport, downloadExport } from "./table-export";
 import { mockColumn, startTableState, stubClient } from "../__tests__/table-helpers";
@@ -80,6 +81,64 @@ describe("createTableExport", () => {
     expect(result.format === "rows" && result.rows[0]).toEqual(["s0 (n0)"]);
   });
 
+  it("a code as its key and its text in two columns, and the text is asked for only then", async () => {
+    const { state, seen } = setup({
+      columns: [
+        mockColumn("id", { label: "Order" }),
+        mockColumn("name", {
+          label: "Customer Id",
+          valueLabel: { path: "secret", arrangement: "textKey" },
+          selectWith: ["secret"],
+        }),
+        mockColumn("secret"),
+      ],
+    });
+    const { exportRows } = createTableExport(state);
+    const columns = ["id", "name"];
+    const two = await exportRows({
+      format: "rows",
+      columns,
+      values: { name: ["raw", "label"], unknown: "raw" },
+    });
+    expect(two).toMatchObject({
+      columns: ["Order", "Customer Id", "Customer"],
+      columnPaths: ["id", "name", "name"],
+    });
+    expect(two.format === "rows" && two.rows[0]).toEqual([0, "n0", "s0"]);
+    expect(seen.at(-1)!.query.controls!.$select).toEqual(["id", "name", "secret"]);
+
+    const raw = await exportRows({ columns, values: "raw" });
+    expect(raw.format === "csv" && raw.csv.split("\r\n").slice(0, 2)).toEqual([
+      "Order,Customer Id",
+      "0,n0",
+    ]);
+    expect(seen.at(-1)!.query.controls!.$select).toEqual(["id", "name"]);
+  });
+
+  it("reads no dictionary for what is written as it is stored", async () => {
+    const { state } = setup();
+    const load = vi.fn(async (_columns: readonly { path: string }[]) => {});
+    state.loadValueTexts = load as never;
+    await createTableExport(state).exportRows({ columns: ["id", "name"], values: { id: "raw" } });
+    expect(load.mock.calls.flatMap(([columns]) => columns.map(({ path }) => path))).toEqual([
+      "name",
+    ]);
+  });
+
+  it("a formatter gives way to the stored value of a column named for it alone", async () => {
+    const { state } = setup({ total: 1, displayColumns: [{ key: "score", label: "Score" }] });
+    const { exportRows } = createTableExport(state);
+    const formatters = { name: () => "mine", score: () => 9 };
+    const read = async (values: ExportValues) => {
+      const columns = ["name", "score"];
+      const out = await exportRows({ format: "rows", columns, formatters, values });
+      return out.format === "rows" && out.rows[0];
+    };
+    expect(await read("raw")).toEqual(["mine", 9]);
+    expect(await read({ name: "raw", score: "raw" })).toEqual(["n0", 9]);
+    expect(await read({ name: ["raw", "cell"] })).toEqual(["n0", "mine", 9]);
+  });
+
   it("keeps the active filters, search and sorters, and appends the pk as a tiebreaker", async () => {
     const { state, seen } = setup();
     state.sorters.value = [{ field: "name", direction: "desc" }];
@@ -110,6 +169,32 @@ describe("createTableExport", () => {
       [25, 25],
     ]);
     expect(exporting.value).toBe(false);
+  });
+
+  it("asks for 1000 rows at a time: the first alone, then three side by side", async () => {
+    const { state } = setup();
+    let running = 0;
+    const most: number[] = [];
+    const queryFn = vi.fn(async (_query: Uniquery, page: number, size: number) => {
+      most.push(++running);
+      await new Promise((resolve) => setTimeout(resolve));
+      running--;
+      const start = (page - 1) * size;
+      const data = Array.from({ length: Math.min(size, 5500 - start) }, (_, i) => ({
+        id: start + i,
+      }));
+      return { data, count: 5500, page, itemsPerPage: size, pages: 6 };
+    });
+    state.fetchPage = queryFn;
+    const { exportRows } = createTableExport(state);
+    const result = await exportRows({ format: "rows", columns: ["id"] });
+    expect(result.format === "rows" && result.rows.map(([id]) => id)).toEqual(
+      Array.from({ length: 5500 }, (_, i) => i),
+    );
+    expect(queryFn.mock.calls.map(([, page, size]) => [page, size])).toEqual(
+      [1, 2, 3, 4, 5, 6].map((page) => [page, 1000]),
+    );
+    expect([most[0], Math.max(...most)]).toEqual([1, 3]);
   });
 
   it("aborts between pages and clears the in-flight flag", async () => {
@@ -148,10 +233,11 @@ describe("createTableExport", () => {
       const { exportRows, exporting } = createTableExport(state);
       const controller = new AbortController();
       const run = exportRows({ signal: controller.signal });
-      expect(signals).toEqual([controller.signal]);
+      expect(signals.map((signal) => signal!.aborted)).toEqual([false]);
 
       controller.abort();
       await expect(run).rejects.toMatchObject({ name: "AbortError" });
+      expect(signals[0]!.aborted).toBe(true);
       expect(exporting.value).toBe(false);
       answer(method === "query" ? [{ id: 1 }] : { data: [{ id: 1 }], count: 1 });
       await Promise.resolve();
@@ -266,7 +352,7 @@ describe("createTableExport", () => {
 });
 
 describe("downloadExport", () => {
-  it("refuses a non-CSV result", () => {
+  it("refuses a result that is no file", () => {
     expect(() =>
       downloadExport({
         format: "rows",
@@ -275,6 +361,6 @@ describe("downloadExport", () => {
         rowCount: 0,
         rows: [],
       }),
-    ).toThrow(/format: 'csv'/);
+    ).toThrow(/needs a file/);
   });
 });

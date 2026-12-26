@@ -456,6 +456,7 @@ export const Orders = () => (
 | `sortersConfig`    | the list of the sorting in the settings                                                |
 | `groupingConfig`   | the groups and totals in the settings: [what it gets](/tables/own-totals#settings-tab) |
 | `groupRowsDialog`  | the dialog with the [rows of a group](/tables/own-totals#group-rows)                   |
+| `exportDialog`     | the [dialog of the export button](/tables/export-dialog)                               |
 | `chart`            | the drawing of every [chart](/tables/own-charts#drawing)                               |
 
 How to write them is in [Dialogs of Your Own](/tables/own-dialogs). `null` for a dialog leaves it out.

@@ -96,6 +96,7 @@ function Loaded({ path, label }: TablePageProps) {
         isMulti={isMulti}
         onToggleSelect={canWrite && !selection ? () => setSelects(!selects) : undefined}
         filtersOverflow={demo.filtersOverflow}
+        exportFile={demo.exportFile}
       />
       {hostScope && (
         <div

@@ -22,7 +22,7 @@ const GROUPS: [title: string, all: string, links: [text: string, href: string][]
       ["Scroll thousands of rows", "/tables/window-table"],
       ["Filters like “last 7 days”", "/tables/date-filters"],
       ["Saved views shared by a team", "/tables/server-presets"],
-      ["CSV export", "/tables/export"],
+      ["Excel and CSV export", "/tables/export"],
       ["Custom cells", "/tables/custom-cells"],
       ["Fields hidden by role", "/tables/hidden-fields"],
     ],

@@ -105,6 +105,10 @@ The button is yours with Vue `#overflow-trigger="{ activeCount, open }"`, React 
 
 In a table with `grouping`, all over the same filters: totals per group (`label`, `bar`, `pageSize`, `@open-rows` / `onOpenRows`), [totals.md](totals.md); numbers that are better or worse than before, [kpis.md](kpis.md); [charts.md](charts.md).
 
+## `<AsExportButton>`
+
+All rows as an Excel or CSV file, with a dialog for the user, or at once with `direct`: [export.md](export.md).
+
 ## One import per file
 
 `@atscript/vue-table/as-cell-date` (default export), `@atscript/react-table/as-cell-date` (named). In Vue `AsActionFormDialog` exists only as `@atscript/vue-table/as-action-form-dialog`, as it brings the form package.

@@ -10,14 +10,16 @@ You only pay for the components that you use: each is a file of its own in the p
 
 The dialogs of a table are not in the first download:
 
-| Dialog                                        | Its code loads                                    |
-| --------------------------------------------- | ------------------------------------------------- |
-| question before an action (`AsConfirmDialog`) | with the table: it is small                       |
-| table settings (`AsConfigDialog`)             | when it is first opened                           |
-| filter of a column (`AsFilterDialog`)         | when it is first opened                           |
-| saved views (`AsPresetDialog`)                | when it is first opened                           |
-| rows of a group (`AsGroupRowsDialog`)         | when it is first opened                           |
-| form of an action (`AsActionFormDialog`)      | for a table with an action that has an input form |
+| Dialog                                                                | Its code loads                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------- |
+| question before an action (`AsConfirmDialog`)                         | with the table: it is small                       |
+| table settings (`AsConfigDialog`)                                     | when it is first opened                           |
+| filter of a column (`AsFilterDialog`)                                 | when it is first opened                           |
+| saved views (`AsPresetDialog`)                                        | when it is first opened                           |
+| rows of a group (`AsGroupRowsDialog`)                                 | when it is first opened                           |
+| the [settings of an export](/tables/export-dialog) (`AsExportDialog`) | with the first press on `<AsExportButton>`        |
+| the writer of [Excel files](/tables/export#excel)                     | with the first export to Excel                    |
+| form of an action (`AsActionFormDialog`)                              | for a table with an action that has an input form |
 
 - **A dialog that you pass in `controls` is in the bundle** of the page that imports it.
 - **Do not pass all of `createDefaultControls()`.** It imports the built-in dialogs, so all of them load at once. Pass only what you replace.

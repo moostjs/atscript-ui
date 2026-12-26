@@ -440,14 +440,27 @@ export { formatFieldValue } from "./cells/field-value";
 // ── Export (CSV writer + paging iterator) ──────────────────
 export type { CsvOptions, ExportScalar } from "./export/csv";
 export { csvCell, toCsv } from "./export/csv";
-export type { ExportPage, ExportPageFetcher } from "./export/export-paging";
+export type {
+  CollectExportRowsOptions,
+  ExportPage,
+  ExportPageFetcher,
+} from "./export/export-paging";
 export {
+  DEFAULT_EXPORT_CONCURRENCY,
   DEFAULT_EXPORT_PAGE_SIZE,
   ExportAbortError,
   collectExportRows,
   withStableOrder,
 } from "./export/export-paging";
 export { resolveExportValue } from "./export/export-value";
+/** @internal Shared with `@atscript/ui-core`. */
+export { exportReader, momentText } from "./export/export-value";
+export type { ExportValue, ExportValues } from "./export/export-values";
+/** @internal Shared with `@atscript/ui-core`. */
+export { exportParts, exportValuesOf, withRefs } from "./export/export-values";
+// Types alone: the writer and `typedSheet` are entries of their own, `@atscript/ui-table/xlsx` and
+// `@atscript/ui-table/typed-sheet`, so that no table loads them before its first export to Excel.
+export type { XlsxCell, XlsxFormat, XlsxValue } from "./export/xlsx";
 
 // ── Client-owned (display-only) columns ────────────────────
 export type { DisplayColumnDef } from "./columns/display-columns";

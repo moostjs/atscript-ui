@@ -239,6 +239,27 @@ The slot `tile` replaces the [content of a tile](/tables/kpis#tile). It gets `kp
 
 A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 
+### `<AsExportButton>` {#asexportbutton}
+
+Exports all rows and saves the file: a button that opens [a dialog with the settings](/tables/export-dialog) and shows the progress. Its props are the defaults of the dialog. Guide: [Export](/tables/export).
+
+| Prop                                                                                                                                                  | Default | Meaning                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `format`                                                                                                                                              | `"csv"` | `"csv"` or `"xlsx"`                                                                                                                 |
+| `filename`, `columns`, `values`, `content`, `totals`, `filters`, `maxGroups`, `csv`, `formatters`, `formatCell`, `pageSize`, `concurrency`, `maxRows` |         | The [options of `exportRows`](/api/vue-table-state#usetableexport), read at each start                                              |
+| `direct`                                                                                                                                              | `false` | No dialog: exports at once, with "Cancel" beside the button                                                                         |
+| `settings`                                                                                                                                            | —       | The options that are data as one object of the type [`ExportSettings`](/api/vue-table-state#usetableexport). A prop of its own wins |
+| `choice`                                                                                                                                              | —       | [What the user has chosen](/tables/export-dialog#choice), as `ExportSettings`; `undefined`: the defaults. With `v-model:choice`     |
+
+| Event      | Gets                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `exported` | The [`ExportResult`](/api/vue-table-state#usetableexport), when the file was given to the browser |
+| `error`    | The error. The button says it by itself. A cancel is none                                         |
+
+The default slot replaces the text of the button. It gets `running`, `text` (`"3,000 of 12,345 rows"`, empty before the first answer) and `part`, how far it is in percent.
+
+For buttons and a dialog of your own: [`useAsExportButton()`](/api/vue-table-state#useasexportbutton), [`useAsExportDialog()`](/api/vue-table-state#useasexportdialog).
+
 ### `<AsChart>` {#aschart}
 
 A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
@@ -422,6 +443,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `sortersConfig`                                                                     | `columns`, `forceSorters`, `modelValue`                                                                                                                                                                                                       | `update:modelValue(sorters)`                                                                                                                   |
 | `groupingConfig`                                                                    | `modelValue` (a [`TableGrouping`](/api/ui-table#tablegrouping))                                                                                                                                                                               | `update:modelValue(grouping)`                                                                                                                  |
 | `groupRowsDialog`                                                                   | `row`, `filter`, `open`, and `onCloseAutoFocus(event)`, a function that puts the focus back on the group                                                                                                                                      | `update:open(open)`                                                                                                                            |
+| `exportDialog`                                                                      | `exporter` (what [`useAsExportButton()`](/api/vue-table-state#useasexportbutton) gives; `open` tells whether to show it), `choice`                                                                                                            | `update:choice(choice)`                                                                                                                        |
 | `chart`                                                                             | `chart`, `type`, `labelledby`, `shown`, `trendId` (the element with the text of the trend, for `aria-describedby` of the list), and `show(point)`, a function (type `AsChartDrawingProps`): see [Another drawing](/tables/own-charts#drawing) |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/vue-table-state#dialog-hooks)                                                                                                                              | —                                                                                                                                              |
 
@@ -443,7 +465,7 @@ They work inside a table, on their own or around yours:
 | `AsGroupRowsDialog`                                                     | The [rows of a group](/tables/totals#rows). It takes the props of `groupRowsDialog` above                                |
 | `AsChartBars`, `AsChartColumns`, `AsChartLine`, `AsChartPie`            | The drawings of a [chart](/tables/charts). `AsChartPie` is for a donut too. They take the props of `chart` above         |
 
-The form of an action, `AsActionFormDialog`, is only in `@atscript/vue-table/as-action-form-dialog`.
+The form of an action, `AsActionFormDialog`, is only in `@atscript/vue-table/as-action-form-dialog`, and the [dialog of an export](/tables/export-dialog), `AsExportDialog`, only in `@atscript/vue-table/as-export-dialog`.
 
 ### `createDefaultControls()` {#createdefaultcontrols}
 

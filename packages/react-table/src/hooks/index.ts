@@ -101,6 +101,16 @@ export {
   type UseTableRendererOptions,
   type UseTableSearchReturn,
 } from "./use-table-tools";
+export {
+  useAsExportButton,
+  type UseAsExportButtonOptions,
+  type UseAsExportButtonReturn,
+} from "./use-as-export-button";
+export {
+  useAsExportDialog,
+  type UseAsExportDialogOptions,
+  type UseAsExportDialogReturn,
+} from "./use-as-export-dialog";
 
 // Groups and totals
 export {

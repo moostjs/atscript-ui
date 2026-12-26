@@ -108,6 +108,8 @@ export interface DemoTable {
    * body slot and the close-on-filter-dialog recipe.
    */
   filtersOverflow?: { maxVisible: number };
+  /** `<AsExportButton>` with its dialog in the header: the name of the file. */
+  exportFile?: string;
   /**
    * Enables the "Select all N matching" banner (`<AsTableRoot
    * :select-all-matching>`): once every loaded row is selected, the user can
@@ -213,6 +215,7 @@ export const DEMO_TABLES: DemoTable[] = [
     // stay private to the linker.
     urlQuerySync: { pagination: false, filters: ["status", "customerId", "createdAt"] },
     ...ORDER_STATUS,
+    exportFile: "orders",
   },
   // Sticky-filter alias of `orders` — `forceFilters` pins `status =
   // 'cancelled'` server-side. Users see the filter applied but cannot remove

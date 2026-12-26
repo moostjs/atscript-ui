@@ -3,11 +3,15 @@ import { useTableContext, type TableContext } from "./use-table-state";
 
 export {
   downloadExport,
+  ExportError,
+  type ExcelExport,
   type ExportCellFormatter,
+  type ExportErrorCode,
   type ExportProgress,
   type ExportResult,
   type ExportResultBase,
   type ExportRowsOptions,
+  type ExportSettings,
   type UseTableExportReturn,
 } from "@atscript/ui-core/table";
 
@@ -30,6 +34,7 @@ export {
  * ```ts
  * const { exportRows } = useTableExport()
  * downloadExport(await exportRows({ filename: "orders.csv", csv: { bom: true } }))
+ * downloadExport(await exportRows({ filename: "orders", format: "xlsx", totals: true }))
  * ```
  */
 export function useTableExport(ctx?: TableContext): UseTableExportReturn {

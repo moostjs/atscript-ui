@@ -306,6 +306,17 @@ describe("valueHelpText", () => {
     expect(queries).toHaveLength(3);
   });
 
+  it("a code that two loads at the same time need is asked for once", async () => {
+    await Promise.all([
+      loadValueHelpTexts(authors, [1, 2, 3]),
+      loadValueHelpTexts(authors, [2, 3, 4]),
+      Promise.resolve().then(() => loadValueHelpTexts(authors, [1, 4, 5])),
+    ]);
+    const asked = queries.flatMap((q) => (q.request.filter.id as { $in: number[] }).$in);
+    expect(asked.toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+    expect(valueHelpText(authors, 2)?.text).toBe("Bob");
+  });
+
   // WHY: every table action or delete dropped every text — labelled cells and fields
   // flashed to bare codes for a round trip.
   it("invalidateValueHelpCache keeps the texts on screen and reads them again once", async () => {
@@ -534,6 +545,15 @@ describe("the texts cache", () => {
     await loadValueHelpTexts(authors, [2]);
     expect(queries).toHaveLength(asked + 1);
     expect(valueHelpText(authors, 2)?.text).toBe("Bob");
+  });
+
+  it("a known text that is asked for again is not the first to go", async () => {
+    await loadValueHelpTexts(authors, [1, 2]);
+    const many = Array.from({ length: 9_999 }, (_, i) => i + 10);
+    // As the pages of an export: 1 is needed while many others come in.
+    await Promise.all([loadValueHelpTexts(authors, [1]), loadValueHelpTexts(authors, many)]);
+    expect(valueHelpText(authors, 1, { peek: true })?.text).toBe("Ann");
+    expect(valueHelpText(authors, 2, { peek: true })).toBeUndefined();
   });
 });
 

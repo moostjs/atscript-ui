@@ -17,6 +17,7 @@ export {
   type AsFiltersProps,
   type AsFiltersTriggerState,
 } from "./components/as-filters";
+export { AsExportButton, type AsExportButtonProps } from "./components/as-export-button";
 export { AsTableActions, type AsTableActionsProps } from "./components/as-table-actions";
 export { AsPresetPicker } from "./components/as-preset-picker";
 export { AsStatusBadge, type AsStatusBadgeProps } from "./components/as-status-badge";
@@ -33,13 +34,17 @@ export * from "./hooks";
 export {
   chartNames,
   downloadExport,
+  ExportError,
   ROW_ACTIONS_PATH,
   ROW_ACTIONS_TYPE,
   type ChartName,
+  type ExcelExport,
   type ExportCellFormatter,
+  type ExportErrorCode,
   type ExportProgress,
   type ExportResult,
   type ExportRowsOptions,
+  type ExportSettings,
 } from "@atscript/ui-core/table";
 export {
   resetDefaultClientFactory,
@@ -103,7 +108,15 @@ export type {
   ConfirmRequest,
   DroppedFieldsReport,
   EnterAction,
+  ExportButtonOptions,
+  ExportButtonRun,
+  ExportDialogChange,
+  ExportDialogColumn,
+  ExportOption,
+  ExportPreviewCell,
+  ExportPreviewSheet,
   ExportResultBase,
+  ExportWay,
   FailedGroupsRow,
   FilterChip,
   FilterDialogChip,
@@ -202,7 +215,12 @@ export type {
   UnsupportedFilter,
   UnsupportedFilterReason,
   UrlQuerySync,
+  ExportValue,
+  ExportValues,
   UserConfData,
+  XlsxCell,
+  XlsxFormat,
+  XlsxValue,
 } from "@atscript/ui-table";
 export type {
   ColumnDef,

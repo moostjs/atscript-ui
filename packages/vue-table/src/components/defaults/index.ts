@@ -1,6 +1,8 @@
 // The action-form dialog is deliberately omitted from this barrel —
 // re-exporting would re-bundle `@atscript/vue-form` into every consumer.
-// Subpath import: `@atscript/vue-table/as-action-form-dialog`. `AsRefPicker`
+// Subpath import: `@atscript/vue-table/as-action-form-dialog`. So is the export
+// dialog (`@atscript/vue-table/as-export-dialog`): the button loads it with the
+// first press, whatever the bundler of the app does. `AsRefPicker`
 // is a form field (it renders vue-form's `AsRef`): a table-only app never
 // imports it, so its build drops it.
 export { default as AsCellArray } from "./as-cell-array.vue";
