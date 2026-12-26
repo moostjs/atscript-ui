@@ -1,7 +1,7 @@
 import type { FieldFilters, TableGroupingInput } from "@atscript/ui-table";
 import { totalKey } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { nextTick, ref } from "vue";
+import { nextTick, ref, watch } from "vue";
 import {
   openSales,
   saleRows,
@@ -36,11 +36,12 @@ const eq = (value: string) => [{ type: "eq" as const, value: [value] }];
 async function setup(
   grouping: TableGroupingInput,
   { pageSize, own, ...opts }: SalesTableOptions & { pageSize?: number; own?: Sales } = {},
+  isLoaded = true,
 ) {
   const table = await startSales(own ?? sales, { grouping, ...opts });
   const groups = createTableGroups(table.state, () => ({ pageSize }));
   const stop = groups.start();
-  await table.load();
+  if (isLoaded) await table.load();
   return { ...table, groups, stop };
 }
 
@@ -492,6 +493,121 @@ describe("many levels at once", () => {
     await settle();
     await settle();
     expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false);
+  });
+});
+
+describe("answers one soon after the other", () => {
+  it("are shown together; the first one and the last one at once", async () => {
+    const { groups, gate } = await setup({ by: ["customerId", "country"], totals: [COUNT] });
+    let updates = 0;
+    const stopWatch = watch(groups.rows, () => updates++, { flush: "sync" });
+    gate.close();
+    await groups.openAll();
+    const isLoading = () =>
+      groups.rows.value.filter((row) => row.kind === "group" && row.loading).length;
+    expect(isLoading()).toBe(13);
+    updates = 0;
+    vi.useFakeTimers();
+    const answerOne = async () => {
+      gate.answer(0);
+      await settle();
+    };
+    await answerOne();
+    expect([updates, isLoading()]).toEqual([1, 12]);
+    for (let i = 0; i < 5; i++) await answerOne();
+    expect([updates, isLoading()]).toEqual([1, 12]);
+    vi.advanceTimersByTime(100);
+    expect([updates, isLoading()]).toEqual([2, 7]);
+    for (let i = 0; i < 7; i++) await answerOne();
+    expect([updates, isLoading()]).toEqual([3, 0]);
+    vi.advanceTimersByTime(1000);
+    expect(updates).toBe(3);
+    stopWatch();
+  });
+
+  it("what waits for a page goes on when its groups are there", async () => {
+    const { groups, gate } = await setup(
+      { by: ["customerId", "country"], totals: [COUNT] },
+      { pageSize: 5 },
+    );
+    gate.close();
+    await groups.openAll();
+    const more = groups.loadMore(groups.rows.value.at(-1)!);
+    vi.useFakeTimers();
+    gate.answer(0);
+    await settle();
+    const known = groups.rows.value.length;
+    let key: string | undefined;
+    void more.then((first) => (key = first));
+    gate.answer(4);
+    await settle();
+    expect([key, groups.rows.value.length]).toEqual([undefined, known]);
+    vi.advanceTimersByTime(100);
+    await settle();
+    expect(groups.rows.value.some((row) => row.key === key)).toBe(true);
+  });
+});
+
+describe("what is old", () => {
+  const marks = (groups: TableGroups) => [groups.loading.value, groups.outdated.value];
+
+  it("nothing during the first load, whichever part comes first", async () => {
+    for (const first of [0, 1]) {
+      const { groups, gate, load } = await setup({ by: ["country"], totals: [COUNT] }, {}, false);
+      gate.close();
+      await load();
+      expect(marks(groups)).toEqual([true, false]);
+      gate.answer(first);
+      await settle();
+      // The line alone: the groups are still to come. The groups alone are enough to show.
+      expect([marks(groups), groups.rows.value.length]).toEqual(
+        first === 0 ? [[true, false], 0] : [[false, false], 5],
+      );
+      gate.open();
+      await settle();
+      expect(marks(groups)).toEqual([false, false]);
+      expect(groups.total.value).not.toBeNull();
+    }
+  });
+
+  it("each part until it has come, but no error and no empty table", async () => {
+    const { state, groups, gate } = await setup({ by: ["country"], totals: [COUNT] });
+    for (const first of [0, 1]) {
+      gate.close();
+      state.query();
+      await nextTick();
+      gate.answer(first);
+      await settle();
+      expect(marks(groups)).toEqual([true, true]);
+      gate.open();
+      await settle();
+      expect(marks(groups)).toEqual([false, false]);
+    }
+
+    gate.close();
+    state.query();
+    await nextTick();
+    gate.answer(0, new Error("down"));
+    gate.open();
+    await settle();
+    gate.close();
+    state.query();
+    await nextTick();
+    expect(marks(groups)).toEqual([true, false]);
+    // The groups are there; the error stays until the line has come too.
+    gate.answer(1);
+    await settle();
+    expect([marks(groups), groups.error.value?.message]).toEqual([[true, false], "down"]);
+    gate.open();
+    await settle();
+    expect(marks(groups)).toEqual([false, false]);
+
+    await typeFilters(state, { country: eq("nowhere") });
+    await settle();
+    expect(groups.isEmpty.value).toBe(true);
+    gate.close();
+    await typeFilters(state, {});
+    expect([marks(groups), groups.total.value]).toEqual([[true, false], null]);
   });
 });
 

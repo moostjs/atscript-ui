@@ -108,9 +108,12 @@ export interface TableGroups extends Unit {
   depth: ComputedRef<number>;
   /** How the groups are sorted by themselves; `undefined`: by a total. */
   groupDirection: ComputedRef<"asc" | "desc" | undefined>;
-  /** The first level or the totals over all rows are on their way. Not during a silent refresh. */
+  /**
+   * The first level or the totals over all rows are on their way; at the first load only until the
+   * groups are there. Not during a silent refresh.
+   */
   loading: ComputedRef<boolean>;
-  /** The same, and older numbers are there meanwhile. */
+  /** The same, and older numbers are there meanwhile. Without them there is nothing to show yet. */
   outdated: ComputedRef<boolean>;
   /** Why these could not be loaded; `refresh` asks again. Deeper levels have a row that says so. */
   error: ComputedRef<Error | null>;
@@ -150,6 +153,8 @@ export interface TableGroups extends Unit {
 
 const MAX_OPENED = 100;
 const TALL = 4;
+/** Long enough to put answers together, too short to be noticed. */
+const SHOW_EVERY_MS = 100;
 
 interface Load {
   signature: string;
@@ -203,7 +208,7 @@ export function createTableGroups(
     state,
     () => ({}),
     // For the levels that wait for what it finds.
-    () => sync(),
+    () => landed(),
   );
 
   const all = line.view;
@@ -217,8 +222,13 @@ export function createTableGroups(
   let openedLast: string | undefined;
   let openings = 0;
   let waiting: (() => void)[] = [];
+  /** An answer was shown a moment ago: those that follow wait for its end. */
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  /** An answer has come that is not shown yet. */
+  let isBehind = false;
 
   function changed(): void {
+    isBehind = false;
     version.value++;
     const hearers = waiting;
     waiting = [];
@@ -294,8 +304,34 @@ export function createTableGroups(
     changed();
   }
 
-  /** Loads each visible level whose numbers are missing or old. Those in a group follow the group. */
   function sync(): void {
+    loadMissing();
+    changed();
+  }
+
+  /**
+   * An answer has come. Alone it is shown at once; of many open groups, each with an answer of its
+   * own, those that come close together are shown together. No frame: there is none in a hidden tab.
+   */
+  function landed(): void {
+    loadMissing();
+    if (![...levels.values()].some((level) => level.load)) {
+      clearTimeout(pause);
+      pause = undefined;
+      changed();
+    } else if (pause !== undefined) {
+      isBehind = true;
+    } else {
+      changed();
+      pause = setTimeout(() => {
+        pause = undefined;
+        if (isBehind) landed();
+      }, SHOW_EVERY_MS);
+    }
+  }
+
+  /** Loads each visible level whose numbers are missing or old. Those in a group follow the group. */
+  function loadMissing(): void {
     if (!rounds.isRunning() || !round || !plan.value) return;
     const { by } = plan.value;
     const visit = (at: string, path: readonly GroupStep[]) => {
@@ -329,7 +365,6 @@ export function createTableGroups(
       for (const { key, group } of level.groups) if (open.has(key)) visit(key, group.path);
     };
     visit(TOP, []);
-    changed();
   }
 
   /** Whether a level can be sorted as asked only with what the line over all rows finds. */
@@ -422,7 +457,7 @@ export function createTableGroups(
       if (!silent && !isMore) Object.assign(level, { groups: [], more: false });
     }
     Object.assign(level, { signature, scopeKey, load: undefined, wanted: 0 });
-    sync();
+    landed();
   }
 
   const rounds = createRounds(state, {
@@ -431,6 +466,8 @@ export function createTableGroups(
     run,
     drop() {
       openings++;
+      clearTimeout(pause);
+      pause = undefined;
       line.drop();
       for (const level of levels.values()) drop(level);
       changed();
@@ -445,7 +482,17 @@ export function createTableGroups(
   };
   const loading = computed(() => {
     const level = top();
-    return all.loading.value || (level !== undefined && isOutdated(level));
+    if (level && isOutdated(level)) return true;
+    if (!all.loading.value) return false;
+    // The first groups are there to be read, and the line over all rows comes after them.
+    return !level?.groups.length || all.outdated.value || error.value !== null;
+  });
+  /** Whether there is anything old: during the first load and after an error there is nothing. */
+  const outdated = computed(() => {
+    if (!loading.value || error.value) return false;
+    const level = top();
+    if (!level) return all.outdated.value;
+    return level.groups.length > 0 && (all.outdated.value || isOutdated(level));
   });
   const error = computed(() => {
     const level = top();
@@ -537,6 +584,8 @@ export function createTableGroups(
     total: computed(() => {
       const [whole] = all.rows.value;
       if (!whole || error.value || isEmpty.value) return null;
+      // Nothing was there before either.
+      if (all.outdated.value && top()?.groups.length === 0) return null;
       const { cells } = whole;
       return { cells, isTall: cells.some(({ lines }) => lines.length > TALL) };
     }),
@@ -551,7 +600,7 @@ export function createTableGroups(
     depth: computed(() => plan.value?.by.length ?? 0),
     groupDirection: computed(() => directionOf()),
     loading,
-    outdated: computed(() => loading.value && (rows.value.length > 0 || all.rows.value.length > 0)),
+    outdated,
     error,
     isEmpty,
     message,
