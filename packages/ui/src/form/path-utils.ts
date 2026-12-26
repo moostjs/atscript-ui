@@ -402,7 +402,7 @@ function knownKeys({ type }: TAtscriptAnnotatedType, value: unknown): number {
 
 /**
  * The index of the variant `value` holds: the one the form recorded ({@link markUnionVariant}),
- * the one its literal field names, else the first it is valid for. Where it is valid for none — a
+ * the one whose only value it is, the one its literal field names, else the first it is valid for. Where it is valid for none — a
  * stored row with a property more, a required text still empty — the one that fits best: of its
  * kind, with the fewest errors, then with the most of its properties. `0` for no value.
  */
@@ -413,6 +413,10 @@ export function detectUnionVariant(value: unknown, variants: FormUnionVariant[])
       ? (value as Record<symbol, unknown>)[CHOSEN_VARIANT]
       : undefined;
   if (typeof chosen === "number" && chosen < variants.length) return chosen;
+
+  // Before the types: `'not_yet'` is a `string` too.
+  const fixed = value === undefined ? -1 : variants.findIndex((v) => v.fixedValue === value);
+  if (fixed >= 0) return fixed;
 
   const disc = getVariantsDiscriminator(variants);
   if (disc && value !== null && typeof value === "object") {

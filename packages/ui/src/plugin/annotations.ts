@@ -989,7 +989,8 @@ export const uiAnnotations: TAnnotationsTree = {
         "Display label for one literal of a union (`'open' | 'closed'`) or one value of a " +
         "boolean (`'true'` / `'false'`). Repeat per literal; unlabelled literals keep their raw " +
         "text, unlabelled booleans read Yes / No. Used by form selects/radios, read-only form " +
-        "fields, table cells, enum filter options, filter chips and export. A third argument " +
+        "fields, table cells, enum filter options, filter chips and export; for a literal beside " +
+        "other types (`string.day | 'not_yet'`) by the form's choice of variants. A third argument " +
         "explains the value in one sentence, which a radio shows below the label. A prop's labels " +
         "are added to the referenced type's (`append` merge: the type's other labels stay); for the " +
         "same literal the prop's label wins, and the type's description stays unless the prop gives " +

@@ -118,6 +118,16 @@ export function extractFieldLiteralOptions(
   return extractLiteralOptions(prop, undefined, t, text);
 }
 
+/** The `@ui.literalLabel` of `value` on one of `nodes`: a later one counts more. */
+export function literalLabel(
+  value: string | number | boolean,
+  nodes: readonly TAtscriptAnnotatedType[],
+): string | undefined {
+  return nodes
+    .flatMap((node) => (node.metadata.get(UI_LITERAL_LABEL) as LiteralLabel[] | undefined) ?? [])
+    .findLast((entry) => entry.value === String(value))?.label;
+}
+
 /** A `null` / `undefined` member of a union (`T | null`): no value of its own. */
 export function isEmptyMember(item: TAtscriptAnnotatedType): boolean {
   const dt = (item.type as TAtscriptTypeFinal).designType;

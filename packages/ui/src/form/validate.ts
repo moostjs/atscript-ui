@@ -28,6 +28,7 @@ import {
   UI_FORM_VALIDATE,
 } from "../shared/annotation-keys";
 import { isForeignKey, isValueHelpPicker } from "../value-help/extract-ref";
+import { fixedValueOf } from "./field-type";
 import { isSkippedNavField } from "./skipped-nav";
 import { amountErrorIn } from "./amount";
 import { validatorErrorsToMap } from "./error-utils";
@@ -540,7 +541,10 @@ function leftEmpty(field: FormFieldDef, opts?: TFieldRequiredOptions): unknown {
   // an object or a tuple keeps its fields / positions: never left empty
   if (isObjectField(field) || isTupleField(field)) return undefined;
   if (isUnionField(field)) {
-    return opts?.variant && !field.prop.optional ? leftEmpty(opts.variant) : undefined;
+    // a fixed value has no input that could be emptied
+    return opts?.variant && !field.prop.optional && fixedValueOf(opts.variant.prop) === undefined
+      ? leftEmpty(opts.variant)
+      : undefined;
   }
   if (isArrayField(field)) return field.prop.optional ? undefined : [];
   return emptiedValue(field, opts);

@@ -485,7 +485,7 @@ export interface Host {
     t: Status
 }`)
     ).join("\n");
-    expect(m).toContain("requires a union of literal values");
+    expect(m).toContain("requires a type with a literal value");
     expect(m).toContain("'nope' is not one of the literals");
     expect(m).toContain("duplicate @ui.literalLabel for 'open'");
   });
@@ -539,8 +539,22 @@ export interface BoolMixed {
     @ui.literalLabel 'x', 'X'
     s: string
 }`)
-    ).filter((x) => x.includes("requires a union of literal values or a boolean"));
+    ).filter((x) => x.includes("requires a type with a literal value or a boolean"));
     expect(m).toHaveLength(2);
+  });
+
+  it("a literal beside other types can be labelled, and only that", async () => {
+    const m = await msgs(`
+type NotYet = 'not_yet'
+export interface Mixed {
+    @ui.literalLabel 'not_yet', 'Still open'
+    day: string.day | NotYet
+    @ui.literalLabel 'never', 'Not at all'
+    days: (string.day | 'never')[]
+    @ui.literalLabel 'later', 'Later'
+    wrong: string.day | NotYet
+}`);
+    expect(m).toEqual(["E: 'later' is not one of the literals: 'not_yet'"]);
   });
 
   it("the value scope offers 'true' / 'false' for a boolean host", async () => {
@@ -989,7 +1003,7 @@ annotate Host {
 }`);
     const m = messages.join("\n");
     expect(m).toContain("'nope' is not one of the literals");
-    expect(m).toContain("requires a union of literal values");
+    expect(m).toContain("requires a type with a literal value");
     const anns = doc.annotations.filter((a) => a.name === "ui.literalLabel");
     expect(getValueCandidates(anns[0].token, 0, doc)?.map((c) => c.value)).toEqual([
       "new",

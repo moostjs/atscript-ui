@@ -616,7 +616,7 @@ describe("createFormDef", () => {
       expect(variants).toEqual([
         [
           ["1. Date", "UI_FORM_TYPE_DATE", "date"],
-          ["2. String", "UI_FORM_TYPE_STRING", "text"],
+          ["2. Not yet", undefined, "text"],
         ],
         [
           ["1. Date", "UI_FORM_TYPE_DATE", "date"],
