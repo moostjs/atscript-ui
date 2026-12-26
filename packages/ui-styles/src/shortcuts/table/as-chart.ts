@@ -199,7 +199,7 @@ export const asChartShortcuts = defineShortcuts({
   },
   // A ring in the colour of the page parts it from the line. All are drawn up to 24 points.
   "as-chart-dot": {
-    "": "scope-primary absolute left-1/2 top-[var(--as-chart-y)] -translate-1/2 size-[0.6em] rounded-full bg-scope-color-600 dark:bg-scope-color-400 [box-shadow:0_0_0_0.15em_rgb(var(--current-bg))] [print-color-adjust:exact] transition-[top,scale,opacity] duration-200 motion-reduce:transition-none",
+    "": "scope-primary absolute left-1/2 top-[var(--as-chart-y)] -translate-1/2 size-[0.6em] rounded-full bg-scope-color-600 dark:bg-scope-color-400 [box-shadow:0_0_0_0.15em_rgb(var(--current-bg))] [print-color-adjust:exact] transition-[top,transform,opacity] duration-200 motion-reduce:transition-none",
     // Weaker than the rules below, which show it.
     "[&:where([data-hidden])]:": "opacity-0",
     // As pale as the line, but not transparent: the line would shine through.
