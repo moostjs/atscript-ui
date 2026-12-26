@@ -218,8 +218,15 @@ export function GroupNote({ row, span, onLoad }: NoteProps) {
   );
 }
 
+interface FailedTextProps {
+  error: Error;
+  text: string;
+  /** Without it nothing can be asked again. */
+  onRetry: (() => void) | undefined;
+}
+
 /** What could not be loaded, and a button that asks again. */
-export function FailedText(props: { error: Error; text: string; onRetry: () => void }) {
+export function FailedText(props: FailedTextProps) {
   const { t } = useAsLocale();
   return (
     <>
@@ -227,9 +234,11 @@ export function FailedText(props: { error: Error; text: string; onRetry: () => v
       <span className="as-analytical-table-note-text" title={props.error.message}>
         {props.text}
       </span>
-      <button type="button" className="as-analytical-table-note-btn" onClick={props.onRetry}>
-        {t("UI_GROUP_TRY_AGAIN")}
-      </button>
+      {props.onRetry && (
+        <button type="button" className="as-analytical-table-note-btn" onClick={props.onRetry}>
+          {t("UI_GROUP_TRY_AGAIN")}
+        </button>
+      )}
     </>
   );
 }

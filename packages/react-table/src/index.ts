@@ -9,7 +9,7 @@ export type {
   AsGroupState,
   AsGroupTotalState,
 } from "./components/internal/analytical-parts";
-export { AsNumbers, type AsNumbersProps } from "./components/as-numbers";
+export { AsKpis, type AsKpisProps } from "./components/as-kpis";
 export { AsChart, type AsChartHeadState, type AsChartProps } from "./components/as-chart";
 export {
   AsFilters,
@@ -112,6 +112,17 @@ export type {
   FnChoice,
   GroupingListRow,
   GroupRow,
+  Kpi,
+  KpiChange,
+  KpiJudged,
+  KpiLine,
+  KpiLinePoint,
+  KpiPeriod,
+  KpiRef,
+  KpiSwitch,
+  KpiTargetFor,
+  KpiTile,
+  KpiWhyNot,
   LevelRow,
   MoreGroupsRow,
   NavKeyOptions,
@@ -135,6 +146,7 @@ export type {
   SelectionResetEvent,
   TableChartOptions,
   TableGroupsRow,
+  TableKpisOptions,
   TableSelection,
   TotalCell,
   SortChoice,
@@ -169,6 +181,7 @@ export type {
   GroupingTotal,
   GroupStep,
   LocalRowAction,
+  PeriodCompare,
   PresetCapabilities,
   PresetColumnWidthEntry,
   PresetData,

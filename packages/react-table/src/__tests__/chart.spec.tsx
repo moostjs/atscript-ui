@@ -8,7 +8,7 @@ import {
   AsChartColumns,
   AsChartLine,
   AsChartPie,
-  AsNumbers,
+  AsKpis,
   AsTableRoot,
   useAsChartList,
   useAsChartShown,
@@ -489,7 +489,7 @@ describe("choosing", () => {
       await salesServer(),
       <>
         <AsChart by="country" total={COUNT} />
-        <AsNumbers totals={[COUNT]} />
+        <AsKpis tiles={[{ total: COUNT }]} compare={false} />
       </>,
     );
     await click(point(container, "FR").querySelector(".as-chart-bar-name"));
@@ -499,7 +499,7 @@ describe("choosing", () => {
     expect(shown(container)).toBe("FR:8");
     await filtered();
     expect(points(container)).toHaveLength(3);
-    expect(container.querySelector(".as-numbers-line")!.textContent).toBe("8");
+    expect(container.querySelector(".as-kpi-amount")!.textContent).toBe("8");
     await click(point(container, "FR"));
     expect(table.getState().filters).toEqual({});
     expect([chosen(container), shown(container)]).toEqual([[], ""]);

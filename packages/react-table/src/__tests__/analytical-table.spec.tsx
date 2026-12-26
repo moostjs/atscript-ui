@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsAnalyticalTable,
-  AsNumbers,
+  AsKpis,
   AsTableRoot,
   useTableContext,
   useTableState,
@@ -849,14 +849,14 @@ describe("a user who may see nothing to group by or to total", () => {
         defaultGrouping={{ by: ["country"], totals: [SUM, COUNT] }}
         queryRows={false}
       >
-        <AsNumbers />
+        <AsKpis tiles={[{ total: SUM }, { total: COUNT }]} compare={false} />
         <AsAnalyticalTable />
       </AsTableRoot>,
     );
     await vi.waitFor(() =>
       expect(container.textContent).toBe("There are no totals to show for you here."),
     );
-    expect(container.querySelector("table, dl, button")).toBeNull();
+    expect(container.querySelector("table, .as-kpis, button")).toBeNull();
   });
 
   it("one who has taken all away keeps the bar", async () => {
