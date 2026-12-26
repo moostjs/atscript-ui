@@ -1,5 +1,13 @@
-import { useLayoutEffect, useRef } from "react";
-import { codeOf, isTriState, listsDictionary, optKey, optLabel, optionValue } from "@atscript/ui";
+import { Fragment, useLayoutEffect, useRef } from "react";
+import {
+  codeOf,
+  groupOptions,
+  isTriState,
+  listsDictionary,
+  optKey,
+  optLabel,
+  optionValue,
+} from "@atscript/ui";
 import { useTracked } from "../../hooks";
 import { controlProps } from "../internal/control-props";
 import type { AsComponentProps } from "../types";
@@ -32,6 +40,7 @@ function Select(props: AsComponentProps) {
   const known =
     options.some((option) => optKey(option) === selected) ||
     (selected === "" && (offersEmpty || !!placeholder));
+  const parts = groupOptions(options);
   const ref = useRef<HTMLSelectElement>(null);
   // React selects the first option for a value none of them has: that would show a wrong one.
   useLayoutEffect(() => {
@@ -45,7 +54,9 @@ function Select(props: AsComponentProps) {
         value={selected}
         onChange={(event) => {
           const { selectedIndex } = event.currentTarget;
-          const option = options[selectedIndex - (offersEmpty || placeholder ? 1 : 0)];
+          // As they are shown: the options of a group stand together.
+          const shown = parts.flatMap((part) => part.options);
+          const option = shown[selectedIndex - (offersEmpty || placeholder ? 1 : 0)];
           onChange(option ? optionValue(option) : emptiedValue);
           onBlur();
         }}
@@ -55,11 +66,20 @@ function Select(props: AsComponentProps) {
             {placeholder}
           </option>
         )}
-        {options.map((option, index) => (
-          <option key={`${index}:${optKey(option)}`} value={optKey(option)}>
-            {optLabel(option)}
-          </option>
-        ))}
+        {parts.map((part, at) => {
+          const choices = part.options.map((option, index) => (
+            <option key={`${index}:${optKey(option)}`} value={optKey(option)}>
+              {optLabel(option)}
+            </option>
+          ));
+          return part.group ? (
+            <optgroup key={at} label={part.group}>
+              {choices}
+            </optgroup>
+          ) : (
+            <Fragment key={at}>{choices}</Fragment>
+          );
+        })}
       </select>
       <span className="as-select-caret i-as-chevron-down" aria-hidden="true" />
     </span>

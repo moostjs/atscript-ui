@@ -58,6 +58,7 @@ export {
   formatIndexedLabelParts,
   getDefaultClientFactory,
   getDefaultOptionalMode,
+  groupOptions,
   hasFieldMeta,
   isArrayField,
   isFieldDisabled,
@@ -88,6 +89,7 @@ export {
   type FormDiffOptions,
   type FormFieldChange,
   type FormRebaseOptions,
+  type OptionGroup,
   type TOptionalMode,
   type TypedClientFactory,
 } from "@atscript/ui";

@@ -22,6 +22,24 @@ export interface OptionTextsForm {
     @ui.form.fn.options '(v, data, context) => context.levels'
     level?: ui.radio
 
+    @meta.label 'City'
+    @ui.form.placeholder 'Choose…'
+    @ui.form.fn.options '(v, data, context) => context.cities'
+    city?: ui.select
+
+    @meta.label 'Stop'
+    @ui.form.type 'radio'
+    @ui.form.fn.options '(v, data, context) => context.stops'
+    stop?: number
+
+    @meta.label 'Stops'
+    @ui.form.fn.options '(v, data, context) => context.cities'
+    stops?: string[]
+
+    @meta.label 'Flat'
+    @ui.form.type 'select'
+    flat?: 'a' | 'b'
+
     @meta.label 'Plain'
     @ui.form.type 'radio'
     plain?: 'a' | 'b'

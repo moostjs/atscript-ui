@@ -19,6 +19,9 @@ export const asCheckboxRadioShortcuts = defineShortcuts({
     "[&_input[type=radio]]:":
       "scope-primary size-[1em] m-0 p-0 border-0 shadow-none bg-transparent [accent-color:rgb(var(--current-hl))] cursor-pointer",
   },
+  // The choices of one `group`, under its heading.
+  "as-radio-section": "flex flex-col gap-$s [&:not(:first-child)]:mt-$xs",
+  "as-radio-heading": "text-callout font-600 text-current/65",
   // The sentence that explains a choice (third argument of `@ui.literalLabel`).
   "as-radio-description": "as-description col-start-2",
 });

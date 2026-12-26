@@ -1675,6 +1675,8 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-narrow:row-span-6",
     "as-radio-description",
     "as-radio-group",
+    "as-radio-heading",
+    "as-radio-section",
   ],
   "as-ref": [
     "as-action-center",

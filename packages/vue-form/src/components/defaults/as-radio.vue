@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import {
-  optDescription,
-  optKey,
-  optLabel,
-  optionValue,
-  type TFormEntryOptions,
-} from "@atscript/ui";
+import { groupOptions, optKey, type TFormEntryOptions } from "@atscript/ui";
 import type { TAsComponentProps } from "../types";
+import AsRadioOption from "../internal/as-radio-option.vue";
 import AsFieldShell from "./as-field-shell.vue";
 
 const props = defineProps<TAsComponentProps>();
@@ -20,6 +15,15 @@ function locked(opt: TFormEntryOptions): boolean {
   const value = props.model.value;
   return value === undefined || value === null || optKey(opt) !== String(value);
 }
+
+const optionProps = (option: TFormEntryOptions, id: string) => ({
+  option,
+  id,
+  // The path: radios of one name are one group, also in two rows of an array.
+  name: props.path,
+  disabled: locked(option),
+  onBlur: props.onBlur,
+});
 </script>
 
 <template>
@@ -37,28 +41,30 @@ function locked(opt: TFormEntryOptions): boolean {
         :aria-invalid="!!error || undefined"
         :aria-describedby="ariaDescribedBy"
       >
-        <label v-for="(opt, i) in options" :key="`${i}:${optKey(opt)}`">
-          <input
-            type="radio"
-            :value="optionValue(opt)"
-            v-model="model.value"
-            @change="onBlur"
-            @blur="onBlur"
-            :name="path"
-            :disabled="locked(opt)"
-            :aria-labelledby="optDescription(opt) && `${inputId}-${i}-label`"
-            :aria-describedby="optDescription(opt) && `${inputId}-${i}-desc`"
-          />
-          <!-- Inside the label, so a click on the sentence chooses the option; the name of the
-               radio is the first span alone. -->
-          <template v-if="optDescription(opt)">
-            <span :id="`${inputId}-${i}-label`">{{ optLabel(opt) }}</span>
-            <span :id="`${inputId}-${i}-desc`" class="as-radio-description">{{
-              optDescription(opt)
-            }}</span>
+        <template v-for="(part, p) in groupOptions(options)" :key="p">
+          <div
+            v-if="part.group"
+            class="as-radio-section"
+            role="group"
+            :aria-labelledby="`${inputId}-${p}-group`"
+          >
+            <span :id="`${inputId}-${p}-group`" class="as-radio-heading">{{ part.group }}</span>
+            <AsRadioOption
+              v-for="(opt, i) in part.options"
+              :key="`${i}:${optKey(opt)}`"
+              v-model="model.value"
+              v-bind="optionProps(opt, `${inputId}-${p}-${i}`)"
+            />
+          </div>
+          <template v-else>
+            <AsRadioOption
+              v-for="(opt, i) in part.options"
+              :key="`${i}:${optKey(opt)}`"
+              v-model="model.value"
+              v-bind="optionProps(opt, `${inputId}-${p}-${i}`)"
+            />
           </template>
-          <template v-else>{{ optLabel(opt) }}</template>
-        </label>
+        </template>
       </div>
     </template>
   </AsFieldShell>
