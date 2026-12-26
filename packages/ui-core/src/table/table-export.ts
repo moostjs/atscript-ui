@@ -3,21 +3,28 @@ import { quoted, type ColumnDef } from "@atscript/ui";
 import {
   collectExportRows,
   DEV,
+  ExportAbortError,
   getCellValue,
   resolveExportValue,
   toCsv,
   withStableOrder,
   type CsvOptions,
   type ExportScalar,
+  type XlsxCell,
 } from "@atscript/ui-table";
+import { loadExcel } from "./load-excel";
 import type { ReactiveTableState } from "./types";
 
-/** Per-cell formatter override. Return `undefined` to fall back to the default. */
+/**
+ * Per-cell formatter override. Return `undefined` to fall back to the default. An Excel file can
+ * also take a `Date`, or a value with its format: `{ value: 0.25, format: { unit: "kg" } }`; the
+ * other formats write the value of these alone, a `Date` as ISO text.
+ */
 export type ExportCellFormatter = (
   value: unknown,
   column: ColumnDef,
   row: Record<string, unknown>,
-) => ExportScalar | undefined;
+) => XlsxCell;
 
 export interface ExportRowsOptions {
   /**
@@ -28,8 +35,28 @@ export interface ExportRowsOptions {
    * exports exactly those, in that order, display columns included.
    */
   columns?: "visible" | string[];
-  /** `'csv'` (default) renders a CSV string; `'rows'` returns scalar arrays. */
-  format?: "csv" | "rows";
+  /**
+   * `'csv'` (default) renders a CSV string; `'xlsx'` an Excel file with real numbers and dates, whose
+   * writer is loaded with the first one; `'rows'` returns scalar arrays.
+   */
+  format?: "csv" | "xlsx" | "rows";
+  /**
+   * With `'xlsx'`: the rows (default), the groups of the table's `grouping`, or both, each as a sheet
+   * of its own.
+   */
+  content?: "rows" | "groups" | "both";
+  /**
+   * With `'xlsx'`: the totals over all rows below them, from the database, a line per currency.
+   * The sheet of the groups has them in any case.
+   */
+  totals?: boolean;
+  /**
+   * With `'xlsx'`: a sheet that says which filters the user had set, when, and how many rows there
+   * are. The app's `forceFilters` are not written.
+   */
+  filters?: boolean;
+  /** With the groups: how many at most. Default 2000. The file says so when there are more. */
+  maxGroups?: number;
   /** Rows per request while paging. Default 1000. */
   pageSize?: number;
   /**
@@ -48,11 +75,11 @@ export interface ExportRowsOptions {
   formatCell?: ExportCellFormatter;
   /** Per-column formatters keyed by column path. Win over `formatCell`. */
   formatters?: Record<string, ExportCellFormatter>;
-  /** File name for `format: 'csv'`. `.csv` is appended when missing. Default `"export.csv"`. */
+  /** Name of the file. `.csv` or `.xlsx` is appended when missing. Default `"export"`. */
   filename?: string;
   /**
    * CSV writer settings — `bom`, `escapeFormulas`, `delimiter`. Ignored by
-   * `format: 'rows'`.
+   * the other formats.
    */
   csv?: CsvOptions;
   /** Hard ceiling on exported rows. */
@@ -73,7 +100,37 @@ export interface ExportResultBase {
 /** A finished export. `format` discriminates the payload. */
 export type ExportResult =
   | (ExportResultBase & { format: "csv"; csv: string; filename: string })
+  | (ExportResultBase & ExcelExport & { format: "xlsx"; filename: string })
   | (ExportResultBase & { format: "rows"; rows: ExportScalar[][] });
+
+/** What an export to Excel has besides its rows. */
+export interface ExcelExport {
+  file: Blob;
+  /** Texts longer than a cell of Excel can hold (32,767 characters): they end with "…". */
+  cutTexts: number;
+  /** With the groups: how many the file has, and whether there are more. */
+  groupCount?: number;
+  hasMoreGroups?: boolean;
+}
+
+/** Why an export was refused, for a message to the user. */
+export type ExportErrorCode =
+  /** More rows than a sheet of Excel holds. */
+  | "tooManyRows"
+  /** The code that writes Excel files did not load: no connection, or a new version of the app. */
+  | "writerNotLoaded";
+
+/** An export that did not take place. A request that failed rejects with its own error. */
+export class ExportError extends Error {
+  override readonly name = "ExportError";
+  constructor(
+    readonly code: ExportErrorCode,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(`[atscript-ui] ${message}`, options);
+  }
+}
 
 /** Progress of the run in flight: rows collected so far, and the reported total. */
 export interface ExportProgress {
@@ -92,6 +149,8 @@ export interface UseTableExportReturn {
   /** Progress of the in-flight run, or `null` while idle. */
   progress: Ref<ExportProgress | null>;
 }
+
+type Row = Record<string, unknown>;
 
 /**
  * Exports the table's data as it is queried right now: snapshots the table's own query at call
@@ -118,32 +177,159 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     return visible.filter((c) => !local.has(c.path) || opts.formatters?.[c.path]);
   }
 
-  /**
-   * One value resolver per column, built once per run: the formatter lookup
-   * happens here instead of per cell (union-option labels are Map-backed in `optionLabel`).
-   */
-  function resolversFor(
+  /** Loads the rows of `columns`: `mapRow` makes something of each, `onRows` takes a page of it. */
+  async function loadRows<T>(
     columns: ColumnDef[],
     opts: ExportRowsOptions,
-  ): ((row: Record<string, unknown>) => ExportScalar)[] {
+    use: {
+      signal?: AbortSignal;
+      mapRow: (row: Row) => T;
+      onRows?: (rows: T[]) => Promise<void>;
+      /** Of the first page: may refuse the export. */
+      onTotal?: (total: number) => void;
+    },
+  ) {
+    const primaryKeys = state.tableDef.value?.primaryKeys ?? [];
+    // `buildQuery` drops client-owned columns from `$select` itself, so a
+    // display column in the export list costs nothing on the wire.
+    const query = withStableOrder(
+      state.buildQuery({ columnPaths: columns.map((c) => c.path), includeActions: false }),
+      primaryKeys,
+    );
+    // The app's own paths that are no column, until a row has something for them.
+    const known = new Set(state.allColumns.value.map((c) => c.path));
+    const missing = new Set(
+      DEV
+        ? columns.flatMap(({ path }) => (known.has(path) || opts.formatters?.[path] ? [] : [path]))
+        : [],
+    );
+    let rowCount = 0;
+    // Rows are formatted inside the pager, so a big export holds a few
+    // pages of raw rows at a time instead of the whole dataset twice.
+    const { rows, total } = await collectExportRows<T>({
+      query,
+      primaryKeys,
+      pageSize: opts.pageSize,
+      concurrency: opts.concurrency,
+      maxRows: opts.maxRows,
+      signal: use.signal,
+      // a page's codes read their dictionary texts first (one batched read per dictionary)
+      fetchPage: async (q, page, size, ...options) => {
+        const result = await state.fetchPage(q, page, size, ...options);
+        // a lower bound is no total: the export goes on until a short page
+        const count = result.more ? undefined : result.count;
+        if (page === 1 && count !== undefined) use.onTotal?.(count);
+        options[0]?.signal.throwIfAborted();
+        await state.loadValueTexts(columns, result.data ?? []);
+        return { ...result, count };
+      },
+      mapRow: (row) => {
+        for (const path of missing)
+          if ((getCellValue(row, path) ?? "") !== "") missing.delete(path);
+        return use.mapRow(row);
+      },
+      onRows: use.onRows,
+      onProgress: (done, reported) => {
+        rowCount = done;
+        progress.value = { done, total: reported };
+        opts.onProgress?.(done, reported);
+      },
+    });
+
+    if (missing.size > 0 && rowCount > 0) {
+      console.warn(
+        `[atscript-ui] The export has nothing for ${quoted(missing)}: no column of the table has this path, ` +
+          "and the rows come without it. `alwaysSelected` fetches a field that is no column.",
+      );
+    }
+    return { rows, rowCount, total };
+  }
+
+  /** The app's formatters for a column, built once per run; `undefined`: as usual. */
+  function formatterOf(column: ColumnDef, opts: ExportRowsOptions): (row: Row) => XlsxCell {
+    const own = opts.formatters?.[column.path];
+    const { formatCell } = opts;
+    if (!own && !formatCell) return () => undefined;
+    return (row) => {
+      const raw = getCellValue(row, column.path);
+      const out = own?.(raw, column, row);
+      return out === undefined ? formatCell?.(raw, column, row) : out;
+    };
+  }
+
+  async function exportPlain(opts: ExportRowsOptions): Promise<ExportResult> {
+    const columns = resolveColumns(opts.columns, opts);
     // the cells' text options: the file reads like the screen
     const textOptions = state.textOptions.value;
-    return columns.map((column) => {
-      const perColumn = opts.formatters?.[column.path];
-      const formatCell = opts.formatCell;
-      return (row) => {
-        const raw = getCellValue(row, column.path);
-        if (perColumn) {
-          const out = perColumn(raw, column, row);
-          if (out !== undefined) return out;
-        }
-        if (formatCell) {
-          const out = formatCell(raw, column, row);
-          if (out !== undefined) return out;
-        }
-        return resolveExportValue(column, row, textOptions);
+    const resolvers = columns.map((column) => {
+      const format = formatterOf(column, opts);
+      return (row: Row): ExportScalar => {
+        const out = format(row);
+        return out === undefined ? resolveExportValue(column, row, textOptions) : scalarOf(out);
       };
     });
+    const { rows, rowCount, total } = await loadRows(columns, opts, {
+      signal: opts.signal,
+      mapRow: (row) => resolvers.map((resolve) => resolve(row)),
+    });
+    const base: ExportResultBase = {
+      columns: columns.map((c) => c.label || c.path),
+      columnPaths: columns.map((c) => c.path),
+      rowCount,
+      total,
+    };
+    if (opts.format === "rows") return { ...base, format: "rows", rows };
+    return {
+      ...base,
+      format: "csv",
+      filename: `${fileName(opts.filename)}.csv`,
+      csv: toCsv(base.columns, rows, opts.csv),
+    };
+  }
+
+  async function exportExcel(opts: ExportRowsOptions): Promise<ExportResult> {
+    const { startExcel } = await loadExcel();
+    const abort = new AbortController();
+    const onAbort = () => abort.abort();
+    if (opts.signal?.aborted) throw new ExportAbortError();
+    opts.signal?.addEventListener("abort", onAbort);
+    const { signal } = abort;
+    try {
+      const { content = "rows" } = opts;
+      const name = fileName(opts.filename);
+      const excel = startExcel(state, {
+        ...opts,
+        content,
+        name,
+        columns: resolveColumns(opts.columns, opts),
+        formatterOf: (column) => formatterOf(column, opts),
+        signal,
+        onGroups: (done) => {
+          if (content !== "groups") return;
+          progress.value = { done };
+          opts.onProgress?.(done);
+        },
+      });
+      // Whichever fails first ends the others.
+      const [loaded] = await Promise.all([
+        content === "groups"
+          ? undefined
+          : loadRows(excel.columns, opts, {
+              signal,
+              mapRow: excel.row,
+              onRows: excel.addRows,
+              onTotal: excel.checkTotal,
+            }),
+        excel.loaded,
+      ]);
+      const file = await excel.finish(loaded);
+      return { ...file, format: "xlsx", filename: `${name}.xlsx` };
+    } catch (error) {
+      throw opts.signal?.aborted ? new ExportAbortError() : error;
+    } finally {
+      opts.signal?.removeEventListener("abort", onAbort);
+      abort.abort();
+    }
   }
 
   async function exportRows(opts: ExportRowsOptions = {}): Promise<ExportResult> {
@@ -152,73 +338,12 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     if (progress.value !== null) {
       throw new Error("[atscript-ui] exportRows() is already running on this handle.");
     }
-    const columns = resolveColumns(opts.columns, opts);
-    const columnPaths = columns.map((c) => c.path);
-    // `buildQuery` drops client-owned columns from `$select` itself, so a
-    // display column in the export list costs nothing on the wire.
-    const primaryKeys = state.tableDef.value?.primaryKeys ?? [];
-    const query = withStableOrder(
-      state.buildQuery({ columnPaths, includeActions: false }),
-      primaryKeys,
-    );
-    const resolvers = resolversFor(columns, opts);
-    // The paths that are no column, until a row has something for them.
-    const known = new Set(state.allColumns.value.map((c) => c.path));
-    const missing = new Set(DEV ? columnPaths.filter((path) => !known.has(path)) : []);
-
+    if (opts.format !== "xlsx" && opts.content && opts.content !== "rows") {
+      throw new Error('[atscript-ui] exportRows() writes groups only with `format: "xlsx"`.');
+    }
     progress.value = { done: 0 };
     try {
-      // Rows are formatted inside the pager, so a big export holds one
-      // page of raw rows at a time instead of the whole dataset twice.
-      const { rows: matrix, total } = await collectExportRows<ExportScalar[]>({
-        query,
-        primaryKeys,
-        pageSize: opts.pageSize,
-        concurrency: opts.concurrency,
-        maxRows: opts.maxRows,
-        signal: opts.signal,
-        // a page's codes read their dictionary texts first (one batched read per dictionary)
-        fetchPage: async (q, page, size, ...options) => {
-          const result = await state.fetchPage(q, page, size, ...options);
-          opts.signal?.throwIfAborted();
-          await state.loadValueTexts(columns, result.data ?? []);
-          // a lower bound is no total: the export goes on until a short page
-          return result.more ? { ...result, count: undefined } : result;
-        },
-        mapRow: (row) => {
-          const cells = resolvers.map((resolve) => resolve(row));
-          for (const path of missing) {
-            if ((cells[columnPaths.indexOf(path)] ?? "") !== "") missing.delete(path);
-          }
-          return cells;
-        },
-        onProgress: (done, reported) => {
-          progress.value = { done, total: reported };
-          opts.onProgress?.(done, reported);
-        },
-      });
-
-      if (missing.size > 0 && matrix.length > 0) {
-        console.warn(
-          `[atscript-ui] The export has nothing for ${quoted(missing)}: no column of the table has this path, ` +
-            "and the rows come without it. `alwaysSelected` fetches a field that is no column.",
-        );
-      }
-
-      const header = columns.map((c) => c.label || c.path);
-      const base: ExportResultBase = {
-        columns: header,
-        columnPaths,
-        rowCount: matrix.length,
-        total,
-      };
-      if (opts.format === "rows") return { ...base, format: "rows", rows: matrix };
-      return {
-        ...base,
-        format: "csv",
-        filename: withCsvSuffix(opts.filename ?? "export.csv"),
-        csv: toCsv(header, matrix, opts.csv),
-      };
+      return await (opts.format === "xlsx" ? exportExcel(opts) : exportPlain(opts));
     } finally {
       progress.value = null;
     }
@@ -227,17 +352,30 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
   return { exportRows, exporting, progress };
 }
 
+/** What a format without cells of its own writes for one. */
+function scalarOf(cell: XlsxCell): ExportScalar {
+  const value =
+    typeof cell === "object" && cell !== null && !(cell instanceof Date) ? cell.value : cell;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
+  return value ?? null;
+}
+
 /**
- * Hand a finished CSV export to the browser as a file download. Returns
+ * Hand a finished CSV or Excel export to the browser as a file download. Returns
  * `false` without doing anything when there is no DOM (SSR / a worker), so a
  * server render can call it unguarded.
  */
 export function downloadExport(result: ExportResult): boolean {
-  if (result.format !== "csv") {
-    throw new Error("[atscript-ui] downloadExport() needs a `format: 'csv'` export result.");
+  if (result.format === "rows") {
+    throw new Error(
+      "[atscript-ui] downloadExport() needs a file: an export with `format: 'csv'` or `'xlsx'`.",
+    );
   }
   if (typeof document === "undefined" || typeof URL?.createObjectURL !== "function") return false;
-  const blob = new Blob([result.csv], { type: "text/csv;charset=utf-8" });
+  const blob =
+    result.format === "xlsx"
+      ? result.file
+      : new Blob([result.csv], { type: "text/csv;charset=utf-8" });
   const href = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = href;
@@ -250,9 +388,8 @@ export function downloadExport(result: ExportResult): boolean {
   return true;
 }
 
-function withCsvSuffix(name: string): string {
-  return name.toLowerCase().endsWith(".csv") ? name : `${name}.csv`;
-}
+/** Without the suffix of a table's file, which its format decides. */
+const fileName = (name = "export"): string => name.replace(/\.(?:csv|xlsx)$/i, "") || "export";
 
 /** Minimal column for an export path that is not one of the table's columns. */
 function rawColumn(path: string): ColumnDef {

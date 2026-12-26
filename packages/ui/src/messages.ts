@@ -209,6 +209,31 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_CHART_NO_VALUE: "no value",
   UI_CHART_FAILED: "The chart could not be loaded.",
 
+  // ── Export ────────────────────────────────────────────────
+  UI_EXPORT: "Export",
+  UI_EXPORT_RUNNING: "Export is running",
+  UI_EXPORT_PROGRESS: "{count} of {total} rows",
+  /** While it is not known how many there are. */
+  UI_EXPORT_PROGRESS_OPEN: "{count} rows",
+  UI_EXPORT_PROGRESS_GROUPS: "{count} groups",
+  UI_EXPORT_CANCEL: "Cancel the export",
+  UI_EXPORT_CANCELLED: "Export cancelled",
+  UI_EXPORT_DONE: "Export finished",
+  UI_EXPORT_FAILED: "The export did not work. Try again.",
+  UI_EXPORT_TOO_MANY_ROWS:
+    "Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.",
+  UI_EXPORT_WRITER_NOT_LOADED:
+    "The part that writes Excel files could not be loaded. Try again, or load the page anew.",
+  // In the Excel file
+  /** The column beside an amount whose currency stands in a field of the row. */
+  UI_EXPORT_CURRENCY: "Currency",
+  UI_EXPORT_UNIT: "Unit",
+  UI_EXPORT_DATE: "Exported on",
+  UI_EXPORT_SEARCH: "Search",
+  /** The last line, when the file does not have all. */
+  UI_EXPORT_ROWS_CUT: "There are more rows. Only the first {count} are in this file.",
+  UI_EXPORT_GROUPS_CUT: "There are more groups. Only {count} are in this file.",
+
   // ── Filters ───────────────────────────────────────────────
   UI_FILTER_TITLE: "Filter",
   UI_FILTER_DESCRIPTION: "Build the filter conditions applied to this column.",

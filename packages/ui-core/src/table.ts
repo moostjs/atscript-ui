@@ -166,7 +166,10 @@ export { createConditionFormat } from "./table/condition-format";
 export {
   createTableExport,
   downloadExport,
+  ExportError,
+  type ExcelExport,
   type ExportCellFormatter,
+  type ExportErrorCode,
   type ExportProgress,
   type ExportResult,
   type ExportResultBase,

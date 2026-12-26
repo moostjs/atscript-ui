@@ -208,6 +208,28 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_CHART_NO_VALUE`   | `no value`                       |
 | `UI_CHART_FAILED`     | `The chart could not be loaded.` |
 
+## Export
+
+| Code                          | English text                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `UI_EXPORT`                   | `Export`                                                                                  |
+| `UI_EXPORT_RUNNING`           | `Export is running`                                                                       |
+| `UI_EXPORT_PROGRESS`          | `{count} of {total} rows`                                                                 |
+| `UI_EXPORT_PROGRESS_OPEN`     | `{count} rows`                                                                            |
+| `UI_EXPORT_PROGRESS_GROUPS`   | `{count} groups`                                                                          |
+| `UI_EXPORT_CANCEL`            | `Cancel the export`                                                                       |
+| `UI_EXPORT_CANCELLED`         | `Export cancelled`                                                                        |
+| `UI_EXPORT_DONE`              | `Export finished`                                                                         |
+| `UI_EXPORT_FAILED`            | `The export did not work. Try again.`                                                     |
+| `UI_EXPORT_TOO_MANY_ROWS`     | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`        |
+| `UI_EXPORT_WRITER_NOT_LOADED` | `The part that writes Excel files could not be loaded. Try again, or load the page anew.` |
+| `UI_EXPORT_CURRENCY`          | `Currency`                                                                                |
+| `UI_EXPORT_UNIT`              | `Unit`                                                                                    |
+| `UI_EXPORT_DATE`              | `Exported on`                                                                             |
+| `UI_EXPORT_SEARCH`            | `Search`                                                                                  |
+| `UI_EXPORT_ROWS_CUT`          | `There are more rows. Only the first {count} are in this file.`                           |
+| `UI_EXPORT_GROUPS_CUT`        | `There are more groups. Only {count} are in this file.`                                   |
+
 ## Filters
 
 | Code                          | English text                                          |

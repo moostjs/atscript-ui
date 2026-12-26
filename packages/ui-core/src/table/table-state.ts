@@ -1506,6 +1506,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const settledFilters = shallowRef(0);
   const grouped: GroupedSource = {
     isOn: groupingModel.isOn,
+    hasServer: !queryOpts?.fn,
     explain: groupingModel.explain,
     offered: groupingModel.offered,
     ready: groupedReady,

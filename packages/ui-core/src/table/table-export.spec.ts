@@ -293,7 +293,7 @@ describe("createTableExport", () => {
 });
 
 describe("downloadExport", () => {
-  it("refuses a non-CSV result", () => {
+  it("refuses a result that is no file", () => {
     expect(() =>
       downloadExport({
         format: "rows",
@@ -302,6 +302,6 @@ describe("downloadExport", () => {
         rowCount: 0,
         rows: [],
       }),
-    ).toThrow(/format: 'csv'/);
+    ).toThrow(/needs a file/);
   });
 });

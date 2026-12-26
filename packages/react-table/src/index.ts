@@ -32,10 +32,13 @@ export * from "./hooks";
 export {
   chartNames,
   downloadExport,
+  ExportError,
   ROW_ACTIONS_PATH,
   ROW_ACTIONS_TYPE,
   type ChartName,
+  type ExcelExport,
   type ExportCellFormatter,
+  type ExportErrorCode,
   type ExportProgress,
   type ExportResult,
   type ExportRowsOptions,
@@ -171,6 +174,9 @@ export type {
   UnsupportedFilterReason,
   UrlQuerySync,
   UserConfData,
+  XlsxCell,
+  XlsxFormat,
+  XlsxValue,
 } from "@atscript/ui-table";
 export type {
   ColumnDef,

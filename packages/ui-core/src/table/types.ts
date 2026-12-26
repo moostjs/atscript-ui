@@ -607,6 +607,8 @@ export interface OfferedTotals {
 export interface GroupedSource {
   /** The app gave the table a grouping, and there is a server. */
   isOn: ComputedRef<boolean>;
+  /** The rows come from a server, which may be able to total them. */
+  hasServer: boolean;
   /** Tells a developer, once, why a table without groups has none. */
   explain: () => void;
   offered: ComputedRef<OfferedTotals>;

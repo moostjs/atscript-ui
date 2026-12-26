@@ -72,7 +72,10 @@ export {
 export {
   useTableExport,
   downloadExport,
+  ExportError,
+  type ExcelExport,
   type ExportCellFormatter,
+  type ExportErrorCode,
   type ExportProgress,
   type ExportResult,
   type ExportResultBase,
@@ -194,6 +197,9 @@ export type {
   SystemPreset,
   SystemPresetInput,
   UserConfData,
+  XlsxCell,
+  XlsxFormat,
+  XlsxValue,
 } from "@atscript/ui-table";
 export {
   PRESET_ASPECTS,
