@@ -11,7 +11,7 @@ export const asWindowSkeletonShortcuts = defineShortcuts({
       "select-none cursor-default " +
       "bg-[linear-gradient(90deg,rgb(var(--scope-dark-0)/0.05)_0%,rgb(var(--scope-dark-0)/0.05)_40%,rgb(var(--scope-dark-0)/0.12)_50%,rgb(var(--scope-dark-0)/0.05)_60%,rgb(var(--scope-dark-0)/0.05)_100%)] " +
       "bg-[length:200%_100%] " +
-      "animate-[as-shimmer_4.2s_linear_infinite]",
+      "animate-[as-shimmer_4.2s_linear_infinite] motion-reduce:animate-none",
     "dark:":
       "bg-[linear-gradient(90deg,rgb(var(--scope-light-0)/0.05)_0%,rgb(var(--scope-light-0)/0.05)_40%,rgb(var(--scope-light-0)/0.12)_50%,rgb(var(--scope-light-0)/0.05)_60%,rgb(var(--scope-light-0)/0.05)_100%)]",
   },

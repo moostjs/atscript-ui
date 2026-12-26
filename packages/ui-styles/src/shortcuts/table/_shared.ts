@@ -13,6 +13,9 @@ export const dialogBase =
   "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 " +
   "sm:rounded-r3 sm:shadow-popup sm:border-1";
 
+/** The ring of a focused control, for a `focus-visible:` key. */
+export const focusRing = "current-outline-hl outline i8-apply-outline";
+
 export const smallInputBase =
   "scope-primary layer-0 i8-bare flex-1 h-fingertip-s px-$s min-w-[8em]";
 
