@@ -267,15 +267,16 @@ test("57.10 the rows of a group: as many as the group has, and the focus goes ba
   await expect(dialog).toHaveAccessibleDescription(`${count} rows`);
   await expect(dialog.locator("tbody tr").first()).toContainText("Store");
   await expect(dialog.locator("tbody tr").first()).toContainText("DE");
-  const address = page.url();
-  // Its own columns menu does not touch the page.
+  // What is changed here is that of the table around it, and stays.
   await dialog.locator(".as-th-btn", { hasText: "Sold at" }).click();
   await page.locator(".as-column-menu-item", { hasText: "Descending" }).click();
   await expect(dialog.locator("thead .as-th-sort.i-as-arrow-down")).toHaveCount(1);
-  expect(page.url()).toBe(address);
+  await expect.poll(() => decodeURIComponent(page.url())).toContain("$sort=-soldAt");
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(group(page, "DE / Store")).toBeFocused();
+  await group(page, "DE / Store").click();
+  await expect(dialog.locator("thead .as-th-sort.i-as-arrow-down")).toHaveCount(1);
 });
 
 test("57.11 the link brings back the groups, the totals, their order and the filters", async ({
@@ -547,7 +548,7 @@ test("57.20 a user who may see nothing to group by or to total reads so, without
     page.locator(".as-grouping-bar, .as-numbers, .as-chart, .as-analytical-table"),
   ).toHaveCount(0);
   const dialog = await openConfigDialog(page, "groups");
-  await expect(dialog.locator(".as-config-tab-summary")).toContainText("0 of 0");
+  await expect(dialog.getByRole("tab")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
