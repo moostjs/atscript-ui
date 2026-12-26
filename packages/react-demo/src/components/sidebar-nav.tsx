@@ -42,7 +42,7 @@ export function SidebarNav() {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
   return (
-    <nav className="flex flex-col gap-[0.2em] p-$s w-[16em] layer-0 border-r-1 shrink-0">
+    <nav className="max-sm:hidden flex flex-col gap-[0.2em] p-$s w-[16em] layer-0 border-r-1 shrink-0">
       <NavLink to="/" end className="nav-brand">
         <img src="/logo.svg" alt="" className="w-[1.5em] h-[1.5em]" />
         <span className="font-700 tracking-[-0.01em]">AtShop</span>
