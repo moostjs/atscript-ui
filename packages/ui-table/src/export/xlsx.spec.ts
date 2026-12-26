@@ -1,46 +1,6 @@
-import { inflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { unzip } from "../__tests__/xlsx-reader";
 import { createXlsx, XLSX_MAX_ROWS, type XlsxCell, type XlsxOptions } from "./xlsx";
-
-/** The files of a zip, read by its index as a reader does; every length and sum is checked. */
-async function unzip(file: Blob): Promise<Map<string, string>> {
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const end = bytes.length - 22;
-  expect(bytes.readUInt32LE(end)).toBe(0x06054b50);
-  const files = new Map<string, string>();
-  let at = bytes.readUInt32LE(end + 16);
-  expect(at + bytes.readUInt32LE(end + 12)).toBe(end);
-  for (let n = bytes.readUInt16LE(end + 10); n > 0; n--) {
-    expect(bytes.readUInt32LE(at)).toBe(0x02014b50);
-    const [method, crc, packed, size] = [
-      bytes.readUInt16LE(at + 10),
-      bytes.readUInt32LE(at + 16),
-      bytes.readUInt32LE(at + 20),
-      bytes.readUInt32LE(at + 24),
-    ];
-    const nameLength = bytes.readUInt16LE(at + 28);
-    const name = bytes.toString("utf8", at + 46, at + 46 + nameLength);
-    const local = bytes.readUInt32LE(at + 42);
-    expect(bytes.readUInt32LE(local)).toBe(0x04034b50);
-    // What stands before the file is the same as in the index.
-    expect(bytes.subarray(local + 4, local + 30)).toEqual(bytes.subarray(at + 6, at + 32));
-    const start = local + 30 + nameLength;
-    const data = bytes.subarray(start, start + packed);
-    const plain = method === 8 ? inflateRawSync(data) : data;
-    expect([plain.length, crcOf(plain)]).toEqual([size, crc]);
-    files.set(name, plain.toString("utf8"));
-    at += 46 + nameLength;
-  }
-  return files;
-}
-function crcOf(bytes: Uint8Array): number {
-  let crc = ~0;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
-  }
-  return ~crc >>> 0;
-}
 
 /** The XML of one cell, with the format its style names. */
 async function written(value: XlsxCell, options?: XlsxOptions) {

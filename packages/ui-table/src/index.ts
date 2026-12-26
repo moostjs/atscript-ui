@@ -421,6 +421,9 @@ export {
   withStableOrder,
 } from "./export/export-paging";
 export { resolveExportValue } from "./export/export-value";
+// Types alone: the writer and `typedSheet` are entries of their own, `@atscript/ui-table/xlsx` and
+// `@atscript/ui-table/typed-sheet`, so that no table loads them before its first export to Excel.
+export type { XlsxCell, XlsxFormat, XlsxValue } from "./export/xlsx";
 
 // ── Client-owned (display-only) columns ────────────────────
 export type { DisplayColumnDef } from "./columns/display-columns";

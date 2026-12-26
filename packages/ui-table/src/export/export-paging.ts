@@ -134,7 +134,7 @@ export async function collectExportRows<T = Record<string, unknown>>(
     offset += size;
     const page = await ask(start, asked);
     const data = [...(page.data ?? [])];
-    total ??= page.count;
+    if (start === 0) total = page.count;
 
     const own = page.itemsPerPage;
     const isSmaller = own !== undefined && own > 0 && own < asked && data.length <= own;

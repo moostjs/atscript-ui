@@ -61,6 +61,16 @@
         "default": "./dist/xlsx.cjs"
       }
     },
+    "./typed-sheet": {
+      "import": {
+        "types": "./dist/typed-sheet.d.mts",
+        "default": "./dist/typed-sheet.mjs"
+      },
+      "require": {
+        "types": "./dist/typed-sheet.d.cts",
+        "default": "./dist/typed-sheet.cjs"
+      }
+    },
     "./grouping": {
       "import": {
         "types": "./dist/grouping.d.mts",
