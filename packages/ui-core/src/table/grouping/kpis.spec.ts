@@ -1,6 +1,6 @@
 import type { TableDef } from "@atscript/ui";
 import type { FieldFilters, FilterCondition } from "@atscript/ui-table";
-import type { AggregateQuery } from "@uniqu/core";
+import type { AggregateQuery, FilterExpr } from "@uniqu/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowRef } from "vue";
 import {
@@ -355,19 +355,81 @@ describe("nothing to compare with", () => {
     if (!hasCount) expect(fns).not.toContain("count");
   });
 
-  it("a filter on the date that stands elsewhere limits both periods", async () => {
-    const query = { forceFilters: { soldAt: { $gte: at("2025-06-01T00:00:00Z") } } };
-    const { kpis, load, filter, tile } = await setup({}, { query });
-    await load();
-    const { why, text, lines } = kpis.period.value!;
-    expect([why, text.startsWith("Jan 1"), lines, tile(0).line]).toEqual([
-      "other",
-      true,
-      "",
-      undefined,
-    ]);
-    await filter({});
-    expect([kpis.period.value!.why, kpis.period.value!.text]).toEqual(["other", ""]);
+  describe("a filter on the date that stands elsewhere", () => {
+    const since = (iso: string) => ({ soldAt: { $gte: at(iso) } });
+    /** Whether it compares, why not, and whether there is a line. */
+    const seen = async (forceFilters: FilterExpr, opts: Setup = {}) => {
+      const { kpis, load, tile } = await setup({}, { query: { forceFilters }, ...opts });
+      await load();
+      const [one, { why, text }] = [tile(0), kpis.period.value!];
+      expect([kpis.error.value, one.text === "" || text === ""]).toEqual([null, false]);
+      return [!!one.change, why, !!one.line];
+    };
+
+    it("cuts nothing off: all is as without it", async () => {
+      const whole = await setup();
+      await whole.load();
+      const from = LAST.from.replace("Z", ".000Z");
+      const all: FilterExpr[] = [
+        since("2020-01-01T00:00:00Z"),
+        // To the millisecond.
+        since(from),
+        { $and: [{ country: { $ne: "XX" } }, since(from), { soldAt: { $lt: NOW } }] },
+        { soldAt: { $ne: null } } as FilterExpr,
+      ];
+      for (const forceFilters of all) {
+        const own = await setup({}, { query: { forceFilters } });
+        await own.load();
+        expect(own.kpis.period.value).toEqual(whole.kpis.period.value);
+        const said = ({ tile }: typeof own) =>
+          [0, 1, 2, 3].map((i) => [tile(i).text, says(tile(i)), tile(i).line]);
+        expect(said(own)).toEqual(said(whole));
+      }
+    });
+
+    it("cuts one of the periods: nothing is compared, and the line goes by its own months", async () => {
+      expect(await seen({ soldAt: { $gte: at(LAST.from) + 1 } })).toEqual([false, "other", true]);
+      expect(await seen({ soldAt: { $lt: at("2026-10-08T00:00:00Z") } })).toEqual([
+        false,
+        "other",
+        true,
+      ]);
+      expect(await seen(since("2025-10-15T00:00:00Z"))).toEqual([false, "other", false]);
+      // A hole in the period before.
+      const hole = {
+        $or: [{ soldAt: { $lt: at("2025-02-01T00:00:00Z") } }, since("2025-02-02T00:00:00Z")],
+      };
+      expect(await seen(hole as FilterExpr)).toEqual([false, "other", true]);
+      // It depends on another field.
+      const mixed = { $or: [{ country: "DE" }, since("2020-01-01T00:00:00Z")] };
+      expect(await seen(mixed as FilterExpr)).toEqual([false, "other", false]);
+    });
+
+    it("cuts the months of the line alone: the comparison stays", async () => {
+      const filters = { soldAt: is("eq", "month") };
+      const now = { compare: "before" } as const;
+      const query = { forceFilters: since("2026-08-01T00:00:00Z") };
+      const { load, tile, kpis } = await setup(now, { query, filters });
+      await load();
+      expect([
+        !!tile(0).change,
+        kpis.period.value!.why,
+        tile(0).line,
+        tile(0).loading.line,
+      ]).toEqual([true, undefined, undefined, false]);
+    });
+
+    it("without a period of the user: a fixed one of the page is all time, one of the address is not", async () => {
+      const query = { forceFilters: since("2025-06-01T00:00:00Z") };
+      const { kpis, load, state } = await setup({}, { query, filters: {} });
+      await load();
+      const said = () => [kpis.period.value!.why, kpis.period.value!.text];
+      expect(said()).toEqual(["all", "All time."]);
+      state.residualFilters.value = [since("2025-07-01T00:00:00Z") as FilterExpr];
+      state.grouped.settle();
+      await settle();
+      expect(said()).toEqual(["other", ""]);
+    });
   });
 
   it("without a timestamp to go by the numbers stand alone, and a developer hears why", async () => {
@@ -733,6 +795,79 @@ describe("one currency for the whole page", () => {
   });
 });
 
+describe("before the table knows its fields", () => {
+  it("the tiles the page has written, all of them loading; with the fields the same ones go on", async () => {
+    const tiles: KpiTile[] = [
+      ...TILES,
+      { total: "secret" },
+      // The same total once more, for its target.
+      { total: "revenue", label: "Plan", target: () => 1 },
+    ];
+    const { kpis, load, sent } = await setup({ tiles, total: "fee" });
+    const early = kpis.tiles.value;
+    expect(
+      early.map(({ label, asked, column, isChosen }) => [label, asked, column, isChosen]),
+    ).toEqual([
+      ["", "revenue", undefined, false],
+      ["Sales", COUNT, undefined, false],
+      ["", TILES[2]!.total, undefined, false],
+      ["", "fee", undefined, true],
+      ["", "secret", undefined, false],
+      ["Plan", "revenue", undefined, false],
+    ]);
+    for (const { text, exact, refText, change, line, value, loading } of early) {
+      expect([text, exact, refText, change, line, value]).toEqual([
+        "",
+        "",
+        "",
+        undefined,
+        undefined,
+        null,
+      ]);
+      expect(loading).toEqual({ number: true, change: true, line: true });
+    }
+    expect([kpis.hasLines.value, kpis.hasNothing.value, kpis.loading.value]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect([kpis.period.value, kpis.switches.value, kpis.error.value, sent]).toEqual([
+      undefined,
+      [],
+      null,
+      [],
+    ]);
+    const keys = early.map((one) => one.key);
+    expect(new Set(keys).size).toBe(tiles.length);
+
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await load();
+    // The one this user may not see goes, and no other changes its key.
+    expect(kpis.tiles.value.map((one) => one.key)).toEqual(keys.filter((_, i) => i !== 4));
+    expect(kpis.tiles.value.map((one) => one.loading.number)).toEqual(Array(5).fill(false));
+  });
+
+  it("a definition that does not load is an error, in the place of all tiles", async () => {
+    const { kpis, state } = await setup();
+    state.metadataError.value = new Error("no access");
+    await settle();
+    expect([kpis.error.value?.message, kpis.loading.value, kpis.hasNothing.value]).toEqual([
+      "no access",
+      false,
+      false,
+    ]);
+    expect([kpis.tiles.value.length, kpis.hasLines.value]).toEqual([TILES.length, true]);
+  });
+
+  it("a table without a grouping has no tiles", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { kpis, load } = await setup({}, { grouping: null });
+    expect([kpis.tiles.value, kpis.hasLines.value]).toEqual([[], false]);
+    await load();
+    expect([kpis.tiles.value, kpis.loading.value]).toEqual([[], false]);
+  });
+});
+
 describe("answers that come late or fail", () => {
   it("the number first; what is compared and the line keep their places", async () => {
     const { kpis, load, gate, sent, tile } = await setup();
@@ -850,7 +985,7 @@ describe("answers that come late or fail", () => {
     });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await load();
-    expect(kpis.tiles.value.map((one) => one.key)).toEqual(["sum(revenue)"]);
+    expect(kpis.tiles.value.map((one) => one.key)).toEqual(["revenue"]);
     live.value = { ...live.value, tiles: [{ total: "secret" }] };
     await settle();
     expect([kpis.hasNothing.value, kpis.tiles.value]).toEqual([true, []]);

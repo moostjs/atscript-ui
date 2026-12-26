@@ -7,6 +7,7 @@ import {
   dayText,
   DEV,
   filterExprFields,
+  hasRanges,
   isColumnFilterable,
   largeText,
   lastMonths,
@@ -17,6 +18,7 @@ import {
   periodRange,
   periodText,
   rangesOfConditions,
+  rangesOfFilter,
   ROW_COUNT,
   sparkLine,
   targetPercent,
@@ -31,6 +33,7 @@ import {
   type PeriodCompare,
   type SelectionQuery,
   type TableGroupingInput,
+  type TimeRanges,
   type TotalEntry,
   type TotalsPage,
 } from "@atscript/ui-table";
@@ -128,15 +131,16 @@ export interface KpiLine {
   end: KpiLinePoint;
 }
 
-/** A tile as finished texts. */
+/** A tile as finished texts. Until the table knows its fields only what the page has written. */
 export interface Kpi {
+  /** The same before and after that: by what the page has written as `total`. */
   key: string;
   /** The `total` of the tile as the page has written it: what a click on it gives back. */
   asked: string | GroupingTotal;
   total: GroupingTotal;
   /** `undefined` for the number of rows. */
   column: ColumnDef | undefined;
-  /** "Revenue", "Average price" */
+  /** "Revenue", "Average price". Empty while the fields are not known, unless the page has one. */
   label: string;
   /** Beside the label: `EUR`, `all currencies`. Empty while the table has a single one. */
   refText: string;
@@ -158,7 +162,7 @@ export interface Kpi {
   loading: { number: boolean; change: boolean; line: boolean };
 }
 
-/** Why nothing is compared: also another filter on the time, no rows before, or not enough of them. */
+/** Why nothing is compared: also another filter that cuts a period, no rows before, or not enough of them. */
 export type KpiWhyNot = NoPeriodBefore | "other" | "nothing" | "begins";
 
 /** What the line above the tiles says. */
@@ -193,7 +197,7 @@ export interface KpiSwitch {
 
 /** All of the tiles but their elements. */
 export interface TableKpis extends Unit {
-  /** Without those whose field this user may not see. */
+  /** Without those whose field this user may not see, once the table knows its fields. */
   tiles: ComputedRef<Kpi[]>;
   /** `undefined` before the first numbers, and without a timestamp. */
   period: ComputedRef<KpiPeriod | undefined>;
@@ -208,7 +212,7 @@ export interface TableKpis extends Unit {
   loading: ComputedRef<boolean>;
   /** The numbers there are will be replaced: newer ones are on their way. */
   outdated: ComputedRef<boolean>;
-  /** Why there are no numbers; `refresh` asks again. */
+  /** Why there are no numbers; `refresh` asks again, but not for the fields (`metadataError`). */
   error: ComputedRef<Error | null>;
   /** There is nothing to show: this user may not see any of the totals. */
   hasNothing: ComputedRef<boolean>;
@@ -232,6 +236,8 @@ interface AskedKpis extends Asked {
   compare: PeriodCompare;
   hasLine: boolean;
 }
+
+type TemporalPeriod = TimeRanges[number];
 
 /** What one round asks for. Of all parts it has the same now. */
 interface Plan {
@@ -279,12 +285,24 @@ export function createTableKpis(
 
   // ── What is asked ───────────────────────────────────────────
 
-  /** The tiles this user can have. */
+  /** The table has not told its fields yet, or could not. */
+  const isUnknown = computed(() => grouped.isOn.value && !state.grouping.value);
+
+  /** All tiles of the page. A key says what the page has written: the fields do not change it. */
+  const written = computed(() => {
+    const keys = new Set<string>();
+    return options().tiles.map((tile, i) => {
+      const id = typeof tile.total === "string" ? tile.total : totalKey(tile.total);
+      const key = keys.has(id) ? `${id} ${i}` : id;
+      keys.add(key);
+      return { key, tile, total: totalOf(state, tile.total) };
+    });
+  });
+  /** Those this user can have. */
   const tilesAsked = computed(() =>
-    options().tiles.flatMap((tile) => {
-      const wanted = totalOf(state, tile.total);
-      const [total] = grouped.resolve({ by: [], totals: [wanted] }).totals;
-      return total ? [{ tile, total }] : [];
+    written.value.flatMap((one) => {
+      const [total] = grouped.resolve({ by: [], totals: [one.total] }).totals;
+      return total ? [{ ...one, total }] : [];
     }),
   );
   const refFieldsOf = ({ field }: GroupingTotal): string[] => {
@@ -312,7 +330,7 @@ export function createTableKpis(
 
   const input = computed<TableGroupingInput>(() => ({
     by: [],
-    totals: options().tiles.map(({ total }) => totalOf(state, total)),
+    totals: written.value.map(({ total }) => total),
   }));
 
   const asked = computed<AskedKpis | null>(() => {
@@ -372,25 +390,34 @@ export function createTableKpis(
     const clock = { ...round.clock, now: readClock(round) };
     /** The rows of all times: the filter of the user on the date is taken out. */
     const always = grouped.scope(column.path, []);
-    const isLimited = !!always.filter && filterExprFields(always.filter).includes(column.path);
+    /** What other filters let through: `forceFilters`, and one from the address. */
+    const allowed = rangesOfFilter(always.filter, column.path);
+    const isInside = (period: TemporalPeriod) => !!allowed && hasRanges(allowed, [period]);
     const { conditions } = filterOn(state, column.path);
     const ranges = rangesOfConditions(column, conditions, clock);
     const compared = comparePeriods(ranges, compare, clock);
-    const roundFor = ({ start, end }: { start: number; end: number }): Round => {
+    const roundFor = ({ start, end }: TemporalPeriod): Round => {
       const time = { [column.path]: { $gte: start, $lt: end } } as FilterExpr;
       const scope: SelectionQuery = { ...always, filter: mergeFilters(always.filter, time) };
       return { ...round, ...roundOf(scope, round.epoch) };
     };
-    const months = hasLine && !isLimited ? lastMonths(MONTHS, clock, compared.now) : undefined;
-    const isCompared = compared.before && !isLimited;
+    const last = hasLine ? lastMonths(MONTHS, clock, compared.now) : undefined;
+    // A month that is cut would look like a bad one.
+    const months = last && isInside(last.range) ? last : undefined;
+    const { before } = compared;
+    const isCut = !!before && !(isInside(compared.now!) && isInside(before));
+    // "All time" is all that the app has on this page, but not all that the user has left.
+    const isOwnLimit =
+      compared.why === "all" &&
+      state.residualFilters.value.some((expr) => filterExprFields(expr).includes(column.path));
     return {
       ...own,
       compared,
-      why: isLimited && !(compare === false && compared.now) ? "other" : compared.why,
+      why: isCut || isOwnLimit ? "other" : compared.why,
       until: ranges?.at(-1)?.end,
       from: ranges?.[0]?.start,
       now: compared.isRunning ? roundFor(compared.now!) : round,
-      before: isCompared ? roundFor(compared.before!) : undefined,
+      before: before && !isCut ? roundFor(before) : undefined,
       months: months?.labels,
       line: months && roundFor(months.range),
     };
@@ -464,7 +491,11 @@ export function createTableKpis(
     return { isLate };
   }
 
-  const error = computed(() => parts.find((part) => part.error.value)?.error.value ?? null);
+  const error = computed(
+    () =>
+      parts.find((part) => part.error.value)?.error.value ??
+      (isUnknown.value ? state.metadataError.value : null),
+  );
   const isAnyLoading = computed(() => parts.some((part) => part.loading.value));
 
   /**
@@ -630,11 +661,17 @@ export function createTableKpis(
     const chosen = wanted === undefined ? undefined : totalKey(totalOf(state, wanted));
     const several = asked.value?.choices.filter(hasSeveral) ?? [];
     const isCurrency = several.some(({ fields }) => isCurrencyField(fields[0]!));
-    const keys = new Set<string>();
-    return tilesAsked.value.map(({ tile, total }, i) => {
-      const id = totalKey(total);
-      const key = keys.has(id) ? `${id} ${i}` : id;
-      keys.add(key);
+    if (isUnknown.value) {
+      return written.value.map(({ key, tile, total }) => ({
+        ...EMPTY,
+        key,
+        asked: tile.total,
+        total,
+        label: tile.label ?? "",
+        isChosen: totalKey(total) === chosen,
+      }));
+    }
+    return tilesAsked.value.map(({ key, tile, total }) => {
       const column = columnOf(total.field);
       const choice = choiceOf(total);
       const ref = choice?.shown();
@@ -644,8 +681,8 @@ export function createTableKpis(
 
       const found = now ? entryOf(now.now, total, ref) : undefined;
       // Without any row nobody knows the currency.
-      const isUnknown = found === undefined || (choice && !ref);
-      const entry = found ?? (isUnknown ? null : noneOf(total, ref));
+      const isNoAmount = found === undefined || (choice && !ref);
+      const entry = found ?? (isNoAmount ? null : noneOf(total, ref));
       const value = entry && numberOf(entry);
       const isThere = found !== undefined;
       const { isKnown, why } = comparison.value;
@@ -676,7 +713,7 @@ export function createTableKpis(
         exact: isThere ? (entry && totalText(total, column, entry, textOptions)) || "–" : "",
         change: hasChange ? changeOf(tile, kpi, total, ref, measure?.minorDigits) : undefined,
         line: isThere && measure ? lineOf(total, ref, largeOf, numberOf) : undefined,
-        isChosen: id === chosen,
+        isChosen: totalKey(total) === chosen,
         loading: {
           number: !isThere,
           change: isThere && !hasChange && !!now!.plan.before && then === undefined,
@@ -772,7 +809,7 @@ export function createTableKpis(
     tiles,
     period,
     switches,
-    hasLines: computed(() => asked.value?.hasLine ?? false),
+    hasLines: computed(() => asked.value?.hasLine ?? isUnknown.value),
     loading,
     outdated: computed(() => loading.value && view.value !== null),
     error,
@@ -781,6 +818,20 @@ export function createTableKpis(
     start: () => startUnits([leading(asked), loads]),
   };
 }
+
+/** A tile before the table knows its fields. */
+const EMPTY = {
+  column: undefined,
+  refText: "",
+  text: "",
+  exact: "",
+  value: null,
+  before: null,
+  target: undefined,
+  change: undefined,
+  line: undefined,
+  loading: { number: true, change: true, line: true },
+} satisfies Partial<Kpi>;
 
 /** Tells the charts that the switch for these currencies is here. */
 const leading = (asked: ComputedRef<AskedKpis | null>): Unit => ({

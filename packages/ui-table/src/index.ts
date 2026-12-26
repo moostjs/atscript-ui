@@ -313,6 +313,7 @@ export {
   isSameValue,
   rangeConditions,
   rangesOfConditions,
+  rangesOfFilter,
   sameConditions,
   valueConditions,
 } from "./grouping/chart-filter";
