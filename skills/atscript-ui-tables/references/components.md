@@ -101,9 +101,9 @@ The button is yours with Vue `#overflow-trigger="{ activeCount, open }"`, React 
 
 `<AsTableActions>` shows the actions that fit the selection: none → those of the table, one row → its own, several → bulk. `level="table"`, `"row"` or `"rows"` fixes that. With nothing to show it is empty. `<AsPresetPicker>` is the menu of saved views, without props; it shows nothing without `preset` or when the server refuses.
 
-## `<AsAnalyticalTable>`, `<AsNumbers>`
+## `<AsAnalyticalTable>`, `<AsKpis>`, `<AsChart>`
 
-Totals per group (`label`, `bar`, `pageSize`, `@open-rows` / `onOpenRows`) and the totals over all rows (`totals`), in a table with `grouping`: [totals.md](totals.md).
+In a table with `grouping`, all over the same filters: totals per group (`label`, `bar`, `pageSize`, `@open-rows` / `onOpenRows`), [totals.md](totals.md); numbers that are better or worse than before, [kpis.md](kpis.md); [charts.md](charts.md).
 
 ## One import per file
 

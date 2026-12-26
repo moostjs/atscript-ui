@@ -1,6 +1,6 @@
 # Totals per group
 
-Revenue by country, channel and month; numbers on top; own cards and lists; [charts](charts.md). The server adds up **all** rows of the filter. Groups open level by level, the last level opens its rows.
+Revenue by country, channel and month; own cards and lists. Large numbers on top are [KPI tiles](kpis.md); pictures: [charts](charts.md). The server adds up **all** rows of the filter. Groups open level by level, the last level opens its rows.
 
 ## 1. Mark the fields
 
@@ -47,7 +47,7 @@ export interface Sale {
 ```vue
 <!-- src/SalesPage.vue -->
 <script setup lang="ts">
-import { AsAnalyticalTable, AsFilters, AsNumbers, AsTableRoot } from "@atscript/vue-table";
+import { AsAnalyticalTable, AsFilters, AsTableRoot } from "@atscript/vue-table";
 </script>
 
 <template>
@@ -58,7 +58,6 @@ import { AsAnalyticalTable, AsFilters, AsNumbers, AsTableRoot } from "@atscript/
     :query-rows="false"
   >
     <AsFilters />
-    <AsNumbers />
     <AsAnalyticalTable label="Sales by group" />
   </AsTableRoot>
 </template>
@@ -66,7 +65,7 @@ import { AsAnalyticalTable, AsFilters, AsNumbers, AsTableRoot } from "@atscript/
 
 ```tsx
 // src/sales-page.tsx
-import { AsAnalyticalTable, AsFilters, AsNumbers, AsTableRoot } from "@atscript/react-table";
+import { AsAnalyticalTable, AsFilters, AsTableRoot } from "@atscript/react-table";
 
 const GROUPING = { by: ["country", "soldAt"] };
 
@@ -78,7 +77,6 @@ export const SalesPage = () => (
     queryRows={false}
   >
     <AsFilters />
-    <AsNumbers />
     <AsAnalyticalTable label="Sales by group" />
   </AsTableRoot>
 );
@@ -94,7 +92,7 @@ export const SalesPage = () => (
 
 | #   | Rule                                                                                                                                                                                                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Give `grouping` from the start, at least `{}`.** Without it `<AsAnalyticalTable>`, `<AsNumbers>` and the functions below stay empty.                                                                              |
+| 1   | **Give `grouping` from the start, at least `{}`.** Without it `<AsAnalyticalTable>`, `<AsKpis>`, `<AsChart>` and the functions below stay empty.                                                                    |
 | 2   | **`queryRows` = `false` when no `<AsTable>` is there**: no request for rows, the totals load as ever. To wait, for example for a customer id: `blockQuery`, which holds back rows and totals.                       |
 | 3   | **Several currencies are several lines, never one sum.** The table sorts by an amount only when one currency is left: by a filter, or as a level further up. The menu of the header says so itself. Units the same. |
 | 4   | The head and the line "Total" stay in view when `<AsAnalyticalTable>` stands in a box with a height, `height: 70vh`. With something else in the same box: a flex column.                                            |
@@ -144,7 +142,7 @@ const { rows } = useTableTotals({
 </template>
 ```
 
-**A chart is no work for this function**: `<AsChart>` or `useTableChart()`, [charts.md](charts.md).
+**A chart is no work for this function**: `<AsChart>` or `useTableChart()`, [charts.md](charts.md). Nor is "better or worse than last year": `<AsKpis>` or `useTableKpis()`, [kpis.md](kpis.md).
 
 ## Own table of groups
 
@@ -174,12 +172,11 @@ Other groups from code: Vue `state.grouping.value = { ...state.grouping.value!, 
 
 ## Change ours
 
-| Vue                                        | React                    | Gets                                                                   |
-| ------------------------------------------ | ------------------------ | ---------------------------------------------------------------------- |
-| `#group`                                   | `renderGroup`            | `row`, `text`                                                          |
-| `#total`                                   | `renderTotal`            | `row` (`null` in the line "Total"), `total`, `column`, `entry`, `text` |
-| `#rows`: first cell at the last level      | `renderRows`             | `row`, `text`, `filter`, `open()`                                      |
-| default slot of `<AsNumbers>`, in a `<dl>` | `children` as a function | `label`, `fn`, `lines`, `loading`                                      |
+| Vue                                   | React         | Gets                                                                   |
+| ------------------------------------- | ------------- | ---------------------------------------------------------------------- |
+| `#group`                              | `renderGroup` | `row`, `text`                                                          |
+| `#total`                              | `renderTotal` | `row` (`null` in the line "Total"), `total`, `column`, `entry`, `text` |
+| `#rows`: first cell at the last level | `renderRows`  | `row`, `text`, `filter`, `open()`                                      |
 
 - **The rows of a group elsewhere**: `controls: { groupRowsDialog: null }` and `@open-rows="(row, filter) => …"` / `onOpenRows`. Then, in a component **inside** the same root, with `:key` / `key` = `row.key`: `const table = useAsGroupRowsTable(() => props.filter)` and `<AsTableRoot v-bind="table">` in Vue, `useAsGroupRowsTable(filter)` and `<AsTableRoot table={table}>` in React. Filter, search, columns and sorting are in it; the last two are shared with the table around it, in both directions.
 - `controls.groupRowsDialog` as a component gets props, unlike the other dialogs: `row`, `filter`, `open` (`update:open` / `onOpenChange`), `onCloseAutoFocus`.
