@@ -8,6 +8,8 @@ import type { AsChartDrawingProps } from "../types";
 
 /** Of the radius. */
 const HOLE = 0.64;
+/** The radius is 50. A real gap: nobody tells us the colour behind it. */
+const GAP = 1.2;
 /** The theme has so many. */
 const COLORS = 8;
 
@@ -25,7 +27,7 @@ export function AsChartPie({ chart, type, labelledby, shown, show }: AsChartDraw
   const { listProps, getOptionProps, onSliceClick, onSlicePointerMove, onSlicePointerLeave } =
     legend;
   const isDonut = type === "donut";
-  const slices = chartSlices(points, isDonut ? HOLE : undefined);
+  const slices = chartSlices(points, isDonut ? HOLE : 0, GAP);
   const pointOf = new Map(points.map((point) => [point.key, point]));
   const named = points.filter((point) => !point.isRest);
   /** The same on a slice and in its row. */
