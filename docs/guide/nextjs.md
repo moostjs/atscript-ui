@@ -111,7 +111,7 @@ If your types have functions, `@ui.form.fn.*` or `@ui.form.validate`, also call 
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Status'
     status: 'open' | 'paid' | 'shipped'

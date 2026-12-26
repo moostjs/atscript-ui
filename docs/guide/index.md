@@ -24,7 +24,7 @@ A **type** is an interface in an `.as` file; the Atscript docs call it a [model]
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 }
 ```
 

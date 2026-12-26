@@ -13,7 +13,7 @@ A form of an imported type, `import { Order } from "./order.as"`, translates its
 ```atscript
 @meta.label 'Due'
 @meta.required 'When is it due?'
-due: string.date
+due: string.day
 ```
 
 ```ts

@@ -66,7 +66,7 @@ note?: string
 
 @meta.label 'Due'
 @ui.form.grid.colSpan 'half'
-due: string.date
+due: string.day
 
 @meta.label 'Status'
 @ui.form.grid.colSpan 'half'

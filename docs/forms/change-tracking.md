@@ -21,7 +21,7 @@ export interface Order {
     id: number
 
     @meta.label 'Due'
-    due: string.date
+    due: string.day
 
     @meta.label 'Status'
     status: 'open' | 'paid' | 'shipped'

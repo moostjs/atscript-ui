@@ -167,7 +167,7 @@ interface AsDateInputProps {
 }
 ```
 
-Writes a date as the field stores it: milliseconds for a number, `YYYY-MM-DD` for `string.date`, an ISO time for `string.isoDate`. A time of day is the text `HH:mm`. Dates are in the time zone of the user.
+Writes a date as the field stores it: milliseconds for a number, `YYYY-MM-DD` for `string.day` and `string.date`, an ISO time for `string.isoDate`. A time of day is the text `HH:mm`. Dates are in the time zone of the user.
 
 ### `useAsTriStateCheckbox()` {#useastristatecheckbox}
 

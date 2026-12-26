@@ -260,7 +260,7 @@ More on both: [Amounts and Units](https://db.atscript.dev/api/quantities).
 A `number.timestamp` is grouped by hour, day, week, month, quarter or year. A sale at 23:30 can belong to another day in another place. So the periods go by the [time zone and the first day of the week](./date-filters#time-zone) of the table, the same as its filters and its cells.
 
 - A month without sales has no group. For a chart, [fill the gaps](./own-totals#chart-library).
-- Only a `number.timestamp` has periods. A `string.date` is grouped by day only.
+- Only a `number.timestamp` has periods. A `string.day` or `string.date` is grouped by day only.
 
 How the database makes them: [Group by Day, Week or Month](https://db.atscript.dev/api/calendar-buckets).
 

@@ -14,7 +14,7 @@ export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
     @ui.form.grid.colSpan 'half'
-    due: string.date
+    due: string.day
 
     @meta.label 'Status'
     @ui.form.grid.colSpan 'half'

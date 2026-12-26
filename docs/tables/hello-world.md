@@ -128,7 +128,7 @@ export interface Order {
 
     @meta.label 'Due'
     @meta.description 'The day the goods leave the house' // [!code highlight]
-    due: string.date
+    due: string.day
 
     @meta.label 'Total'
     @db.amount.currency 'EUR'
