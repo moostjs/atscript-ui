@@ -1,13 +1,13 @@
 <script setup lang="ts" generic="T extends string">
 /** Buttons to see a chart drawn in another way. */
-defineProps<{ label: string; kinds: Record<T, string> }>();
+defineProps<{ label: string; kinds: [value: T, text: string][] }>();
 const kind = defineModel<T>({ required: true });
 </script>
 
 <template>
   <div class="as-sorter-segment" role="group" :aria-label="label">
     <button
-      v-for="(text, value) in kinds"
+      v-for="[value, text] of kinds"
       :key="value"
       type="button"
       class="as-chart-ref"
