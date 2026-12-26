@@ -10,6 +10,8 @@ export { default as AsCellNumber } from "./as-cell-number.vue";
 export { default as AsCellUnion } from "./as-cell-union.vue";
 export { default as AsChartBars } from "./as-chart-bars.vue";
 export { default as AsChartColumns } from "./as-chart-columns.vue";
+export { default as AsChartLine } from "./as-chart-line.vue";
+export { default as AsChartPie } from "./as-chart-pie.vue";
 export { default as AsColumnMenu } from "./as-column-menu.vue";
 export { default as AsConfigDialog } from "./as-config-dialog.vue";
 export { default as AsConfirmDialog } from "./as-confirm-dialog.vue";
