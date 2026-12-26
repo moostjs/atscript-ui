@@ -223,11 +223,12 @@ A total by a field, as a [chart](/tables/charts) that filters the table, in a ta
 | `limit`       | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. It does nothing for periods                                                                                                                                         |
 | `label`       | `"Revenue by country"`      | Another title                                                                                                                                                                                                                   |
 | `children`    | ours, by the `type`         | `(drawing) => …`: another [drawing](/tables/own-charts#drawing). Gets `AsChartDrawingProps`: `chart` (what [`useTableChart()`](/api/react-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` |
+| `renderTools` | —                           | `()`: [controls of yours](/tables/charts#tools) in the head. Not with `renderHead`                                                                                                                                              |
 | `renderHead`  | ours                        | `({ title, id, shown, refs, ref, setRef, trend, trendId })`: the content of the head (type `AsChartHeadState`). The title in it needs the `id`, the text of the trend `trendId`                                                 |
 | `renderEmpty` | ours                        | `()`: when nothing matches                                                                                                                                                                                                      |
 | `className`   | —                           | For the `<figure>`, next to our class. It takes other attributes too                                                                                                                                                            |
 
-A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
+A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The class [`as-no-card`](/tables/charts#card) takes the frame away. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
 
 ### `<AsFilters>` {#asfilters}
 

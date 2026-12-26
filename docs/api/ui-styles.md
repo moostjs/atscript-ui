@@ -105,10 +105,12 @@ console.log(allShortcuts["as-form-title"]);
 
 ### For your own markup {#own-markup}
 
-These are made for your pages, and need UnoCSS. Guide: [Styles for Your Own Markup](/styling/own-markup).
+These are made for your pages, and need UnoCSS. Only `as-segment`, `as-segment-btn`, `as-card` and `as-no-card` are in the [finished stylesheet](/styling/prebuilt-css) too. Guide: [Styles for Your Own Markup](/styling/own-markup).
 
-- **Page above a table:** `as-page-header`, `as-page-header-titles`, `as-page-header-eyebrow`, `as-page-header-title-row`, `as-page-header-title`, `as-page-header-sub`, `as-page-header-actions`, `as-page-title-toggle`, `as-page-toolbar`, `as-page-toolbar-right`, `as-page-toolbar-btn`, `as-page-toolbar-island`, `as-page-toolbar-island-btn`, `as-page-search`, `as-page-search-icon`, `as-page-search-input`, `as-page-filters-row`, `as-page-pill`, `as-page-pill-strong`, `as-page-selection-summary`, `as-page-selection-count`, `as-page-clear`, and `as-page-charts` for two charts side by side
+- **Page above a table:** `as-page-header`, `as-page-header-titles`, `as-page-header-eyebrow`, `as-page-header-title-row`, `as-page-header-title`, `as-page-header-sub`, `as-page-header-actions`, `as-page-title-toggle`, `as-page-toolbar`, `as-page-toolbar-right`, `as-page-toolbar-btn`, `as-page-toolbar-island`, `as-page-toolbar-island-btn`, `as-page-search`, `as-page-search-icon`, `as-page-search-input`, `as-page-filters-row`, `as-page-pill`, `as-page-pill-strong`, `as-page-selection-summary`, `as-page-selection-count`, `as-page-clear`, `as-page-charts` for two charts side by side, and `as-page-select` for a `<select>` as high as an `as-segment`
 - **A filter as a pill:** `as-fpill`, `as-fpill-active`, `as-fpill-label`, `as-fpill-label-active`, `as-fpill-body`, `as-fpill-chips`, `as-fpill-chip`, `as-fpill-chip-remove`, `as-fpill-input`, `as-fpill-vh`
+- **A few buttons as one switch:** `as-segment` around `as-segment-btn`, marked by `aria-pressed="true"`. [Example](/tables/charts#tools)
+- **A frame:** `as-card`, as our charts have it. `as-no-card`, on it or around it, [takes it away](/tables/charts#card)
 - **Small parts:** `as-status-badge`, `as-tag-chip`, `as-spacer`, `as-kbd`, `as-description`, `as-sr-only`, `as-overlay`, `as-overlay-icon`, `as-close-btn`, `as-dialog-close`, `as-hit-area`, `c8-progress`, `c8-progress-fill`, `c8-progress-label`
 
 ### By component {#by-component}

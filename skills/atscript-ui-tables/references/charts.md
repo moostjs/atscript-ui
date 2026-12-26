@@ -45,7 +45,7 @@ import { AsChart, AsFilters, AsTableRoot } from "@atscript/vue-table";
 | 4   | **One currency (or unit) at a time**, with a switch in the head. It sets no filter. Never add currencies up.                                                                                                                                                                                          |
 | 5   | At most **60 columns**: with more, the next longer period that fits, and the title says it ("by week"). Months without rows are 0; for an average, min or max they have no value.                                                                                                                     |
 | 6   | "Others" cannot be clicked, nor the column of rows without a time. A bar "empty" (rows without the value) can.                                                                                                                                                                                        |
-| 7   | Height: `--as-chart-height` (18em) on the chart or around it, or a box with a height.                                                                                                                                                                                                                 |
+| 7   | Height: `--as-chart-height` (18em) on the chart or around it, or a box with a height. Few bars take less, and keep it with a filter.                                                                                                                                                                  |
 | 8   | A field or total this user may not read: **no chart, no title, no message**. The same for a wrong name in `by` / `total`, and without `total` when the `grouping` has none. The name comes in `@fields-dropped` / `onFieldsDropped` with `source: "model"`: look there first when a chart is missing. |
 
 Which `type`: values to compare: bars. Periods one by one: columns. A way over many periods: line. Parts of a whole: donut, **with at most 6 slices**.
@@ -61,7 +61,11 @@ Which `type`: values to compare: bars. Periods one by one: columns. A way over m
 - **Percent** are rounded one by one, together 99 to 101. Do not "correct" them; the amounts are exact.
 - **Colors of the slices:** `--as-chart-color-1` … `-8`, three numbers (`37 99 235`), also for `.dark`. A color belongs to the place (largest first), not to the value: do not promise "Germany is blue".
 
-Parts: slot `#head` / `renderHead` (put `id` on the title, and `trend?.label` in an element with the id `trendId`), `#empty` / `renderEmpty`.
+Parts:
+
+- **Controls of the app that belong to one chart** (columns or line, which total): slot `#tools` / `renderTools`, never a row above the chart. Two or more choices: `<span class="as-segment" role="group" aria-label="…">` with `<button type="button" class="as-segment-btn" :aria-pressed="…">`; a segment with one button switches something on.
+- **A chart is a card already.** In a card of the app put the class `as-no-card` on it or on anything around it; no CSS against the border.
+- Slot `#head` / `renderHead` replaces all of the head, `#tools` too (put `id` on the title, and `trend?.label` in an element with the id `trendId`). `#empty` / `renderEmpty`: the text without rows.
 
 ## Your own drawing
 
@@ -73,6 +77,7 @@ Parts: slot `#head` / `renderHead` (put `id` on the title, and `trend?.label` in
 `useTableChart` gives:
 
 - `points`: `key`, `text` (`"March 2026"`), `label` (`"€6,900.00"`), `size` (number, **`null` for no value**), `value`, `entry`, `isChosen`, `canChoose`, `isRest` ("Others"), `isEmptyGroup`; `start` and `share` in percent for bars in HTML; `part` (percent of the whole or `null`) and `partText`.
+- `pointCount`: rows to keep the height of for bars below each other, so that nothing moves when a filter leaves fewer.
 - `choose(point)`: the click. It sets the filter or takes it back. `clear()`, `hasChoice`.
 - `refs`, `ref`, `setRef(value)`, `refLabel`: show a switch when `refs.length > 1`.
 - `title`, `ticks` (`{ value, text, place }`; columns and line only), `zero`, `period`, `type` (what to draw; **take this one, not your option**).

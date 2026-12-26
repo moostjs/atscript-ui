@@ -249,9 +249,10 @@ A total by a field, as a [chart](/tables/charts) that filters the table, in a ta
 | --------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` | The [drawing](/tables/own-charts#drawing)                                                |
 | `head`    | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`                                                            | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
+| `tools`   | —                                                                                                                                | Nothing: [controls of yours](/tables/charts#tools) in the head. Not with the slot `head` |
 | `empty`   | —                                                                                                                                | The text when nothing matches                                                            |
 
-A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
+A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The class [`as-no-card`](/tables/charts#card) takes the frame away. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
 
 ### `<AsFilters>` {#asfilters}
 
