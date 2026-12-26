@@ -160,7 +160,8 @@ export function createGroupingTexts(state: ReactiveTableState): GroupingTexts {
     load({ field, period: unit }, groups) {
       const column = columnOf(field);
       if (!column?.valueHelpInfo || unit) return;
-      // A group has no other field of a row, so the dictionary alone has the label of its code.
+      // A group has no other field of a row, so the text comes from the dictionary, also with a
+      // `@ui.valueLabel`.
       const values = groups.map((of) => ({ value: of.path.at(-1)!.value }));
       void state.loadValueTexts([{ ...column, path: "value", valueLabel: undefined }], values);
     },

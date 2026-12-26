@@ -90,6 +90,7 @@ export interface Order {
 
 - It wins over the label of the other table. It takes the same second argument.
 - A filter in a table has no row. It shows the label of the other table, or the code alone.
+- A [group](/tables/totals) and a [chart](/tables/charts) have no row either. They take today's label of the other table, arranged as `@ui.valueLabel` says, or show the code alone.
 - When the text is empty, the code stands alone.
 
 ::: warning The stored name comes from the browser
