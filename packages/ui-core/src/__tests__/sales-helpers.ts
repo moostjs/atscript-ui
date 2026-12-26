@@ -73,7 +73,7 @@ export async function openSales(rows: Row[]) {
     searchIndexes: [],
     searchable: false,
     vectorSearchable: false,
-    aggregateFns: ["sum", "avg", "min", "max", "count", "countDistinct"],
+    aggregateFns: ["sum", "avg", "min", "max", "count", "countDistinct", "first", "last"],
     bucketUnits: ["day", "month", "year"],
   } as unknown as MetaResponse;
   const def: TableDef = createTableDef(meta);
