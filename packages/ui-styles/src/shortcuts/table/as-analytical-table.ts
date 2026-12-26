@@ -25,7 +25,10 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     "[&_:is(thead,tfoot)_tr]:": "bg-inherit",
     // The color of the page, which the primary scope of the table would tint in dark mode.
     "[&_tbody_tr]:": "scope-neutral layer-0",
-    "[&_tbody_tr:last-child>*]:": "border-b-0",
+    // The line between two rows is that of the lower one: a sticky cell paints over the one before
+    // it, and with rows that are no whole pixels high it would take a line at its end away.
+    "[&_tbody_tr>*]:": "border-b-0",
+    "[&_tbody_tr+tr>*]:": "border-t-1",
     "[&_button:focus-visible]:": focusRing,
     [`${whenCoarse}[&_thead_button]:`]: "min-h-fingertip-s",
   },
