@@ -14,8 +14,8 @@ import {
 import { useMe } from "../api/use-me";
 import { createDemoTableComponents, createDemoTableTypes } from "../types/demo-table-types";
 
-// A table with totals: numbers on top, groups below, both over the filters of one table. No single
-// rows are shown, so `block-query` keeps the table from asking for them.
+// A table with totals: numbers on top, groups below, both over the filters of one table. Only a
+// group shows single rows, in a table of their own: `:query-rows="false"`.
 const types = createDemoTableTypes();
 const components = createDemoTableComponents();
 const grouping: TableGroupingInput = {
@@ -42,7 +42,8 @@ const tabs: { tab: ConfigTab; title: string; icon: string }[] = [
   { tab: "sorters", title: "Sorters", icon: "i-as-sorters" },
 ];
 
-const urlQuery = useTableUrlQuery(useRoute(), useRouter());
+// Back undoes a step: another level, another order.
+const urlQuery = useTableUrlQuery(useRoute(), useRouter(), { mode: "push" });
 const { loaded } = useMe();
 </script>
 
@@ -59,7 +60,7 @@ const { loaded } = useMe();
       v-model:url-query="urlQuery"
       url="/api/db/tables/sales"
       :grouping="grouping"
-      block-query
+      :query-rows="false"
       :types="types"
       :components="components"
       :preset="preset"

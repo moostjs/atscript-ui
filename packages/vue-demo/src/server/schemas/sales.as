@@ -19,6 +19,7 @@ export interface SalesTable {
     @meta.label 'Country'
     @meta.description 'Empty when the customer gave no address'
     @db.column.dimension
+    @db.index.fulltext 'sales_search'
     @ui.valueHelp.distinct
     @ui.form.grid.colSpan 'half'
     country?: string
@@ -33,6 +34,7 @@ export interface SalesTable {
 
     @meta.label 'Product line'
     @db.column.dimension
+    @db.index.fulltext 'sales_search'
     @ui.valueHelp.distinct
     @ui.form.grid.colSpan 'half'
     productLine: string
