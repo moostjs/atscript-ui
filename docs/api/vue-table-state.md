@@ -710,25 +710,25 @@ function useTableChart(options: MaybeRefOrGetter<TableChartOptions>): UseTableCh
 
 All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
 
-| Member                         | Holds                                                                                                                                                |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                               |
-| `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing |
-| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                  |
-| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                 |
-| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined`  |
-| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                              |
-| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                     |
-| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                               |
-| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                              |
-| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. Empty for plain numbers                                                  |
-| `refLabel`                     | The label of the field with the currency or unit                                                                                                     |
-| `more`                         | There are older periods than the first one: more than 60 years                                                                                       |
-| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                    |
-| `outdated`                     | The same, and old points are there meanwhile                                                                                                         |
-| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                     |
-| `isEmpty`                      | It has loaded, and no row matches                                                                                                                    |
-| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                |
+| Member                         | Holds                                                                                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                                                        |
+| `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing                          |
+| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                                           |
+| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                                          |
+| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined`                           |
+| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                                                       |
+| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                                              |
+| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                                                        |
+| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                       |
+| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch |
+| `refLabel`                     | The label of the field with the currency or unit                                                                                                                              |
+| `more`                         | There are older periods than the first one: more than 60 years                                                                                                                |
+| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                             |
+| `outdated`                     | The same, and old points are there meanwhile                                                                                                                                  |
+| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                                              |
+| `isEmpty`                      | It has loaded, and no row matches                                                                                                                                             |
+| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                                         |
 
 ```typescript
 interface ChartPoint {
