@@ -458,7 +458,7 @@ describe("the currency", () => {
     await settle();
     await settle();
     expect(amounts(container)).toEqual(["$970.00", "30", "3.33"]);
-    expect(changes(container)[0]).toBe("-3%from $1,000");
+    expect(changes(container)[0]).toBe("-3.0%from $1,000");
     expect(points()).toEqual(["FR: $970.00"]);
     // The chart alone has one currency at a time.
     expect(asked(api) - tilesAsk).toBeLessThanOrEqual(1);
