@@ -112,4 +112,11 @@ describe("a period", () => {
     expect(hasRanges(ranges, [periodRange("2026-04-01", "month", berlin)])).toBe(false);
     expect(hasRanges(ranges, [])).toBe(false);
   });
+
+  it("covers a list of times, and all but them", () => {
+    const at = column({ type: "number", valueKind: "timestamp" });
+    const some = rangesOfConditions(at, [is("eq", 5), is("eq", 9)], berlin)!;
+    expect(some).toHaveLength(2);
+    expect(rangesOfConditions(at, [is("ne", 5), is("ne", 9)], berlin)).toHaveLength(3);
+  });
 });

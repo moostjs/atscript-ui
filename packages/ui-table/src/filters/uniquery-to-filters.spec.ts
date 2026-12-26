@@ -16,14 +16,12 @@ const eq = (v: string | number) => ({ type: "eq" as const, value: [v] });
 const ne = (v: string | number) => ({ type: "ne" as const, value: [v] });
 
 describe("uniqueryFilterToFieldFilters — $in / $nin", () => {
-  it("round-trips a same-field $in as OR'd equalities (regression: it vanished)", () => {
+  it("round-trips a same-field $in as equalities (regression: it vanished)", () => {
     const expr = { status: { $in: ["OPEN", "IN_REVIEW"] } };
     const { filters, issues } = decode(expr);
     expect(filters).toEqual({ status: [eq("OPEN"), eq("IN_REVIEW")] });
     expect(issues).toEqual([]);
-    expect(filtersToUniqueryFilter(filters)).toEqual({
-      $or: [{ status: "OPEN" }, { status: "IN_REVIEW" }],
-    });
+    expect(filtersToUniqueryFilter(filters)).toEqual(expr);
   });
 
   it("maps a null member of $in to the empty condition", () => {
@@ -32,13 +30,12 @@ describe("uniqueryFilterToFieldFilters — $in / $nin", () => {
     });
   });
 
-  it("maps $nin to AND'd inequalities", () => {
-    const { filters, issues } = decode({ status: { $nin: ["DONE", "VOID"] } });
+  it("round-trips $nin as inequalities", () => {
+    const expr = { status: { $nin: ["DONE", "VOID"] } };
+    const { filters, issues } = decode(expr);
     expect(filters).toEqual({ status: [ne("DONE"), ne("VOID")] });
     expect(issues).toEqual([]);
-    expect(filtersToUniqueryFilter(filters)).toEqual({
-      $and: [{ status: { $ne: "DONE" } }, { status: { $ne: "VOID" } }],
-    });
+    expect(filtersToUniqueryFilter(filters)).toEqual(expr);
   });
 
   it("treats an empty $nin as no constraint and reports an empty $in", () => {

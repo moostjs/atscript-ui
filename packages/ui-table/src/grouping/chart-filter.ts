@@ -153,6 +153,11 @@ function rangesOfOperand(operand: unknown): TimeRanges | undefined {
 
 /** A timestamp is a whole number of milliseconds. */
 function rangesOfOp(op: string, value: unknown): TimeRanges | undefined {
+  if ((op === "$in" || op === "$nin") && Array.isArray(value)) {
+    const each = value.map((one) => rangesOfOp(op === "$in" ? "$eq" : "$ne", one));
+    if (!each.every((one) => one !== undefined)) return undefined;
+    return op === "$in" ? joinRanges(each.flat()) : each.reduce(commonRanges, ALL_TIME);
+  }
   if (typeof value !== "number") return undefined;
   const from = Math.ceil(value);
   const next = Math.floor(value) + 1;

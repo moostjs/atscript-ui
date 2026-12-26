@@ -208,7 +208,12 @@ export function optionMatcher(options: ColumnDef["options"]): OptionMatcher | un
  */
 export type FilterColumnInput = Pick<FilterableColumn, "type" | "valueKind"> &
   Partial<FilterableColumn> &
-  Partial<Pick<ColumnDef, "options" | "minor" | "minorDigits">>;
+  Partial<
+    Pick<
+      ColumnDef,
+      "options" | "minor" | "minorDigits" | "currencyCode" | "currencyRefField" | "valueHelpInfo"
+    >
+  >;
 
 const cache = new WeakMap<object, ColumnFilter>();
 
