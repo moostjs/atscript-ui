@@ -4,13 +4,14 @@ import {
   AsAnalyticalTable,
   AsChart,
   AsFilters,
-  AsNumbers,
+  AsKpis,
   AsPresetPicker,
   AsTableRoot,
   useTable,
   useTableUrlQuery,
   type ConfigTab,
   type GroupingTotal,
+  type KpiTile,
   type SystemPresetInput,
   type TableGroupingInput,
 } from "@atscript/react-table";
@@ -31,7 +32,11 @@ const SYSTEM_PRESETS: SystemPresetInput[] = [
   {
     id: "standard",
     label: "Standard",
-    content: { filters: ["soldAt", "country", "channel", "currency"] },
+    content: {
+      filters: ["soldAt", "country", "channel", "currency"],
+      // Key figures need a period to compare. The user can take it away.
+      filterOps: { soldAt: [{ type: "eq", value: ["year"] }] },
+    },
   },
 ];
 const PRESET = { url: "/api/db/_presets", tableKey: "sales", systemPresets: SYSTEM_PRESETS };
@@ -40,7 +45,14 @@ const TABS: [ConfigTab, string, string][] = [
   ["filters", "Filters", "i-as-filter"],
 ];
 
-/** A table with totals: numbers on top, then charts, then groups, all over the filters of one table. */
+const TILES: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: { fn: "count", field: "*" }, label: "Sales", better: "more" },
+  { total: "price" }, // Neither more nor less is better.
+  { total: "shippingCost", better: "less" },
+];
+
+/** A table with totals: key figures on top, then charts, then groups, all over the filters of one table. */
 export default function Page() {
   const loaded = useMe() !== undefined;
   return (
@@ -79,6 +91,8 @@ function Sales() {
     // Only a group shows single rows, in a table of their own.
     queryRows: false,
   });
+  // A click on a tile shows its number in the charts.
+  const [total, setTotal] = useState<string | GroupingTotal>("revenue");
   return (
     <AsTableRoot table={table} types={types} components={components}>
       <header className="as-page-header flex-wrap">
@@ -111,10 +125,16 @@ function Sales() {
         <div className="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
           <AsFilters />
         </div>
-        <AsNumbers data-testid="sales-numbers" />
+        <AsKpis
+          tiles={TILES}
+          compare="year"
+          total={total}
+          onTotalChange={setTotal}
+          data-testid="sales-kpis"
+        />
         <div className="as-page-charts shrink-0" data-testid="sales-charts">
-          <ByMonth />
-          <ByCountry />
+          <ByMonth total={total} />
+          <ByCountry total={total} />
         </div>
         <div className="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
           <AsAnalyticalTable label="Sales by group" />
@@ -126,13 +146,17 @@ function Sales() {
 
 const MONTH_KINDS = { columns: "Columns", line: "Line" };
 
-function ByMonth() {
+interface ChartProps {
+  total: string | GroupingTotal;
+}
+
+function ByMonth({ total }: ChartProps) {
   const [kind, setKind] = useState<keyof typeof MONTH_KINDS>("columns");
   const [hasTrend, setHasTrend] = useState(false);
   return (
     <AsChart
       by={{ field: "soldAt", period: "month" }}
-      total="revenue"
+      total={total}
       type={kind}
       trend={hasTrend}
       data-testid="sales-chart-month"
@@ -156,42 +180,18 @@ function ByMonth() {
 }
 
 const COUNTRY_KINDS = { bars: "Bars", donut: "Donut", pie: "Pie" };
-// An average has no parts: its donut is drawn as bars.
-const COUNTRY_TOTALS: Record<string, GroupingTotal> = {
-  Revenue: { fn: "sum", field: "revenue" },
-  "Average price": { fn: "avg", field: "price" },
-  Rows: { fn: "count", field: "*" },
-};
 
-function ByCountry() {
+function ByCountry({ total }: ChartProps) {
   const [kind, setKind] = useState<keyof typeof COUNTRY_KINDS>("bars");
-  const [total, setTotal] = useState("Revenue");
   return (
     <AsChart
       by="country"
-      total={COUNTRY_TOTALS[total]}
+      total={total}
       type={kind}
       limit={5}
       data-testid="sales-chart-country"
       renderTools={() => (
-        <>
-          <select
-            aria-label="Total by country"
-            className="as-page-select"
-            value={total}
-            onChange={(event) => setTotal(event.target.value)}
-          >
-            {Object.keys(COUNTRY_TOTALS).map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-          <ChartKinds
-            label="Chart by country"
-            kinds={COUNTRY_KINDS}
-            kind={kind}
-            onChange={setKind}
-          />
-        </>
+        <ChartKinds label="Chart by country" kinds={COUNTRY_KINDS} kind={kind} onChange={setKind} />
       )}
     />
   );

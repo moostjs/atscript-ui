@@ -75,11 +75,12 @@ export interface AsTableModelProps {
   /** The sorters changed, already: ignoring it undoes nothing. */
   onSortersChange?: ((sorters: SortControl[]) => void) | undefined;
   /**
-   * The groups and totals of a table with totals, for `<AsAnalyticalTable>`, `<AsNumbers>` and the
-   * hooks `useTableGroups` and `useTableTotals`: `{ by: ["country", "channel"] }`. What is left out
-   * comes from the model of the table; `{}` is a table that starts without groups. Left out: it has
-   * none, and no part of it asks for totals. Whether it has one at the start decides if its presets
-   * hold it. Needs a `url`. Not strictly controlled, see {@link AsTableModelProps}.
+   * The groups and totals of a table with totals, for `<AsAnalyticalTable>`, `<AsKpis>`,
+   * `<AsChart>` and the hooks `useTableGroups` and `useTableTotals`: `{ by: ["country", "channel"] }`.
+   * What is left out comes from the model of the table; `{}` is a table that starts without groups.
+   * Left out: it has none, and no part of it asks for totals. Whether it has one at the start
+   * decides if its presets hold it. Needs a `url`. Not strictly controlled, see
+   * {@link AsTableModelProps}.
    */
   grouping?: TableGroupingInput | null | undefined;
   /** The groups and totals to start with. */

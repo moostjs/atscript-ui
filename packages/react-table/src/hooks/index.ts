@@ -134,6 +134,7 @@ export {
   type UseAsChartShownReturn,
   type UseTableChartReturn,
 } from "./use-table-chart";
+export { kpiPointAt, useTableKpis, type UseTableKpisReturn } from "./use-table-kpis";
 
 // Actions
 export {

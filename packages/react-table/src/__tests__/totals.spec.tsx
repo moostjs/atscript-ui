@@ -4,7 +4,6 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsAnalyticalTable,
-  AsNumbers,
   AsTableRoot,
   useAsGroupsStatus,
   useTable,
@@ -16,6 +15,7 @@ import {
   type UseTableOptions,
 } from "../index";
 import { button, click, render, settle } from "./helpers";
+import { Numbers } from "./numbers";
 import { pick } from "./sales-page";
 import { salesServer } from "./sales";
 
@@ -46,109 +46,32 @@ async function page(api: Api, children: ReactNode, options: UseTableOptions = {}
   return { ...view, table };
 }
 
-const lines = (root: ParentNode) =>
-  [...root.querySelectorAll(".as-numbers-item")].map((item) => [
-    item.querySelector("dt")!.textContent,
-    ...[...item.querySelectorAll(".as-numbers-line")].map((line) => line.textContent),
-  ]);
+const numbers = (root: ParentNode) =>
+  [...root.querySelectorAll("p")].map((number) => number.textContent);
 /** A filter being typed waits a moment. */
 const typed = async () => {
   await new Promise((resolve) => setTimeout(resolve, 600));
   await settle();
 };
 
-describe("AsNumbers", () => {
-  it("shows the totals of the grouping, a line per currency", async () => {
-    const { container } = await page(await salesServer(), <AsNumbers className="mine" id="top" />);
-    expect(lines(container)).toEqual([
-      ["Revenue", "€2,464.00", "$212.00"],
-      ["Rows", "24"],
-    ]);
-    const list = container.querySelector("dl")!;
-    expect([list.className, list.id, list.getAttribute("aria-busy")]).toEqual([
-      "as-numbers as-card mine",
-      "top",
-      null,
-    ]);
-  });
-
-  it("says where a number comes, keeps old ones, and asks again after an error", async () => {
-    const api = await salesServer();
-    api.gate.close();
-    const { container, table } = await page(api, <AsNumbers />);
-    const list = () => container.querySelector("dl");
-    const loading = () => container.querySelectorAll(".as-numbers-line-loading").length;
-    expect([loading(), list()!.getAttribute("aria-busy")]).toEqual([2, "true"]);
-    expect(list()!.className).toBe("as-numbers as-card");
-    api.gate.open();
-    await settle();
-    expect([loading(), list()!.getAttribute("aria-busy")]).toEqual([0, null]);
-
-    api.gate.close();
-    table.setFieldFilter("country", eq("FR"));
-    await typed();
-    expect([list()!.className, lines(container)[1]]).toEqual([
-      "as-numbers as-card as-numbers-busy",
-      ["Rows", "24"],
-    ]);
-    api.gate.open();
-    await settle();
-    expect([list()!.className, lines(container)[1]]).toEqual(["as-numbers as-card", ["Rows", "8"]]);
-
-    api.gate.fail(new Error("Too slow"));
-    table.query();
-    await settle();
-    expect(list()).toBeNull();
-    const alert = container.querySelector(".as-numbers-error.as-card[role=alert]")!;
-    expect(alert.textContent).toBe("The totals could not be loaded.Try again");
-    expect(alert.querySelector("[title]")!.getAttribute("title")).toBe("Too slow");
-    api.gate.fail(null);
-    button(alert, "Try again").focus();
-    await click(button(alert, "Try again"));
-    await settle();
-    expect(lines(container)[1]).toEqual(["Rows", "8"]);
-    // The button is gone, its focus is not. The list takes none after that.
-    expect(document.activeElement).toBe(list());
-    list()!.blur();
-    expect(list()!.hasAttribute("tabindex")).toBe(false);
-  });
-
-  it("keep room for the lines they had, until the user filters by another currency", async () => {
-    const { container, table } = await page(await salesServer(), <AsNumbers />);
-    const room = () =>
-      [...container.querySelectorAll<HTMLElement>("dd")].map((value) =>
-        value.style.getPropertyValue("--as-numbers-lines"),
-      );
-    const width = () => container.querySelector("dd")!.dataset.room;
-    const all = lines(container)[0]!.slice(1).join("\n");
-    expect([room(), width()]).toEqual([["2", "1"], all]);
-    table.setFieldFilter("country", eq("FR"));
-    await typed();
-    expect(lines(container)[0]).toEqual(["Revenue", "€892.00"]);
-    expect([room(), width()]).toEqual([["2", "1"], all]);
-    table.setFieldFilter("currency", eq("EUR"));
-    await typed();
-    expect([room(), width()]).toEqual([["1", "1"], "€892.00"]);
-  });
-
-  it("has totals of its own, and shows them as the app does", async () => {
-    const { container } = await page(
-      await salesServer(),
-      <AsNumbers totals={[SUM, { fn: "max", field: "revenue" }]}>
-        {({ label, fn, lines: all, loading }) => (
-          <b>{`${label} ${fn} ${all.map((line) => line.text).join("+")} ${loading}`}</b>
-        )}
-      </AsNumbers>,
-    );
-    const texts = [...container.querySelectorAll("dl > .as-numbers-item > b")];
-    expect(texts.map((one) => one.textContent)).toEqual([
-      "Revenue Sum €2,464.00+$212.00 false",
-      "Revenue Maximum €123.00+$112.00 false",
-    ]);
-  });
-});
-
 describe("useTableTotals", () => {
+  it("has the totals of the grouping, with a line per currency and room for those there were", async () => {
+    const { container, table } = await page(await salesServer(), <Numbers />);
+    expect(numbers(container)).toEqual(["Revenue €2,464.00 $212.00 of 2", "Rows 24 of 1"]);
+    table.setFieldFilter("country", eq("FR"));
+    await typed();
+    expect(numbers(container)).toEqual(["Revenue €892.00 of 2", "Rows 8 of 1"]);
+  });
+
+  it("has totals of its own", async () => {
+    const totals = [SUM, { fn: "max", field: "revenue" } as const];
+    const { container } = await page(await salesServer(), <Numbers totals={totals} />);
+    expect(numbers(container)).toEqual([
+      "Revenue €2,464.00 $212.00 of 2",
+      "Revenue €123.00 $112.00 of 2",
+    ]);
+  });
+
   const seen: TotalsRow[][] = [];
   function Bars({ limit }: { limit?: number }) {
     const { rows, more } = useTableTotals({
@@ -256,7 +179,7 @@ describe("a table with totals of hooks alone", () => {
 describe("the requests", () => {
   const all = (
     <>
-      <AsNumbers />
+      <Numbers />
       <AsAnalyticalTable />
     </>
   );
@@ -299,7 +222,7 @@ describe("the requests", () => {
     const asked = () => [api.aggregate, api.pages].map((one) => one.mock.calls.length);
     expect(asked()).toEqual([0, 0]);
     expect(
-      container.querySelectorAll("tbody tr, tfoot, [aria-busy], .as-table-empty, .as-numbers-line"),
+      container.querySelectorAll("tbody tr, tfoot, [aria-busy], .as-table-empty"),
     ).toHaveLength(0);
     await rerender(root(api, { blockQuery: false, queryRows: undefined }));
     await settle();
@@ -312,16 +235,14 @@ describe("the requests", () => {
     const api = await salesServer();
     const { container, table } = await page(api, all, { defaultGrouping: undefined });
     expect(api.aggregate).not.toHaveBeenCalled();
-    expect(
-      container.querySelectorAll("tbody tr, .as-numbers-item, tfoot, .as-table-empty"),
-    ).toHaveLength(0);
+    expect(container.querySelectorAll("tbody tr, p, tfoot, .as-table-empty")).toHaveLength(0);
     expect(table.getState()).toMatchObject({ grouping: null, dimensions: [], measures: [] });
     table.set({ grouping: { by: [{ field: "country" }], totals: [COUNT] } });
     await settle();
     expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
     table.set({ grouping: null });
     await settle();
-    expect(container.querySelectorAll("tbody tr, .as-numbers-item, tfoot")).toHaveLength(0);
+    expect(container.querySelectorAll("tbody tr, p, tfoot")).toHaveLength(0);
   });
 
   it("wait for the browser, which takes over the page of a server", async () => {
