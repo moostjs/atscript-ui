@@ -26,6 +26,10 @@ import { createValueHelpTexts } from "../locale/value-help-texts";
 import { formatIdentifier, type ClientLike, type PageResult } from "@atscript/db-client";
 import {
   buildTableQuery,
+  encodedLength,
+  MAX_QUERY_LENGTH,
+  queryLength,
+  urlQueryThatFits,
   cellAsString,
   columnFilterKind,
   createColumnValueEncoder,
@@ -58,10 +62,10 @@ import {
   sameUrlQuery,
   sortRowsLocally,
   sortersEqual,
-  stateToUrlQueryString,
   tableSpelling,
   tableUrlPart,
   urlQueryStringToState,
+  type BuildTableQueryOptions,
   type CellTextOptions,
   type ColumnWidthsMap,
   type DisplayColumnDef,
@@ -175,7 +179,13 @@ export interface BuildQueryOptions {
   columnPaths?: string[];
   /** Override the `$actions` opt-in (default: whatever the renderer asked for). */
   includeActions?: boolean;
+  /** Conditions of some fields, instead of the applied ones. */
+  filters?: FieldFilters;
 }
+
+/** The server, or a proxy before it, refused the length of the address (414) or the headers (431). */
+const isTooLong = (error: Error): boolean =>
+  [414, 431].includes((error as { status?: number }).status ?? 0);
 
 /** External refs the consumer wires up via `defineModel` (or otherwise). */
 export interface TableModelRefs {
@@ -233,6 +243,12 @@ export interface TableQueryOptions {
    * Default: from the cell locale's language, else `1`.
    */
   weekStart?: MaybeRefOrGetter<number | undefined>;
+  /**
+   * How long the address of a request may be, with that of the page: a paste that would make it
+   * longer is refused. `Infinity` for a query function that sends the query another way.
+   * Default: 13,000 characters.
+   */
+  maxQueryLength?: number;
   /**
    * When true, nothing is asked for, neither rows nor totals: all triggers
    * (query/queryNext/loadRange) early-return. Pass a
@@ -884,6 +900,13 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       weekStart: weekStart.value,
     }),
   );
+  /** Filters the page address is too short for. */
+  const urlLeftOut = shallowRef<string[]>([]);
+  /** A server may take fewer operators on a column (`filterOps`), such as an OData service. */
+  const takesList: BuildTableQueryOptions["takesList"] = (path, op) => {
+    const ops = allColumns.value.find((c) => c.path === path)?.filterOps;
+    return !ops || ops.includes(op);
+  };
   const forceSorters = computed(() => toValue(queryOpts?.forceSorters) ?? []);
 
   /** Whether a date filter is set — the only filters a zone or week-start change affects. */
@@ -996,8 +1019,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       extraSelect: extra.size ? [...extra] : undefined,
       sorters: model.sorters,
       forceSorters: forceSorters.value,
-      filters: model.filters,
+      filters: buildOpts?.filters ? { ...model.filters, ...buildOpts.filters } : model.filters,
       encodeCondition: encodeCondition.value,
+      takesList,
       residualFilters: model.residual,
       forceFilters: forceFilters.value,
       search: searchTerm.value || undefined,
@@ -1334,6 +1358,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         sorters: EMPTY_SORTERS,
         filters,
         encodeCondition: encodeCondition.value,
+        takesList,
         residualFilters: residual,
         forceFilters: forceFilters.value,
         search: searchTerm.value || undefined,
@@ -1607,7 +1632,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         }
         return;
       }
-      queryError.value = error;
+      queryError.value = isTooLong(error)
+        ? new Error(t("UI_TABLE_QUERY_TOO_LONG"), { cause: error })
+        : error;
       results.value = [];
       windowCache.value = new Map();
       windowLoading.value = new Set();
@@ -1896,6 +1923,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     cellItems,
     cellBindings,
     valuePickers,
+    fitsRequest,
+    urlLeftOut,
     resolveHref: (url) => (resolveHref && linkKindOf(url) === "path" ? resolveHref(url) : url),
     isPkSelected,
     rowSelectable,
@@ -2024,10 +2053,24 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const urlDefaultItemsPerPage = opts.limit ?? DEFAULT_ITEMS_PER_PAGE;
   const urlQuerySync = queryOpts?.urlQuerySync;
 
+  /** What the addresses the table wrote lack, so that Back does not lose it. */
+  const leftOutOf = new Map<string, FieldFilters>();
+
   function serializeStateForUrl(): string {
-    return stateToUrlQueryString(
+    if (!queryOpts?.onUrlQueryChange) return stateUrl().url;
+    const { url, leftOut } = stateUrl();
+    const paths = Object.keys(leftOut);
+    if (!arraysEqual(paths, urlLeftOut.value)) urlLeftOut.value = paths;
+    leftOutOf.delete(url);
+    if (paths.length > 0) leftOutOf.set(url, leftOut);
+    if (leftOutOf.size > 50) leftOutOf.delete(leftOutOf.keys().next().value!);
+    return url;
+  }
+
+  function stateUrl(own = filters.value) {
+    return urlQueryThatFits(
       {
-        filters: filters.value,
+        filters: own,
         residualFilters: residualFilters.value,
         sorters: sorters.value,
         page: pagination.value.page,
@@ -2042,6 +2085,21 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         sync: urlQuerySync,
       },
     );
+  }
+
+  /** Whether the server gets a query with these conditions on `path`: it travels in an address. */
+  function fitsRequest(path: string, conditions: FilterCondition[]): boolean {
+    // Rows of the app have no address.
+    if (queryOpts?.preSorted || typeof window === "undefined") return true;
+    const next = { [path]: conditions };
+    // The browser sends the address of the page along.
+    let page = window.location.href.length;
+    if (queryOpts?.onUrlQueryChange) {
+      const { url } = stateUrl({ ...filters.value, ...next });
+      page += Math.max(0, encodedLength(url) - encodedLength(lastEmittedUrl));
+    }
+    const length = queryLength(buildCurrentQuery({ filters: next }));
+    return length + page <= (queryOpts?.maxQueryLength ?? MAX_QUERY_LENGTH);
   }
 
   function emitUrlIfChanged(): void {
@@ -2208,6 +2266,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         }
       }
       for (const path in parsed.filters) next[path] = parsed.filters[path];
+      const lacked = [...leftOutOf].find(([written]) => sameUrlQuery(own, written))?.[1];
+      for (const path in lacked) next[path] ??= cloneConditions(lacked[path]!);
       filters.value = next;
     }
 

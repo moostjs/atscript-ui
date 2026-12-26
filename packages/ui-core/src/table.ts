@@ -77,10 +77,13 @@ export {
 } from "./table/preset-manager";
 export { createSeedOnOpen } from "./table/seed-on-open";
 export { createFilterField, type FilterChip, type FilterField } from "./table/filter-field";
+export { type FilterPasteResult } from "./table/filter-paste";
 export { createFilterInput, type FilterInput, type FilterInputOptions } from "./table/filter-input";
 export {
+  CONDITION_ROWS,
   createConditionKeys,
   createFilterDialog,
+  MORE_ROWS,
   type FilterDialog,
   type FilterDialogChip,
   type FilterDialogTab,

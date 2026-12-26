@@ -707,6 +707,11 @@ export interface TableValuePickers {
    * Reactive.
    */
   filterColumn: (column: ColumnDef) => ColumnDef;
+  /**
+   * Which of `values` the dictionary of `info` has, as text (`"7"` for `7`). Rejects when it cannot
+   * be read.
+   */
+  knownCodes: (info: ValueHelpInfo, values: readonly unknown[]) => Promise<Set<string>>;
 }
 
 /**
@@ -940,6 +945,16 @@ export interface ReactiveTableState extends TableStateMethods {
   cellBindings: (row: Record<string, unknown>, column: ColumnDef, index: number) => CellBindings;
   /** The value pickers of the table's filters — see {@link TableValuePickers}. */
   valuePickers: TableValuePickers;
+  /**
+   * Whether a request with `conditions` on the field at `path`, and all else as it is, is short
+   * enough: a query travels in the address of the request.
+   */
+  fitsRequest: (path: string, conditions: FilterCondition[]) => boolean;
+  /**
+   * The fields whose filters are too long for the address of the page. They filter the table, and
+   * a link to it lacks them.
+   */
+  urlLeftOut: ShallowRef<string[]>;
   /**
    * Map a navigate action's interpolated href before it is used as an
    * anchor's `href` attribute or a mod/middle-click `window.open` target —

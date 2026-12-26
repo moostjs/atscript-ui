@@ -2,6 +2,7 @@ import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../
 import type { ColumnDef, ValueHelpInfo } from "@atscript/ui";
 import {
   filledFilterCount,
+  isSimpleEq,
   isColumnFilterable,
   pickedConditions,
   pickedValues,
@@ -11,6 +12,7 @@ import {
 import { createWatcher, startUnits } from "../units";
 import { optionRows, valueColumn } from "./distinct-picker";
 import { createStaticTableCore, type TableCore, type TableEnv } from "./table-state";
+import { createDraftPaste } from "./filter-paste";
 import type { ReactiveTableState } from "./types";
 import { VALUE_HELP_PAGE_SIZE, type ValueHelpTable } from "./value-help-table";
 
@@ -24,6 +26,13 @@ export interface FilterValueHelp extends Unit {
   /** The table of the column's options or distinct values; none for a dictionary. */
   table: TableCore | undefined;
   selection: Ref<unknown[]>;
+  /**
+   * Picks each value of a text pasted into the search box, and empties the box (`setSearch`);
+   * `false`: it is one value, to search for.
+   */
+  paste: (text: string, setSearch: (text: string) => void) => boolean;
+  /** What the last paste did, in words. */
+  pasteNote: ComputedRef<string | undefined>;
 }
 
 export function createFilterValueHelp(
@@ -56,6 +65,7 @@ export function createFilterValueHelp(
     );
   }
 
+  const pasting = createDraftPaste(() => column, host);
   const same = () => sameColumnSet(pickedValues(column, picked.value), selection.value);
   const units: Unit[] = [
     createWatcher(selection, (values) => {
@@ -70,6 +80,20 @@ export function createFilterValueHelp(
     info: mode === "dictionary" ? column.valueHelpInfo : undefined,
     table,
     selection,
+    pasteNote: pasting.pasteNote,
+    paste(text, setSearch) {
+      const applied = host.filters.value[column.path] ?? [];
+      return pasting.paste(text, {
+        type: "eq",
+        own: () => picked.value,
+        whole: (next) => [...next, ...applied.filter((c) => !isSimpleEq(c))],
+        write(next) {
+          picked.value = next;
+          setSearch("");
+        },
+        one: setSearch,
+      });
+    },
     start: () => startUnits(units),
   };
 }

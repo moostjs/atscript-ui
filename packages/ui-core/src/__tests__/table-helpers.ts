@@ -248,6 +248,7 @@ export interface TableStateOptions {
   queryFn?: QueryFn;
   /** The query fn orders the whole dataset itself (the in-memory provider). */
   preSorted?: boolean;
+  maxQueryLength?: number;
   /** URL bridge: gate first query until ref is `true`. */
   urlQueryReady?: Ref<boolean>;
   /** URL bridge: fired with the serialized URL on every state-driven URL change. */
@@ -300,6 +301,7 @@ export function coreOptions(opts: TableStateOptions): Omit<TableCoreOptions, "cl
       ignoreSortersWhenSearched: opts.ignoreSortersWhenSearched,
       fn: opts.queryFn,
       preSorted: opts.preSorted,
+      maxQueryLength: opts.maxQueryLength,
       urlQueryReady: opts.urlQueryReady,
       onUrlQueryChange: opts.onUrlQueryChange,
       urlQuerySync: opts.urlQuerySync,

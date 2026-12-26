@@ -10,6 +10,7 @@ import {
   type FilterConditionType,
   type TemporalShortcut,
 } from "@atscript/ui-table";
+import { createDraftPaste } from "./filter-paste";
 import type { ReactiveTableState } from "./types";
 import { createWatcher } from "../units";
 
@@ -28,6 +29,9 @@ const clone = (c: FilterCondition): FilterCondition => ({ type: c.type, value: [
  *   column's default condition stands in. `addCondition`, `removeCondition`,
  *   `updateCondition` and `applyShortcut` (one of `shortcuts`: the quick
  *   temporal filters of a date or date-time column) edit them.
+ * - `paste` — adds each value of a pasted text (cells, a list) to the row at an index, when that
+ *   is an "equals" or a "not equals"; `false` when it is one value, for the browser to paste.
+ *   `pasteNote` says what became of it.
  * - `hint` — what to do first when the column takes no value yet: an amount
  *   stored in the smallest unit of a currency per row. `conditions` cannot be
  *   edited then.
@@ -82,7 +86,23 @@ export function createTableFilter(
 
   const blank = (): FilterCondition[] => [{ type: defaultCondition.value, value: [] }];
 
+  const pasting = createDraftPaste(() => current.value, state);
+  function paste(index: number, text: string): boolean {
+    const type = conditions.value[index]?.type;
+    if (hint.value || (type !== "eq" && type !== "ne")) return false;
+    // In place of what stands in the row.
+    const others = () => conditions.value.filter((_, i) => i !== index);
+    return pasting.paste(text, {
+      type,
+      own: others,
+      whole: (next) => [...picked.value, ...next],
+      write: (next) => (conditions.value = next),
+      one: (value) => updateCondition(index, { value: [value] }),
+    });
+  }
+
   function reset() {
+    pasting.forget();
     const col = current.value;
     const applied = (col && state.filters.value[col.path]) ?? [];
     const withPicker = !!pickerMode.value;
@@ -109,6 +129,7 @@ export function createTableFilter(
   }
 
   function clear() {
+    pasting.forget();
     picked.value = [];
     conditions.value = blank();
   }
@@ -148,6 +169,8 @@ export function createTableFilter(
     removeCondition,
     updateCondition,
     applyShortcut,
+    paste,
+    pasteNote: pasting.pasteNote,
     reset,
     clear,
     apply,

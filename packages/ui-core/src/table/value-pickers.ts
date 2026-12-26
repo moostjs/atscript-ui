@@ -12,6 +12,7 @@ import {
   VALUE_HELP_OPTIONS_CAP,
   createDistinctPager,
   isPickerDeclined,
+  knownValueHelpCodes,
   listsDictionary,
   mergeFilters,
   parentPrefix,
@@ -125,5 +126,6 @@ export function createValuePickers(opts: {
     },
     boundColumn,
     filterColumn,
+    knownCodes: (info, values) => knownValueHelpCodes(info, values, opts.source),
   };
 }
