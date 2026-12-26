@@ -98,12 +98,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
 
   const span = 1 + totals.length;
   const { error } = status;
-  const isFirstLoad = loading && !error && (depth > 0 || !total) && rows.length === 0;
-  // On the first load the groups may come before the total: they are not old then.
-  const isOld =
-    groups.outdated &&
-    !isFirstLoad &&
-    (!!total || rows.some((row) => row.kind === "group" && row.outdated));
+  const isFirstLoad = loading && !groups.outdated && !error;
   const isRetry = loading && !!error;
   const infos = renderTotal && totals;
   const dialog: AsGroupRowsDialogProps | undefined = opened && {
@@ -164,7 +159,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
             renderEmpty={renderEmpty}
           />
         </div>
-        {(isOld || isRetry) && <QueryOverlay />}
+        {(groups.outdated || isRetry) && <QueryOverlay />}
       </div>
       <span className="as-sr-only" role="status">
         {groups.message}
