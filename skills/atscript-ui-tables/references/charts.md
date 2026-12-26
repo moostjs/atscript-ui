@@ -56,8 +56,10 @@ Which `type`: values to compare: bars. Periods one by one: columns. A way over m
 | `donut`, `pie` by a period                              | columns  | yes                    |
 | `donut`, `pie` of `avg`, `min`, `max`, `countDistinct`  | bars     | yes                    |
 | `donut`, `pie` with a negative amount, or all of them 0 | bars     | no: it is the data     |
+| `trend` with bars, or without periods                   | no trend | yes                    |
 
 - **Trend:** the present period does not count, as it is not over; it needs three others with a value. It is no forecast: do not call it one. The amount has the digits of its currency or column, else two decimals at most; a flat one has no sign.
+- **Long names** end with "…"; the whole one comes in a bubble at hover, at the focus and at a long tap. Do not add a `title`.
 - **Percent** are rounded one by one, together 99 to 101. Do not "correct" them; the amounts are exact.
 - **Colors of the slices:** `--as-chart-color-1` … `-8`, three numbers (`37 99 235`), also for `.dark`. A color belongs to the place (largest first), not to the value: do not promise "Germany is blue".
 

@@ -158,6 +158,8 @@ This gives two charts side by side, and one below the other on a phone:
 | a donut or a pie by a time                                                                     | columns | months have an order, which a ring does not show |
 | a donut or a pie of an average, a smallest or a largest value, or a number of different values | bars    | they do not add up to a whole                    |
 
+`trend` with bars or without periods draws no trend, and the console says so too.
+
 Two things depend on the numbers of the moment, so there the console says nothing. A donut or a pie with an amount below zero, or with nothing but zeros, is drawn as bars. And a line over more than 60 years, some without sales, is drawn as columns.
 
 ### The trend {#trend}
@@ -323,6 +325,8 @@ export function MonthChart() {
 - **The name and the amount** of the bar under the pointer stand in the head of the chart, else those of the chosen one.
 
 **With the keyboard**, a chart is one stop of the Tab key. The arrow keys go from bar to bar: up and down in bars and in a legend, left and right in columns and lines. Home and End go to the first and the last one. Enter or Space chooses. A screen reader reads each bar as "DE: €20,880.50", a slice with its percent, and "selected" on a chosen one.
+
+**A name that is too long** ends with "…". The whole name comes in a small bubble: under a mouse that rests, at the focus of the keyboard, and at a long tap. A screen reader always reads it in full.
 
 **With a finger**, a tap on a bar or a slice chooses it. Columns and the points of a line can be narrow, so the user can press, slide to the right one and lift: the head names the column under the finger.
 

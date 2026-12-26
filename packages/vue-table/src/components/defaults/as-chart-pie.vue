@@ -4,6 +4,7 @@ import { chartSlices } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { computed, shallowRef, useTemplateRef } from "vue";
 import { useAsChartList } from "../../composables/use-as-chart-list";
+import { useAsFullNames } from "../../composables/use-as-full-names";
 import type { AsChartDrawingProps } from "../../types";
 
 /**
@@ -28,6 +29,7 @@ const legend = useAsChartList({
   show,
 });
 const { listProps, getOptionProps, onSliceClick, onSlicePointermove, onSlicePointerleave } = legend;
+useAsFullNames();
 const { t } = useAsTexts();
 
 const slices = computed(() => {
@@ -105,6 +107,7 @@ const hole = computed(() => {
         <span
           class="as-chart-legend-name"
           :class="{ 'as-chart-bar-name-empty': point.isEmptyGroup }"
+          data-as-name
           >{{ point.text }}</span
         >
         <span class="as-chart-legend-part">{{ point.partText }}</span>
