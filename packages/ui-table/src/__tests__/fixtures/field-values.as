@@ -71,6 +71,7 @@ export interface FvInvoice {
 
     @db.rel.FK
     @ui.valueLabel 'customerName'
+    @ui.valueHelp.fill 'customerName', 'name'
     customerId: FvCustomer.id
 
     customerName?: string
