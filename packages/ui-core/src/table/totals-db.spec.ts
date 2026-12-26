@@ -338,6 +338,25 @@ describe("a table with totals on a real database", () => {
     }
   });
 
+  // WHY: Chrome on a computer in India says `Asia/Calcutta`; the list of zones has `Asia/Kolkata`.
+  it("a time zone may have its old name, as browsers report it", async () => {
+    const by = { field: "soldAt", period: "month" as const };
+    const [old, today] = [{ timeZone: "Asia/Calcutta" }, { timeZone: "Asia/Kolkata" }];
+    const { groups } = await load({ by, totals: [COUNT], clock: old });
+    expect(sent[0]!.controls.$select).toContainEqual(
+      expect.objectContaining({ $tz: "Asia/Calcutta" }),
+    );
+    expect(groups).toEqual((await load({ by, totals: [COUNT], clock: today })).groups);
+    let count = 0;
+    for (const group of groups) {
+      const filter = groupFilter(group.path, old)!;
+      expect(filter).toEqual(groupFilter(group.path, today));
+      expect((await find(filter)).length).toBe(one(group, COUNT));
+      count += one(group, COUNT) as number;
+    }
+    expect(count).toBe(rows.length);
+  });
+
   // WHY: the database puts them into one group and names it differently in every answer.
   it("groups that differ in case only are one, with the amounts of all their rows", async () => {
     const totals: GroupingTotal[] = [{ fn: "sum", field: "revenue" }, COUNT];

@@ -9,20 +9,9 @@ import type { ColumnDef, FieldMeta, MetaResponse } from "./types";
 
 const readable = { sortable: true, filterable: true };
 
-/**
- * A type as `/meta` serves it, with the marks of dimensions and measures.
- * `serializeMetaType(type)` does the same once `@atscript/db` keeps the two keys: remove this then.
- */
-function serveMarked(type: unknown) {
-  const options = metaSerializeOptions();
-  return serializeMetaType(type as TAtscriptAnnotatedType, {
-    ...options,
-    processAnnotation: (a) =>
-      a.key === "db.column.dimension" || a.key === "db.column.measure"
-        ? { key: a.key, value: a.value }
-        : options.processAnnotation!(a),
-  });
-}
+/** A type as `/meta` serves it. */
+const serve = (type: unknown) =>
+  serializeMetaType(type as TAtscriptAnnotatedType, metaSerializeOptions());
 
 function defOf(server: Partial<MetaResponse>) {
   return createTableDef({
@@ -35,7 +24,7 @@ function defOf(server: Partial<MetaResponse>) {
     actions: [],
     relations: [],
     fields: { id: readable, soldAt: readable, price: readable, "customer.email": readable },
-    type: serializeMetaType(Sale as unknown as TAtscriptAnnotatedType),
+    type: serve(Sale),
     ...server,
   });
 }
@@ -100,7 +89,7 @@ describe("createTableDef: dimensions and measures", () => {
 
   /** What the columns say about totals, by path; a column that says nothing is left out. */
   function marksOf(server: Partial<MetaResponse>) {
-    const def = defOf({ type: serveMarked(Sale), fields, ...all, ...server });
+    const def = defOf({ fields, ...all, ...server });
     const out: Record<string, Partial<ColumnDef>> = {};
     for (const column of def.columns) {
       const said = (["dimension", "measure", "period", "total"] as const).filter(
@@ -126,7 +115,7 @@ describe("createTableDef: dimensions and measures", () => {
 
   it("fills nothing on a table without marks, whatever is groupable", () => {
     const visit = { id: group, page: group, seconds: group, at: time };
-    expect(marksOf({ type: serveMarked(Visit), fields: visit })).toEqual({});
+    expect(marksOf({ type: serve(Visit), fields: visit })).toEqual({});
   });
 
   it("fills nothing when the server does not send the marks", () => {
