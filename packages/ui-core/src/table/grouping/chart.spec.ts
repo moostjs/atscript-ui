@@ -12,7 +12,7 @@ import {
   type Sales,
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
-import { createTableChart, type TableChartOptions } from "./chart";
+import { createTableChart, inSentence, type TableChartOptions } from "./chart";
 import { createTableTotals } from "./totals";
 
 const TZ = "Europe/Berlin";
@@ -300,6 +300,37 @@ describe("currencies", () => {
     expect(await shown({})).toEqual(["JPY", 3]);
   });
 
+  it("by a link with a choice: the currency of most of the chosen rows", async () => {
+    // Branch "Jena" sells in JPY alone.
+    const options = { by: "branch", total: "revenue" };
+    const { chart, load, state, sent, marked, live } = await setup(options);
+    const other = createTableChart(state, () => ({ by: "branch", total: "fee" }));
+    other.start();
+    state.filters.value = { branch: is("eq", "Jena") };
+    await load();
+    expect([chart.ref.value, other.ref.value, marked()]).toEqual(["JPY", "JPY", ["Jena"]]);
+    // The switch has all of them: one query for these, one for the currency to start with.
+    expect(chart.refs.value.map((r) => r.value)).toEqual(["EUR", "JPY", "USD"]);
+    expect(sent).toHaveLength(4);
+
+    // Only at the start: a click elsewhere, or a switch, is not undone.
+    chart.setRef("USD");
+    await settle();
+    state.filters.value = { branch: is("null") };
+    live.value = { ...options, limit: 3 };
+    await settle();
+    expect(chart.ref.value).toBe("USD");
+    sent.length = 0;
+    other.refresh();
+    await settle();
+    expect([other.ref.value, sent.length]).toEqual(["JPY", 2]);
+
+    const nothing = await setup(options);
+    nothing.state.filters.value = { branch: is("eq", "nowhere") };
+    await nothing.load();
+    expect([nothing.chart.ref.value, nothing.chart.hasChoice.value]).toEqual(["EUR", true]);
+  });
+
   it("the filter, or the totals of all rows, say the only one: no query for it", async () => {
     const { chart, load, sent, state, filter } = await setup({ by: "country", total: "revenue" });
     const line = createTableTotals(state, () => ({ totals: [REVENUE] }));
@@ -394,6 +425,49 @@ describe("a choice", () => {
     expect(marked()).toEqual([""]);
     chart.clear();
     expect(marked()).toEqual([]);
+  });
+
+  it("nothing waits after a click: the rows, the numbers and other charts load at once, once", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { chart, load, sent, pages, state, point } = await setup(
+      { by: "country", total: COUNT },
+      { query: { queryRows: true } },
+    );
+    createTableTotals(state).start();
+    createTableChart(state, () => ({ by: "channel", total: COUNT })).start();
+    await load();
+    const asked = () => {
+      const counts = [pages.mock.calls.length, sent.length];
+      pages.mockClear();
+      sent.length = 0;
+      return counts;
+    };
+    asked();
+    chart.choose(point("DE"));
+    await settle();
+    // The totals of the grouping (rows, and per currency and unit) and the other chart.
+    const [rowsAsked, partsAsked] = asked();
+    expect([rowsAsked, partsAsked! > 1]).toEqual([1, true]);
+    vi.advanceTimersByTime(1000);
+    await settle();
+    expect(asked()).toEqual([0, 0]);
+    chart.clear();
+    await settle();
+    expect(asked()).toEqual([1, partsAsked]);
+
+    // A filter that still waits goes along; without any change nothing is asked.
+    state.setFieldFilter("channel", is("eq", "web"));
+    await settle();
+    expect(asked()).toEqual([0, 0]);
+    chart.choose(point("FR"));
+    await settle();
+    // Now this chart as well.
+    expect(asked()).toEqual([1, partsAsked! + 1]);
+    state.grouped.settleFilters();
+    await settle();
+    vi.advanceTimersByTime(1000);
+    await settle();
+    expect(asked()).toEqual([0, 0]);
   });
 
   it("is read from the filter, wherever it comes from", async () => {
@@ -557,4 +631,23 @@ describe("answers that come late or fail", () => {
     ]);
     expect(onFieldsDropped).toHaveBeenCalledTimes(1);
   });
+});
+
+it("a label in a sentence: small only when the field shows that it is a plain word", () => {
+  expect(inSentence("Country", "country")).toBe("country");
+  expect(inSentence("Sold at", "soldAt", "en-GB")).toBe("sold at");
+  expect(inSentence("Customer", "order.customerId")).toBe("customer");
+  const others: [label: string, path: string, locale?: string][] = [
+    ["VAT code", "vatCode"],
+    ["SKU", "sku"],
+    ["iPhone model", "iphoneModel"],
+    ["Q1 result", "q1Result"],
+    ["McDonald's store", "mcdonaldsStore"],
+    ["German region", "region"],
+    ["Land", "country"],
+    ["Land", "land", "de"],
+    ["Pays", "pays", "fr-FR"],
+    ["", "x"],
+  ];
+  for (const [label, path, locale] of others) expect(inSentence(label, path, locale)).toBe(label);
 });
