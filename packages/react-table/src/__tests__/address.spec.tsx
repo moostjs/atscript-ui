@@ -102,6 +102,31 @@ describe("two tables in one address", () => {
   });
 });
 
+describe("Back before the router has rendered what the table wrote", () => {
+  it("shows the address it goes back to", async () => {
+    const api = server();
+    let onItsWay: ReturnType<typeof setTimeout>;
+    function Page() {
+      const [search, setSearch] = useState("");
+      const go = (next: string) => void (onItsWay = setTimeout(() => setSearch(next), 60));
+      const urlQuery = useTableUrlQuery({ search, replace: go, push: go }, { mode: "push" });
+      return (
+        <AsTableRoot {...urlQuery} url={api.url} clientFactory={api.clientFactory}>
+          <Search id="search" />
+        </AsTableRoot>
+      );
+    }
+    const { container } = await render(<Page />);
+    const field = container.querySelector("input")!;
+    input(field, "one");
+    await wait(20);
+    expect(field.value).toBe("one");
+    clearTimeout(onItsWay!);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await vi.waitFor(() => expect(field.value).toBe(""));
+  });
+});
+
 describe("a router that spells the address its own way", () => {
   it("does not undo what is typed", async () => {
     const api = server();
