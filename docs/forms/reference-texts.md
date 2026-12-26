@@ -32,6 +32,8 @@ Every [reference to a customer](./references) now shows `Acme (3)`. An argument 
 | `@ui.dict.label 'keyText'`        | `3 (Acme)` |
 | `@ui.dict.label 'text'`           | `Acme`     |
 
+A code that is the same as its text, such as a user name, stands there once.
+
 You see the text in:
 
 - the field of a form, also a read-only one. While the focus is in the input, it shows the code alone, to search from;

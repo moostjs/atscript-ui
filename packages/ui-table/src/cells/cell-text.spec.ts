@@ -192,6 +192,11 @@ describe("formatCellItems", () => {
     const c = col({ options: [{ key: "a", label: "Active" }] });
     expect(formatCellItems(c, { x: ["a", "b", 2] })).toEqual(["Active", "b", "2"]);
     expect(formatCellItems(c, { x: ["BER"] }, { valueText: berlin })).toEqual(["Berlin (BER)"]);
+    const same = { valueText: () => ({ text: "BER", arrangement: "textKey" as const }) };
+    expect([text(col(), "BER", same), formatCellItems(c, { x: ["BER"] }, same)]).toEqual([
+      "BER",
+      ["BER"],
+    ]);
     expect(formatCellItems(c, { x: [] })).toBeUndefined();
     expect(formatCellItems(c, { x: [{ a: 1 }] })).toBeUndefined();
     expect(formatCellItems(c, { x: "a" })).toBeUndefined();

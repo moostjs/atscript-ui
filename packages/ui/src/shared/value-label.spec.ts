@@ -10,6 +10,14 @@ describe("arrangeText (since 0.1.190)", () => {
     expect(arrangeText("BER", "Berlin", "text")).toBe("Berlin");
   });
 
+  it("a text that is the code itself stands there once", () => {
+    for (const arrangement of [undefined, "textKey", "keyText", "text"] as const) {
+      expect(arrangeText("bob", "bob", arrangement)).toBe("bob");
+      expect(arrangeText("7", 7, arrangement)).toBe("7");
+    }
+    expect(arrangeText("bob", "Bob")).toBe("Bob (bob)");
+  });
+
   it("an empty text yields the key; an empty key yields nothing", () => {
     for (const text of [undefined, null, ""]) {
       expect(arrangeText("BER", text, "text")).toBe("BER");

@@ -53,7 +53,7 @@ type ValueLabelArrangement = "textKey" | "keyText" | "text";
 function arrangeText(key: string, text: unknown, arrangement?: ValueLabelArrangement): string;
 ```
 
-Puts a code and its text together: `"textKey"` gives `Acme (3)`, `"keyText"` gives `3 (Acme)`, `"text"` gives `Acme`. Default `"textKey"`. Without a text you get the code, without a code `""`. Guide: [Codes with a Text](/forms/reference-texts).
+Puts a code and its text together: `"textKey"` gives `Acme (3)`, `"keyText"` gives `3 (Acme)`, `"text"` gives `Acme`. Default `"textKey"`. Without a text, or when both are the same, you get the code, without a code `""`. Guide: [Codes with a Text](/forms/reference-texts).
 
 ```typescript
 /** A value as a code: a text that is not empty, or a number. `undefined` for anything else. */

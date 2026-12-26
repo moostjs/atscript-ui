@@ -39,7 +39,7 @@ export function valueLabelOf(prop: TAtscriptAnnotatedType): ValueLabel | undefin
  * (`@ui.valueLabel`) or a dictionary's (`valueHelpText`):
  * `textKey` (default) `text (key)`, `keyText` `key (text)`, `text` the text
  * alone. An empty text (`undefined`, `null`, `""`, or no scalar) yields the
- * key; an empty key yields `""` — a text without a code labels nothing.
+ * key, and so does one that is the key; an empty key yields `""` — a text without a code labels nothing.
  */
 export function arrangeText(
   key: string,
@@ -48,7 +48,7 @@ export function arrangeText(
 ): string {
   if (key === "") return "";
   const label = codeOf(text);
-  if (!label) return key;
+  if (!label || label === key) return key;
   if (arrangement === "text") return label;
   return arrangement === "keyText" ? `${key} (${label})` : `${label} (${key})`;
 }
