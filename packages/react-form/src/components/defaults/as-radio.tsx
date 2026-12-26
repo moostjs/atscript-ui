@@ -1,4 +1,4 @@
-import { optKey, optLabel, optionValue, str } from "@atscript/ui";
+import { optDescription, optKey, optLabel, optionValue, str } from "@atscript/ui";
 import { ariaProps } from "../internal/control-props";
 import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
@@ -26,6 +26,9 @@ export function AsRadio(props: AsComponentProps) {
       >
         {options?.map((option, index) => {
           const checked = value != null && optKey(option) === str(value);
+          const description = optDescription(option);
+          const labelId = `${inputId}-${index}-label`;
+          const descriptionId = `${inputId}-${index}-desc`;
           return (
             <label key={`${index}:${optKey(option)}`}>
               <input
@@ -41,8 +44,21 @@ export function AsRadio(props: AsComponentProps) {
                 name={path}
                 // The browser lets a read-only radio be changed. The checked one can take focus.
                 disabled={disabled || (readonly && !checked)}
+                aria-labelledby={description && labelId}
+                aria-describedby={description && descriptionId}
               />
-              {optLabel(option)}
+              {/* Inside the label, so a click on the sentence chooses the option; the name of the
+                  radio is the first span alone. */}
+              {description ? (
+                <>
+                  <span id={labelId}>{optLabel(option)}</span>
+                  <span id={descriptionId} className="as-radio-description">
+                    {description}
+                  </span>
+                </>
+              ) : (
+                optLabel(option)
+              )}
             </label>
           );
         })}

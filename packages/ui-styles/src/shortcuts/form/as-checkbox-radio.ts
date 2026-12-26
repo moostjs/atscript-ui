@@ -14,7 +14,11 @@ export const asCheckboxRadioShortcuts = defineShortcuts({
   "as-radio-group": {
     "": "flex flex-col gap-$s",
     "[&_label]:": "flex items-center gap-$s text-current cursor-pointer font-normal",
+    // The radio stands beside the label; the sentence starts where the label does.
+    "[&_label:has(>.as-radio-description)]:": "grid grid-cols-[auto_1fr] gap-y-0",
     "[&_input[type=radio]]:":
       "scope-primary size-[1em] m-0 p-0 border-0 shadow-none bg-transparent [accent-color:rgb(var(--current-hl))] cursor-pointer",
   },
+  // The sentence that explains a choice (third argument of `@ui.literalLabel`).
+  "as-radio-description": "as-description col-start-2",
 });

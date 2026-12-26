@@ -69,6 +69,7 @@ export {
   isUnionField,
   joinPath,
   META_LABEL,
+  optDescription,
   optionValue,
   optKey,
   optLabel,

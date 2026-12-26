@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { optKey, optLabel, optionValue, type TFormEntryOptions } from "@atscript/ui";
+import {
+  optDescription,
+  optKey,
+  optLabel,
+  optionValue,
+  type TFormEntryOptions,
+} from "@atscript/ui";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 
@@ -40,8 +46,18 @@ function locked(opt: TFormEntryOptions): boolean {
             @blur="onBlur"
             :name="path"
             :disabled="locked(opt)"
+            :aria-labelledby="optDescription(opt) && `${inputId}-${i}-label`"
+            :aria-describedby="optDescription(opt) && `${inputId}-${i}-desc`"
           />
-          {{ optLabel(opt) }}
+          <!-- Inside the label, so a click on the sentence chooses the option; the name of the
+               radio is the first span alone. -->
+          <template v-if="optDescription(opt)">
+            <span :id="`${inputId}-${i}-label`">{{ optLabel(opt) }}</span>
+            <span :id="`${inputId}-${i}-desc`" class="as-radio-description">{{
+              optDescription(opt)
+            }}</span>
+          </template>
+          <template v-else>{{ optLabel(opt) }}</template>
         </label>
       </div>
     </template>
