@@ -15,7 +15,7 @@ const source = {
 
 describe("the largest groups and the rest", () => {
   /** Groups `names`, as many as asked for. */
-  async function load(names: (string | null)[], limit: number) {
+  async function load(names: (string | null)[], limit: number, max?: number) {
     const sent: AggregateQuery[] = [];
     const page = await loadTopGroups(
       source,
@@ -25,6 +25,7 @@ describe("the largest groups and the rest", () => {
         totals: [COUNT],
         sort: { total: COUNT, direction: "desc" },
         limit,
+        max,
       },
       async (query) => {
         sent.push(query);
@@ -39,6 +40,17 @@ describe("the largest groups and the rest", () => {
   it("one more than the limit is shown itself, no rest of one", async () => {
     const { sent, page, shown } = await load(letters(4), 3);
     expect([sent.length, shown.length, page.rest]).toEqual([1, 4, undefined]);
+  });
+
+  it("no more than `max`: then a rest of one stays a rest", async () => {
+    const counts = async (names: number, limit: number) => {
+      const { shown, page } = await load(letters(names), limit, 4);
+      return [shown.length, page.rest !== undefined];
+    };
+    expect(await counts(4, 4)).toEqual([4, false]);
+    expect(await counts(5, 4)).toEqual([4, true]);
+    expect(await counts(4, 3)).toEqual([4, false]);
+    expect(await counts(5, 3)).toEqual([3, true]);
   });
 
   it("the rest names the shown ones and says apart what is with the empty one", async () => {
