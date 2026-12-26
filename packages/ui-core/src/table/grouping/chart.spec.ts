@@ -373,6 +373,33 @@ describe("a donut and a pie", () => {
     ]);
   });
 
+  it("never nine slices: one value more than eight is in the rest, in bars it is shown", async () => {
+    const other = await openSales(
+      Array.from("ABCDEFGHI", (country, i) => ({ ...rows[0]!, id: i + 1, country, score: 9 - i })),
+    );
+    const options = { by: "country", total: "score", limit: 8 };
+    const { chart, load, live, filter } = await setup({ ...options, type: "donut" }, {}, other);
+    const shown = () => chart.points.value.map((p) => (p.isRest ? "rest" : p.value)).join("");
+    await load();
+    expect([chart.type.value, shown()]).toEqual(["donut", "ABCDEFGHrest"]);
+    expect([chart.points.value.at(-1)!.size, chart.whole.value!.value]).toEqual([1, 45]);
+    // The same limit in bars, and back: not the points of the other one.
+    for (const [type, points] of [
+      ["bars", "ABCDEFGHI"],
+      ["pie", "ABCDEFGHrest"],
+    ] as const) {
+      live.value = { ...options, type };
+      await settle();
+      expect([chart.type.value, shown()]).toEqual([type, points]);
+    }
+    // Eight slices or fewer: a single value left over is shown itself.
+    live.value = { ...options, type: "donut", limit: 7 };
+    await settle();
+    expect(shown()).toBe("ABCDEFGrest");
+    await filter({ score: is("gt", 1) });
+    expect(shown()).toBe("ABCDEFGH");
+  });
+
   it("an amount below zero, or nothing at all: bars, without a word and without a jump", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const scores = [5, 3, -1, 0];
