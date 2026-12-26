@@ -415,7 +415,7 @@ ShapeChoice.readsValue = false;
 :::
 
 - A stored value opens with [its shape](./unions#variant-detection), and what was typed in a shape is there again after switching back.
-- For shapes that are single values, such as `string | number`, show `innerField` with `<AsField>`.
+- For shapes that are single values, such as `string | number`, show `innerField` with `<AsField>`. In an optional union, `editing` keeps the input on the page while the user empties it: `optionalEnabled || editing` in Vue, `isSet || editing` in React.
 - `variantLabel()` is the name of a shape in the language of the app, with a number in front: "1. Card". The example takes the number away.
 
 ## A tuple {#a-tuple}

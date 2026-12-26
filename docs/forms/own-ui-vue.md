@@ -114,7 +114,7 @@ const { title, hidden, error, position } = useAsField(() => props.field);
 `city` is then a field of the order, not of `shipTo`. The same holds for a list, a tuple and a union.
 :::
 
-An optional object, `shipTo?: { … }`, is not there at first: `model` is then `undefined`. Show its fields with `v-if="model != null"`. `onToggleOptional?.(true)` switches it on, `false` off.
+An optional object, `shipTo?: { … }`, is not there at first: `model` is then `undefined`. Show its fields with `v-if="model != null"`. `onToggleOptional?.(true)` switches it on, `false` off. For an optional input with a "Not set" of yours, write `v-if="model != null || switchedOn"`: the input stays while the user empties it.
 
 ## A list
 
@@ -193,6 +193,24 @@ const { onSubmit, formError, hiddenErrors, remountKey } = useAsForm({
 
 An app needs one such component for each kind of field that it uses. When a form comes from a server, you do not know its fields by name: go through `def.fields`, with `field.path` as the `key`, and choose the component by `field.type`.
 
+## Focus the first error
+
+After a submit with errors, the focus should be at the first one. Your inputs have `aria-invalid`, and that finds it. Give the form `ref="root"`, and add `error` to its `emits`:
+
+```ts fragment
+const root = useTemplateRef<HTMLFormElement>("root");
+const { onSubmit, formError, hiddenErrors, remountKey } = useAsForm({
+  def: () => def,
+  formData: () => formData,
+  emits: { submit: (order) => emit("save", order), error: focusFirstError },
+});
+
+async function focusFirstError() {
+  await nextTick(); // the errors are on the page now
+  root.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+}
+```
+
 ## Composables for the hard parts
 
 | For                                                    | Composable                                                                                  |
@@ -207,16 +225,23 @@ An app needs one such component for each kind of field that it uses. When a form
 | sections that open and close                           | [`useAsNestedSectionsStore`](/api/vue-form#useasnestedsections)                             |
 | where the focus goes when a row or an input goes away  | [Focus](/api/vue-form-controls#focus)                                                       |
 
-They draw nothing, and take what `useAsField()` returns:
+They draw nothing, and take what `useAsField()` returns. A number:
 
 ```ts fragment
-const { model, emptiedValue, valueHelp, onBlur, position } = useAsField(() => props.field);
-
+type Amount = number | null | undefined;
+const { model, emptiedValue, onBlur } = useAsField<Amount>(() => props.field);
 const { displayValue, setFromInput } = useAsNumber({
   modelValue: () => model.value,
-  onCommit: (value) => (model.value = value ?? emptiedValue.value),
+  onCommit: (value) => (model.value = value ?? (emptiedValue.value as Amount)),
 });
-// in the component of a reference
+```
+
+Show `displayValue`, and call `setFromInput()` at the event `change`, not at `input`: what is half typed, such as `1,` on the way to `1,5`, then stays.
+
+A record from your server:
+
+```ts fragment
+const { model, valueHelp, onBlur, position } = useAsField(() => props.field);
 const { results, searchText, selectItem } = useAsValueHelp({
   info: valueHelp.value!,
   model,

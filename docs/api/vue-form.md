@@ -764,6 +764,8 @@ interface UseAsUnionReturn {
   changeVariant: (newIndex: number) => void;
   /** The union is set. */
   optionalEnabled: ComputedRef<boolean>;
+  /** The user is in an input of the shape: keep it on the page, even if the union is empty. */
+  editing: Ref<boolean>;
 }
 ```
 

@@ -150,6 +150,18 @@ function FormMessage() {
 | 5   | A form from a server: go through `def.fields` with `key={field.path}` and choose the component by `field.type`.                                                                                                                                                                |
 | 6   | After a reset the fields start anew with `key={useAsFormState().mountKey}` around them.                                                                                                                                                                                        |
 
+## Focus the first error
+
+`useAsForm({ …, onError: focusFirstError })` and `<div ref={root}>` around the fields:
+
+```tsx fragment
+function focusFirstError() {
+  requestAnimationFrame(() => {
+    root.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  });
+}
+```
+
 ## Hooks for the hard parts
 
 | For                                      | Hook                                                                                                                               |
