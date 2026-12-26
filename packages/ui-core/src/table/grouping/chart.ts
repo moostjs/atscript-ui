@@ -306,8 +306,10 @@ export function createTableChart(
       max: isRound && limit >= MAX_SLICES ? MAX_SLICES : undefined,
       refFields,
     };
-    const followed = choice && isFollower(choice) ? choice.shown()?.value : undefined;
-    const key = JSON.stringify([out, followed ?? choice?.asked.value]);
+    const isFollowing = choice !== undefined && isFollower(choice);
+    const ref = (isFollowing ? choice.shown()?.value : undefined) ?? choice?.asked.value;
+    // Without the tiles it needs the list of currencies for its own switch.
+    const key = JSON.stringify([out, ref, isFollowing]);
     return { ...out, choice, type, hasPeriods: by.period !== undefined, key };
   });
 
@@ -656,9 +658,11 @@ export function createTableChart(
     else write(field, conditions, { conditions, before: limits, period });
   }
 
-  const refs = computed<ChartRef[]>(
-    () => page.value?.refs.map(({ value, text }) => ({ value, text })) ?? [],
-  );
+  const refs = computed<ChartRef[]>(() => {
+    const choice = asked.value?.choice;
+    if (!page.value || (choice && isFollower(choice))) return [];
+    return page.value.refs.map(({ value, text }) => ({ value, text }));
+  });
   const label = computed(() => {
     const { label } = options();
     const what = page.value?.what ?? asked.value;

@@ -606,6 +606,40 @@ describe("one currency for the whole page", () => {
     expect([kpis.switches.value[0]!.ref, revenue.ref.value]).toEqual(["EUR", "EUR"]);
   });
 
+  it("tiles that come later, twice, and go: the charts follow, and one currency holds for all", async () => {
+    const { state, load, sent } = await startSales(sales);
+    const chart = createTableChart(state, () => ({ by: "country", total: "revenue" }));
+    chart.start();
+    await load();
+    chart.setRef("USD");
+    await settle();
+    const make = (compare: "year" | "before") =>
+      createTableKpis(state, () => ({ tiles: TILES, compare }));
+    const [first, second] = [make("year"), make("before")];
+    // As StrictMode does it.
+    first.start()();
+    const stops = [first.start(), second.start()];
+    await settle();
+    const shown = () => [first, second].map((one) => one.switches.value[0]!.ref);
+    expect([...shown(), chart.ref.value, chart.refs.value]).toEqual(["USD", "USD", "USD", []]);
+    second.switches.value[0]!.set("JPY");
+    await settle();
+    expect([...shown(), chart.ref.value]).toEqual(["JPY", "JPY", "JPY"]);
+    expect(chart.points.value[0]!.label).toMatch(/^¥/);
+    stops[0]!();
+    await settle();
+    expect(chart.refs.value).toEqual([]);
+    stops[1]!();
+    await settle();
+    expect([chart.refs.value.length, chart.ref.value]).toEqual([4, "JPY"]);
+    // Nothing is left that asks.
+    sent.length = 0;
+    state.filters.value = { country: is("eq", "FR") };
+    state.grouped.settle();
+    await settle();
+    expect(sent.every(({ query }) => /^(currency|country)/.test(groupsOf(query)))).toBe(true);
+  });
+
   it("one currency: no switch and no name for it", async () => {
     const own = await openSales(rows.filter((row) => row.currency === "EUR"));
     const { kpis, load } = await setup({}, { from: own });
