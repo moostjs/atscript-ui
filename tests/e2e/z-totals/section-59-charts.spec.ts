@@ -30,6 +30,11 @@ const pillText = (page: Page, label: string) =>
   pillByLabel(page, label).locator(".as-filter-field-chip");
 const currency = (chart: Locator, name: string) => chart.getByRole("button", { name, exact: true });
 
+const middle = async (target: Locator) => {
+  const { x, y, width, height } = (await target.boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+};
+
 test("59.1 a click filters the numbers, the groups and the other chart; a second one takes it back", async ({
   page,
 }) => {
@@ -215,10 +220,6 @@ const phone = (browser: Browser) =>
     hasTouch: true,
     timezoneId: "UTC",
   });
-const middle = async (target: Locator) => {
-  const { x, y, width, height } = (await target.boundingBox())!;
-  return { x: x + width / 2, y: y + height / 2 };
-};
 const top = async (target: Locator) => (await target.boundingBox())!.y;
 
 test("59.8 a finger slides over the columns and chooses where it lifts; a scroll chooses nothing", async ({
@@ -297,6 +298,35 @@ test("59.9 without an answer each chart says so, and is asked again by itself", 
   await expect(country.getByRole("option")).toHaveCount(4);
 });
 
+test("59.9b the focus of “Try again” goes to the bars and to the numbers, not to the page", async ({
+  page,
+}) => {
+  await page.route(QUERIES, (route) =>
+    route.fulfill({ status: 400, json: { statusCode: 400, message: "no totals today" } }),
+  );
+  await page.goto("/sales");
+  const country = chartOf(page, "country");
+  const numbers = page.getByTestId("sales-numbers");
+  await expect(country.getByRole("alert")).toBeVisible();
+  const press = async (area: Locator) => {
+    await area.getByRole("button", { name: "Try again" }).focus();
+    await page.keyboard.press("Enter");
+  };
+  // Again without an answer: the button stays, and keeps it.
+  const failed = page.waitForResponse(QUERIES);
+  await press(country);
+  await failed;
+  await expect(country.getByRole("button", { name: "Try again" })).toBeFocused();
+  await page.unroute(QUERIES);
+  await press(country);
+  await expect(point(country, "DE")).toBeFocused();
+  await press(numbers);
+  await expect(numbers).toBeFocused();
+  // Only for as long as they have it.
+  await currency(country, "EUR").focus();
+  await expect(numbers).not.toHaveAttribute("tabindex", /.*/u);
+});
+
 test("59.10 a filter without rows says so, and the bars come back with the rows", async ({
   page,
 }) => {
@@ -319,4 +349,35 @@ test("59.11 a viewer has the bars of the own countries", async ({ browser }) => 
   expect(await sumOf(country)).toBeCloseTo(total, 2);
   expect(await sumOf(chartOf(page, "month"))).toBeCloseTo(total, 2);
   await context.close();
+});
+
+test("59.12 a choice moves nothing: a second click at the same spot takes it back", async ({
+  page,
+}) => {
+  await gotoSales(page);
+  const country = chartOf(page, "country");
+  await currency(country, "USD").click();
+  await expect(point(country, "US")).toHaveCount(1);
+  await settled(page);
+  const places = () =>
+    Promise.all(
+      [country, page.getByTestId("sales-groups"), page.getByTestId("sales-numbers")].map((area) =>
+        area.boundingBox(),
+      ),
+    );
+  const before = await places();
+  const { x, y } = await middle(point(country, "US"));
+  await page.mouse.click(x, y);
+  // One currency is left of four.
+  await expect.poll(() => groupsAt(page, 0)).toEqual(["US"]);
+  await settled(page);
+  await expect(
+    page.getByTestId("sales-numbers").locator("dd").first().locator(".as-numbers-line"),
+  ).toHaveCount(1);
+  expect(await places()).toEqual(before);
+  await page.mouse.click(x, y);
+  await expect(chosen(country)).toHaveCount(0);
+  await expect.poll(async () => (await groupsAt(page, 0)).length).toBeGreaterThan(3);
+  await settled(page);
+  expect(await places()).toEqual(before);
 });
