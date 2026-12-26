@@ -171,11 +171,12 @@ export interface ChartSlice {
 
 /**
  * The slices of a pie, or of a ring with a `hole` (its part of the radius: 0.6), in the order of the
- * points. One without a part has none.
+ * points. One without a part has none. `gap`: the room between two of them, 50 being the radius.
  */
 export function chartSlices(
   points: readonly { key: string; part: number | null }[],
   hole = 0,
+  gap = 0,
 ): ChartSlice[] {
   const filled = points.filter(({ part }) => part !== null && part > 0);
   const whole = filled.reduce((sum, { part }) => sum + part!, 0);
@@ -185,17 +186,32 @@ export function chartSlices(
     before += part!;
     // The last one closes the circle, whatever the sum has lost.
     const to = i === filled.length - 1 ? 360 : (before / whole) * 360;
-    return { key, from: round(from), to: round(to), path: slicePath(from, to, hole * 50) };
+    return { key, from: round(from), to: round(to), path: slicePath(from, to, hole * 50, gap / 2) };
   });
 }
 
-function slicePath(from: number, to: number, inner: number): string {
+/** `inset`: what both edges give for the gap. They stay parallel to those of the neighbours. */
+function slicePath(from: number, to: number, inner: number, inset: number): string {
   if (to - from >= 360) {
     const circle = `M${arc(0, 360, 50)}Z`;
     // Drawn the other way round, the inner circle is a hole.
     return inner > 0 ? `${circle}M${arc(360, 0, inner)}Z` : circle;
   }
-  return `M${arc(from, to, 50)}L${inner > 0 ? arc(to, from, inner) : "50 50"}Z`;
+  const angle = to - from;
+  /** In degrees on a circle; half of a slice narrower than the gap remains. */
+  const cut = (radius: number) =>
+    Math.min((Math.asin(Math.min(1, inset / radius)) / Math.PI) * 180, angle / 4);
+  const outer = cut(50);
+  const edge = `M${arc(from + outer, to - outer, 50)}L`;
+  if (inner > 0) return `${edge}${arc(to - cut(inner), from + cut(inner), inner)}Z`;
+  // The edges meet before the centre. Around a narrow neighbour they would do so far beyond it.
+  const tip = Math.min(inset / Math.sin((angle / 360) * Math.PI), angle > 180 ? 2 * inset : 25);
+  return `${edge}${placeAt((from + to) / 2, tip)}Z`;
+}
+
+function placeAt(degrees: number, radius: number): string {
+  const angle = (degrees / 180) * Math.PI;
+  return `${round(50 + radius * Math.sin(angle))} ${round(50 - radius * Math.cos(angle))}`;
 }
 
 /**
@@ -203,10 +219,7 @@ function slicePath(from: number, to: number, inner: number): string {
  * alone that ends where it begins, or nearly there, would be nothing.
  */
 function arc(from: number, to: number, radius: number): string {
-  const at = (degrees: number) => {
-    const angle = (degrees / 180) * Math.PI;
-    return `${round(50 + radius * Math.sin(angle))} ${round(50 - radius * Math.cos(angle))}`;
-  };
+  const at = (degrees: number) => placeAt(degrees, radius);
   const way = `A${round(radius)} ${round(radius)} 0 0 ${to > from ? 1 : 0} `;
   const middle = Math.abs(to - from) > 180 ? `${way}${at((from + to) / 2)}` : "";
   return `${at(from)}${middle}${way}${at(to)}`;

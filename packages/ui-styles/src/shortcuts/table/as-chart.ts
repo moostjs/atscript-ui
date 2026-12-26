@@ -47,6 +47,12 @@ function sliceColors(): Record<string, string> {
   return rules;
 }
 
+/** The colour behind a chart: of its layer, and without one that of the page in vunor's theme. */
+const pageColor = {
+  "": "[--as-chart-page:var(--current-bg,var(--scope-light-0))]",
+  "dark:": "[--as-chart-page:var(--current-bg,var(--scope-dark-0))]",
+};
+
 /** The strip that marks a chosen point also without its colour; each drawing says at which edge. */
 const chosenStrip = `after:content-[''] after:absolute after:bg-current-hl ${whenForcedColors}after:bg-[Highlight] ${whenForcedColors}after:[forced-color-adjust:none] after:[print-color-adjust:exact]`;
 
@@ -56,6 +62,8 @@ const chosenStrip = `after:content-[''] after:absolute after:bg-current-hl ${whe
  *
  * - The place of a point comes in percent of the axis: `--as-chart-start` and `--as-chart-share`
  *   (its length), `--as-chart-place` for zero and the ticks.
+ * - It stands also where no `layer-*` is around it and `--current-text` and `--current-bg` are not
+ *   set: lines have the colour of the text, slices real gaps, and `pageColor` is what is behind.
  * - The drawing is `--as-chart-height` high; in a box with a height it takes what the head leaves.
  */
 export const asChartShortcuts = defineShortcuts({
@@ -80,7 +88,7 @@ export const asChartShortcuts = defineShortcuts({
   "as-chart-trend":
     "order-last basis-full flex items-center gap-$xs min-w-0 h-[1.42em] text-callout text-current/70 tabular-nums whitespace-nowrap overflow-hidden",
   // A piece of the dashed line, so that the text and the line are seen as one.
-  "as-chart-trend-key": `shrink-0 w-[1.9em] h-0 border-0 border-t-[0.15em] border-dashed border-current-text/80 ${whenForcedColors}border-[CanvasText]`,
+  "as-chart-trend-key": `shrink-0 w-[1.9em] h-0 border-0 border-t-[0.15em] border-dashed [border-top-color:currentcolor] ${whenForcedColors}border-[CanvasText]`,
   "as-chart-refs": `as-sorter-segment ml-auto max-w-full overflow-x-auto ${scrollbarHidden}`,
   "as-chart-ref": { ...switchBtn, "": "as-sorter-segment-btn h-fingertip-s shrink-0" },
 
@@ -156,7 +164,7 @@ export const asChartShortcuts = defineShortcuts({
   "as-chart-ticks": "grid min-h-0 text-callout text-current/65 tabular-nums text-right",
   "as-chart-tick-text":
     "[grid-area:1/1] self-end relative bottom-[var(--as-chart-place)] translate-y-1/2 leading-none whitespace-nowrap",
-  "as-chart-plot": "relative min-h-0 min-w-0",
+  "as-chart-plot": { ...pageColor, "": `relative min-h-0 min-w-0 ${pageColor[""]}` },
   "as-chart-tick-line": {
     "": "absolute inset-x-0 bottom-[var(--as-chart-place)] border-t-1 pointer-events-none",
     "[&[data-zero]]:": "scope-neutral border-scope-color-500",
@@ -199,12 +207,12 @@ export const asChartShortcuts = defineShortcuts({
   },
   // A ring in the colour of the page parts it from the line. All are drawn up to 24 points.
   "as-chart-dot": {
-    "": "scope-primary absolute left-1/2 top-[var(--as-chart-y)] -translate-1/2 size-[0.6em] rounded-full bg-scope-color-600 dark:bg-scope-color-400 [box-shadow:0_0_0_0.15em_rgb(var(--current-bg))] [print-color-adjust:exact] transition-[top,transform,opacity] duration-200 motion-reduce:transition-none",
+    "": "scope-primary absolute left-1/2 top-[var(--as-chart-y)] -translate-1/2 size-[0.6em] rounded-full bg-scope-color-600 dark:bg-scope-color-400 [box-shadow:0_0_0_0.15em_rgb(var(--as-chart-page))] [print-color-adjust:exact] transition-[top,transform,opacity] duration-200 motion-reduce:transition-none",
     // Weaker than the rules below, which show it.
     "[&:where([data-hidden])]:": "opacity-0",
     // As pale as the line, but not transparent: the line would shine through.
     "[[data-chosen]_[aria-selected=false]_&]:":
-      "bg-[color-mix(in_srgb,rgb(var(--scope-color-600))_75%,rgb(var(--current-bg)))] dark:bg-[color-mix(in_srgb,rgb(var(--scope-color-400))_65%,rgb(var(--current-bg)))]",
+      "bg-[color-mix(in_srgb,rgb(var(--scope-color-600))_75%,rgb(var(--as-chart-page)))] dark:bg-[color-mix(in_srgb,rgb(var(--scope-color-400))_65%,rgb(var(--as-chart-page)))]",
     [`${whenCanHover}[[role=option]:hover_&]:`]: "opacity-100 scale-150",
     "[[role=option]:focus-visible_&]:": "opacity-100 scale-150",
     "[[aria-selected=true]_&]:": "opacity-100 scale-150",
@@ -214,8 +222,8 @@ export const asChartShortcuts = defineShortcuts({
   // ── Trend, over a line or over columns ────────────────────
   // Dashed, in the colour of text: grid and zero line are thin and solid, data have the accent.
   // Over columns an edge in the colour of the page keeps it apart from them.
-  "as-chart-trend-edge": `fill-none [stroke:rgb(var(--current-bg))] [stroke-width:0.38em] opacity-85 ${whenForcedColors}[stroke:Canvas]`,
-  "as-chart-trend-line": `fill-none [stroke:rgb(var(--current-text))] [stroke-width:0.15em] [stroke-dasharray:0.5em_0.35em] ${whenForcedColors}[stroke:CanvasText]`,
+  "as-chart-trend-edge": `fill-none [stroke:rgb(var(--as-chart-page))] [stroke-width:0.38em] opacity-85 ${whenForcedColors}[stroke:Canvas]`,
+  "as-chart-trend-line": `fill-none [stroke:currentcolor] [stroke-width:0.15em] [stroke-dasharray:0.5em_0.35em] ${whenForcedColors}[stroke:CanvasText]`,
 
   // ── Donut and pie ─────────────────────────────────────────
   "as-chart-pie": {
@@ -238,13 +246,12 @@ export const asChartShortcuts = defineShortcuts({
     "[&[data-rest]]:": "scope-neutral [--as-chart-color:var(--scope-color-500)]",
   },
   "as-chart-slice": {
-    // The gap is an edge in the colour of the page.
-    "": "[fill:rgb(var(--as-chart-color))] [stroke:rgb(var(--current-bg))] [stroke-width:0.16em] [vector-effect:non-scaling-stroke] [stroke-linejoin:round] cursor-pointer [transform-origin:center] transition-[transform,opacity] duration-200 motion-reduce:transition-none",
-    "[&[data-only]]:": "[stroke-width:0]",
+    // The gap is one of the path. The unseen edge fills it for the pointer.
+    "": "[fill:rgb(var(--as-chart-color))] [stroke:transparent] [stroke-width:0.16em] [vector-effect:non-scaling-stroke] [stroke-linejoin:round] cursor-pointer [transform-origin:center] transition-[transform,opacity] duration-200 motion-reduce:transition-none",
     "[&[data-fixed]]:": "cursor-default",
     "[[data-chosen]_&:not([data-on])]:": "opacity-50",
     "[&[data-on]]:": "[transform:scale(1.05)]",
-    [whenForcedColors]: "[fill:CanvasText] [stroke:Canvas]",
+    [whenForcedColors]: "[fill:CanvasText]",
     [`${whenForcedColors}[&[data-on]]:`]: "[fill:Highlight]",
   },
   "as-chart-hole":
