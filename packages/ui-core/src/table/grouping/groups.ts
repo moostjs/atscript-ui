@@ -738,6 +738,28 @@ export function createTableGroups(
       state.grouping.value = { ...rest, sort: total ? { total, direction } : { direction } };
     },
 
-    start: () => rounds.start(),
+    start() {
+      const stop = rounds.start();
+      const shown = () => {
+        const level = top();
+        const [line] = all.rows.value;
+        const totals = line?.cells.map(({ key, lines }) => [
+          key,
+          lines.flatMap(({ entry }) => entry ?? []),
+        ]);
+        return {
+          groups: level && !isOutdated(level) ? level.groups.map(({ group }) => group) : [],
+          all:
+            totals && !all.outdated.value
+              ? { path: [], totals: Object.fromEntries(totals) }
+              : undefined,
+        };
+      };
+      share.shown.value = shown;
+      return () => {
+        if (share.shown.value === shown) share.shown.value = undefined;
+        stop();
+      };
+    },
   };
 }

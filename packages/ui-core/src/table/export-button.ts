@@ -6,16 +6,18 @@ import {
   ExportError,
   type ExportResult,
   type ExportRowsOptions,
+  type ExportSettings,
 } from "./table-export";
 import type { ReactiveTableState } from "./types";
 
-/** What a button to export has besides its two events: all of `exportRows` that is no callback. */
-export interface ExportButtonOptions extends Omit<
-  ExportRowsOptions,
-  "format" | "signal" | "onProgress"
-> {
-  format?: "csv" | "xlsx";
+/** What a button to export has besides its two events. */
+export interface ExportButtonOptions
+  extends ExportSettings, Omit<ExportRowsOptions, "format" | "signal" | "onProgress"> {
+  /** The same options as one object, such as a user's choice. One given by itself wins. */
+  settings?: ExportSettings;
 }
+/** {@link ExportButtonOptions} with the `settings` in their places. */
+export type ExportButtonRun = Omit<ExportButtonOptions, "settings">;
 
 export interface ExportButtonHooks {
   /** The button that starts the export: it gets the focus back from the one that cancels. */
@@ -28,11 +30,23 @@ export interface ExportButtonHooks {
   onError?: (error: Error) => void;
 }
 
-/** A button that exports the table, with progress and cancel: all but its elements. */
+/**
+ * A button that exports the table, with progress and cancel: all but its elements. An export goes on
+ * when the button, the table or the page around it goes away: the user waits for the file.
+ */
 export interface ExportButton extends Unit {
-  /** Exports the table and saves the file. Does nothing while an export runs. */
-  run: () => Promise<void>;
+  /**
+   * Exports the table and saves the file. Does nothing while an export runs. `options`: in place of
+   * those of the app, each by itself.
+   */
+  run: (options?: ExportButtonRun) => Promise<void>;
   cancel: () => void;
+  /** Whether its dialog is open; a file that is saved closes it. */
+  open: Ref<boolean>;
+  /** Opens the dialog. */
+  show: () => void;
+  /** What the app has given. */
+  options: ComputedRef<ExportButtonRun>;
   running: ComputedRef<boolean>;
   /** "3,000 of 12,345 rows"; empty before the first answer. */
   text: ComputedRef<string>;
@@ -42,6 +56,8 @@ export interface ExportButton extends Unit {
   error: ComputedRef<string>;
   /** For a screen reader: the start and the end, not each page. */
   message: ComputedRef<string>;
+  /** Says that the export did not work, such as when its dialog could not be loaded. */
+  fail: (error: Error) => void;
 }
 
 const ERRORS = {
@@ -56,10 +72,14 @@ const MESSAGES = {
 
 export function createExportButton(
   state: ReactiveTableState,
-  { button, options, onExported, onError }: ExportButtonHooks,
+  { button, options: given, onExported, onError }: ExportButtonHooks,
 ): ExportButton {
   const { exportRows, progress } = createTableExport(state);
+  const options = computed(() => withSettings(given()));
   const running = ref(false);
+  const open = ref(false);
+  /** Of the export that runs. */
+  const current = shallowRef<ExportButtonRun>({});
   const outcome = shallowRef<keyof typeof MESSAGES | keyof typeof ERRORS>();
   let abort: AbortController | undefined;
 
@@ -72,8 +92,14 @@ export function createExportButton(
     abort?.abort();
   }
 
-  async function run(): Promise<void> {
+  function fail(error: Error): void {
+    outcome.value = error instanceof ExportError ? error.code : "other";
+    onError?.(error);
+  }
+
+  async function run(own?: ExportButtonRun): Promise<void> {
     if (running.value) return;
+    current.value = { ...options.value, ...own };
     running.value = true;
     outcome.value = undefined;
     abort = new AbortController();
@@ -81,32 +107,39 @@ export function createExportButton(
     let result: ExportResult | undefined;
     let failure: Error | undefined;
     try {
-      result = await exportRows({ ...options(), signal });
+      result = await exportRows({ ...current.value, signal });
       downloadExport(result);
       outcome.value = "done";
+      open.value = false;
     } catch (error) {
       if (signal.aborted) outcome.value = "cancelled";
-      else {
-        failure = error instanceof Error ? error : new Error(String(error));
-        outcome.value = failure instanceof ExportError ? failure.code : "other";
-      }
+      else failure = error instanceof Error ? error : new Error(String(error));
     }
     // The button with the focus is about to go.
     const { activeElement } = document;
     if (activeElement && button.value?.parentElement?.contains(activeElement)) button.value.focus();
     running.value = false;
-    if (failure) onError?.(failure);
+    if (failure) fail(failure);
     else if (result) onExported?.(result);
   }
 
   return {
     run,
     cancel,
+    open,
+    show() {
+      if (!running.value) outcome.value = undefined;
+      // It gets the focus back from the dialog: a press in Safari does not give it.
+      button.value?.focus({ preventScroll: true });
+      open.value = true;
+    },
+    options,
+    fail,
     running: computed(() => running.value),
     text: computed(() => {
       const { done, total } = progress.value ?? { done: 0 };
       if (done === 0) return "";
-      if (options().content === "groups") {
+      if (current.value.content === "groups") {
         return t("UI_EXPORT_PROGRESS_GROUPS", { count: count(done) });
       }
       return total === undefined
@@ -116,7 +149,7 @@ export function createExportButton(
     part: computed(() => {
       const { done, total } = progress.value ?? { done: 0 };
       if (!total) return undefined;
-      const wanted = Math.min(total, options().maxRows ?? total);
+      const wanted = Math.min(total, current.value.maxRows ?? total);
       return Math.min(100, Math.round((done / Math.max(1, wanted)) * 100));
     }),
     error: computed(() => {
@@ -130,7 +163,12 @@ export function createExportButton(
       const { value } = outcome;
       return value && value in MESSAGES ? t(MESSAGES[value as keyof typeof MESSAGES]) : "";
     }),
-    // Nobody waits for the file on a page that is gone.
-    start: () => cancel,
+    start: () => () => {},
   };
+}
+
+/** An option that is `undefined` is not given: a component has all of them as props. */
+function withSettings({ settings, ...own }: ExportButtonOptions): ExportButtonRun {
+  const given = Object.entries(own).filter(([, value]) => value !== undefined);
+  return { ...settings, ...Object.fromEntries(given) };
 }

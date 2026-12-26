@@ -170,6 +170,7 @@ export {
   type ExcelExport,
   type ExportCellFormatter,
   type ExportErrorCode,
+  type ExportSettings,
   type ExportProgress,
   type ExportResult,
   type ExportResultBase,
@@ -179,8 +180,22 @@ export {
 export {
   createExportButton,
   type ExportButton,
+  type ExportButtonHooks,
   type ExportButtonOptions,
+  type ExportButtonRun,
 } from "./table/export-button";
+export {
+  createExportDialog,
+  type ExportDialog,
+  type ExportDialogChange,
+  type ExportDialogColumn,
+  type ExportDialogOptions,
+  type ExportOption,
+  type ExportPreviewCell,
+  type ExportPreviewSheet,
+  type ExportWay,
+} from "./table/export-dialog";
+export { loadAgain } from "./table/load-again";
 export {
   createUrlQueryBridge,
   type TableUrlQueryRoute,

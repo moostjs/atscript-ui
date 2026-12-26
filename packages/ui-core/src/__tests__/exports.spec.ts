@@ -26,8 +26,9 @@ describe("the components of a package", () => {
       const components = componentsOf(pkg).map(({ name }) => name);
       expect(components.length).toBeGreaterThan(1);
       const missing = components.filter((name) => !new RegExp(`\\b${name}\\b`).test(root));
-      // By its subpath alone: with it every app that has a table would load all of vue-form.
-      expect(missing).toEqual(pkg === "vue-table" ? ["AsActionFormDialog"] : []);
+      // By their subpaths alone: with them every app that has a table would load all of vue-form,
+      // and a dialog that few open.
+      expect(missing).toEqual(pkg === "vue-table" ? ["AsActionFormDialog", "AsExportDialog"] : []);
     },
   );
 

@@ -1,5 +1,7 @@
 import { stableValueKey } from "@atscript/ui";
+import type { TotalsGroup } from "@atscript/ui-table";
 import type { AggregateQuery } from "@uniqu/core";
+import { shallowRef, type ShallowRef } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
 import type { Round } from "./rounds";
 
@@ -28,6 +30,11 @@ const MAX_KEPT = 50;
  * only so many at a time.
  */
 export interface RequestShare {
+  /**
+   * Reads the groups at the top and the totals over all rows as they are on the page; `undefined`
+   * while no part shows groups.
+   */
+  shown: ShallowRef<(() => { groups: TotalsGroup[]; all: TotalsGroup | undefined }) | undefined>;
   /** Refreshes a part has asked for by itself. */
   refreshes: number;
   ask: (query: AggregateQuery, options: AskOptions) => Promise<readonly Row[]>;
@@ -138,6 +145,7 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
   }
 
   return {
+    shown: shallowRef(),
     refreshes: 0,
     refs: {
       get: (round, fields) => refs.get(refsKey(round, fields)),
