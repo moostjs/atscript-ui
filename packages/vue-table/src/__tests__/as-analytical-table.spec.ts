@@ -416,6 +416,11 @@ describe("the slots", () => {
   });
 });
 
+function drag(on: EventTarget, type: string, clientX: number) {
+  const init = { clientX, pointerId: 1, isPrimary: true, pointerType: "mouse" };
+  on.dispatchEvent(new PointerEvent(type, { ...init, bubbles: true, cancelable: true }));
+}
+
 describe("the bar", () => {
   const chips = (wrapper: VueWrapper) =>
     wrapper.findAll(".as-grouping-chip").map((chip) => trimmed(chip.element));
@@ -464,27 +469,27 @@ describe("the bar", () => {
   it("a chip dragged in front of another one", async () => {
     const { wrapper } = await setup(byCountry);
     const [first, second] = wrapper.findAll(".as-grouping-chip");
-    await second!.trigger("dragstart");
-    first!.element.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
-    await first!.trigger("dragover", { clientX: 10 });
+    first!.element.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
+    second!.element.getBoundingClientRect = () => new DOMRect(100, 0, 100, 20);
+    drag(second!.element, "pointerdown", 150);
+    drag(window, "pointermove", 10);
+    await nextTick();
+    expect(second!.classes()).toContain("as-th-dragging");
     expect(first!.classes()).toContain("as-th-drop-indicator-before");
-    await first!.trigger("drop");
+    drag(window, "pointerup", 10);
     await settle();
     expect(chips(wrapper)).toEqual(["Channel", "Country"]);
   });
 
-  it("the totals: the menu stays open and its entries where they are", async () => {
+  it("the totals: the menu stays open", async () => {
     const { wrapper, state } = await setup({ by: ["country"], totals: [COUNT] });
     const bar = wrapper.get(".as-grouping-bar").element;
     await press(bar, "Totals1");
-    const items = () => [...document.querySelectorAll("[role=menuitemcheckbox]")];
-    const names = items().map(trimmed);
-    expect(names.slice(0, 2)).toEqual(["Rows", "Revenue"]);
-    expect(items()[0]!.getAttribute("aria-checked")).toBe("true");
-    (items()[1] as HTMLElement).click();
-    await settle();
-    expect(items().map(trimmed)).toEqual(names);
-    expect(items()[1]!.getAttribute("aria-checked")).toBe("true");
+    const names = () =>
+      [...document.querySelectorAll("[role=menuitemcheckbox], [role=menuitem]")].map(trimmed);
+    expect(names().slice(0, 2)).toEqual(["Rows", "Revenue"]);
+    await press(document.querySelector(".as-grouping-menu")!, "Revenue");
+    expect(names().slice(0, 2)).toEqual(["Rows", "Revenue"]);
     expect(state.grouping.value!.totals).toEqual([COUNT, REVENUE]);
     expect(wrapper.findAll("thead th")).toHaveLength(3);
     await press(document.querySelector(".as-grouping-menu")!, "Table Settings");
@@ -495,63 +500,56 @@ describe("the bar", () => {
 
 describe('the tab "Groups" of the settings', () => {
   const dialog = () => document.querySelector<HTMLElement>(".as-config-dialog-content")!;
-  const options = () => [...dialog().querySelectorAll<HTMLElement>("[role=option]")];
   const tabs = () => [...dialog().querySelectorAll("[role=tab]")].map(trimmed);
-  const option = (text: string) => options().find((el) => trimmed(el).includes(text))!;
+  const rows = (list: string) =>
+    [...dialog().querySelectorAll(`ol[aria-label="${list}"] li > span`)].map(trimmed);
 
-  it("stands first, on a table with a grouping alone", async () => {
-    const { wrapper, state } = await setup(byCountry);
-    state.showConfigDialog("groups");
+  it("has the filters beside it, and the rows of the table tabs of their own", async () => {
+    const { state } = await setup(byCountry);
+    state.showConfigDialog();
     await settle();
-    expect(tabs()[0]).toBe("Groups 2");
-    expect(tabs()).toHaveLength(4);
-    wrapper.unmount();
-    const plain = mountSales(sales, {}, () => []);
+    expect(tabs()).toEqual(["Groups 2", "Filters 0"]);
+    expect(dialog().querySelector(".as-config-tab-summary")).toBeNull();
+    state.showConfigDialog("columns", ["columns", "sorters"]);
     await settle();
-    plain.state.showConfigDialog();
-    await settle();
-    expect(tabs()).toHaveLength(3);
+    expect(tabs().map((tab) => tab.replace(/ \d+$/, ""))).toEqual(["Columns", "Sorters"]);
   });
 
   it("levels with their period, totals with their function; Apply writes them", async () => {
-    const { wrapper, state } = await setup({ by: ["soldAt"], totals: [COUNT] });
+    const { state } = await setup({ by: ["soldAt"], totals: [COUNT] });
     state.showConfigDialog("groups");
     await settle();
-    expect(trimmed(options()[0]!)).toContain("1Sold At");
-    const select = dialog().querySelector("select")!;
-    expect(select.value).toBe("month");
-    select.value = "year";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-    await settle();
-    option("Country").click();
-    await settle();
-    expect(trimmed(option("Country"))).toContain("2Country");
-    expect(trimmed(dialog().querySelector(".as-config-tab-summary")!)).toContain("2 of 10 fields");
-    await press(dialog(), "Totals 1");
-    expect(trimmed(options()[0]!)).toBe("Rows");
-    // As the state offers them, not by their labels: the first total of each field first.
-    expect(trimmed(options()[1]!)).toBe("RevenueSum");
-    options()[1]!.click();
-    await settle();
-    expect(state.grouping.value!.by).toEqual([{ field: "soldAt", period: "month" }]);
+    const pick = async (value: string) => {
+      const select = dialog().querySelector("select")!;
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      await settle();
+    };
+    await pick("year");
+    await press(dialog(), "Country");
+    await press(dialog(), "Remove Sold At");
+    expect(rows("Group by")).toEqual(["Country"]);
+    await press(dialog(), "Score");
+    await pick("avg");
+    expect(rows("Totals")).toEqual(["Rows", "Score"]);
+    expect(state.grouping.value!.totals).toEqual([COUNT]);
     await press(dialog(), "Apply");
     expect(state.grouping.value).toEqual({
-      by: [{ field: "soldAt", period: "year" }, { field: "country" }],
-      totals: [COUNT, REVENUE],
+      by: [{ field: "country" }],
+      totals: [COUNT, { fn: "avg", field: "score" }],
     });
-    expect(wrapper.findAll(".as-grouping-chip")).toHaveLength(2);
   });
 
   it("a component of the app in its place", async () => {
     const Own = defineComponent({
-      props: ["modelValue", "part"],
-      emits: ["update:modelValue", "update:part"],
-      setup: (props) => () => h("em", `${props.modelValue.by.length} ${props.part}`),
+      props: ["modelValue"],
+      emits: ["update:modelValue"],
+      setup: (props) => () => h("em", props.modelValue.by.length),
     });
     const { state } = await setup(byCountry, { root: { controls: { groupingConfig: Own } } });
     state.showConfigDialog("groups");
     await settle();
-    expect(trimmed(dialog().querySelector("em")!)).toBe("2 by");
+    expect(trimmed(dialog().querySelector("em")!)).toBe("2");
   });
 });
 

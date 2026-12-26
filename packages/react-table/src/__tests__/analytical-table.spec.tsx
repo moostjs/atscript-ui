@@ -5,6 +5,8 @@ import {
   AsNumbers,
   AsTableRoot,
   useTable,
+  useTableContext,
+  useTableState,
   type AsAnalyticalTableProps,
   type AsGroupingConfigProps,
   type AsGroupRowsDialogProps,
@@ -519,6 +521,50 @@ describe("the rows of a group", () => {
     expect(query.controls).not.toHaveProperty("$search");
   });
 
+  it("share the columns, their widths and the sorters, and the groups ask for nothing", async () => {
+    const api = await salesServer();
+    const { useAsGroupRowsTable } = await import("../index");
+    let rows!: AsTableHandle;
+    let outer!: AsTableHandle;
+    function Rows() {
+      rows = useAsGroupRowsTable({ filter: { country: "DE" } });
+      return <AsTableRoot table={rows} />;
+    }
+    function Page() {
+      outer = useTableContext();
+      return (
+        <>
+          <AsAnalyticalTable />
+          {useTableState((state) => state.tableDef) && <Rows />}
+        </>
+      );
+    }
+    await render(
+      <AsTableRoot
+        url={api.url}
+        clientFactory={api.clientFactory}
+        defaultGrouping={{ by: ["country"], totals: [COUNT] }}
+        queryRows={false}
+      >
+        <Page />
+      </AsTableRoot>,
+    );
+    await settle();
+    const grouped = api.aggregate.mock.calls.length;
+    const sorters = [{ field: "revenue", direction: "desc" as const }];
+    rows.set({ columnNames: ["revenue", "id"], sorters });
+    rows.setColumnWidth("id", "123px");
+    await settle();
+    const { columnNames, columnWidths, sorters: sorted } = outer.getState();
+    expect([columnNames, sorted, columnWidths.id!.w]).toEqual([
+      ["revenue", "id"],
+      sorters,
+      "123px",
+    ]);
+    expect(rows.getState().columnNames).toEqual(["revenue", "id"]);
+    expect(api.aggregate).toHaveBeenCalledTimes(grouped);
+  });
+
   it("go to the app too, or to it alone", async () => {
     const onOpenRows = vi.fn();
     const api = await salesServer();
@@ -668,19 +714,14 @@ describe("the bar", () => {
     expect(totals.textContent).toBe("Totals2");
     await click(totals);
     const checks = () => items().map((one) => [one.textContent, one.getAttribute("aria-checked")]);
-    expect(checks()).toEqual([
+    expect(checks().slice(0, 3)).toEqual([
       ["Revenue", "true"],
       ["Rows", "true"],
-      ["Score Average", "false"],
-      ["Table Settings", null],
+      ["Score", null],
     ]);
-    await click(item("Score Average"));
+    expect(checks().at(-2)).toEqual(["Revenue again", null]);
+    await click(item("Score"));
     await click(item("Revenue"));
-    expect(checks().slice(0, 3)).toEqual([
-      ["Revenue", "false"],
-      ["Rows", "true"],
-      ["Score Average", "true"],
-    ]);
     await settle();
     expect(table.getState().grouping!.totals).toEqual([COUNT, { fn: "avg", field: "score" }]);
     expect(container.querySelectorAll("thead th")).toHaveLength(3);
@@ -692,18 +733,19 @@ describe("the bar", () => {
   it("moves a chip by the mouse", async () => {
     const { container } = await page(await salesServer());
     const all = () => [...container.querySelectorAll<HTMLElement>(".as-grouping-chip")];
-    const send = async (type: string, on: HTMLElement, clientX = 0) => {
-      on.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
-      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX });
-      on.dispatchEvent(event);
+    const send = async (type: string, on: EventTarget, clientX: number) => {
+      const init = { clientX, pointerId: 1, isPrimary: true, pointerType: "mouse" };
+      on.dispatchEvent(new PointerEvent(type, { ...init, bubbles: true, cancelable: true }));
       await settle();
     };
     const [country, channel] = all();
-    await send("dragstart", country!);
+    country!.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
+    channel!.getBoundingClientRect = () => new DOMRect(100, 0, 100, 20);
+    await send("pointerdown", country!, 10);
+    await send("pointermove", window, 180);
     expect(country!.className).toContain("as-th-dragging");
-    await send("dragover", channel!, 80);
     expect(channel!.className).toContain("as-th-drop-indicator-after");
-    await send("drop", channel!, 80);
+    await send("pointerup", window, 180);
     expect(chips(container)).toEqual(["Channel", "Country"]);
     expect(
       all().some((chip) => /drag|drop/.test(chip.className.replace("as-th-reorderable", ""))),
@@ -720,54 +762,39 @@ describe("the settings", () => {
   const settingsOf = async (table: AsTableHandle) => {
     table.showConfigDialog("groups");
     const settings = await dialog();
-    await vi.waitFor(() => expect(settings.querySelector("[role=option]")).not.toBeNull());
+    await vi.waitFor(() => expect(settings.querySelector("ol li")).not.toBeNull());
     await settle();
     return settings;
   };
-  const summary = (root: ParentNode) =>
-    root.querySelector(".as-config-tab-summary-count")!.textContent;
-
   it("have the levels and the totals, and write them with Apply alone", async () => {
     const { table } = await page(await salesServer(), {
       table: { defaultGrouping: { by: ["country", "soldAt"], totals: [COUNT] } },
     });
     const settings = await settingsOf(table);
     const tabs = [...settings.querySelectorAll("[role=tab]")].map((tab) => tab.textContent);
-    expect(tabs[0]).toBe("Groups 2");
-    expect(tabs).toHaveLength(4);
-    expect(document.activeElement).toBe(settings.querySelector("input"));
-    const options = () => [...settings.querySelectorAll<HTMLElement>("[role=option]")];
-    const texts = () =>
-      options().map((one) =>
-        [...one.querySelector(".as-sorter-label")!.children]
-          .map((part) => (part as HTMLSelectElement).value ?? part.textContent)
-          .join(" "),
+    expect(tabs).toEqual(["Groups 2", "Filters 0"]);
+    expect(settings.querySelector(".as-config-tab-summary")).toBeNull();
+    const rows = (list: string) =>
+      [...settings.querySelectorAll(`ol[aria-label="${list}"] li > span`)].map(
+        (one) => one.textContent,
       );
-    expect(texts()).toEqual(["1 Country", "2 Sold at month", "Channel", "Currency"]);
-    expect(summary(settings)).toBe("2 of 4 fields to group by");
+    expect(rows("Group by")).toEqual(["Country", "Sold at"]);
     await choose(settings.querySelector("select")!, "day");
-    // The list stays, and the item that was chosen is not toggled by its select.
-    await click(settings.querySelector("select"));
-    expect(texts()).toEqual(["1 Country", "2 Sold at day", "Channel", "Currency"]);
-    await click(options()[2]);
-    expect(texts()[2]).toBe("3 Channel");
-
-    await click(button(settings, "Totals 1"));
-    expect(summary(settings)).toMatch(/^1 of \d+ totals shown$/);
-    expect(texts().slice(0, 3)).toEqual(["Rows", "Revenue Sum", "Score Average"]);
-    await click(options()[1]);
-    expect(button(settings, "Totals 2").getAttribute("aria-pressed")).toBe("true");
+    await click(button(settings, "Channel"));
+    await click(button(settings, "Remove Country"));
+    await click(button(settings, "Revenue"));
+    expect(rows("Totals")).toEqual(["Rows", "Revenue"]);
     expect(table.getState().grouping!.by).toHaveLength(2);
     await click(button(settings, "Apply"));
     expect(table.getState().grouping).toEqual({
-      by: [{ field: "country" }, { field: "soldAt", period: "day" }, { field: "channel" }],
+      by: [{ field: "soldAt", period: "day" }, { field: "channel" }],
       totals: [COUNT, SUM],
     });
   });
 
-  it("go to a tab by its number, the first one is that of the groups", async () => {
+  it("go to a tab by its number, in the order of the tabs there are", async () => {
     const { table } = await page(await salesServer());
-    table.showConfigDialog("sorters");
+    table.showConfigDialog("filters");
     const settings = await dialog();
     press(settings, "1", { ctrlKey: true });
     await settle();
@@ -775,27 +802,22 @@ describe("the settings", () => {
     expect(active()).toBe("Groups 2");
     press(settings, "2", { ctrlKey: true });
     await settle();
-    expect(active()).toMatch(/^Columns/);
+    expect(active()).toMatch(/^Filters/);
   });
 
   it("have a tab of the app in its place, and none in a table without a grouping", async () => {
-    function Own({ value, onChange, part, onPartChange }: AsGroupingConfigProps): ReactNode {
+    function Own({ value, onChange }: AsGroupingConfigProps): ReactNode {
       return (
-        <>
-          <button type="button" id="part" onClick={() => onPartChange("totals")}>
-            {part}
-          </button>
-          <button type="button" id="less" onClick={() => onChange({ ...value, by: [] })} />
-        </>
+        <button type="button" id="less" onClick={() => onChange({ ...value, by: [] })}>
+          {value.by.length}
+        </button>
       );
     }
     const api = await salesServer();
     const { table, unmount } = await page(api, { controls: { groupingConfig: Own } });
     table.showConfigDialog("groups");
     const settings = await dialog();
-    await click(settings.querySelector("#part"));
-    expect(settings.querySelector("#part")!.textContent).toBe("totals");
-    expect(summary(settings)).toMatch(/^2 of \d+ totals shown$/);
+    expect(settings.querySelector("#less")!.textContent).toBe("2");
     await click(settings.querySelector("#less"));
     await click(button(settings, "Apply"));
     expect(table.getState().grouping!.by).toEqual([]);

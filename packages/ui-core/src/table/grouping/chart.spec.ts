@@ -493,7 +493,7 @@ describe("currencies", () => {
     expect([chart.ref.value, chart.refLabel.value, sent.length]).toEqual(["EUR", "Currency", 2]);
     sent.length = 0;
     chart.setRef("USD");
-    expect([chart.ref.value, chart.outdated.value]).toEqual(["USD", false]);
+    expect([chart.ref.value, chart.outdated.value]).toEqual(["USD", true]);
     await nextTick();
     expect([chart.outdated.value, chart.points.value[0]!.label[0]]).toEqual([true, "€"]);
     await settle();
@@ -686,7 +686,7 @@ describe("a choice", () => {
     await settle();
     // Now this chart as well.
     expect(asked()).toEqual([1, partsAsked! + 1]);
-    state.grouped.settleFilters();
+    state.grouped.settle();
     await settle();
     vi.advanceTimersByTime(1000);
     await settle();

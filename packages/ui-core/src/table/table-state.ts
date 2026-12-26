@@ -119,6 +119,10 @@ import type { UseLocalDraftReturn } from "./local-draft";
 import type { UsePresetsReturn } from "./presets";
 
 export const FILTER_DEBOUNCE_MS = 500;
+
+/** The tabs of the settings for the rows of a table, and those for its groups. */
+export const CONFIG_TABS: readonly ConfigTab[] = ["columns", "filters", "sorters"];
+const GROUPING_TABS: readonly ConfigTab[] = ["groups", "filters"];
 const DEFAULT_BLOCK_SIZE = 100;
 const DEFAULT_DRAG_RELEASE_DEBOUNCE_MS = 300;
 export const DEFAULT_ITEMS_PER_PAGE = 25;
@@ -706,8 +710,28 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     ignoreSortersWhenSearched.value = v;
   }
 
+  /** `queryRows`: without it only the parts with totals ask the server. */
+  function areRowsAsked(): boolean {
+    const wanted = queryOpts?.queryRows ?? true;
+    return typeof wanted === "function" ? wanted() : wanted;
+  }
   const configDialogOpen = ref(false);
   const configTab = ref<ConfigTab>("columns");
+  const ownConfigTabs = shallowRef<readonly ConfigTab[]>([]);
+  /** The tabs that go with one of them. */
+  function tabsAround(tab: ConfigTab | undefined): readonly ConfigTab[] {
+    const isOfRows = tab === "columns" || tab === "sorters";
+    const isGrouped = tab === "groups" || (!isOfRows && !areRowsAsked());
+    return isGrouped && grouping.value ? GROUPING_TABS : CONFIG_TABS;
+  }
+  const configTabs = computed<readonly ConfigTab[]>({
+    get() {
+      const tabs = ownConfigTabs.value.filter((tab) => tab !== "groups" || grouping.value);
+      // Opened by its models alone, the dialog has a tab nobody has given it others for.
+      return tabs.includes(configTab.value) ? tabs : tabsAround(configTab.value);
+    },
+    set: (tabs) => (ownConfigTabs.value = tabs),
+  });
   const filterDialogColumn = ref<ColumnDef | null>(null);
 
   /**
@@ -1164,10 +1188,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     return typeof blocked === "function" ? !!blocked() : !!blocked;
   });
   /** No query for rows is sent. */
-  const isQueryBlocked = computed(() => {
-    const wanted = queryOpts?.queryRows ?? true;
-    return isHeld.value || !(typeof wanted === "function" ? wanted() : wanted);
-  });
+  const isQueryBlocked = computed(() => isHeld.value || !areRowsAsked());
 
   // 1. Window fetcher: independent of selection/nav/main-action.
   const windowFetcher = createWindowFetcher({
@@ -1509,7 +1530,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const groupedReady = computed(
     () => grouping.value !== null && allColumns.value.length > 0 && gatesOpen() && isGroupedAsked(),
   );
-  const settledFilters = shallowRef(0);
+  const settledChanges = shallowRef(0);
   const grouped: GroupedSource = {
     isOn: groupingModel.isOn,
     explain: groupingModel.explain,
@@ -1527,9 +1548,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     scope: currentSelectionQuery,
     clock: computed(() => ({ timeZone: timeZone.value, weekStart: weekStart.value })),
     typed: () => [filters.value, residualFilters.value, searchTerm.value],
-    settled: settledFilters,
-    settleFilters() {
-      settledFilters.value++;
+    settled: settledChanges,
+    settle() {
+      settledChanges.value++;
     },
     isRestoring: () => hydratingFromUrl,
     refreshes,
@@ -1878,6 +1899,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     ignoreSortersWhenSearched,
     configDialogOpen,
     configTab,
+    configTabs,
     filterDialogColumn,
     selectedRows,
     selectedCount,
@@ -1971,8 +1993,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       if (index < 0 || index >= list.length) return;
       residualFilters.value = list.filter((_, i) => i !== index);
     },
-    showConfigDialog(tab?: ConfigTab) {
-      configTab.value = tab ?? "columns";
+    showConfigDialog(tab?: ConfigTab, tabs = tabsAround(tab)) {
+      configTabs.value = tabs;
+      configTab.value = tab ?? tabs[0] ?? "columns";
       configDialogOpen.value = true;
     },
     addFilterField(path: string) {
@@ -2308,13 +2331,13 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // ── Watchers that schedule queries ──────────────────────────────────────
   // Filter / search are noisy — debounce the actual query but flag mustRefresh
   // + reset pagination synchronously so the pagination watcher doesn't double-fire.
-  // A writer whose change is finished says so (`grouped.settleFilters`): then the query goes now.
+  // A writer whose change is finished says so (`grouped.settle`): then the query goes now.
   onChange(
     [
       () => filters.value,
       () => residualFilters.value,
       () => searchTerm.value,
-      () => settledFilters.value,
+      () => settledChanges.value,
     ],
     ([filter, residual, search, settled], [wasFilter, wasResidual, wasSearch, wasSettled]) => {
       if (leftToHydration()) return;

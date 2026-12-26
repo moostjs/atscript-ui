@@ -175,11 +175,14 @@ export function createTotalsPart(
     };
   });
 
+  /** The totals of the numbers there are. */
+  const loaded = shallowRef<ReadonlySet<string>>(new Set());
   const loader = createLoader<AskedTotals, TotalsPage>(state, {
     asked: () => asked.value,
     load: ({ totals, by, sort, limit }, { scope, clock }, ask) =>
       loadTotals(state.tableDef.value!, { scope, totals, by, sort, limit, clock }, ask),
-    onLoaded(next, { by }, round) {
+    onLoaded(next, { by, totals }, round) {
+      loaded.value = new Set(totals.map(totalKey));
       if (by) return texts.load(by, next.groups);
       rememberRefs(share.refs, round, next);
       keepRoom();
@@ -210,15 +213,16 @@ export function createTotalsPart(
   const numbers = computed<TotalNumber[]>(() => {
     const [all] = rows.value;
     return totals.value.map((info, i) => {
+      const isThere = all !== undefined && (loaded.value.has(info.key) || !loading.value);
       const filled = all?.cells[i]!.lines.filter((line) => line.text) ?? [];
-      const lines = all && filled.length === 0 ? [NO_VALUE] : filled;
+      const lines = isThere && filled.length === 0 ? [NO_VALUE] : filled;
       const { lineCount, texts } = roomOf(lines, room.value?.totals.get(info.key));
       return {
         ...info,
         lines,
         lineCount,
         roomLines: [...texts.values()],
-        loading: !all && loading.value,
+        loading: !isThere && loading.value,
       };
     });
   });

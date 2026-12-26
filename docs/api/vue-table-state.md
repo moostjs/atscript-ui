@@ -194,7 +194,7 @@ After a change the table loads the rows by itself: **do not call `query()` for t
 
 | Function                                          | What it does                                                                                                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `showConfigDialog(tab?)`                          | Opens the settings, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`                                                                                                   |
+| `showConfigDialog(tab?, tabs?)`                   | Opens the settings, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`; `tabs` are [the tabs it has](/tables/config-dialog#tabs)                                         |
 | `openFilterDialog(column)`, `closeFilterDialog()` | The filter dialog of a column                                                                                                                                                |
 | `prompt(message, options?)`                       | Asks the user in the dialog of the table: `Promise<boolean>`. `options`: `confirmButton`, `cancelButton`, and `scope` for the color, such as `"error"` (type `ConfirmScope`) |
 | `cellBindings(row, column, index)`                | [What `@ui.table.*` says](#cell-bindings) for a cell                                                                                                                         |
@@ -745,7 +745,7 @@ interface FailedGroupsRow {
 }
 type TableGroupsRow = GroupRow | MoreGroupsRow | FailedGroupsRow;
 
-interface TotalHeader extends TotalInfo {
+interface TotalHeader extends TotalRow {
   /** How the groups are sorted by it. */
   direction: "asc" | "desc" | undefined;
   /** Why they cannot be sorted by it, and the same in words. */
@@ -762,25 +762,129 @@ function useAsGroupRowsTable(
 ): ComputedRef<GroupRowsTableProps>;
 ```
 
-The props for an `<AsTableRoot>` with the rows of a group: `<AsTableRoot v-bind="table">`. Call it inside the table with the groups. `rows` comes from `filterOf(row)`. The new table has the address, the columns, the sorting and the search of the one around it. It has no saved views and is not in the address of the page. Give it the key of the group as `:key`. Example: [The rows of a group](/tables/own-totals#group-rows).
+The props for an `<AsTableRoot>` with the rows of a group: `<AsTableRoot v-bind="table">`. Call it inside the table with the groups. `rows` comes from `filterOf(row)`. The new table has the address and the search of the one around it, and shares its columns, their widths and the sorting: what the user changes in it stays. It has no saved views and is not in the address of the page. Give it the key of the group as `:key`. Example: [The rows of a group](/tables/own-totals#group-rows).
 
 ### `useAsGroupingBar()` {#useasgroupingbar}
 
 ```typescript
-function useAsGroupingBar(): UseAsGroupingBarReturn;
+function useAsGroupingBar(): AsGroupingLists;
+function useAsGroupingConfig(model: Ref<TableGrouping | null>): AsGroupingLists;
 ```
 
-The bar above `<AsAnalyticalTable>`, without its elements. It writes `state.grouping`. `chips`, `addable`, `totals` and `totalCount` are computed refs. Example: [Choose the groups](/tables/own-totals#choose).
+The groups, the totals and the order of the groups, to change, for a bar of your own or the menu of a head. It writes `state.grouping`. All who call it in one table have the same lists. All values are computed refs, and `search` is a ref to write. Example: [Choose the groups](/tables/own-totals#choose).
 
-| Member                                                            | What it is                                                                                                                                                                                                                                                                                           |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chips`                                                           | The levels, from the top (type `GroupingChip`): `key`, `field`, `label`, `period`, `periodText`, `periods` (the `{ value, label }` to choose from, type `PeriodChoice`), `canMoveUp`, `canMoveDown`, `hasMenu`; while one is dragged, `dragging`, and `drop` (`"before"` or `"after"`) at its target |
-| `getChipProps(chip)`                                              | For the element of a chip, with `v-bind`: the mouse can drag it                                                                                                                                                                                                                                      |
-| `setPeriod(key, period)`, `move(key, step)`                       | Changes a level. `step` is `-1` for one level up, `1` for down                                                                                                                                                                                                                                       |
-| `reorder(key, target, position)`                                  | Puts a level `"before"` or `"after"` another one                                                                                                                                                                                                                                                     |
-| `remove(key)`                                                     | Takes a level out. Returns the key of the chip for the focus, or `null`                                                                                                                                                                                                                              |
-| `addable`, `add(field)`                                           | The columns that can be the next level                                                                                                                                                                                                                                                               |
-| `totals`, `totalCount`, `toggleTotal(key)`, `setTotalsOpen(open)` | The menu of the totals: each is a `TotalInfo` with `checked` (type `TotalChoice`). Say when it is open, and its entries keep their places                                                                                                                                                            |
+| Member     | What it is                                                                           |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `levels`   | The groups, from the top                                                             |
+| `totals`   | The totals: each is one column, so a field can be there several times                |
+| `sort`     | `by` (`"group"` or the id of a total), `direction`, `choices`, `set(by, direction?)` |
+| `pathText` | "Country › Month", for a small button                                                |
+| `message`  | What the last change has made, for `role="status"`: "Revenue Average, 2 of 5"        |
+
+`levels` is a `LevelList` and `totals` a `TotalList`, both a `GroupingList`; `sort` is a `GroupingSortPart`. The functions for the elements are those of `GroupingRowProps` and `TotalFnProps`.
+
+| `levels` and `totals`           | What it does                                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`                          | What is chosen: `LevelRow` or `TotalRow`                                                                                                                                   |
+| `addable`, `add(field)`         | What can be added (`AddableField`), fields without a row first. `add` returns the id of the new row, or `null`                                                             |
+| `canAdd`                        | There is something to add, whatever the search says                                                                                                                        |
+| `search`, `hasSearch`           | A ref for the text of a search in `addable`. `hasSearch`: there are more than 12 fields                                                                                    |
+| `remove(id)`                    | Returns the id of the row for the focus, or `null`                                                                                                                         |
+| `move(id, step)`                | `-1` for one place up, `1` for down                                                                                                                                        |
+| `reorder(id, target, position)` | Puts a row `"before"` or `"after"` another one                                                                                                                             |
+| `getDragProps(row)`             | For a chip or a head, with `v-bind`: the mouse drags it                                                                                                                    |
+| `getGripProps(row)`             | For a button in a row: mouse, pen and finger drag the row, arrow up and down move it. It needs `touch-action: none`, and the row the attribute `data-as-row` with its `id` |
+
+| `levels` alone          |                              |
+| ----------------------- | ---------------------------- |
+| `setPeriod(id, period)` | Gives a level another period |
+
+| `totals` alone         | What it does                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `setFn(id, fn)`        | Gives a total another function; its sorting goes along. The server is asked at once                                                                                |
+| `step(id, by)`         | Goes to the next (`1`) or previous (`-1`) function. The server is asked after the last step                                                                        |
+| `addAnother(id)`       | One more column of the same field, with its next function. Returns its id                                                                                          |
+| `addUsual()`           | The totals a table starts with when you name none                                                                                                                  |
+| `words`                | The words of all functions, to make each control as wide as the longest                                                                                            |
+| `getWordProps(row)`    | For a button with the function: its name for a screen reader, arrow left and right step                                                                            |
+| `getStepperProps(row)` | For the control around it: a finger that swipes steps. It needs `touch-action: pan-y`, and slides an element with `data-as-track` by the CSS variable `--as-swipe` |
+
+```typescript
+interface GroupingListRow {
+  /** Stays when the row moves or gets another function or period: `"revenue"`, `"revenue#2"`. Your `key`. */
+  id: string;
+  field: string;
+  label: string;
+  /** Its place, from 1. */
+  index: number;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  /** It is being dragged. */
+  dragging: boolean;
+  /** The dragged row would go before or after this one. */
+  drop: ColumnReorderPosition | undefined;
+}
+interface LevelRow extends GroupingListRow {
+  period: PeriodUnit | undefined;
+  /** "Month"; empty for a field without a period. */
+  periodText: string;
+  /** Its own, and those no other level of the field has. */
+  periods: PeriodChoice[];
+}
+interface TotalRow extends GroupingListRow, TotalInfo {
+  /** The function in a short word: "Average", "Different". */
+  word: string;
+  /** All functions of the field. */
+  fns: FnChoice[];
+  /** Where a step goes, past those that are taken. */
+  previous: FnChoice | undefined;
+  next: FnChoice | undefined;
+  /** The field can have one more column. */
+  canAddAnother: boolean;
+}
+interface PeriodChoice {
+  value: PeriodUnit;
+  label: string;
+}
+interface FnChoice {
+  value: TotalFn;
+  /** "Different values" */
+  label: string;
+  /** "Different" */
+  word: string;
+  /** This total has it. */
+  checked: boolean;
+  /** Another total of the field has it. */
+  taken: boolean;
+}
+interface AddableField {
+  field: string;
+  label: string;
+  /** `undefined` for the number of rows. */
+  column: ColumnDef | undefined;
+  /** It has a row already. */
+  again: boolean;
+}
+interface SortChoice {
+  /** `"group"`, or the id of a total. */
+  value: string;
+  label: string;
+  /** Why it cannot be chosen now: "Filter by one currency first". */
+  reason: string | undefined;
+}
+```
+
+### `useAsGroupingConfig()` {#useasgroupingconfig}
+
+`useAsGroupingConfig(model)` gives the same over a copy: it changes only your `model`, not the table. Take it for [a tab of yours in the settings](/tables/own-totals#settings-tab).
+
+### `useAsFullNames()` {#useasfullnames}
+
+```typescript
+function useAsFullNames(): void;
+```
+
+Shows the whole of a name that is cut off in a small bubble: for a mouse that rests, at the focus of the keyboard and at a long tap. The text needs the attribute `data-as-name`, and what it belongs to, such as a row or a button, `data-as-name-box`. The bubble has the class `as-name-bubble`. It is one for the whole page, however many components call this.
 
 ## Selection {#selection}
 

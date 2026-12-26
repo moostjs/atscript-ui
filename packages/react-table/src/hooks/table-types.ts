@@ -169,6 +169,8 @@ export interface AsTableState {
   readonly configDialogOpen: boolean;
   /** The tab of the settings. */
   readonly configTab: ConfigTab;
+  /** The tabs of the settings, in order. */
+  readonly configTabs: readonly ConfigTab[];
   /** The column the filter dialog is open for. */
   readonly filterDialogColumn: ColumnDef | null;
 
@@ -232,6 +234,7 @@ export interface AsTableModels extends OrUndefined<
       | "topIndex"
       | "configDialogOpen"
       | "configTab"
+      | "configTabs"
     >
   >
 > {}
@@ -341,7 +344,7 @@ export interface AsTableHandle {
   readonly resetColumnWidth: (path: string) => void;
 
   /** Opens the settings. */
-  readonly showConfigDialog: (tab?: ConfigTab) => void;
+  readonly showConfigDialog: (tab?: ConfigTab, tabs?: readonly ConfigTab[]) => void;
   readonly openFilterDialog: (column: ColumnDef) => void;
   readonly closeFilterDialog: () => void;
   /** Asks the user in the table's dialog. */

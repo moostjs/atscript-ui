@@ -1,107 +1,125 @@
-import type { ColumnDef, PeriodUnit } from "@atscript/ui";
-import { totalKey, type TableGrouping } from "@atscript/ui-table";
-import { computed, type ComputedRef, type Ref } from "../../reactivity";
+import { measureRefs, totalKey, totalSortIssue, type TableGrouping } from "@atscript/ui-table";
+import { computed, shallowRef, type ComputedRef, type Ref } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
-import type { PeriodChoice } from "./bar";
-import { createLevelList, withTotals } from "./levels";
-import { createGroupingTexts, type TotalInfo } from "./texts";
+import type { LastChange } from "./entries";
+import { createLevelList, levelText, type LevelList } from "./levels";
+import { requestShareOf } from "./request-share";
+import { epochOf, roundOf } from "./rounds";
+import { createGroupingTexts } from "./texts";
+import { createTotalList, type TotalList, type TotalRow } from "./total-list";
 
-/** An entry of the list "Group by". */
-export interface LevelItem {
-  /** `soldAt`; `soldAt#2` for a field that is there with two periods. */
+/** What the groups can be sorted by. */
+export interface SortChoice {
+  /** `"group"`, or the id of a total. */
   value: string;
-  field: string;
   label: string;
-  column: ColumnDef;
+  /** Why it cannot be chosen now: "Filter by one currency first". */
+  reason: string | undefined;
 }
 
-/** An entry of the list "Totals": a function over a field. */
-export interface TotalItem extends TotalInfo {
-  value: string;
+/** The order of the groups. */
+export interface GroupingSortPart {
+  /** `"group"`, or the id of a total. */
+  by: ComputedRef<string>;
+  direction: ComputedRef<"asc" | "desc">;
+  choices: ComputedRef<SortChoice[]>;
+  /** Without a direction the usual one: a group ascending, a total with the largest first. */
+  set: (by: string, direction?: "asc" | "desc") => void;
 }
+
+/** What a table is grouped by, what it totals and how it is sorted, to change. */
+export interface GroupingLists {
+  levels: LevelList;
+  totals: TotalList;
+  sort: GroupingSortPart;
+  /** "Category › Month"; empty without groups. */
+  pathText: ComputedRef<string>;
+  /** For a screen reader, what the last change has made: "Revenue Average, 2 of 5". */
+  message: ComputedRef<string>;
+}
+
+const GROUP = "group";
 
 /**
- * The two lists of the settings tab "Groups", over a copy of the grouping (`ConfigDraft.grouping`).
- * Each is for `createOrderableList`: its items, and the values chosen, in order, to read and write.
- * That of the totals takes `keepOrder`: the first total of each field stands before its others.
+ * Over `model` alone: the grouping of the table (see {@link groupingListsOf}), or a copy of it such
+ * as that of the settings (`ConfigDraft.grouping`).
  */
-export interface GroupingLists {
-  levels: ComputedRef<LevelItem[]>;
-  selectedLevels: Ref<string[]>;
-  /** The number of a chosen level, from 1; `null`: not chosen. */
-  levelOf: (value: string) => number | null;
-  /** The periods to choose from; empty for a level without one and for one that is not chosen. */
-  periodsOf: (value: string) => PeriodChoice[];
-  periodOf: (value: string) => PeriodUnit | undefined;
-  setPeriod: (value: string, period: PeriodUnit) => void;
-  totals: ComputedRef<TotalItem[]>;
-  selectedTotals: Ref<string[]>;
-}
-
 export function createGroupingLists(
   state: ReactiveTableState,
   model: Ref<TableGrouping | null>,
 ): GroupingLists {
   const texts = createGroupingTexts(state);
-  const list = createLevelList(state, model);
-  const { entries } = list;
-  const entryOf = (value: string) => entries.value.find(({ id }) => id === value);
-
-  // The same array while its items are the same: the list builds itself anew for another one. An
-  // item of a second period stays when it is not chosen any more.
-  const levels = computed<LevelItem[]>((before) => {
-    const fields = new Map(state.dimensions.value.map(({ path }) => [path, path]));
-    for (const { value, field } of before ?? []) if (fields.has(field)) fields.set(value, field);
-    for (const { id, field } of entries.value) if (fields.has(field)) fields.set(id, field);
-    const columns = new Map(state.dimensions.value.map((column) => [column.path, column]));
-    const next = [...fields].map(([value, field]) => ({
-      value,
-      field,
-      label: texts.label(field),
-      column: columns.get(field)!,
-    }));
-    const isSame =
-      before?.length === next.length &&
-      next.every(
-        ({ value, column }, i) => before[i]!.value === value && before[i]!.column === column,
-      );
-    return isSame ? before! : next;
+  const last = shallowRef<LastChange>();
+  const { lastChange: levelChange, ...levels } = createLevelList(state, model, texts, last);
+  const { lastChange: totalChange, ...totals } = createTotalList(state, model, texts, last, () => {
+    if (model === state.grouping) state.grouped.settle();
   });
 
-  const totals = computed(() =>
-    texts.totals(state.grouped.offered.value.all).map((info) => ({ ...info, value: info.key })),
-  );
+  /** As far as the numbers loaded so far tell: of several currencies there may be one alone. */
+  function reasonOf({ total, column }: TotalRow): string | undefined {
+    const def = state.tableDef.value;
+    if (!def || !column) return undefined;
+    const { grouped } = state;
+    const scope = grouped.scope();
+    const share = requestShareOf(state);
+    const refs = measureRefs(column);
+    const known = share.refs.get(roundOf(scope, epochOf(grouped, share)), refs);
+    const parent = levels.rows.value
+      .slice(0, -1)
+      .map(({ field, period }) => ({ field, period, value: null }));
+    const place = { scope, parent, settled: known?.length === 1 ? refs : undefined };
+    return texts.sortIssue(totalSortIssue(def, total, place));
+  }
+
+  const sortedBy = computed(() => {
+    const total = model.value?.sort?.total;
+    const key = total && totalKey(total);
+    return totals.rows.value.find((row) => row.key === key)?.id ?? GROUP;
+  });
 
   return {
     levels,
-    selectedLevels: computed({
-      get: () => entries.value.map(({ id }) => id),
-      set: (ids) => list.set(ids, (id) => levels.value.find((l) => l.value === id)?.field),
-    }),
-    levelOf(value) {
-      const at = entries.value.findIndex(({ id }) => id === value);
-      return at < 0 ? null : at + 1;
-    },
-    periodsOf(value) {
-      const entry = entryOf(value);
-      if (!entry) return [];
-      return list
-        .freePeriods(entry.field, value)
-        .map((unit) => ({ value: unit, label: texts.period(unit) }));
-    },
-    periodOf: (value) => entryOf(value)?.period,
-    setPeriod: list.setPeriod,
     totals,
-    selectedTotals: computed({
-      get: () => model.value?.totals.map(totalKey) ?? [],
-      set(keys) {
-        if (!model.value) return;
-        const byKey = new Map(totals.value.map(({ key, total }) => [key, total]));
-        model.value = withTotals(
-          model.value,
-          keys.flatMap((key) => byKey.get(key) ?? []),
-        );
+    sort: {
+      by: sortedBy,
+      direction: computed(() => model.value?.sort?.direction ?? "asc"),
+      choices: computed(() => [
+        { value: GROUP, label: texts.t("UI_GROUP_COLUMN"), reason: undefined },
+        ...totals.rows.value.map((row) => ({
+          value: row.id,
+          label: row.text,
+          reason: reasonOf(row),
+        })),
+      ]),
+      set(by, direction) {
+        const { value } = model;
+        const total = totals.rows.value.find(({ id }) => id === by)?.total;
+        if (!value || (!total && by !== GROUP)) return;
+        const sort = { total, direction: direction ?? (total ? "desc" : "asc") };
+        model.value = { ...value, sort };
       },
+    },
+    pathText: computed(() =>
+      levels.rows.value.map(({ label, periodText }) => periodText || label).join(" › "),
+    ),
+    message: computed(() => {
+      const change = levelChange.value ?? totalChange.value;
+      if (change?.removed) return texts.t("UI_GROUP_REMOVED", { name: change.removed });
+      const say = (name: string, n: number, count: number) =>
+        texts.t("UI_GROUP_PLACE", { name, n, count });
+      const level = levels.rows.value.find(({ id }) => id === levelChange.value?.id);
+      if (level) return say(levelText(level), level.index, levels.rows.value.length);
+      const total = totals.rows.value.find(({ id }) => id === totalChange.value?.id);
+      return total ? say(total.text, total.index, totals.rows.value.length) : "";
     }),
   };
+}
+
+const live = new WeakMap<ReactiveTableState, GroupingLists>();
+
+/** Those over the grouping of the table itself, one for the bar, its panels and the headers. */
+export function groupingListsOf(state: ReactiveTableState): GroupingLists {
+  let lists = live.get(state);
+  if (!lists) live.set(state, (lists = createGroupingLists(state, state.grouping)));
+  return lists;
 }

@@ -9,6 +9,7 @@ import {
   type GroupingTotal,
   type GroupStep,
   type TotalEntry,
+  type TotalSortIssue,
   type TotalsGroup,
 } from "@atscript/ui-table";
 import type { ReactiveTableState } from "../types";
@@ -57,6 +58,8 @@ const FN_TEXTS: Record<TotalFn, string> = {
   count: "UI_GROUP_FN_COUNT",
   countDistinct: "UI_GROUP_FN_COUNT_DISTINCT",
 };
+/** The functions in the order they are offered in. */
+export const FN_ORDER = Object.keys(FN_TEXTS) as TotalFn[];
 const PERIOD_TEXTS: Record<PeriodUnit, string> = {
   hour: "UI_GROUP_PERIOD_HOUR",
   day: "UI_GROUP_PERIOD_DAY",
@@ -72,7 +75,11 @@ export interface GroupingTexts {
   /** The totals of one place; which others stand there decides whether a function is shown. */
   totals: (totals: readonly GroupingTotal[]) => TotalInfo[];
   label: (field: string) => string;
+  /** "Different values"; `isShort`: "Different". */
+  fn: (fn: TotalFn, isShort?: boolean) => string;
   period: (unit: PeriodUnit) => string;
+  /** What to do before the groups can be sorted by a total. */
+  sortIssue: (issue: TotalSortIssue | undefined) => string | undefined;
   group: (step: GroupStep) => string;
   /** The groups of a path, one in the other: `Germany / Online`. */
   path: (path: readonly GroupStep[]) => string;
@@ -86,6 +93,8 @@ export function createGroupingTexts(state: ReactiveTableState): GroupingTexts {
   const t = (id: string, params?: Record<string, unknown>) =>
     state.textOptions.value.t!(id, params);
   const label = (field: string) => columnOf(field)?.label || field;
+  const fnText = (fn: TotalFn, isShort = false) =>
+    t(isShort && fn === "countDistinct" ? "UI_GROUP_FN_COUNT_DISTINCT_SHORT" : FN_TEXTS[fn]);
   const group = (step: GroupStep) => groupText(step, columnOf(step.field), state.textOptions.value);
   /** Of a group, while neither its totals nor the language change. */
   const written = new WeakMap<
@@ -96,9 +105,12 @@ export function createGroupingTexts(state: ReactiveTableState): GroupingTexts {
   return {
     t,
     label,
+    fn: fnText,
     group,
     path: (path) => path.map(group).join(" / "),
     period: (unit) => t(PERIOD_TEXTS[unit]),
+    sortIssue: (issue) =>
+      issue && t(issue === "currencies" ? "UI_FILTER_ONE_CURRENCY" : "UI_GROUP_ONE_UNIT"),
     totals(totals) {
       const uses = new Map<string, number>();
       for (const { field } of totals) uses.set(field, (uses.get(field) ?? 0) + 1);
@@ -109,7 +121,7 @@ export function createGroupingTexts(state: ReactiveTableState): GroupingTexts {
           return { key, total, column: undefined, label: text, fn: "", fnName: "", text };
         }
         const name = label(total.field);
-        const fnName = t(FN_TEXTS[total.fn]);
+        const fnName = fnText(total.fn);
         const fn = total.fn !== "sum" || uses.get(total.field)! > 1 ? fnName : "";
         const text = fn ? `${name} ${fn}` : name;
         return { key, total, column: columnOf(total.field), label: name, fn, fnName, text };

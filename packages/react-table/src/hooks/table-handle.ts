@@ -100,6 +100,7 @@ const STATE: Names<Omit<AsTableState, "actions" | "preset">> = {
   mustRefresh: true,
   configDialogOpen: true,
   configTab: true,
+  configTabs: true,
   filterDialogColumn: true,
   selectedRows: true,
   selectedCount: true,

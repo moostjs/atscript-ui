@@ -146,7 +146,7 @@ const { rows } = useTableTotals({
 
 Other groups from code: Vue `state.grouping.value = { ...state.grouping.value!, by: [{ field: "channel" }] }`, React `table.set({ grouping: { … } })`. `state.dimensions` and `state.measures` are the columns to offer.
 
-A bar of your own: `useAsGroupingBar()`, in both. `chips` (`key`, `label`, `period`, `periodText`, `periods`, `canMoveUp`, `canMoveDown`, `dragging`, `drop`), `getChipProps(chip)` for the drag, `move(key, -1 | 1)` for the keyboard, `setPeriod(key, period)`, `remove(key)`, `addable` + `add(path)`, `totals` + `toggleTotal(key)`. React also: `useAsGroupingConfig()` for the tab in the settings.
+A bar of your own: `useAsGroupingBar()`, in both. It gives two lists of one kind, `levels` and `totals`: `rows` (`id` as the key, `label`, `index`, `canMoveUp`, `canMoveDown`, `dragging`, `drop`), `addable` + `add(field)`, `remove(id)`, `move(id, -1 | 1)`, `getDragProps(row)` for the mouse on a chip or a head, `getGripProps(row)` for a grip (finger and arrow keys; `touch-action: none`, `data-as-row` on the row). Levels: `period`, `periodText`, `periods`, `setPeriod(id, period)`. Totals: one row is one column, so a field can be there several times; `fns`, `setFn(id, fn)`, `step(id, -1 | 1)`, `addAnother(id)`. Also `sort` and `message` (for `role="status"`). The same over a copy, for the tab in the settings: `useAsGroupingConfig(model)` in Vue, `useAsGroupingConfig({ value, onChange })` in React.
 
 ## Change ours
 
@@ -159,6 +159,6 @@ A bar of your own: `useAsGroupingBar()`, in both. `chips` (`key`, `label`, `peri
 
 - **The rows of a group elsewhere**: `controls: { groupRowsDialog: null }` and `@open-rows="(row, filter) => …"` / `onOpenRows`. Then, in a component **inside** the same root, with `:key` / `key` = `row.key`: `const table = useAsGroupRowsTable(() => props.filter)` and `<AsTableRoot v-bind="table">` in Vue, `useAsGroupRowsTable(filter)` and `<AsTableRoot table={table}>` in React. Filter, search, columns and sorting are in it.
 - `controls.groupRowsDialog` as a component gets props, unlike the other dialogs: `row`, `filter`, `open` (`update:open` / `onOpenChange`), `onCloseAutoFocus`.
-- `controls.groupingConfig`: the tab in the settings. Vue `v-model` and `v-model:part`, React `value`, `onChange`, `part`, `onPartChange`.
+- `controls.groupingConfig`: the tab in the settings. Vue `v-model`, React `value`, `onChange`.
 
 Docs: https://ui.atscript.dev/tables/totals, https://ui.atscript.dev/tables/own-totals.

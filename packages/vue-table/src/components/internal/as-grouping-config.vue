@@ -1,111 +1,79 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from "vue";
-import type { PeriodUnit } from "@atscript/ui";
-import { createGroupingLists, type LevelItem, type TotalItem } from "@atscript/ui-core/table";
+import type { PeriodUnit, TotalFn } from "@atscript/ui";
 import type { TableGrouping } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { useTableContext } from "../../composables/use-table-state";
-import AsOrderableList from "./as-orderable-list.vue";
+import { useAsGroupingConfig } from "../../composables/use-as-grouping";
 
-/** The tab "Groups" of the settings: the levels or the totals of a copy of the grouping. */
+/** The tab "Groups and totals" of the settings: the levels and the totals of a copy of the grouping. */
 const model = defineModel<TableGrouping | null>({ default: null });
-const part = defineModel<"by" | "totals">("part", { default: "by" });
 
 const { t } = useAsTexts();
-const lists = createGroupingLists(useTableContext().state, model);
-const { levels, selectedLevels, totals, selectedTotals } = lists;
-
-const box = useTemplateRef("box");
-// Loaded after the dialog was opened, or its tab chosen: that has the focus until there is
-// something to give it to.
-onMounted(() => {
-  const el = box.value!;
-  if (document.activeElement !== el.closest("[role=dialog]")) return;
-  el.querySelector<HTMLElement>(".as-orderable-list-search")?.focus();
-});
-
-const PARTS = [
-  { value: "by", text: "UI_GROUP_BY" },
-  { value: "totals", text: "UI_GROUP_TOTALS" },
-] as const;
-
-const valueOf = (item: LevelItem | TotalItem) => item.value;
-const levelLabel = (item: LevelItem) => item.label;
-const totalLabel = (item: TotalItem) => `${item.label} ${item.fnName}`.trim();
-const onPeriod = (value: string, event: Event) =>
-  lists.setPeriod(value, (event.target as HTMLSelectElement).value as PeriodUnit);
+const { levels, totals, message } = useAsGroupingConfig(model);
+const valueOf = (event: Event) => (event.target as HTMLSelectElement).value;
 </script>
 
 <template>
-  <div ref="box" class="as-grouping-config">
-    <div class="as-grouping-config-switch" role="group" :aria-label="t('UI_TABLE_GROUPS')">
-      <button
-        v-for="{ value, text } of PARTS"
-        :key="value"
-        type="button"
-        class="as-grouping-config-switch-btn"
-        :aria-pressed="part === value"
-        @click="part = value"
-      >
-        {{ t(text) }}
-        <span
-          class="as-config-tab-count"
-          :class="{ 'as-config-tab-count-active': part === value }"
-          >{{ model?.[value].length ?? 0 }}</span
-        >
-      </button>
-    </div>
-    <AsOrderableList
-      v-if="part === 'by'"
-      v-model="selectedLevels"
-      :items="levels"
-      :get-label="levelLabel"
-      :get-value="valueOf"
-      :aria-label="t('UI_GROUP_BY')"
+  <div class="as-grouping-config">
+    <section
+      v-for="{ list, name, add } of [
+        { list: levels, name: 'UI_GROUP_BY', add: 'UI_GROUP_ADD_LEVEL' },
+        { list: totals, name: 'UI_GROUP_TOTALS', add: 'UI_GROUP_ADD_TOTAL' },
+      ]"
+      :key="name"
+      :aria-label="t(name)"
     >
-      <template #label="{ label, value }">
-        <div class="as-sorter-label">
-          <span
-            v-if="lists.levelOf(value) !== null"
-            class="as-sorter-index"
-            :title="t('UI_GROUP_LEVEL', { n: lists.levelOf(value) })"
-            >{{ lists.levelOf(value) }}</span
-          >
-          <span class="as-orderable-list-item-label" :title="label">{{ label }}</span>
+      <ol :aria-label="t(name)">
+        <li v-for="row of list.rows.value" :key="row.id" :data-as-row="row.id">
+          <span>{{ row.label }}</span>
           <select
-            v-if="lists.periodsOf(value).length > 0"
+            v-if="'periods' in row && row.period"
             class="as-grouping-config-period"
-            :aria-label="`${t('UI_GROUP_PERIOD')}: ${label}`"
-            :value="lists.periodOf(value)"
-            @change="onPeriod(value, $event)"
-            @click.stop
-            @pointerdown.stop
-            @keydown.stop
+            :aria-label="`${t('UI_GROUP_PERIOD')}: ${row.label}`"
+            :value="row.period"
+            @change="levels.setPeriod(row.id, valueOf($event) as PeriodUnit)"
           >
-            <option v-for="unit of lists.periodsOf(value)" :key="unit.value" :value="unit.value">
-              {{ unit.label }}
+            <option v-for="{ value, label } of row.periods" :key="value" :value="value">
+              {{ label }}
             </option>
           </select>
-        </div>
-      </template>
-    </AsOrderableList>
-    <AsOrderableList
-      v-else
-      v-model="selectedTotals"
-      :items="totals"
-      :get-label="totalLabel"
-      :get-value="valueOf"
-      keep-order
-      :aria-label="t('UI_GROUP_TOTALS')"
-    >
-      <template #label="{ item }">
-        <div class="as-sorter-label">
-          <span class="as-orderable-list-item-label" :title="totalLabel(item)">{{
-            item.label
-          }}</span>
-          <span v-if="item.fnName" class="as-grouping-config-fn">{{ item.fnName }}</span>
-        </div>
-      </template>
-    </AsOrderableList>
+          <select
+            v-else-if="'fns' in row && row.next"
+            class="as-grouping-config-period"
+            :aria-label="row.label"
+            :value="row.total.fn"
+            @change="totals.setFn(row.id, valueOf($event) as TotalFn)"
+          >
+            <option
+              v-for="{ value, label, taken } of row.fns"
+              :key="value"
+              :value="value"
+              :disabled="taken"
+            >
+              {{ label }}
+            </option>
+          </select>
+          <button
+            type="button"
+            class="as-grouping-btn"
+            :aria-label="`${t('UI_REMOVE')} ${row.label}`"
+            @click="list.remove(row.id)"
+          >
+            <span class="i-as-close" aria-hidden="true" />
+          </button>
+        </li>
+      </ol>
+      <div role="group" :aria-label="t(add)">
+        <button
+          v-for="{ field, label, again } of list.addable.value"
+          :key="field"
+          type="button"
+          class="as-grouping-btn"
+          @click="list.add(field)"
+        >
+          {{ again ? `${label} ${t("UI_GROUP_AGAIN")}` : label }}
+        </button>
+      </div>
+    </section>
+    <span class="as-sr-only" role="status">{{ message }}</span>
   </div>
 </template>

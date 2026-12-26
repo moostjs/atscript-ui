@@ -43,7 +43,6 @@ const {
   filters: filtersModel,
   sorters: sortersModel,
   grouping: groupingModel,
-  groupingPart,
   filterableColumns,
   summary: tabSummary,
   apply,
@@ -64,6 +63,7 @@ const isOpen = computed({
   },
 });
 
+const tabs = state.configTabs;
 const activeTab = computed({
   get: () => state.configTab.value,
   set: (val: string) => {
@@ -72,12 +72,11 @@ const activeTab = computed({
 });
 
 // The summary under the tabs: "3 of 10 columns visible" (the count in a badge) and a hint.
-const summaryText = computed(() =>
-  textAround(t, tabSummary.value.text, "count", {
-    count: tabSummary.value.count,
-    total: tabSummary.value.total,
-  }),
-);
+const summary = computed(() => {
+  if (!tabSummary.value) return undefined;
+  const { text, hint, count, total } = tabSummary.value;
+  return { text: textAround(t, text, "count", { count, total }), hint: t(hint) };
+});
 
 function filterCount(path: string): number {
   return state.filters.value[path]?.length ?? 0;
@@ -95,12 +94,7 @@ function focusActiveTabSearch() {
 
 const { onDialogKeydown, focusActiveTabAfterMount } = useDialogTabKeyboard<ConfigTab>({
   activeTab,
-  tabOrder: () => [
-    ...(groupingModel.value ? (["groups"] as const) : []),
-    "columns",
-    "filters",
-    "sorters",
-  ],
+  tabOrder: () => tabs.value,
   focusActiveTab: focusActiveTabSearch,
 });
 
@@ -136,7 +130,11 @@ function onOpenAutoFocus(event: Event) {
         </div>
         <TabsRoot v-model="activeTab" class="as-config-dialog-tabs">
           <TabsList class="as-config-tabs-list">
-            <TabsTrigger v-if="groupingModel" value="groups" class="as-config-tab-trigger">
+            <TabsTrigger
+              v-if="groupingModel && tabs.includes('groups')"
+              value="groups"
+              class="as-config-tab-trigger"
+            >
               <span class="as-config-tab-icon i-as-grouping" aria-hidden="true" />
               {{ t("UI_TABLE_GROUPS") }}
               <span
@@ -146,7 +144,11 @@ function onOpenAutoFocus(event: Event) {
                 {{ groupingModel.by.length }}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="columns" class="as-config-tab-trigger">
+            <TabsTrigger
+              v-if="tabs.includes('columns')"
+              value="columns"
+              class="as-config-tab-trigger"
+            >
               <span class="as-config-tab-icon i-as-columns" aria-hidden="true" />
               {{ t("UI_TABLE_COLUMNS") }}
               <span
@@ -156,7 +158,11 @@ function onOpenAutoFocus(event: Event) {
                 {{ columnsModel.length }}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="filters" class="as-config-tab-trigger">
+            <TabsTrigger
+              v-if="tabs.includes('filters')"
+              value="filters"
+              class="as-config-tab-trigger"
+            >
               <span class="as-config-tab-icon i-as-filter" aria-hidden="true" />
               {{ t("UI_TABLE_FILTERS") }}
               <span
@@ -166,7 +172,11 @@ function onOpenAutoFocus(event: Event) {
                 {{ filtersModel.length }}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="sorters" class="as-config-tab-trigger">
+            <TabsTrigger
+              v-if="tabs.includes('sorters')"
+              value="sorters"
+              class="as-config-tab-trigger"
+            >
               <span class="as-config-tab-icon i-as-sorters" aria-hidden="true" />
               {{ t("UI_TABLE_SORTERS") }}
               <span
@@ -183,14 +193,8 @@ function onOpenAutoFocus(event: Event) {
               :is="controls.groupingConfig"
               v-if="controls.groupingConfig"
               v-model="groupingModel"
-              v-model:part="groupingPart"
             />
-            <AsGroupingConfig
-              v-else
-              v-model="groupingModel"
-              v-model:part="groupingPart"
-              @failed="onNotLoaded"
-            />
+            <AsGroupingConfig v-else v-model="groupingModel" @failed="onNotLoaded" />
           </TabsContent>
 
           <TabsContent value="columns" class="as-config-tab-content">
@@ -245,16 +249,16 @@ function onOpenAutoFocus(event: Event) {
           </TabsContent>
         </TabsRoot>
 
-        <div class="as-config-tab-summary">
+        <div v-if="summary" class="as-config-tab-summary">
           <span class="as-config-tab-summary-count">
-            {{ summaryText[0]
-            }}<span v-if="summaryText[1]" class="as-config-tab-summary-count-num">{{
-              summaryText[1]
+            {{ summary.text[0]
+            }}<span v-if="summary.text[1]" class="as-config-tab-summary-count-num">{{
+              summary.text[1]
             }}</span
-            >{{ summaryText[2] }}
+            >{{ summary.text[2] }}
           </span>
           <span class="as-config-tab-summary-hint">
-            {{ t(tabSummary.hint) }}
+            {{ summary.hint }}
           </span>
         </div>
 
