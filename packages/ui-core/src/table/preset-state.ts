@@ -588,7 +588,9 @@ export function createPresetState(opts: CreatePresetStateOptions): {
       // them back, or overwriting would silently destroy them.
       const captured = captureSnapshot(mask);
       const dropped = prunedActive.value.dropped;
-      await handle.savePreset(dropped ? restoreDroppedEntries(captured, dropped) : captured);
+      const own = dropped ? restoreDroppedEntries(captured, dropped) : captured;
+      // Aspects this table does not have belong to another one with the same key.
+      await handle.savePreset({ ...existing, ...own });
       clearLocalDraft();
     });
   }
