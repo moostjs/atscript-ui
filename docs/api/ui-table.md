@@ -191,6 +191,45 @@ function escapeRegex(value: string): string;
 function unescapeRegex(input: string): string;
 ```
 
+### `splitFilterValues()` {#splitfiltervalues}
+
+```typescript
+function splitFilterValues(
+  text: string,
+  column: Pick<FilterableColumn, "type" | "valueKind"> & Partial<ColumnDef>,
+  locale?: string,
+): SplitFilterValues | undefined;
+
+interface SplitFilterValues {
+  /** The values of the column, each once, in the order of the text. */
+  values: (string | number | boolean)[];
+  /** The parts that are no value of the column, as they were written. */
+  rest: string[];
+  /** How many parts said a value again. */
+  duplicates: number;
+}
+```
+
+Takes a pasted text apart into values of a column. `undefined` if it is one value, or a condition such as `>5`: then leave it to the browser and to `parseColumnFilterInput()`.
+
+| The text has                | It is split                                                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| line breaks or tabs         | there: every cell of a spreadsheet is a value. Empty cells and the line break at the end count for nothing       |
+| else semicolons             | there, in every column                                                                                           |
+| else commas, or else spaces | there, but not in a text column. It has no `format`, no `options` and no value help, and `New York` is one value |
+
+- A cell in quotes may have line breaks and tabs in it.
+- Numbers are read as `locale` writes them, `1.234,50`, and with a point. The default is the language of the runtime.
+- With `options`, a part is the label or the key of one. Codes of a value help are not looked up.
+
+```typescript
+splitFilterValues("101\n102\nabc\n", price); // values: [101, 102], rest: ["abc"]
+splitFilterValues("A-1\tA-2\n", sku); // values: ["A-1", "A-2"]
+splitFilterValues("New York", city); // undefined
+```
+
+`pickedConditions(values)` makes the filter of them. Guide: [Paste many values](/tables/filtering#paste-many-values).
+
 ## Filters and Uniquery {#filters-and-uniquery}
 
 [Uniquery](https://db.atscript.dev/api/filters) is the form of a filter that the server takes.

@@ -93,6 +93,10 @@ can hold a name or a number that should not go there. An address gives no rights
 by your server.
 :::
 
+### A filter that is too long {#too-long}
+
+Browsers and servers take only so long an address. When the part of the table would be longer than 6,000 characters, for example after somebody has [pasted 700 numbers](/tables/filtering#paste-many-values) into a filter, that filter is left out of the address. The others stay in it. The table keeps its filter, and the field says so: "Too long for the link." With [saved views](/tables/presets) it adds "Save it as a view to keep or share it."
+
 ## Leave parts out
 
 `urlQuerySync` turns parts off. A part that is off is neither written nor read:

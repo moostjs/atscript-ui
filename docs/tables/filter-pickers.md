@@ -59,6 +59,7 @@ export interface Order {
 The customers need a controller of their own at that address. That is all: the type is the one that [forms use to pick a customer](/forms/references), and the page has nothing to add.
 
 - A chip shows the name, `Ada Lovelace (3)`. The filter itself holds the key, `customerId=3`, also in a link.
+- A list of keys can be [pasted](./filtering#paste-many-values) into the input, and into the search box of the dialog. Up to 500 of them are looked up in the other table. Longer lists, and those of a table that the user may not read, are taken as they are, and the message says so.
 - The search in the list goes through the server: see [How the list searches](/forms/references#how-the-picker-resolves-the-target).
 - With `@ui.valueHelp` there is a list without a foreign key, for example for a table of countries: [Pick from a Dictionary](/forms/reference-bindings). A condition in it that depends on another field of a **form** does not count here: the filter shows all rows.
 - The columns of the list can be chosen with [`@ui.valueHelp.column`](/forms/reference-lists#dialog-columns-ui-valuehelp-column).

@@ -27,6 +27,13 @@ The type gives the kind of input:
 
 Enter makes a condition of the text, shown as a chip. A text that is no value for the column (also a part of a UUID, a date or an IP address where it is compared exactly) stays in the input and sends nothing.
 
+**A pasted list is many "equals" at once.** Cells of a spreadsheet: each cell a value, over all rows and columns. In one line: split at semicolons, and at commas or spaces only where the column is no plain text (numbers, dates, ids, options, references), so "New York" stays one value. The field says "24 values added" and offers Undo (also Ctrl+Z); what does not fit stays in the input, and Enter reads it again. More than 10 values are one chip. Codes of a reference are looked up, up to 500 at once. In the dialog, a list pasted into an "is not" means all but these.
+
+- The filter has one `{ type: "eq" }` per value, and the server gets `$in`, or separate comparisons where its `/meta` does not list `$in`.
+- **Limits:** 5,000 values, and the address of the request: about 1,600 numbers of 7 digits or 300 UUIDs together with all other filters. Above that the paste is refused with a message. A `queryFn` that sends the query in a body sets `maxQueryLength` to `Infinity` on the root.
+- A filter that would make the page address longer than 6,000 characters is left out of it, with a note at the field; the table keeps it.
+- For an input of your own: [own-ui.md](own-ui.md#filters-of-your-own).
+
 | Typed                                                                            | Finds                                                                       |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `tea`, `tea*`, `*tea`                                                            | contains, begins, ends (texts); on numbers the value itself                 |

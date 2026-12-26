@@ -138,6 +138,7 @@ export function OrdersPage() {
 - **Give equal rows a fixed order**, for example by adding the key at the end of each sorting. Otherwise a row can be on two pages.
 - `query.controls.$select` has the fields that the table needs. You may return more.
 - The table calls the function again for each page, sorting and search. An answer that comes too late is dropped.
+- A [pasted list](./filtering#paste-many-values) in a filter is refused when it would not fit into an address. If your function sends the query in another way, such as in the body of a request, turn that off with `:max-query-length="Infinity"` in Vue, `maxQueryLength={Infinity}` in React.
 - `options` is there only for an [export](./export#options) that can be cancelled. Give its `signal` to your request, as above, and a cancel ends that too. If you leave it out, the export still ends at once.
 - `<AsWindowTable>`, the [export](./export) and the selection work with it. ["Select all matching"](./select-all-matching) and [the values of a column](./filter-pickers#distinct-values) as a filter do not.
 

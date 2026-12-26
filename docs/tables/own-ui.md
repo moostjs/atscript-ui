@@ -269,6 +269,7 @@ What our components do can be used without them:
 | a search box                                     | [`useTableSearch`](/api/vue-table-state#usetablesearch)         |
 | the arrow keys in an input move through the rows | [`useTableNavBridge`](/api/vue-table-state#usetablenavbridge)   |
 | a filter dialog                                  | [`useTableFilter`](/api/vue-table-state#usetablefilter)         |
+| an input of the filter bar                       | [`useAsFilterField`](/api/vue-table-state#useasfilterfield)     |
 | the words on a filter chip                       | [`useConditionFormat`](/api/vue-table-state#useconditionformat) |
 | the values a column has                          | [`useDistinctPicker`](/api/vue-table-state#usedistinctpicker)   |
 | a list of customers to choose from               | [`useValueHelpTable`](/api/vue-table-state#usevaluehelptable)   |
