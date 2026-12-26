@@ -46,20 +46,21 @@ export async function getLastClipboardWrite(page: Page): Promise<string | null> 
 }
 
 /**
- * Pastes `text` into the focused `input`: in Chromium by the clipboard (the headless browser has
+ * Pastes `text` into `input`: in Chromium by the clipboard (the headless browser has
  * one of its own) and the keys. WebKit would use the clipboard of the machine, so it gets a paste
  * event with the text, and types it when nobody took that.
  */
 export async function pasteText(input: Locator, text: string): Promise<void> {
   const page = input.page();
-  await input.focus();
   const context = page.context();
   if (context.browser()?.browserType().name() === "chromium") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.evaluate((written) => navigator.clipboard.writeText(written), text);
-    await page.keyboard.press("ControlOrMeta+V");
+    // Focuses it now: a dialog that closes may have taken the focus back meanwhile.
+    await input.press("ControlOrMeta+V");
     return;
   }
+  await input.focus();
   await input.evaluate((element, pasted) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", pasted);
