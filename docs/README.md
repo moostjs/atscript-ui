@@ -74,6 +74,8 @@ How it is made:
   makes. With `choose` too, a part can be selected and lights up what it makes (`.vitepress/code-parts.ts`).
 - The forms and tables on it are drawings (`home/mock.css`), hidden from screen readers. Compare them with the
   components when the default theme changes.
+- The dashboard (`AnalyticsSection.vue`) is a drawing that works, so screen readers get it too. All its numbers
+  are added up from the sales in `home/sales.ts`.
 
 ## Examples
 

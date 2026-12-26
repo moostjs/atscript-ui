@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { theme } from "./theme";
+import AnalyticsSection from "./AnalyticsSection.vue";
 import CoverageSection from "./CoverageSection.vue";
 import EditSection from "./EditSection.vue";
 import FormsSection from "./FormsSection.vue";
@@ -32,6 +33,7 @@ import "./mock.css";
     <FormsSection />
     <EditSection />
     <TablesSection />
+    <AnalyticsSection />
     <WorkflowsSection />
     <OwnUiSection />
     <ThemeSection />
