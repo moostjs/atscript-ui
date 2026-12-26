@@ -42,6 +42,7 @@ import {
 import { extractValueHelp } from "../value-help/extract-ref";
 import type { UiT } from "../i18n/ui-texts";
 import type { ValueHelpInfo } from "../value-help/types";
+import { totalsSupportOf } from "./totals";
 import type {
   ColumnDef,
   ColumnValueKind,
@@ -121,6 +122,7 @@ export function createTableDef(
   // Older servers / stub fixtures may omit `preferredId` — fall back to PK
   // so identifier extraction and `$1` substitution stay defined.
   const preferredId = meta.preferredId ?? meta.primaryKeys;
+  const totals = totalsSupportOf(meta);
 
   return {
     type,
@@ -139,6 +141,7 @@ export function createTableDef(
     vectorSearchable: meta.vectorSearchable,
     searchIndexes: meta.searchIndexes,
     relations: meta.relations,
+    ...(totals && { totals }),
   };
 }
 

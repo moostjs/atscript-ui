@@ -98,6 +98,8 @@ declare global {
     "ui.table.styles": (string)[]
     "ui.table.type": string
     "ui.table.order": number
+    "ui.table.total": string
+    "ui.table.period": string
     "ui.type": string
     "ui.valueHelp": { target: import("@atscript/typescript/utils").AtscriptRef, field: string, filter?: import("@atscript/typescript/utils").AtscriptQueryNode }
     "ui.valueHelp.fill": ({ local: string, targetField: string })[]

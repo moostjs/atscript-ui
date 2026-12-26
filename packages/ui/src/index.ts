@@ -41,6 +41,8 @@ export {
   UI_TABLE_STYLES,
   UI_TABLE_TYPE,
   UI_TABLE_ORDER,
+  UI_TABLE_TOTAL,
+  UI_TABLE_PERIOD,
   // Dictionary
   UI_DICT_LABEL,
   UI_DICT_DESCR,
@@ -316,6 +318,7 @@ export type {
   PaginationControl,
   TableQueryState,
 } from "./table/types";
+export type { PeriodUnit, TableTotalsSupport, TotalFn } from "./table/totals-types";
 
 // ── Re-exports from @atscript/db-client (used in TableDef + MetaResponse) ──
 export type {

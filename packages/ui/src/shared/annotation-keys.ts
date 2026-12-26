@@ -46,6 +46,10 @@ export const UI_TABLE_CLASSES = "ui.table.classes" as const;
 export const UI_TABLE_STYLES = "ui.table.styles" as const;
 export const UI_TABLE_TYPE = "ui.table.type" as const;
 export const UI_TABLE_ORDER = "ui.table.order" as const;
+/** `@ui.table.total 'sum' | 'avg' | …` — how a measure is totalled at first. */
+export const UI_TABLE_TOTAL = "ui.table.total" as const;
+/** `@ui.table.period 'month' | …` — the period a timestamp is grouped by at first. */
+export const UI_TABLE_PERIOD = "ui.table.period" as const;
 
 // ── Dictionary annotations (registered by @atscript/ui plugin) ──
 export const UI_DICT_LABEL = "ui.dict.label" as const;

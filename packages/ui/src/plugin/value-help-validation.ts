@@ -47,7 +47,8 @@ import {
  * Editor scopes + validators of `@ui.valueHelp`, `@ui.valueHelp.distinct` and
  * `@ui.literalLabel`, of `@ui.valueHelp.fill`,
  * `@ui.valueHelp.column`, host references in a binding filter and
- * `@ui.valueLabel`, and of `@ui.valueHelp.label`. Scopes and validators share
+ * `@ui.valueLabel`, of `@ui.valueHelp.label`, and of `@ui.table.total` and
+ * `@ui.table.period`. Scopes and validators share
  * one source, so a diagnostic and what the editor completes never diverge —
  * except across files: the editor resolves a binding's target by name in the
  * file of the annotation it completes, a validator in the file the binding is
@@ -1235,4 +1236,74 @@ export function validateFormType(token: Token, args: Token[], doc: AtscriptDoc):
       range: args[0].range,
     },
   ];
+}
+
+// ── @ui.table.total / @ui.table.period ──────────────────────
+
+/**
+ * Whether the annotated field is a dimension / a measure: marked where it is declared or in an
+ * `annotate` block, the one of `token` included.
+ */
+function hasMark(token: Token, doc: AtscriptDoc, mark: "dimension" | "measure"): boolean {
+  const key = `db.column.${mark}`;
+  const host = token.parentNode;
+  if (host && host.countAnnotations(key) > 0) return true;
+  const field = annotationTarget(token, doc) ?? annotatedField(host, doc)?.prop;
+  return field !== undefined && effectiveAnnotationNames(field, doc).has(key);
+}
+
+/** The design type of the annotated field, a timestamp told from other numbers. */
+function hostKind(token: Token, doc: AtscriptDoc): TDesign | "timestamp" | undefined {
+  const design = hostDesign(token, doc);
+  if (design !== "number") return design;
+  const leaves = hostLeaves(token.parentNode, doc);
+  return leaves.some((leaf) => leaf && isTimestampLeaf(leaf.def)) ? "timestamp" : design;
+}
+
+/** `@ui.table.total`: `sum` / `avg` of a number, on a measure (`countDistinct`: or a dimension). */
+export function validateTotal(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
+  const errors: TMessages = [];
+  const fn = args[0]?.text;
+  if (fn === "sum" || fn === "avg") {
+    const kind = hostKind(token, doc);
+    if (kind && kind !== "number" && kind !== "decimal" && kind !== "long") {
+      errors.push({
+        message: `@ui.table.total '${fn}' requires a number, decimal or long field, got ${kind}`,
+        severity: ERROR,
+        range: args[0]!.range,
+      });
+    }
+  }
+  const distinct = fn === "countDistinct";
+  if (!hasMark(token, doc, "measure") && !(distinct && hasMark(token, doc, "dimension"))) {
+    errors.push({
+      message: distinct
+        ? "@ui.table.total 'countDistinct' requires a measure or a dimension (add @db.column.measure or @db.column.dimension)"
+        : "@ui.table.total requires a measure (add @db.column.measure)",
+      severity: ERROR,
+      range: token.range,
+    });
+  }
+  return errors;
+}
+
+/** `@ui.table.period`: a `number.timestamp` that is a dimension. */
+export function validatePeriod(token: Token, _args: Token[], doc: AtscriptDoc): TMessages {
+  const errors: TMessages = [];
+  const kind = hostKind(token, doc);
+  if (kind && kind !== "timestamp") {
+    errors.push({
+      message: `@ui.table.period requires a number.timestamp field, got ${kind}`,
+      severity: ERROR,
+      range: token.range,
+    });
+  }
+  if (!hasMark(token, doc, "dimension")) {
+    errors.push({
+      message: "@ui.table.period requires a dimension (add @db.column.dimension)",
+      severity: ERROR,
+      range: token.range,
+    });
+  }
+  return errors;
 }

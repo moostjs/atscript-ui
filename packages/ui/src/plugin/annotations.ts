@@ -8,6 +8,8 @@ import {
   validateOptionalMode,
   validateColumn,
   validateFill,
+  validatePeriod,
+  validateTotal,
   validateValueHelpLabel,
   validateLiteralLabel,
   validateValueHelp,
@@ -15,6 +17,7 @@ import {
   valueHelpScopes,
   valueLabelFields,
 } from "./value-help-validation";
+import { PERIOD_UNITS, TOTAL_FNS } from "../table/totals";
 
 const BUILTIN_TYPES = [
   "text",
@@ -769,6 +772,54 @@ export const uiAnnotations: TAnnotationsTree = {
           type: "number",
           description: "Numeric order (lower = earlier)",
         },
+      }),
+
+      total: new AnnotationSpec({
+        description:
+          "How a table with totals **totals this field at first**. The field is a measure " +
+          "(`@db.column.measure`); `countDistinct` also takes a dimension. Without the " +
+          "annotation a measure is summed." +
+          "\n\n**Example:**\n" +
+          "```atscript\n" +
+          "@db.column.measure\n" +
+          "@ui.table.total 'avg'\n" +
+          "price: number\n" +
+          "```\n",
+        nodeType: ["prop"],
+        // Goes with the mark of the declaring table, which does not travel either.
+        passedWhenReferred: false,
+        argument: {
+          name: "fn",
+          type: "string",
+          values: [...TOTAL_FNS],
+          description:
+            "`sum` and `avg` (numbers only), `min`, `max`, `count` (rows with a value), " +
+            "`countDistinct` (different values).",
+        },
+        validate: validateTotal,
+      }),
+
+      period: new AnnotationSpec({
+        description:
+          "The calendar period a table with totals **groups this timestamp by at first**. The " +
+          "field is a `number.timestamp` and a dimension (`@db.column.dimension`). Without the " +
+          "annotation it is grouped by month." +
+          "\n\n**Example:**\n" +
+          "```atscript\n" +
+          "@db.column.dimension\n" +
+          "@ui.table.period 'quarter'\n" +
+          "soldAt: number.timestamp\n" +
+          "```\n",
+        nodeType: ["prop"],
+        // Goes with the mark of the declaring table, which does not travel either.
+        passedWhenReferred: false,
+        argument: {
+          name: "unit",
+          type: "string",
+          values: [...PERIOD_UNITS],
+          description: "The length of a period, from `hour` to `year`.",
+        },
+        validate: validatePeriod,
       }),
     },
 
