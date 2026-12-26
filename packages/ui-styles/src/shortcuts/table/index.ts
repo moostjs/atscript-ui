@@ -21,6 +21,7 @@ import { asResidualFilterShortcuts } from "./as-residual-filter";
 import { asRowActionsShortcuts } from "./as-row-actions";
 import { asSelectionBannerShortcuts } from "./as-selection-banner";
 import { asSorterShortcuts } from "./as-sorter";
+import { asStatusShortcuts } from "./as-status";
 import { asTableActionsShortcuts } from "./as-table-actions";
 import { asTableShortcuts } from "./as-table";
 import { asWindowScrollbarShortcuts } from "./as-window-scrollbar";
@@ -52,6 +53,7 @@ export {
   asRowActionsShortcuts,
   asSelectionBannerShortcuts,
   asSorterShortcuts,
+  asStatusShortcuts,
   asTableActionsShortcuts,
   asTableShortcuts,
   asWindowScrollbarShortcuts,
@@ -81,6 +83,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asRowActionsShortcuts,
   asSelectionBannerShortcuts,
   asSorterShortcuts,
+  asStatusShortcuts,
   asTableActionsShortcuts,
   asWindowTableShortcuts,
   asWindowSkeletonShortcuts,
