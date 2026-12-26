@@ -5,6 +5,11 @@ import { scrollbarHidden } from "./_shared";
 const selectedRow = ":is([data-state=checked],[aria-selected=true])";
 
 export const asFilterFieldShortcuts = defineShortcuts({
+  // The field and what a paste did, below it.
+  "as-filter-field-box": "inline-flex flex-col min-w-[12em] max-w-[24em] flex-shrink-0 self-start",
+  // As wide as the field: a long message makes it higher, never wider.
+  "as-filter-field-note":
+    "flex flex-wrap items-baseline gap-x-$s w-0 min-w-full px-$xxs text-callout text-current/65",
   "as-filter-field": {
     "": "scope-primary inline-flex items-stretch h-fingertip-m border-1 rounded-base layer-0 current-outline-hl min-w-[12em] max-w-[24em] flex-shrink-0 overflow-hidden",
     [whenHover]: "border-current-hover",
@@ -23,6 +28,11 @@ export const asFilterFieldShortcuts = defineShortcuts({
   "as-filter-field-chips": `flex items-center gap-$xs min-w-0 h-full px-$xs flex-nowrap overflow-x-auto overflow-y-hidden select-none ${scrollbarHidden}`,
   "as-filter-field-chip":
     "inline-flex items-center gap-[0.15em] h-[1.5em] px-[0.2em] pl-$xs bg-current-hl/10 border-1 border-current-hl/40 rounded-r0 text-callout text-current-hl whitespace-nowrap flex-shrink-0",
+  // The chip of many values opens the list of them.
+  "as-filter-field-chip-open": {
+    "": "border-0 bg-transparent p-0 text-inherit text-callout cursor-pointer",
+    [whenHover]: "underline",
+  },
   "as-filter-field-chip-remove": {
     "": "cursor-pointer opacity-70 size-fingertip-xs inline-grid place-items-center text-callout leading-none",
     [whenHover]: "opacity-100",

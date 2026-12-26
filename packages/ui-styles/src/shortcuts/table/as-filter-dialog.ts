@@ -37,9 +37,22 @@ export const asFilterDialogShortcuts = defineShortcuts({
     // coarse pointer only (a hit area would reach over the chips below).
     [whenCoarse]: "min-h-fingertip-xs",
   },
+  // What a paste did. Always there, as a screen reader needs it; it takes room with a text only.
+  "as-filter-note": "text-callout text-current/65 min-w-0 break-words [&:not(:empty)]:pt-$xxs",
+  "as-filter-value-help-note":
+    "text-callout text-current/65 [&:not(:empty)]:px-$m [&:not(:empty)]:py-$xs [&:not(:empty)]:border-b-1",
+  "as-filter-note-btn": {
+    "": "scope-primary border-0 bg-transparent p-0 text-callout font-500 text-current-hl cursor-pointer whitespace-nowrap",
+    [whenHover]: "underline",
+    "focus-visible:": "underline outline-none",
+    [whenCoarse]: "min-h-fingertip-xs",
+  },
   "as-filter-dialog-chips": "flex flex-wrap gap-$xs",
   "as-filter-dialog-chip": `${chipBase} gap-$xs bg-current-hl/10 border-1 border-current-hl/40 text-current-hl`,
-  "as-filter-dialog-chips-more": `${chipBase} text-current/70 font-500 italic`,
+  "as-filter-dialog-chips-more": {
+    "": `${chipBase} bg-transparent text-current/70 font-500 italic cursor-pointer`,
+    [whenHover]: "text-current",
+  },
   "as-filter-dialog-chip-remove": {
     "": "inline-grid place-items-center size-fingertip-xs cursor-pointer opacity-70 leading-none border-0 bg-transparent text-inherit text-body",
     [whenHover]: "opacity-100",
