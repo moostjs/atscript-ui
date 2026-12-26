@@ -1,29 +1,21 @@
 import { getNumberFormat, type ColumnDef } from "@atscript/ui";
 import {
   DEV,
-  formatFilterExpr,
+  exportValuesOf,
   groupKey,
   loadTotals,
+  type ExportValue,
+  type ExportValues,
   type GroupingField,
   type GroupingTotal,
   type GroupStep,
-  type TotalEntry,
   type TotalsGroup,
   type XlsxCell,
 } from "@atscript/ui-table";
-import { defaultTotals, measureRefs } from "@atscript/ui-table/grouping";
-import { exportCell, numberCell, sheetWidth, withRefs } from "@atscript/ui-table/typed-sheet";
-import {
-  createXlsx,
-  XLSX_MAX_ROWS,
-  type XlsxColumn,
-  type XlsxSheet,
-} from "@atscript/ui-table/xlsx";
+import { createXlsx, XLSX_MAX_ROWS, type XlsxSheet } from "@atscript/ui-table/xlsx";
 import type { AggregateQuery } from "@uniqu/core";
-import { createConditionFormat } from "./condition-format";
+import { createFilterLines, createSheets, filterHeader, MAX_SHEET_ROWS } from "./export-sheets";
 import { requestShareOf } from "./grouping/request-share";
-import { groupingSourceOf } from "./grouping/rules";
-import { createGroupingTexts, type TotalInfo } from "./grouping/texts";
 import { ExportError, type ExcelExport, type ExportResultBase } from "./table-export";
 import type { ReactiveTableState } from "./types";
 
@@ -40,8 +32,9 @@ export interface ExcelOptions {
   maxGroups?: number;
   maxRows?: number;
   columns: ColumnDef[];
+  values?: ExportValues;
   /** What the app writes in place of a value; `undefined`: as usual. */
-  formatterOf: (column: ColumnDef) => (row: Row) => XlsxCell;
+  formatterOf: (column: ColumnDef, value: ExportValue) => (row: Row) => XlsxCell;
   signal: AbortSignal;
   onGroups: (done: number) => void;
 }
@@ -64,8 +57,6 @@ const MAX_GROUPS = 2000;
 const GROUPS_AT_ONCE = 100;
 /** Groups whose own groups are asked for side by side. */
 const LEVELS_AT_ONCE = 6;
-/** Room below the rows for the totals and a note. */
-const ROOM = 100;
 
 export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel {
   const { content, signal } = opts;
@@ -85,8 +76,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
   const { locale } = textOptions;
   const scope = grouped.scope();
   const clock = grouped.clock.value;
-  const texts = createGroupingTexts(state);
-  const { t } = texts;
+  const t = (id: string, params?: Record<string, unknown>) => textOptions.t!(id, params);
   const filterLines = opts.filters ? createFilterLines(state) : undefined;
   const now = new Date();
   const count = (value: number) => getNumberFormat(locale, {}).format(value);
@@ -103,42 +93,27 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
 
   // ── The rows ────────────────────────────────────────────────
 
-  const known = new Map(state.allColumns.value.map((column) => [column.path, column]));
-  const refColumn = (path: string, isCurrency: boolean): ColumnDef => {
-    const label = t(isCurrency ? "UI_EXPORT_CURRENCY" : "UI_EXPORT_UNIT");
-    return known.get(path) ?? { ...TEXT_COLUMN, path, label };
-  };
-  const columns = withRefs(opts.columns, {
-    path: ({ path }) => path,
-    refs: measureRefs,
-    create: (path, column) => refColumn(path, isCurrencyOf(column, path)),
+  const sheets = createSheets(state, {
+    values: opts.values,
+    textOptions,
+    formatterOf: opts.formatterOf,
   });
-  const cells = columns.map((column) => {
-    const format = opts.formatterOf(column);
-    return (row: Row): XlsxCell => {
-      const own = format(row);
-      return own === undefined ? exportCell(column, row, textOptions) : own;
-    };
-  });
+  const rowsPart = sheets.rows(opts.columns);
+  const { columns, parts } = rowsPart;
   const rowsSheet = hasRows
     ? book.sheet(
         opts.name,
-        columns.map((column) => ({
-          label: column.label || column.path,
-          width: sheetWidth(column, state.columnWidths.value[column.path]?.w),
-        })),
+        parts.map(({ label, width }) => ({ label, width })),
       )
     : undefined;
+
+  const columnOf = (path: string) => state.allColumns.value.find((column) => column.path === path);
 
   // ── What comes from the database besides them ───────────────
 
   const rowTotals = hasRows && opts.totals ? totalsBelow() : [];
   function totalsBelow(): GroupingTotal[] {
-    const paths = new Set(columns.map(({ path }) => path));
-    const totals =
-      def && grouped.hasServer
-        ? defaultTotals(groupingSourceOf(def)).filter(({ field }) => paths.has(field))
-        : [];
+    const totals = rowsPart.totals();
     if (DEV && totals.length === 0) {
       console.warn(
         "[atscript-ui] The export has no totals: none of its columns has `@db.column.measure`, or " +
@@ -226,8 +201,9 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
   }
 
   async function loadTexts({ field, period }: GroupingField, nodes: GroupNode[]): Promise<void> {
-    const column = known.get(field);
+    const column = columnOf(field);
     if (!column?.valueHelpInfo || period) return;
+    if (exportValuesOf(opts.values, field).every((value) => value === "raw")) return;
     // A group has no other field of a row, so the dictionary alone has the label of its code.
     const values = nodes.map(({ path }) => ({ value: path.at(-1)!.value }));
     await state.loadValueTexts([{ ...column, path: "value", valueLabel: undefined }], values);
@@ -235,141 +211,42 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
 
   // ── Writing ─────────────────────────────────────────────────
 
-  /**
-   * A line for each currency or unit where a group has several, the values by their column's key.
-   * What is not divided by them, such as the number of rows, stands in a line before: beside one
-   * currency it would be read as a part of it.
-   */
-  function linesOf(group: TotalsGroup, totals: readonly GroupingTotal[]): Map<string, XlsxCell>[] {
-    const entries = texts
-      .cells(group, totals)
-      .flatMap(({ key, lines }, i) =>
-        lines.flatMap(({ entry }) => (entry ? [{ key, entry, total: totals[i]! }] : [])),
-      );
-    const seen = new Map<string, Set<unknown>>();
-    for (const { entry } of entries) {
-      for (const [path, value] of Object.entries(entry.refs ?? {})) {
-        seen.set(path, (seen.get(path) ?? new Set()).add(value ?? null));
-      }
-    }
-    const common = new Map<string, XlsxCell>();
-    const lines = new Map<string, Map<string, XlsxCell>>([["[]", common]]);
-    for (const { key, entry, total } of entries) {
-      const refs = Object.entries(entry.refs ?? {});
-      const own = JSON.stringify(refs.filter(([path]) => seen.get(path)!.size > 1));
-      const line = lines.get(own) ?? new Map<string, XlsxCell>();
-      lines.set(own, line);
-      line.set(key, totalCell(total, known.get(total.field), entry, locale));
-      for (const [path, value] of refs) line.set(path, refCell(value));
-    }
-    if (common.size === 0 && lines.size > 1) lines.delete("[]");
-    return [...lines.values()];
-  }
-
   async function writeRowTotals(sheet: XlsxSheet): Promise<void> {
     const group = (await rowTotalsLoad)?.groups[0];
     if (!group) return;
-    const paths = new Set([
-      ...rowTotals.map(({ field }) => field),
-      ...columns.flatMap(measureRefs),
-    ]);
-    const labelAt = columns.findIndex(({ path }) => !paths.has(path));
-    // A sum and an average are no line together: each function has its own.
-    const fns = [...new Set(rowTotals.map(({ fn }) => fn))];
     // Apart from the rows, so that sorting and filtering leave them where they are.
     await sheet.add([[]]);
-    for (const fn of fns) {
-      const totals = rowTotals.filter((total) => total.fn === fn);
-      const label = fn === "sum" ? t("UI_GROUP_TOTAL") : texts.totals(totals)[0]!.fnName;
-      const byField = new Map(
-        totals.map((total, i) => [total.field, texts.totals(totals)[i]!.key]),
-      );
-      const lines = linesOf(group, totals).map((line) =>
-        columns.map(({ path }, i): XlsxCell => {
-          if (i === labelAt) return label;
-          return line.get(byField.get(path) ?? path);
-        }),
-      );
-      await sheet.add(lines, { bold: true });
-    }
+    await sheet.add(rowsPart.totalLines(group, rowTotals), { bold: true });
   }
 
   async function writeGroups(): Promise<string[]> {
-    const { by, totals } = grouping!;
     const tree = (await groupsLoad)!;
-    const infos = texts.totals(totals);
-    const levels = new Set(by.flatMap(({ field, period }) => (period ? [] : [field])));
-    // A currency that is a level itself stands there already.
-    const refs = new Map<string, boolean>();
-    for (const { column } of infos) {
-      for (const path of column ? measureRefs(column) : []) {
-        if (!levels.has(path)) refs.set(path, isCurrencyOf(column!, path));
-      }
-    }
-    const refPaths = [...refs.keys()];
-    const header: XlsxColumn[] = [
-      ...by.map(({ field, period }) => ({
-        label: period ? `${texts.label(field)} (${texts.period(period)})` : texts.label(field),
-        width: sheetWidth(known.get(field)!),
-      })),
-      ...refPaths.map((path) => ({ label: refColumn(path, refs.get(path)!).label })),
-      ...infos.map(({ text, column }) => ({
-        label: text,
-        ...(column && { width: sheetWidth({ ...column, label: text }) }),
-      })),
-    ];
-    const sheet = book.sheet(t("UI_TABLE_GROUPS"), header, {
+    const part = sheets.groups(grouping!);
+    const sheet = book.sheet(t("UI_TABLE_GROUPS"), part.header, {
       // Sorting would tear the groups from those they stand in.
       filter: false,
-      levels: by.length - 1,
+      levels: grouping!.by.length - 1,
     });
-    const names = (path: readonly GroupStep[]) => by.map((_, i) => path[i] && groupCell(path[i]));
-    const write = async (group: TotalsGroup, first: readonly XlsxCell[], style: object) => {
-      const lines = linesOf(group, totals).map((line) => [
-        ...first,
-        ...refPaths.map((path) => line.get(path)),
-        ...infos.map(({ key }: TotalInfo) => line.get(key)),
-      ]);
-      await sheet.add(lines, style);
-    };
     const visit = async (nodes: readonly GroupNode[]): Promise<void> => {
-      for (const { group, path, children } of nodes) {
-        // Each line has the names of the groups it stands in, so that it can be read alone.
-        await write(group, names(path), { level: path.length - 1 });
+      for (const { group, children } of nodes) {
+        await sheet.add(part.group(group), { level: group.path.length - 1 });
         await visit(children);
       }
     };
     await visit(tree.top);
-    if (tree.line) {
-      const first = by.map((_, i): XlsxCell => (i === 0 ? t("UI_GROUP_TOTAL") : null));
-      await write(tree.line, first, { bold: true });
-    }
+    if (tree.line) await sheet.add(part.total(tree.line), { bold: true });
     if (tree.hasMore) {
       await sheet.add([[], [t("UI_EXPORT_GROUPS_CUT", { count: count(tree.count) })]]);
     }
-    return header.map(({ label }) => label);
-  }
-
-  function groupCell(step: GroupStep): XlsxCell {
-    const column = known.get(step.field);
-    if (step.value === null || step.value === undefined || step.value === "")
-      return texts.group(step);
-    if (step.period === "day" && typeof step.value === "string")
-      return { value: step.value, format: { date: "day" } };
-    if (step.period || !column) return texts.group(step);
-    return exportCell(
-      { ...column, path: "value", valueLabel: undefined },
-      { value: step.value },
-      textOptions,
-    );
+    return part.header.map(({ label }) => label);
   }
 
   return {
     columns,
-    row: (row) => cells.map((cell) => cell(row)),
+    row: (row) => parts.map((part) => part.cell(row)),
     addRows: (rows) => rowsSheet!.add(rows),
     checkTotal(total) {
-      if (Math.min(total, opts.maxRows ?? Infinity) <= XLSX_MAX_ROWS - ROOM) return;
+      if (Math.min(total, opts.maxRows ?? Infinity) <= MAX_SHEET_ROWS) return;
       throw new ExportError(
         "tooManyRows",
         `A sheet of Excel holds ${XLSX_MAX_ROWS} rows, and there are ${total}. Filter the table, or set \`maxRows\`.`,
@@ -389,14 +266,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
       const tree = await groupsLoad;
       const groupColumns = tree && (await writeGroups());
       if (filterLines) {
-        const sheet = book.sheet(
-          t("UI_TABLE_FILTERS"),
-          [
-            { label: t("UI_FILTER_TITLE"), width: 24 },
-            { label: t("UI_TABLE_VALUE"), width: 60 },
-          ],
-          { filter: false },
-        );
+        const sheet = book.sheet(t("UI_TABLE_FILTERS"), filterHeader(t), { filter: false });
         await sheet.add([
           [t("UI_EXPORT_DATE"), now],
           ...(rows ? [[t("UI_GROUP_ROW_COUNT"), total ?? rowCount]] : []),
@@ -408,8 +278,8 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
       return {
         ...(rowsSheet || !groupColumns
           ? {
-              columns: columns.map((column) => column.label || column.path),
-              columnPaths: columns.map(({ path }) => path),
+              columns: parts.map(({ label }) => label),
+              columnPaths: parts.map(({ column }) => column.path),
             }
           : { columns: groupColumns, columnPaths: [] }),
         rowCount,
@@ -435,76 +305,4 @@ interface GroupTree {
   top: GroupNode[];
   count: number;
   hasMore: boolean;
-}
-
-/** For a currency or a unit that is no column of the table. */
-const TEXT_COLUMN = {
-  type: "text",
-  sortable: false,
-  filterable: false,
-  nullable: true,
-  order: 0,
-} satisfies Omit<ColumnDef, "path" | "label">;
-
-/** Whether the field at `path`, one of `measureRefs(column)`, holds the currency; else the unit. */
-const isCurrencyOf = (column: ColumnDef, path: string): boolean =>
-  column.currencyRefField !== undefined && measureRefs(column)[0] === path;
-
-const refCell = (value: unknown): XlsxCell =>
-  typeof value === "string" || typeof value === "number" ? value : null;
-
-/** A total as a number with the currency and unit of its line. */
-function totalCell(
-  { fn }: GroupingTotal,
-  column: ColumnDef | undefined,
-  { value, refs }: TotalEntry,
-  locale: string | undefined,
-): XlsxCell {
-  if (value === null || value === undefined) return null;
-  if (!column || fn === "count" || fn === "countDistinct") {
-    return { value: Number(value), format: { digits: 0 } };
-  }
-  // An average has digits without an end, which would make a text of an exact number.
-  const number = fn === "avg" ? Number(value) : value;
-  return numberCell(column, number, (path) => refs?.[path], locale);
-}
-
-/** The user's filters in words, as the chips have them. */
-function createFilterLines(state: ReactiveTableState) {
-  const words = createConditionFormat(state);
-  const { t } = state.textOptions.value;
-  const search = state.searchTerm.value;
-  const residual = state.residualFilters.value;
-  const filters = Object.entries(state.filters.value).flatMap(([path, conditions]) => {
-    const column = state.allColumns.value.find((one) => one.path === path);
-    return column && conditions.length > 0 ? [{ column, conditions }] : [];
-  });
-  return {
-    /** The dictionary texts of the codes among them. */
-    async load(): Promise<void> {
-      await Promise.all(
-        filters.map(({ column, conditions }) =>
-          state.loadValueTexts(
-            [{ ...column, path: "value", valueLabel: undefined }],
-            conditions.map(({ value }) => ({ value })),
-          ),
-        ),
-      );
-    },
-    write: (): XlsxCell[][] => [
-      ...(search ? [[t!("UI_EXPORT_SEARCH"), search]] : []),
-      ...filters.flatMap(({ column, conditions }) =>
-        conditions.map((one) => [column.label || column.path, words.formatCondition(column, one)]),
-      ),
-      ...residual.map((expr) => [
-        t!("UI_FILTER_CUSTOM"),
-        formatFilterExpr(
-          expr,
-          (path) => words.labelOf(path),
-          (path, value) => words.formatValue(path, value),
-          t,
-        ),
-      ]),
-    ],
-  };
 }

@@ -421,6 +421,11 @@ export {
   withStableOrder,
 } from "./export/export-paging";
 export { resolveExportValue } from "./export/export-value";
+/** @internal Shared with `@atscript/ui-core`. */
+export { exportReader } from "./export/export-value";
+export type { ExportValue, ExportValues } from "./export/export-values";
+/** @internal Shared with `@atscript/ui-core`. */
+export { exportParts, exportValuesOf, withRefs } from "./export/export-values";
 // Types alone: the writer and `typedSheet` are entries of their own, `@atscript/ui-table/xlsx` and
 // `@atscript/ui-table/typed-sheet`, so that no table loads them before its first export to Excel.
 export type { XlsxCell, XlsxFormat, XlsxValue } from "./export/xlsx";

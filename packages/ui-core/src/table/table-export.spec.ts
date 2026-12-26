@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ExportValues } from "@atscript/ui-table";
 import type { Uniquery } from "@uniqu/core";
 import { createTableExport, downloadExport } from "./table-export";
 import { mockColumn, startTableState, stubClient } from "../__tests__/table-helpers";
@@ -78,6 +79,64 @@ describe("createTableExport", () => {
     const result = await exportRows({ format: "rows", columns: ["name"] });
     expect(seen[0]!.query.controls!.$select).toEqual(["name", "secret"]);
     expect(result.format === "rows" && result.rows[0]).toEqual(["s0 (n0)"]);
+  });
+
+  it("a code as its key and its text in two columns, and the text is asked for only then", async () => {
+    const { state, seen } = setup({
+      columns: [
+        mockColumn("id", { label: "Order" }),
+        mockColumn("name", {
+          label: "Customer Id",
+          valueLabel: { path: "secret", arrangement: "textKey" },
+          selectWith: ["secret"],
+        }),
+        mockColumn("secret"),
+      ],
+    });
+    const { exportRows } = createTableExport(state);
+    const columns = ["id", "name"];
+    const two = await exportRows({
+      format: "rows",
+      columns,
+      values: { name: ["raw", "label"], unknown: "raw" },
+    });
+    expect(two).toMatchObject({
+      columns: ["Order", "Customer Id", "Customer"],
+      columnPaths: ["id", "name", "name"],
+    });
+    expect(two.format === "rows" && two.rows[0]).toEqual([0, "n0", "s0"]);
+    expect(seen.at(-1)!.query.controls!.$select).toEqual(["id", "name", "secret"]);
+
+    const raw = await exportRows({ columns, values: "raw" });
+    expect(raw.format === "csv" && raw.csv.split("\r\n").slice(0, 2)).toEqual([
+      "Order,Customer Id",
+      "0,n0",
+    ]);
+    expect(seen.at(-1)!.query.controls!.$select).toEqual(["id", "name"]);
+  });
+
+  it("reads no dictionary for what is written as it is stored", async () => {
+    const { state } = setup();
+    const load = vi.fn(async (_columns: readonly { path: string }[]) => {});
+    state.loadValueTexts = load as never;
+    await createTableExport(state).exportRows({ columns: ["id", "name"], values: { id: "raw" } });
+    expect(load.mock.calls.flatMap(([columns]) => columns.map(({ path }) => path))).toEqual([
+      "name",
+    ]);
+  });
+
+  it("a formatter gives way to the stored value of a column named for it alone", async () => {
+    const { state } = setup({ total: 1, displayColumns: [{ key: "score", label: "Score" }] });
+    const { exportRows } = createTableExport(state);
+    const formatters = { name: () => "mine", score: () => 9 };
+    const read = async (values: ExportValues) => {
+      const columns = ["name", "score"];
+      const out = await exportRows({ format: "rows", columns, formatters, values });
+      return out.format === "rows" && out.rows[0];
+    };
+    expect(await read("raw")).toEqual(["mine", 9]);
+    expect(await read({ name: "raw", score: "raw" })).toEqual(["n0", 9]);
+    expect(await read({ name: ["raw", "cell"] })).toEqual(["n0", "mine", 9]);
   });
 
   it("keeps the active filters, search and sorters, and appends the pk as a tiebreaker", async () => {

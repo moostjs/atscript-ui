@@ -173,6 +173,8 @@ export interface BuildQueryOptions {
    * `selectWith` fields of these columns come along, not the visible ones'.
    */
   columnPaths?: string[];
+  /** Columns whose code is asked for alone: the row's text of it (`@ui.valueLabel`) stays out. */
+  withoutTexts?: readonly string[];
   /** Override the `$actions` opt-in (default: whatever the renderer asked for). */
   includeActions?: boolean;
 }
@@ -972,7 +974,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     const asked = buildOpts?.columnPaths
       ? allColumns.value.filter((c) => buildOpts.columnPaths!.includes(c.path))
       : columns.value;
-    for (const c of asked) for (const p of c.selectWith ?? []) if (available.has(p)) extra.add(p);
+    for (const c of asked) {
+      const text = buildOpts?.withoutTexts?.includes(c.path) ? c.valueLabel?.path : undefined;
+      for (const p of c.selectWith ?? []) if (p !== text && available.has(p)) extra.add(p);
+    }
     // alwaysSelected: same gate
     for (const p of toValue(queryOpts?.alwaysSelected) ?? []) if (available.has(p)) extra.add(p);
     // The columns a delegated action's `idMap` reads (beyond `preferredId`,

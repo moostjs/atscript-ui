@@ -1265,7 +1265,11 @@ export interface ReactiveTableState extends TableStateMethods {
    * filters, sorters, search, force-filters and `$select` projection. Used by
    * `useTableExport` so an export never drifts from what is on screen.
    */
-  buildQuery: (opts?: { columnPaths?: string[]; includeActions?: boolean }) => Uniquery;
+  buildQuery: (opts?: {
+    columnPaths?: string[];
+    withoutTexts?: readonly string[];
+    includeActions?: boolean;
+  }) => Uniquery;
   /**
    * Run one page through the table's configured query function (or its
    * client). The single fetch path — a custom `queryFn` is honoured here too.

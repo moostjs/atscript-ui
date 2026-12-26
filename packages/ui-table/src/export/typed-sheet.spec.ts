@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FvInvoice } from "../__tests__/fixtures/field-values.as.js";
 import { readSheets } from "../__tests__/xlsx-reader";
 import type { CellTextOptions } from "../cells/cell-text";
-import { typedSheet } from "./typed-sheet";
+import { typedSheet, type TypedSheetOptions } from "./typed-sheet";
 import { createXlsx } from "./xlsx";
 
 const invoice = {
@@ -28,7 +28,7 @@ const invoice = {
 };
 
 /** The rows of `paths` as an Excel file has them. */
-async function sheetOf(paths: string[], rows: object[] = [invoice], options?: CellTextOptions) {
+async function sheetOf(paths: string[], rows: object[] = [invoice], options?: TypedSheetOptions) {
   const { columns, row } = typedSheet(FvInvoice, paths, { locale: "en-US", ...options });
   const book = createXlsx({ timeZone: "Europe/Berlin" });
   await book.sheet("Invoices", columns).add(rows.map(row));
@@ -72,6 +72,18 @@ describe("typedSheet", () => {
   it("leaves a cell empty where the row has nothing", async () => {
     const { lines } = await sheetOf(["id", "amount", "lines.4.amount", "tags.0"], [{ id: 1 }]);
     expect(lines).toEqual([[1]]);
+  });
+
+  it("writes a value as `values` says, two of them as two columns", async () => {
+    const two = await sheetOf(["customerId", "status", "lines.1.amount"], undefined, {
+      values: { customerId: ["raw", "label"], status: "raw", "lines.1.amount": "raw" },
+    });
+    expect(two.head.slice(0, 2)).toEqual(["Customer Id", "Customer"]);
+    expect(two.lines).toEqual([[3, "Acme", "open", 1250, "USD"]]);
+    const paths = ["customerId", "status", "fee", "amount", "isSent", "dueOn"];
+    const raw = await sheetOf(paths, undefined, { values: "raw" });
+    // The currency stays beside the amounts.
+    expect(raw.lines).toEqual([[3, "open", 1999, "EUR", 1234.56, true, "46300|#14"]]);
   });
 
   it("translates the labels and the words with `t`, and names a path that is none", async () => {

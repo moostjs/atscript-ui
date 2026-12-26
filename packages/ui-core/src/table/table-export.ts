@@ -4,14 +4,18 @@ import {
   collectExportRows,
   DEV,
   ExportAbortError,
+  exportParts,
+  exportReader,
+  exportValuesOf,
   getCellValue,
-  resolveExportValue,
   toCsv,
   withStableOrder,
   type CsvOptions,
   type ExportScalar,
+  type ExportValues,
   type XlsxCell,
 } from "@atscript/ui-table";
+import { askedColumns, columnsWithRefs, formatterOf } from "./export-columns";
 import { loadExcel } from "./load-excel";
 import type { ReactiveTableState } from "./types";
 
@@ -26,7 +30,18 @@ export type ExportCellFormatter = (
   row: Record<string, unknown>,
 ) => XlsxCell;
 
-export interface ExportRowsOptions {
+/**
+ * What an export writes: data alone, so that an app can keep it, send it, or let a user change it.
+ * All of it is optional.
+ */
+export interface ExportSettings {
+  /**
+   * `'csv'` (default), or `'xlsx'`: an Excel file with real numbers and dates, whose writer is loaded
+   * with the first one.
+   */
+  format?: "csv" | "xlsx";
+  /** Name of the file. `.csv` or `.xlsx` is appended when missing. Default `"export"`. */
+  filename?: string;
   /**
    * `'visible'` (default) exports the visible columns in their current display
    * order, minus the client-owned ([display](/tables/display-columns)) ones —
@@ -36,10 +51,11 @@ export interface ExportRowsOptions {
    */
   columns?: "visible" | string[];
   /**
-   * `'csv'` (default) renders a CSV string; `'xlsx'` an Excel file with real numbers and dates, whose
-   * writer is loaded with the first one; `'rows'` returns scalar arrays.
+   * What stands in the file for a value, for all columns or by path: `"cell"` (default) as in the
+   * table, `"label"` the text of a code alone, `"raw"` as it is stored. Two of them make two columns:
+   * `{ customerId: ["raw", "label"] }`.
    */
-  format?: "csv" | "xlsx" | "rows";
+  values?: ExportValues;
   /**
    * With `'xlsx'`: the rows (default), the groups of the table's `grouping`, or both, each as a sheet
    * of its own.
@@ -55,8 +71,16 @@ export interface ExportRowsOptions {
    * are. The app's `forceFilters` are not written.
    */
   filters?: boolean;
+  /** Hard ceiling on exported rows. */
+  maxRows?: number;
   /** With the groups: how many at most. Default 2000. The file says so when there are more. */
   maxGroups?: number;
+}
+
+/** {@link ExportSettings}, with the app's code and what is of one run. */
+export interface ExportRowsOptions extends Omit<ExportSettings, "format"> {
+  /** As in {@link ExportSettings}, or `'rows'`, which returns scalar arrays. */
+  format?: ExportSettings["format"] | "rows";
   /** Rows per request while paging. Default 1000. */
   pageSize?: number;
   /**
@@ -73,23 +97,22 @@ export interface ExportRowsOptions {
   onProgress?: (done: number, total?: number) => void;
   /** Global cell formatter, applied to every column that has no `formatters` entry. */
   formatCell?: ExportCellFormatter;
-  /** Per-column formatters keyed by column path. Win over `formatCell`. */
+  /**
+   * Per-column formatters keyed by column path. Win over `formatCell`. Neither is asked for a column
+   * that `values` names as `"raw"`.
+   */
   formatters?: Record<string, ExportCellFormatter>;
-  /** Name of the file. `.csv` or `.xlsx` is appended when missing. Default `"export"`. */
-  filename?: string;
   /**
    * CSV writer settings — `bom`, `escapeFormulas`, `delimiter`. Ignored by
    * the other formats.
    */
   csv?: CsvOptions;
-  /** Hard ceiling on exported rows. */
-  maxRows?: number;
 }
 
 export interface ExportResultBase {
   /** Header labels, in export order. */
   columns: string[];
-  /** Column paths, in export order. */
+  /** Column paths, in export order. A column written as two things is there twice. */
   columnPaths: string[];
   /** How many data rows the run collected. */
   rowCount: number;
@@ -161,22 +184,6 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
   const progress = ref<ExportProgress | null>(null);
   const exporting = computed(() => progress.value !== null);
 
-  function resolveColumns(selection: ExportRowsOptions["columns"], opts: ExportRowsOptions) {
-    if (selection && selection !== "visible") {
-      const byPath = new Map(state.allColumns.value.map((c) => [c.path, c]));
-      // A path that is no column is read from the rows as it is, under its own name: they have it
-      // when `alwaysSelected` asks for it, or when they are the app's own.
-      return selection.map((path) => byPath.get(path) ?? rawColumn(path));
-    }
-    // A client-owned column has no server field behind it, so the default set
-    // leaves it out: it would be an always-empty column. An explicit
-    // `formatters` entry means the app can fill it, so it stays.
-    const local = state.localColumnPaths.value;
-    const visible = state.columns.value;
-    if (local.size === 0) return visible;
-    return visible.filter((c) => !local.has(c.path) || opts.formatters?.[c.path]);
-  }
-
   /** Loads the rows of `columns`: `mapRow` makes something of each, `onRows` takes a page of it. */
   async function loadRows<T>(
     columns: ColumnDef[],
@@ -192,8 +199,19 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     const primaryKeys = state.tableDef.value?.primaryKeys ?? [];
     // `buildQuery` drops client-owned columns from `$select` itself, so a
     // display column in the export list costs nothing on the wire.
+    const texted = columns.filter((c) =>
+      exportValuesOf(opts.values, c.path).some((v) => v !== "raw"),
+    );
     const query = withStableOrder(
-      state.buildQuery({ columnPaths: columns.map((c) => c.path), includeActions: false }),
+      state.buildQuery({
+        columnPaths: columns.map((c) => c.path),
+        includeActions: false,
+        // A formatter reads the whole row.
+        withoutTexts:
+          opts.formatters || opts.formatCell
+            ? undefined
+            : columns.flatMap((c) => (texted.includes(c) ? [] : [c.path])),
+      }),
       primaryKeys,
     );
     // The app's own paths that are no column, until a row has something for them.
@@ -220,7 +238,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
         const count = result.more ? undefined : result.count;
         if (page === 1 && count !== undefined) use.onTotal?.(count);
         options[0]?.signal.throwIfAborted();
-        await state.loadValueTexts(columns, result.data ?? []);
+        await state.loadValueTexts(texted, result.data ?? []);
         return { ...result, count };
       },
       mapRow: (row) => {
@@ -245,36 +263,31 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     return { rows, rowCount, total };
   }
 
-  /** The app's formatters for a column, built once per run; `undefined`: as usual. */
-  function formatterOf(column: ColumnDef, opts: ExportRowsOptions): (row: Row) => XlsxCell {
-    const own = opts.formatters?.[column.path];
-    const { formatCell } = opts;
-    if (!own && !formatCell) return () => undefined;
-    return (row) => {
-      const raw = getCellValue(row, column.path);
-      const out = own?.(raw, column, row);
-      return out === undefined ? formatCell?.(raw, column, row) : out;
-    };
-  }
-
   async function exportPlain(opts: ExportRowsOptions): Promise<ExportResult> {
-    const columns = resolveColumns(opts.columns, opts);
+    const columns = columnsWithRefs(state, askedColumns(state, opts));
     // the cells' text options: the file reads like the screen
     const textOptions = state.textOptions.value;
-    const resolvers = columns.map((column) => {
-      const format = formatterOf(column, opts);
-      return (row: Row): ExportScalar => {
-        const out = format(row);
-        return out === undefined ? resolveExportValue(column, row, textOptions) : scalarOf(out);
-      };
-    });
+    const parts = columns.flatMap((column) =>
+      exportParts(column, opts.values, textOptions.t).map(({ value, label }) => {
+        const format = formatterOf(state, column, value, opts);
+        const read = exportReader(column, textOptions, value);
+        return {
+          label,
+          path: column.path,
+          read: (row: Row): ExportScalar => {
+            const out = format(row);
+            return out === undefined ? read(row) : scalarOf(out);
+          },
+        };
+      }),
+    );
     const { rows, rowCount, total } = await loadRows(columns, opts, {
       signal: opts.signal,
-      mapRow: (row) => resolvers.map((resolve) => resolve(row)),
+      mapRow: (row) => parts.map(({ read }) => read(row)),
     });
     const base: ExportResultBase = {
-      columns: columns.map((c) => c.label || c.path),
-      columnPaths: columns.map((c) => c.path),
+      columns: parts.map(({ label }) => label),
+      columnPaths: parts.map(({ path }) => path),
       rowCount,
       total,
     };
@@ -282,7 +295,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     return {
       ...base,
       format: "csv",
-      filename: `${fileName(opts.filename)}.csv`,
+      filename: `${exportFileName(opts.filename)}.csv`,
       csv: toCsv(base.columns, rows, opts.csv),
     };
   }
@@ -296,13 +309,14 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     const { signal } = abort;
     try {
       const { content = "rows" } = opts;
-      const name = fileName(opts.filename);
+      const name = exportFileName(opts.filename);
       const excel = startExcel(state, {
         ...opts,
         content,
-        name,
-        columns: resolveColumns(opts.columns, opts),
-        formatterOf: (column) => formatterOf(column, opts),
+        // The day is that of the file.
+        name: name.replace(/-\d{4}-\d\d-\d\d$/, "") || name,
+        columns: askedColumns(state, opts),
+        formatterOf: (column, value) => formatterOf(state, column, value, opts),
         signal,
         onGroups: (done) => {
           if (content !== "groups") return;
@@ -353,7 +367,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
 }
 
 /** What a format without cells of its own writes for one. */
-function scalarOf(cell: XlsxCell): ExportScalar {
+export function scalarOf(cell: XlsxCell): ExportScalar {
   const value =
     typeof cell === "object" && cell !== null && !(cell instanceof Date) ? cell.value : cell;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
@@ -389,17 +403,5 @@ export function downloadExport(result: ExportResult): boolean {
 }
 
 /** Without the suffix of a table's file, which its format decides. */
-const fileName = (name = "export"): string => name.replace(/\.(?:csv|xlsx)$/i, "") || "export";
-
-/** Minimal column for an export path that is not one of the table's columns. */
-function rawColumn(path: string): ColumnDef {
-  return {
-    path,
-    label: path,
-    type: "text",
-    sortable: false,
-    filterable: false,
-    nullable: true,
-    order: 0,
-  };
-}
+export const exportFileName = (name = "export"): string =>
+  name.replace(/\.(?:csv|xlsx)$/i, "") || "export";

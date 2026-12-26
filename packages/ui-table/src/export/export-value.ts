@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@atscript/ui";
+import { str, type ColumnDef } from "@atscript/ui";
 import {
   cellMainUnit,
   formatCellText,
@@ -7,6 +7,7 @@ import {
   type CellTextOptions,
 } from "../cells/cell-text";
 import type { ExportScalar } from "./csv";
+import { storedText, wordsFor, type ExportValue } from "./export-values";
 
 /**
  * The scalar an export carries for `column` of `row`: the cell's words
@@ -46,4 +47,28 @@ export function resolveExportValue(
     return valueWords(column, value, opts, row) ?? cellMainUnit(column, row, value) ?? value;
   }
   return formatCellText(column, row, opts);
+}
+
+/**
+ * {@link resolveExportValue} for many rows, with what is to be written of each value.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function exportReader(
+  column: ColumnDef,
+  opts: CellTextOptions,
+  value: ExportValue,
+): (row: Record<string, unknown>) => ExportScalar {
+  if (value === "raw") return (row) => storedScalar(getCellValue(row, column.path));
+  const [own, words] = wordsFor(column, opts, value);
+  return (row) => resolveExportValue(own, row, words);
+}
+
+function storedScalar(value: unknown): ExportScalar {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
+    return value;
+  }
+  return typeof value === "object" ? storedText(value) : str(value);
 }

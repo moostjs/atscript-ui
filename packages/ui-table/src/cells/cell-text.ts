@@ -175,8 +175,12 @@ function plainText(
   }
 }
 
-/** An empty string for what has no text (a function, a cycle) rather than `[object Object]`. */
-function scalarText(value: unknown): string {
+/**
+ * An empty string for what has no text (a function, a cycle) rather than `[object Object]`.
+ *
+ * @internal Shared with the export.
+ */
+export function scalarText(value: unknown): string {
   if (value === null || value === undefined || typeof value === "function") return "";
   try {
     return str(value);

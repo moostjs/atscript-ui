@@ -106,7 +106,7 @@ it("an amount goes from the input to the database, the filter, the export and ba
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(state.results.value.map((row) => (row as Row).id)).toEqual([1]);
   const exported = await createTableExport(state).exportRows({ columns: ["total", "paid"] });
-  expect(exported).toMatchObject({ csv: "Total,Paid\r\n19.99,90071992547409.93\r\n" });
+  expect(exported).toMatchObject({ csv: "Total,Currency,Paid\r\n19.99,EUR,90071992547409.93\r\n" });
   stop();
 
   // Another currency: the amount stays, the number follows. A second user saved before.

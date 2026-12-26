@@ -194,6 +194,24 @@ describe("the totals below the rows", () => {
     expect(await totals()).toEqual([["EUR", true, true, euros!.unit]]);
   });
 
+  it("an amount in cents as it is stored has such a total, also beside the usual one", async () => {
+    const { run } = await setup(null);
+    const { sheet, result } = await run({
+      columns: ["id", "currency", "fee"],
+      totals: true,
+      values: { fee: ["cell", "raw"] },
+    });
+    expect(result.columns.slice(2)).toEqual(["Fee", "Fee (stored value)"]);
+    const rows = sheet("export");
+    expect(rows[2]!.cells).toEqual([2, "USD", expect.stringMatching(/^0\.03\|/), 3]);
+    const totals = rows.slice(122);
+    expect(totals.map(({ cells: line }) => line[1])).toEqual(["EUR", "JPY", "USD"]);
+    for (const { cells: line } of totals) {
+      const its = saleRows().filter((one) => one.currency === line[1]);
+      expect(line[3]).toBe(sum(its, "fee"));
+    }
+  });
+
   it("without a column to total the export goes on, and the console says why", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { run } = await setup(null);
@@ -275,6 +293,26 @@ describe("the groups", () => {
     const [head, first, second] = cells(sheet("Groups"));
     expect(head).toEqual(["Currency", "Unit", "Revenue", "Fee", "Weight"]);
     expect([first![0], first![1], second![0]]).toEqual(["EUR", "pcs", "JPY"]);
+  });
+
+  it("the names and the totals as `values` says, and a number of rows once", async () => {
+    const { run } = await setup({ by: ["isPaid", "currency"], totals: [fee, ROWS] });
+    const { sheet } = await run({
+      content: "groups",
+      values: { isPaid: ["cell", "raw"], fee: ["raw", "cell"] },
+    });
+    const [head, ...lines] = sheet("Groups");
+    expect(head!.cells).toEqual([
+      "Is Paid",
+      "Is Paid (stored value)",
+      "Currency",
+      "Fee (stored value)",
+      "Fee",
+      "Rows",
+    ]);
+    const euros = lines.find(({ level, cells: line }) => level === 1 && line[2] === "EUR")!.cells;
+    expect([euros[0], euros[1]]).toEqual(["No", false]);
+    expect(numberOf(euros[4])).toBeCloseTo(Number(euros[3]) / 100, 9);
   });
 
   it("stops at `maxGroups`, those at the top first, and says so", async () => {

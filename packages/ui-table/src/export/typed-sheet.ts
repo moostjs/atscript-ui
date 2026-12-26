@@ -19,6 +19,14 @@ import {
 } from "../cells/cell-text";
 import { computeDefaultColumnWidth } from "../columns/column-widths";
 import { measureRefs } from "../grouping/normalize";
+import {
+  exportParts,
+  storedText,
+  withRefs,
+  wordsFor,
+  type ExportValue,
+  type ExportValues,
+} from "./export-values";
 import type { XlsxCell, XlsxColumn, XlsxFormat } from "./xlsx";
 
 // What a value of a column is in an Excel file. The writer itself is `./xlsx`.
@@ -42,6 +50,40 @@ export function exportCell(
   if (isWords) return formatCellText(column, row, opts);
   return numberCell(column, value, (path) => getCellValue(row, path), opts.locale);
 }
+
+/**
+ * {@link exportCell} for many rows, with what is to be written of each value.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function exportCellReader(
+  column: ColumnDef,
+  opts: CellTextOptions,
+  value: ExportValue,
+): (row: Record<string, unknown>) => XlsxCell {
+  if (value === "raw") return (row) => storedCell(column, getCellValue(row, column.path));
+  const [own, words] = wordsFor(column, opts, value);
+  return (row) => exportCell(own, row, words);
+}
+
+/**
+ * `value` of `column` as it is stored: an amount in cents as these, a code without its text. A date
+ * is a date, and a number a number without a format.
+ *
+ * @internal Shared with the totals of an export.
+ */
+export function storedCell(column: ColumnDef, value: unknown): XlsxCell {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date || DATE_TYPES.has(column.type)) {
+    return numberCell(column, value, () => undefined);
+  }
+  if (typeof value === "object") return storedText(value);
+  if (typeof value === "number" || typeof value === "boolean") return value;
+  return isNumeric(column) ? { value: str(value), format: {} } : str(value);
+}
+
+const isNumeric = ({ type, valueKind }: ColumnDef): boolean =>
+  type === "number" || (valueKind !== undefined && NUMERIC_VALUE_KINDS.has(valueKind));
 
 const DATE_TYPES = new Set(["date", "datetime", "relative"]);
 
@@ -67,9 +109,7 @@ export function numberCell(
     return { value: found.date.toISOString().slice(0, 10), format: { date: "day" } };
   }
   const number = typeof value === "number" ? value : str(value);
-  const isNumeric =
-    type === "number" || (valueKind !== undefined && NUMERIC_VALUE_KINDS.has(valueKind));
-  if (!isNumeric) return number;
+  if (!isNumeric(column)) return number;
 
   const measured = resolveMeasurement(column, column.path, read, locale);
   const { currency, unit, minorDigits } = measured;
@@ -86,36 +126,6 @@ export function numberCell(
 }
 
 /**
- * `columns` with the currency or the unit beside each amount, where a field of the row holds it and
- * is not there anyway: nobody then adds euros to dollars unseen. Several amounts of one currency have
- * one such column, beside the first of them.
- *
- * @internal Shared with `@atscript/ui-core`.
- */
-export function withRefs<T>(
-  columns: readonly T[],
-  of: {
-    path: (column: T) => string;
-    /** The paths of the fields that say what its numbers are. */
-    refs: (column: T) => readonly string[];
-    /** The column at such a path; `undefined`: leave it out. */
-    create: (path: string, column: T) => T | undefined;
-  },
-): T[] {
-  const paths = new Set(columns.map(of.path));
-  return columns.flatMap((column) => {
-    const out = [column];
-    for (const path of of.refs(column)) {
-      if (paths.has(path)) continue;
-      paths.add(path);
-      const added = of.create(path, column);
-      if (added) out.push(added);
-    }
-    return out;
-  });
-}
-
-/**
  * The width of a column in characters: `width` in pixels, as a table has it, else what its type needs.
  *
  * @internal Shared with `@atscript/ui-core`.
@@ -125,6 +135,11 @@ export function sheetWidth(column: ColumnDef, width = computeDefaultColumnWidth(
   // A number or a date that finds no room is shown as "####".
   const least = column.type === "datetime" || column.type === "relative" ? 17 : 12;
   return Math.min(60, Math.max(least, Math.round(Number(px ?? 160) / 8)));
+}
+
+export interface TypedSheetOptions extends CellTextOptions {
+  /** What stands in the file: `{ customerId: ["raw", "label"] }`, or a word for all. */
+  values?: ExportValues;
 }
 
 /** The columns and the rows of an Excel sheet, made from a type. */
@@ -152,7 +167,7 @@ export interface TypedSheet {
 export function typedSheet(
   type: TableDef["type"],
   paths: readonly string[],
-  options: CellTextOptions = {},
+  { values, ...options }: TypedSheetOptions = {},
 ): TypedSheet {
   const find = (path: string) => {
     const field = fieldColumn(type, path, options.t);
@@ -172,21 +187,30 @@ export function typedSheet(
       item === undefined ? measureRefs(column).map((ref) => joinPath(holder, ref)) : [],
     create: find,
   });
+  const parts = fields.flatMap(({ path, column, holder, item }) => {
+    const label = userText("meta.label", column.label, options.t);
+    return exportParts({ ...column, path, label }, values, options.t).map((part) => {
+      const read = exportCellReader(column, options, part.value);
+      const [own, words] = wordsFor(column, options, part.value);
+      return {
+        label: part.label,
+        width: sheetWidth(column),
+        read(record: Record<string, unknown>): XlsxCell {
+          const held = holder ? getCellValue(record, holder) : record;
+          if (typeof held !== "object" || held === null) return null;
+          const row = held as Record<string, unknown>;
+          if (item === undefined) return read(row);
+          const list = getCellValue(row, column.path);
+          if (!Array.isArray(list)) return null;
+          return part.value === "raw"
+            ? storedCell(column, list[item])
+            : itemText(own, list[item], row, words);
+        },
+      };
+    });
+  });
   return {
-    columns: fields.map(({ column }) => ({
-      label: userText("meta.label", column.label, options.t),
-      width: sheetWidth(column),
-    })),
-    row(row) {
-      const record = row as Record<string, unknown>;
-      return fields.map(({ column, holder, item }) => {
-        const held = holder ? getCellValue(record, holder) : record;
-        if (typeof held !== "object" || held === null) return null;
-        const values = held as Record<string, unknown>;
-        if (item === undefined) return exportCell(column, values, options);
-        const list = getCellValue(values, column.path);
-        return Array.isArray(list) ? itemText(column, list[item], values, options) : null;
-      });
-    },
+    columns: parts.map(({ label, width }) => ({ label, width })),
+    row: (row) => parts.map((part) => part.read(row as Record<string, unknown>)),
   };
 }
