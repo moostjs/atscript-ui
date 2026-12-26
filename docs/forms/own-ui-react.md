@@ -114,6 +114,8 @@ export function ObjectFields({ field }: { field: FormFieldDef }) {
 
 `value` of an object or a list is `undefined` here, because the component would render at each key typed in it. A control that needs the whole value, such as a list of chips, asks for it: `useAsField(field, { followValue: true })`.
 
+For an optional input with a "Not set" of yours, write `(isSet || switchedOn) && <input … />`: the input stays while the user empties it. In an optional union it is `isSet || editing` of `useAsUnion`.
+
 ## A list
 
 `useAsArray` has the rows, and takes the `position` too:
