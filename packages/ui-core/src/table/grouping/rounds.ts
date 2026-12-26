@@ -1,14 +1,18 @@
 import {
   DEV,
-  debounce,
+  levelKey,
   selectionSignature,
   type PeriodClock,
   type SelectionQuery,
+  type TableGrouping,
 } from "@atscript/ui-table";
 import { watch, type Unit } from "../../reactivity";
 import { FILTER_DEBOUNCE_MS } from "../table-state";
 import type { ReactiveTableState } from "../types";
-import { requestShareOf } from "./request-share";
+import { requestShareOf, type RequestShare } from "./request-share";
+
+/** A user who steps through the functions of a total has not chosen yet. */
+const STEP_MS = 400;
 
 /** What the numbers of a part are loaded for. */
 export interface Round {
@@ -34,6 +38,12 @@ export function roundOf(
   return { scope, scopeKey, signature: `${epoch} ${scopeKey}` };
 }
 
+/** Names the refreshes so far. */
+export const epochOf = (
+  { refreshes }: ReactiveTableState["grouped"],
+  share: RequestShare,
+): string => `${refreshes.value.all}.${share.refreshes}`;
+
 export interface RoundsOptions {
   /** Which rows; by default those of the table. */
   scope?: () => SelectionQuery;
@@ -50,7 +60,8 @@ export interface RoundsOptions {
 /**
  * Tells a part of a table with totals when to load: once the table is ready, then with each change
  * of the scope, of the clock and of what the part shows, and with each refresh. A filter or a search
- * being typed waits, as it does for the rows, until it is said to be finished.
+ * being typed waits, as it does for the rows, and so do the totals while only their functions
+ * change, until the change is said to be finished (`grouped.settle`).
  */
 export interface Rounds extends Unit {
   /** Starts a round now, with a change that still waits. */
@@ -63,8 +74,8 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
   const share = requestShareOf(state);
   const scopeOf = opts.scope ?? (() => grouped.scope());
   let isRunning = false;
-  /** The scope of the last round. */
-  let last: string | undefined;
+  /** What the last round was for. */
+  let last: { scope: string; also: string } | undefined;
 
   const read = () => {
     if (grouped.isHeld.value) return HELD;
@@ -76,19 +87,28 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
           clock: clockKeyOf(grouped.clock.value),
           refreshes: grouped.refreshes.value,
           also: opts.also(),
+          grouping: state.grouping.value,
         }
       : null;
   };
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stopWaiting = () => clearTimeout(timer);
+  function wait(ms: number): void {
+    stopWaiting();
+    timer = setTimeout(() => go(false), ms);
+  }
+
   function go(isSilent: boolean): void {
-    later.cancel();
+    stopWaiting();
     if (!isRunning || grouped.isHeld.value || !grouped.ready.value) return;
     const scope = scopeOf();
     const clock = grouped.clock.value;
-    const epoch = `${grouped.refreshes.value.all}.${share.refreshes}`;
+    const epoch = epochOf(grouped, share);
     const { scopeKey: name, signature } = roundOf(scope, epoch);
-    const silent = isSilent && name === last && !opts.isAwaited();
-    last = name;
+    const also = opts.also();
+    const isSame = last?.scope === name && last.also === also;
+    last = { scope: name, also };
     opts.run({
       scope,
       clock,
@@ -96,10 +116,9 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
       scopeKey: name,
       signature,
       epoch,
-      silent,
+      silent: isSilent && isSame && !opts.isAwaited(),
     });
   }
-  const later = debounce(() => go(false), FILTER_DEBOUNCE_MS);
 
   return {
     now: () => go(false),
@@ -113,38 +132,46 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
         read,
         (next, before) => {
           if (next === HELD) {
-            later.cancel();
+            stopWaiting();
             opts.drop();
             return;
           }
           const known = prev;
           prev = next;
           if (!next) {
-            later.cancel();
+            stopWaiting();
             last = undefined;
             opts.run(null);
             return;
           }
           // Held back, a change has waited already, and what was under way is to be asked for again.
           if (!known || before === HELD) return go(false);
-          const isSame = next.clock === known.clock && next.also === known.also;
           const { all, loud } = next.refreshes;
-          if (isSame && all === known.refreshes.all) {
+          const isRefresh = all !== known.refreshes.all;
+          const isSame = next.also === known.also;
+          if (!isRefresh && next.clock === known.clock) {
             const isSettled = next.settled !== known.settled;
             // Settled, a change of before may still wait here.
-            if (next.scope === (isSettled ? last : known.scope)) return;
-            // A filter of the app does not wait.
+            const base = isSettled ? last : known;
+            if (next.scope === base?.scope && next.also === base.also) return;
             const isTyped = next.typed.some((model, i) => model !== known.typed[i]);
-            if (isTyped && !isSettled && !grouped.isRestoring()) return later();
+            // A filter of the app does not wait, and another total does not either.
+            const isUnfinished =
+              (next.scope === known.scope || isTyped) &&
+              (isSame || isStep(known.grouping, next.grouping));
+            if (isUnfinished && !isSettled && !grouped.isRestoring()) {
+              return wait(isSame ? FILTER_DEBOUNCE_MS : STEP_MS);
+            }
           }
-          go(isSame && all !== known.refreshes.all && loud === known.refreshes.loud);
+          const isQuiet = isRefresh && loud === known.refreshes.loud;
+          go(isQuiet && isSame && next.clock === known.clock);
         },
         { immediate: true },
       );
       return () => {
         isRunning = false;
         stop();
-        later.cancel();
+        stopWaiting();
         // Unless it starts again at once, as StrictMode does.
         queueMicrotask(() => {
           if (!isRunning) opts.drop();
@@ -155,6 +182,19 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
 }
 
 const HELD = "held";
+
+/** Whether totals have other functions, and nothing else has changed. */
+function isStep(from: TableGrouping | null, to: TableGrouping | null): boolean {
+  if (!from || !to || from.totals.length !== to.totals.length) return false;
+  if (from.by.map(levelKey).join() !== to.by.map(levelKey).join()) return false;
+  let isOther = false;
+  for (const [i, { field, fn }] of from.totals.entries()) {
+    const now = to.totals[i]!;
+    if (now.field !== field) return false;
+    isOther ||= now.fn !== fn;
+  }
+  return isOther;
+}
 
 export const clockKeyOf = ({ timeZone, weekStart }: PeriodClock): string =>
   `${timeZone ?? ""} ${weekStart ?? ""}`;

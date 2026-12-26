@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { Dialog, Tabs } from "radix-ui";
 import { useAsLocale } from "@atscript/react-form/locale";
+import type { ConfigSummary } from "@atscript/ui-core/table";
 import { textAround, type ConfigTab, type TableGrouping } from "@atscript/ui-table";
 import { cx } from "../../class-names";
 import {
@@ -52,7 +53,7 @@ export function AsConfigDialog() {
 function Settings() {
   const { t } = useAsLocale();
   const draft = useAsConfigDialog();
-  const { tab, columns, filters, sorters, grouping, summary, localPaths } = draft;
+  const { tab, tabs, columns, filters, sorters, grouping, summary, localPaths } = draft;
   const { fieldsSelector: Fields, sortersConfig: Sorters } = useAsControls({
     fieldsSelector: FieldsSelector,
     sortersConfig: SortersConfig,
@@ -61,10 +62,6 @@ function Settings() {
   const sortableColumns = useTableState((state) => state.sortableColumns);
   const forceSorters = useTableState((state) => state.forceSorters);
   const applied = useTableState((state) => state.filters);
-  const [before, count, after] = textAround(t, summary.text, "count", {
-    count: summary.count,
-    total: summary.total,
-  });
   return (
     <>
       <div className="as-config-dialog-header">
@@ -80,20 +77,26 @@ function Settings() {
         className="as-config-dialog-tabs"
       >
         <Tabs.List className="as-config-tabs-list">
-          {grouping && (
+          {grouping && tabs.includes("groups") && (
             <Tab value="groups" active={tab} icon="i-as-grouping" count={grouping.by.length}>
               {t("UI_TABLE_GROUPS")}
             </Tab>
           )}
-          <Tab value="columns" active={tab} icon="i-as-columns" count={columns.length}>
-            {t("UI_TABLE_COLUMNS")}
-          </Tab>
-          <Tab value="filters" active={tab} icon="i-as-filter" count={filters.length}>
-            {t("UI_TABLE_FILTERS")}
-          </Tab>
-          <Tab value="sorters" active={tab} icon="i-as-sorters" count={sorters.length}>
-            {t("UI_TABLE_SORTERS")}
-          </Tab>
+          {tabs.includes("columns") && (
+            <Tab value="columns" active={tab} icon="i-as-columns" count={columns.length}>
+              {t("UI_TABLE_COLUMNS")}
+            </Tab>
+          )}
+          {tabs.includes("filters") && (
+            <Tab value="filters" active={tab} icon="i-as-filter" count={filters.length}>
+              {t("UI_TABLE_FILTERS")}
+            </Tab>
+          )}
+          {tabs.includes("sorters") && (
+            <Tab value="sorters" active={tab} icon="i-as-sorters" count={sorters.length}>
+              {t("UI_TABLE_SORTERS")}
+            </Tab>
+          )}
         </Tabs.List>
         {grouping && (
           <Tabs.Content value="groups" className="as-config-tab-content">
@@ -140,14 +143,7 @@ function Settings() {
           />
         </Tabs.Content>
       </Tabs.Root>
-      <div className="as-config-tab-summary">
-        <span className="as-config-tab-summary-count">
-          {before}
-          {count && <span className="as-config-tab-summary-count-num">{count}</span>}
-          {after}
-        </span>
-        <span className="as-config-tab-summary-hint">{t(summary.hint)}</span>
-      </div>
+      {summary && <Summary {...summary} />}
       <div className="as-config-dialog-footer">
         {tab === "sorters" && sorters.length > 0 && (
           <button
@@ -171,6 +167,21 @@ function Settings() {
   );
 }
 
+function Summary({ text, hint, count, total }: ConfigSummary) {
+  const { t } = useAsLocale();
+  const [before, number, after] = textAround(t, text, "count", { count, total });
+  return (
+    <div className="as-config-tab-summary">
+      <span className="as-config-tab-summary-count">
+        {before}
+        {number && <span className="as-config-tab-summary-count-num">{number}</span>}
+        {after}
+      </span>
+      <span className="as-config-tab-summary-hint">{t(hint)}</span>
+    </div>
+  );
+}
+
 interface GroupsProps {
   draft: UseAsConfigDialogReturn;
   grouping: TableGrouping;
@@ -182,8 +193,6 @@ function Groups({ draft, grouping }: GroupsProps) {
   const props: AsGroupingConfigProps = {
     value: grouping,
     onChange: (next) => draft.set({ grouping: next }),
-    part: draft.groupingPart,
-    onPartChange: (part) => draft.set({ groupingPart: part }),
   };
   if (Own) return <Own {...props} />;
   return (

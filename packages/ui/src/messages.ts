@@ -153,6 +153,26 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** The number of rows, as a total. */
   UI_GROUP_ROW_COUNT: "Rows",
   UI_GROUP_ADD: "Add group",
+  /** The name of the bar and of its tab in the settings. */
+  UI_GROUP_SETTINGS: "Groups and totals",
+  /** Above the fields that can be added in the settings. */
+  UI_GROUP_ADD_LEVEL: "Add a level",
+  UI_GROUP_ADD_TOTAL: "Add a total",
+  /** Behind a field that is chosen already: "Revenue again". */
+  UI_GROUP_AGAIN: "again",
+  /** The buttons of the bar while nothing is chosen. */
+  UI_GROUP_ADD_GROUPS: "Add a group",
+  UI_GROUP_ADD_TOTALS: "Add totals",
+  UI_GROUP_NO_LEVELS: "Choose what to split the totals by.",
+  UI_GROUP_NO_TOTALS: "Choose what to add up.",
+  UI_GROUP_USUAL_TOTALS: "Show the usual totals",
+  /** A search in these fields without a hit. */
+  UI_GROUP_NOTHING_FOUND: "Nothing found",
+  /** The button that drags a row, for a screen reader. */
+  UI_GROUP_REORDER: "Move {name}: arrow up and down",
+  /** Said after a change: "Revenue Average, 2 of 5". */
+  UI_GROUP_PLACE: "{name}, {n} of {count}",
+  UI_GROUP_REMOVED: "{name} removed",
   UI_GROUP_PERIOD: "Period",
   UI_GROUP_LEVEL: "Level {n}",
   UI_GROUP_LEVEL_UP: "One level up",
@@ -172,6 +192,18 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** In place of the groups, for a user who may see no field to group by and none to total. */
   UI_GROUP_NOTHING: "There are no totals to show for you here.",
   UI_GROUP_SORT_BY: "Sort by {field}",
+  UI_GROUP_SORT_GROUPS_BY: "Sort groups by",
+  UI_GROUP_LARGEST_FIRST: "Largest first",
+  UI_GROUP_SMALLEST_FIRST: "Smallest first",
+  /** The order of the groups by themselves. */
+  UI_GROUP_FIRST_TO_LAST: "First to last",
+  UI_GROUP_LAST_TO_FIRST: "Last to first",
+  UI_GROUP_MOVE_LEFT: "Move left",
+  UI_GROUP_MOVE_RIGHT: "Move right",
+  /** One more total of the same field. */
+  UI_GROUP_ANOTHER_COLUMN: "Another column",
+  /** The button above the rows of a group. */
+  UI_GROUP_ROWS_COLUMNS: "Columns and sorters",
   UI_GROUP_ONE_UNIT: "Filter by one unit first",
   /** The rows whose text is `""`; those without a value are `UI_FILTER_EMPTY`. */
   UI_GROUP_EMPTY_TEXT: "(empty text)",
@@ -181,18 +213,20 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_GROUP_FN_AVG: "Average",
   UI_GROUP_FN_MIN: "Minimum",
   UI_GROUP_FN_MAX: "Maximum",
-  UI_GROUP_FN_COUNT: "Number",
+  UI_GROUP_FN_COUNT: "Count",
   UI_GROUP_FN_COUNT_DISTINCT: "Different values",
+  /** Where a list shows all functions in one width. */
+  UI_GROUP_FN_COUNT_DISTINCT_SHORT: "Different",
+  UI_GROUP_FN_PREVIOUS: "Previous function",
+  UI_GROUP_FN_NEXT: "Next function",
+  /** Behind a function that another column of the field has. */
+  UI_GROUP_FN_TAKEN: "has a column",
   UI_GROUP_PERIOD_HOUR: "Hour",
   UI_GROUP_PERIOD_DAY: "Day",
   UI_GROUP_PERIOD_WEEK: "Week",
   UI_GROUP_PERIOD_MONTH: "Month",
   UI_GROUP_PERIOD_QUARTER: "Quarter",
   UI_GROUP_PERIOD_YEAR: "Year",
-  UI_GROUP_BY_CHOSEN: "{count} of {total} fields to group by",
-  UI_GROUP_TOTALS_CHOSEN: "{count} of {total} totals shown",
-  UI_GROUP_BY_HINT: "Each field is one level, from top to bottom. Drag rows to reorder.",
-  UI_GROUP_TOTALS_HINT: "Each total is one column. Drag rows to reorder.",
 
   // ── Charts ────────────────────────────────────────────────
   /** "Revenue by country": `{field}` is the label as it reads in a sentence, `{label}` as it is. */

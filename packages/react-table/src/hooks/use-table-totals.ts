@@ -147,10 +147,10 @@ export interface UseTableGroupsReturn {
   /** Whether the groups can be sorted by `total`; if not, its header says why. */
   canSort: (total: GroupingTotal) => boolean;
   /**
-   * Sorts by a total, the largest first, or by the groups themselves, ascending; again, the other
-   * way round.
+   * Sorts by a total or by the groups themselves. Without a direction: a total with the largest
+   * first, the groups ascending; again, the other way round.
    */
-  sortBy: (what: GroupingTotal | "group") => void;
+  sortBy: (what: GroupingTotal | "group", direction?: "asc" | "desc") => void;
 }
 
 /**
@@ -174,7 +174,9 @@ export function useTableGroups(
       const keepRows = createKeepSame<TableGroupsRow>(keyOf, {
         same: { path: saysSame, cells: saysSame } as object,
       });
-      const keepTotals = createKeepSame<TotalHeader>(keyOf);
+      const keepTotals = createKeepSame<TotalHeader>(keyOf, {
+        same: { fns: saysSame, previous: saysSame, next: saysSame } as object,
+      });
       return {
         ...unit,
         rows: computed(() => keepRows(unit.rows.value)),
@@ -203,16 +205,27 @@ export function useAsGroupsStatus(
 
 /**
  * The single rows of a group as a table of their own: `<AsTableRoot table={useAsGroupRowsTable(
- * groups.filterOf(row))}>`. It has the endpoint, the client, the columns and the sorters of the
- * table with the groups, and neither its address nor its presets. The search of the group is a part
+ * groups.filterOf(row))}>`. It has the endpoint and the client of the table with the groups, and
+ * neither its address nor its presets. It shares its columns, their widths and the sorters: changed
+ * here, they stay so there. The search of the group is a part
  * of each request, not the search text of the new table. Another filter asks for other rows.
  */
 export function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle {
   const core = useCore("useAsGroupRowsTable", table);
+  const { columnNames, columnWidths, sorters } = core.state;
   const latest = useLatest(rows);
   const [options] = useState((): UseTableOptions => ({
     ...core.rowsTable?.(),
     queryFn: queryFnOfGroup(core.state, () => latest.current),
+    onColumnNamesChange: (next) => (columnNames.value = next),
+    onColumnWidthsChange: (next) => (columnWidths.value = next),
+    onSortersChange: (next) => (sorters.value = next),
   }));
-  return useTable({ ...options, forceFilters: rows.filter });
+  return useTable({
+    ...options,
+    columnNames: useTracked(columnNames),
+    columnWidths: useTracked(columnWidths),
+    sorters: useTracked(sorters),
+    forceFilters: rows.filter,
+  });
 }

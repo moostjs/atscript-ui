@@ -5,6 +5,7 @@ export {
   type TableOverUrlEnv,
 } from "./table/create-table";
 export {
+  CONFIG_TABS,
   createStaticTableCore,
   createTableCore,
   DEFAULT_ITEMS_PER_PAGE,
@@ -144,18 +145,22 @@ export {
 export { giveFocusBack } from "./table/kept-focus";
 export { queryFnOfGroup } from "./table/grouping/group-rows";
 export {
-  createGroupingBar,
-  type GroupingBar,
-  type GroupingChip,
-  type PeriodChoice,
-  type TotalChoice,
-} from "./table/grouping/bar";
-export {
   createGroupingLists,
+  groupingListsOf,
   type GroupingLists,
-  type LevelItem,
-  type TotalItem,
+  type GroupingSortPart,
+  type SortChoice,
 } from "./table/grouping/lists";
+export {
+  type AddableField,
+  type GroupingList,
+  type GroupingListRow,
+} from "./table/grouping/entries";
+export { type LevelList, type LevelRow, type PeriodChoice } from "./table/grouping/levels";
+export { type FnChoice, type TotalList, type TotalRow } from "./table/grouping/total-list";
+export { followFullNames, isCutOff } from "./table/full-names";
+export { stepTowards } from "./table/direction";
+export { followSwipe } from "./table/pointer-swipe";
 export { shimmerDelay } from "./table/shimmer";
 export {
   createOrderableList,

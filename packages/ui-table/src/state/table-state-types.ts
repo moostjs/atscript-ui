@@ -179,8 +179,12 @@ export interface TableStateMethods {
   setResidualFilters(exprs: FilterExpr[]): void;
   /** Remove the residual condition at `index`. */
   removeResidualFilter(index: number): void;
-  /** Open the config dialog (optionally to a specific tab). */
-  showConfigDialog(tab?: ConfigTab): void;
+  /**
+   * Opens the settings. `tabs` are the tabs it has; by default "groups" and "filters" for `"groups"`,
+   * else "columns", "filters" and "sorters". A table that shows its groups alone (`queryRows` is
+   * `false`) opens at its groups, unless `tab` is `"columns"` or `"sorters"`.
+   */
+  showConfigDialog(tab?: ConfigTab, tabs?: readonly ConfigTab[]): void;
   /** Append a field to the displayed filter fields (deduped). */
   addFilterField(path: string): void;
   /**
