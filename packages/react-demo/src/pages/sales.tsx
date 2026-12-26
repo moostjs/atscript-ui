@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import {
   AsAnalyticalTable,
+  AsChart,
   AsFilters,
   AsNumbers,
   AsPresetPicker,
@@ -110,6 +111,14 @@ function Sales() {
           <AsFilters />
         </div>
         <AsNumbers data-testid="sales-numbers" />
+        <div className="as-page-charts shrink-0" data-testid="sales-charts">
+          <AsChart
+            by={{ field: "soldAt", period: "month" }}
+            total="revenue"
+            data-testid="sales-chart-month"
+          />
+          <AsChart by="country" total="revenue" data-testid="sales-chart-country" />
+        </div>
         <div className="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
           <AsAnalyticalTable label="Sales by group" />
         </div>
