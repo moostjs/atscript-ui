@@ -10,7 +10,7 @@ import { allShortcuts } from "../shortcuts";
  */
 
 /** For the markup of apps: no component renders them. */
-const FOR_APPS = /^as-(page|fpill)(-|$)|^as-status-badge$/;
+const FOR_APPS = /^as-(page|fpill)(-|$)/;
 
 const NOT_IN_LIST = new Set([
   // Parts that other shortcuts are made of.

@@ -7,6 +7,7 @@ import type {
   EnterAction,
   RowAttrsHook,
   RowClassHook,
+  RowStatusHook,
   SelectOn,
 } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
@@ -83,6 +84,8 @@ const props = withDefaults(
      * `aria-*`, `data-*`, `class` and `style` win.
      */
     rowAttrs?: RowAttrsHook;
+    /** The status of the row: a mark at its side. */
+    rowStatus?: RowStatusHook;
   }>(),
   {
     reorderable: true,
@@ -157,7 +160,7 @@ const {
 } = createWindowRows(state, {
   columns: () => columns.value,
   select: () => props.select,
-  hooks: () => ({ rowClass: props.rowClass, rowAttrs: props.rowAttrs }),
+  hooks: () => ({ rowClass: props.rowClass, rowAttrs: props.rowAttrs, rowStatus: props.rowStatus }),
   peekRow: () => viewport.peekRow.value,
 });
 

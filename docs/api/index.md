@@ -273,6 +273,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 `AsSsoProvider` ([Vue](/api/vue-aooth#component-asssoproviders), [React](/api/react-aooth#asssoproviders)) ·
 `AsSsoProviders` ([Vue](/api/vue-aooth#component-asssoproviders), [React](/api/react-aooth#asssoproviders)) ·
 [`asSsoProvidersShortcuts`](/api/ui-styles#by-component) ·
+`AsStatusBadge` ([Vue](/api/vue-table#asstatusbadge), [React](/api/react-table#asstatusbadge)) ·
+[`AsStatusBadgeProps`](/api/react-table#asstatusbadge) (React) ·
+[`asStatusShortcuts`](/api/ui-styles#by-component) ·
 `AsTable` ([Vue](/api/vue-table#astable), [React](/api/react-table#astable)) ·
 `AsTableActions` ([Vue](/api/vue-table#astableactions), [React](/api/react-table#astableactions)) ·
 [`AsTableActionsHandle`](/api/react-table-state#usetableactions) (React) ·
@@ -358,6 +361,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`CellBindings`](/api/vue-table-state#cell-bindings) (Vue) ·
 [`cellDate`](/api/ui-table#cell-text) ·
 [`CellLocale`](/api/vue-table#providecelllocale) (Vue) ·
+`CellStatusMap` ([Vue](/api/vue-table#cellstatusmap), [React](/api/react-table#cellstatusmap)) ·
 [`CellTextOptions`](/api/ui-table#celltextoptions) ·
 [`chartLine`](/api/ui-table#chartline) ·
 [`ChartLine`](/api/ui-table#chartline) ·
@@ -842,6 +846,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `RowHookContext` ([Vue](/api/vue-table#rowhookcontext), [React](/api/react-table#rowhookcontext)) ·
 `RowSelectableHook` ([Vue](/api/vue-table#rowhookcontext), [React](/api/react-table-state)) ·
 `RowSelectableVerdict` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`RowStatusHook` ([Vue](/api/vue-table#cellstatusmap), [React](/api/react-table#cellstatusmap)) ·
 [`rowsToPks`](/api/ui-table#selection)
 
 ### S
@@ -1060,6 +1065,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UI_TYPE`](/api/ui#annotation-key-constants) ·
 [`UI_VALUE_LABEL`](/api/ui#annotation-key-constants) ·
 [`uiFnsValidatorPlugin`](/api/ui-fns#uifnsvalidatorplugin) ·
+`UiStatus` ([Vue](/api/vue-table#cellstatusmap), [React](/api/react-table#cellstatusmap)) ·
+`UiStatusAnswer` ([Vue](/api/vue-table#cellstatusmap), [React](/api/react-table#cellstatusmap)) ·
+`UiStatusInfo` ([Vue](/api/vue-table#cellstatusmap), [React](/api/react-table#cellstatusmap)) ·
 [`UiT`](/api/ui-values#setuilocale) ·
 [`UiTextParams`](/api/ui-values#setuilocale) ·
 [`UiTranslate`](/api/ui-values#setuilocale) ·
@@ -1258,6 +1266,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useCellItems`](/api/react-table-state#value-texts) (React) ·
 `useCellLocale` ([Vue](/api/vue-table-state#value-texts), [React](/api/react-table-state#value-texts)) ·
 [`UseCellLocaleReturn`](/api/react-table-state#value-texts) (React) ·
+[`useCellStatus`](/api/react-table-state#value-texts) (React) ·
 `useCellText` ([Vue](/api/vue-table-state#value-texts), [React](/api/react-table-state#value-texts)) ·
 `useConditionFormat` ([Vue](/api/vue-table-state#useconditionformat), [React](/api/react-table-state#useconditionformat)) ·
 [`UseConditionFormatReturn`](/api/react-table-state#useconditionformat) (React) ·

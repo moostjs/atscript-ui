@@ -1,11 +1,11 @@
 # Replace parts of a table
 
-| To change                                                             | Take                                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------- |
-| one column of one table, a column everywhere, all dates               | [cells.md](cells.md)                                    |
-| colors, spacing, icons, one detail of a class                         | [atscript-ui-styles](../../atscript-ui-styles/SKILL.md) |
-| texts for no rows, failures, loading; classes of rows; dialogs, menus | this file                                               |
-| everything: cards, a `<table>` of yours                               | [own-ui.md](own-ui.md)                                  |
+| To change                                                                                  | Take                                                    |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| one column of one table, a column everywhere, all dates                                    | [cells.md](cells.md)                                    |
+| colors, spacing, icons, one detail of a class                                              | [atscript-ui-styles](../../atscript-ui-styles/SKILL.md) |
+| what is good or bad; texts for no rows, failures, loading; classes of rows; dialogs, menus | this file                                               |
+| everything: cards, a `<table>` of yours                                                    | [own-ui.md](own-ui.md)                                  |
 
 ## Around the rows
 
@@ -20,6 +20,39 @@ On `<AsTable>` and `<AsWindowTable>`:
 | `#selection-banner`, `#cell-__select`, `#header-__select` | `renderSelectionBanner`, `renderSelectCell`, `renderSelectHeader` | [selection.md](selection.md)                                                      |
 
 `<AsTableActions>`: what stands in the button and in an entry of the menu: Vue `#button`, `#menu-item` with `action`, React `renderButton(action)`, `renderMenuItem(action)`.
+
+## The status of cells and rows
+
+What is good or bad on this page, by functions of the view: `good`, `warning`, `error`, `info`, `neutral`, or `{ status, text }` (`text`: the tooltip, and what a screen reader says), or nothing.
+
+```vue
+<script setup lang="ts">
+import { AsTable, AsTableRoot, type CellStatusMap, type UiStatus } from "@atscript/vue-table";
+
+const STATUSES: Record<string, UiStatus> = { paid: "good", overdue: "error" };
+const cellStatus: CellStatusMap<{ status: string; stock: number }> = {
+  status: (row) => STATUSES[row.status],
+  stock: (row) => (row.stock < 10 ? { status: "warning", text: "Running low" } : undefined),
+};
+</script>
+
+<template>
+  <AsTableRoot url="/api/orders">
+    <AsTable
+      :cell-status="cellStatus"
+      :row-status="(row) => (row.status === 'overdue' ? 'error' : undefined)"
+    />
+  </AsTableRoot>
+</template>
+```
+
+React: `cellStatus={cellStatus}`, `rowStatus={(row) => …}`.
+
+- On `<AsTable>` and `<AsWindowTable>`. By column path; a column without a function costs nothing, `null` switches one off.
+- `CellStatusMap<Order>` checks the paths (`"address.city"` too) and the row. Keys of `displayColumns` come after it: `CellStatusMap<Order, "margin">`.
+- Cells of ours: a choice or a boolean becomes a badge, a number or a text gets color and icon, a list keeps its chips. A cell of yours is not touched: it asks `state.cellStatus(row, column)` (React `useCellStatus(row, column)`), and shows `<AsStatusBadge :status :text>word</AsStatusBadge>`, which works anywhere on a page.
+- The mark of a row is not said by a screen reader: show the column it comes from.
+- Do not write a cell, or `rowClass` with colors, only for this.
 
 ## Functions for a row
 

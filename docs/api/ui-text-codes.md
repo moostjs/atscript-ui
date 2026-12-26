@@ -39,6 +39,11 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_MORE`               | `+{count} more`     |
 | `UI_INVALID_VALUE`      | `Invalid value`     |
 | `UI_VALIDATION_FAILED`  | `Validation failed` |
+| `UI_STATUS_GOOD`        | `Good`              |
+| `UI_STATUS_WARNING`     | `Warning`           |
+| `UI_STATUS_ERROR`       | `Error`             |
+| `UI_STATUS_INFO`        | `Information`       |
+| `UI_STATUS_NEUTRAL`     | `Neutral`           |
 
 ## Forms
 

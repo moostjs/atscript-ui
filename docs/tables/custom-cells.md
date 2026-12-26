@@ -4,7 +4,9 @@ description: Write your own table cells in Vue and React - for one column by its
 
 # Cells of Your Own
 
-A status in color, a small picture, a link: write the cell yourself, and the table does the rest. There are three ways, by how far the cell reaches:
+A small picture, a link, two values in one: write the cell yourself, and the table does the rest. If you only want to show which values are good or bad, you need no cell of your own: see [The status of cells and rows](./customization#status).
+
+There are three ways, by how far the cell reaches:
 
 | The cell is for                   | Do this                                                                                                     |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -26,32 +28,30 @@ export interface Order {
     @ui.literalLabel 'paid', 'Paid'
     @ui.literalLabel 'shipped', 'On its way'
     @ui.table.component 'status' // [!code highlight]
+    @ui.table.selectWith 'carrier'
     status: 'open' | 'paid' | 'shipped'
+
+    @ui.table.exclude
+    carrier: string
 }
 ```
 
-Write the component. It makes the `<td>`:
+[`@ui.table.selectWith`](./extra-fields) loads the second field with it. Write the component. It makes the `<td>`:
 
 ::: vue
 
 ```vue
 <!-- src/StatusCell.vue -->
 <script setup lang="ts">
-import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { getCellValue, useCellText } from "@atscript/vue-table";
+import { useCellText } from "@atscript/vue-table";
 
-const props = defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
+defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
 const { cellText } = useCellText();
-
-const COLORS: Record<string, string> = { open: "#8a4b00", paid: "#1b6e3c", shipped: "#555" };
-const color = computed(() => COLORS[String(getCellValue(props.row, props.column.path))]);
 </script>
 
 <template>
-  <td>
-    <strong :style="{ color }">{{ cellText(row, column) }}</strong>
-  </td>
+  <td><strong>{{ cellText(row, column) }}</strong> by {{ row.carrier }}</td>
 </template>
 ```
 
@@ -63,21 +63,17 @@ const color = computed(() => COLORS[String(getCellValue(props.row, props.column.
 // src/status-cell.tsx
 import { useCellText, type AsCellComponentProps } from "@atscript/react-table";
 
-const COLORS: Record<string, string> = { open: "#8a4b00", paid: "#1b6e3c", shipped: "#555" };
-
-export function StatusCell({ row, value, column, cellProps }: AsCellComponentProps) {
+export function StatusCell({ row, column, cellProps }: AsCellComponentProps) {
   const text = useCellText(row, column);
   return (
     <td {...cellProps}>
-      <strong style={{ color: COLORS[String(value)] }}>{text}</strong>
+      <strong>{text}</strong> by {String(row.carrier)}
     </td>
   );
 }
 ```
 
 :::
-
-Fixed colors stay the same in dark mode. With [UnoCSS](https://unocss.dev/), `<strong class="as-status-badge scope-good">` makes a label in a [color of the theme](https://vunor.atscript.dev/guide/colors) that fits both: see [Styles for Your Own Markup](/styling/own-markup).
 
 And give it to the tables under this name:
 

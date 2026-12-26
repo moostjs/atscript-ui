@@ -9,6 +9,8 @@ import {
 import { useSame } from "@atscript/react-form/internal";
 import { isInside } from "../../events";
 import { useAsCellComponents, useAsTableLayout, useAsTableProps, type AsGrid } from "../../hooks";
+import { CellStatusContext } from "../../hooks/context";
+import { gridOf } from "../../hooks/use-as-grid";
 import type { AsTableRenderProps } from "../as-table";
 import type { AsCells } from "../types";
 import { hasNoFocus } from "./as-popover";
@@ -20,9 +22,11 @@ import { useColumnCheck } from "./use-column-check";
 export function Table(props: { grid: AsGrid; className: string; children: ReactNode }) {
   const { grid, className, children } = props;
   return (
-    <table {...useAsTableProps(grid)} className={className}>
-      {children}
-    </table>
+    <CellStatusContext value={gridOf(grid).cellStatus}>
+      <table {...useAsTableProps(grid)} className={className}>
+        {children}
+      </table>
+    </CellStatusContext>
   );
 }
 
@@ -34,7 +38,7 @@ export function useCellRenderers(
   { cells, renderSelectCell }: Pick<AsTableRenderProps, "cells" | "renderSelectCell">,
 ): CellRenderers {
   const { columns } = useAsTableLayout(grid);
-  const components = useAsCellComponents(columns);
+  const components = useAsCellComponents(columns, grid);
   const custom = useSame(cells) ?? NO_CELLS;
   useColumnCheck("cells", custom, columns);
   const ownSelect = !!renderSelectCell;

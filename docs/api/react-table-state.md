@@ -220,7 +220,7 @@ The options are the props of [`<AsTable>`](/api/react-table#astable) that say ho
 | `useAsSelectAll(grid)`                          | What `renderSelectHeader` gets, and `controlProps` for the checkbox                                                                                     |
 | `useAsTableRows(grid)`                          | `rows`, one [`AsRowView`](#asrowview) for each; `bodyProps` for the `<tbody>`; `spaceAbove` and `spaceBelow`, the height of the rows that are not drawn |
 | `useAsTableStatus(grid)`                        | `kind`: `"error"`, `"empty"` or `undefined`. `error`, `retry`, `searchTerm`, `noMatchText`, `hasActiveFilters`, `clearFilters`                          |
-| `useAsCellComponents(columns)`                  | The component of each column, by path, from `types` and `components`                                                                                    |
+| `useAsCellComponents(columns, grid?)`           | The component of each column, by path, from `types` and `components`. With the grid, our cells show its `cellStatus`                                    |
 | `useAsTableMaps()`                              | `types`, `components`, `controls` and the maps for forms, as `<AsTableRoot>` got them                                                                   |
 | `useAsControls({ filterField: AsFilterField })` | The component of the app for a part, else the given one                                                                                                 |
 
@@ -261,7 +261,7 @@ interface AsRowView {
   selectable: boolean;
   /** Why not. */
   reason: string | undefined;
-  /** From `rowClass` and `rowAttrs`. */
+  /** From `rowClass`, `rowAttrs` and `rowStatus`. */
   className: string | undefined;
   attributes: AsRowAttributes | undefined;
   /** In a window table: the place on the screen, `key` for the fastest scrolling. */
@@ -343,7 +343,7 @@ For an input outside of the table, such as a search box: the arrow keys move thr
 function useTableRenderer(given: UseTableRendererOptions, table?: AsTableHandle): ColumnDef[];
 ```
 
-For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
+For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), what values mean (`cellStatus`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
 
 ## Texts and language {#value-texts}
 
@@ -352,6 +352,8 @@ For rows that you draw without `useAsTableGrid()`: tells the table how they are 
 function useCellText(row: AsRow, column: ColumnDef): string;
 /** The texts of a list. `undefined` if there are objects in it. */
 function useCellItems(row: AsRow, column: ColumnDef): string[] | undefined;
+/** What `cellStatus` of the table says of this cell. */
+function useCellStatus(row: AsRow, column: ColumnDef): UiStatusInfo | undefined;
 
 /** The language and the time zone of cells. */
 function useCellLocale(): UseCellLocaleReturn;

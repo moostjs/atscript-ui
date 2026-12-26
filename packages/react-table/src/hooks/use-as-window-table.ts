@@ -20,6 +20,7 @@ import { createRowKeys } from "./row-key";
 import type { AsRow, AsTableHandle } from "./table-types";
 import {
   createGrid,
+  createRowStatus,
   measured,
   rowHooksOf,
   selectOf,
@@ -82,10 +83,11 @@ export function useAsWindowTableGrid<TRow extends Record<string, any> = AsRow>(
           columns: () => columns.value,
           onMetrics: size.onMetrics,
         });
+        const statusOf = createRowStatus(functions);
         const window = createWindowRows(state, {
           columns: () => columns.value,
           select: () => selectOf(live),
-          hooks: () => rowHooksOf(functions, live),
+          hooks: () => rowHooksOf(functions, live, statusOf),
           peekRow: () => viewport.peekRow.value,
         });
         const keep = createKeepRows();

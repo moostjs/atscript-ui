@@ -25,6 +25,7 @@ import { asRowActionsShortcuts } from "./as-row-actions";
 import { asSelectionBannerShortcuts } from "./as-selection-banner";
 import { asSorterShortcuts } from "./as-sorter";
 import { asStepperShortcuts } from "./as-stepper";
+import { asStatusShortcuts } from "./as-status";
 import { asTableActionsShortcuts } from "./as-table-actions";
 import { asTableShortcuts } from "./as-table";
 import { asWindowScrollbarShortcuts } from "./as-window-scrollbar";
@@ -60,6 +61,7 @@ export {
   asSelectionBannerShortcuts,
   asSorterShortcuts,
   asStepperShortcuts,
+  asStatusShortcuts,
   asTableActionsShortcuts,
   asTableShortcuts,
   asWindowScrollbarShortcuts,
@@ -91,6 +93,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asSelectionBannerShortcuts,
   asSorterShortcuts,
   asStepperShortcuts,
+  asStatusShortcuts,
   asTableActionsShortcuts,
   asWindowTableShortcuts,
   asWindowSkeletonShortcuts,

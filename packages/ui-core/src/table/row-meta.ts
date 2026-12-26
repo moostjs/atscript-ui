@@ -1,4 +1,5 @@
 import { createAskApp } from "../ask-app";
+import { resolveRowStatus, rowStatusAttrs, type RowStatusHook } from "./status";
 import type { ReactiveTableState, RowAttrsHook, RowClassHook, RowSelectableVerdict } from "./types";
 
 type Row = Record<string, unknown>;
@@ -8,7 +9,7 @@ export interface RowMeta {
   selectable: RowSelectableVerdict;
   /** The result of the `rowClass` hook. */
   cls: ReturnType<RowClassHook> | undefined;
-  /** The result of the `rowAttrs` hook. */
+  /** The result of the `rowAttrs` hook, and what marks a row with a status. */
   attrs: Record<string, unknown> | undefined;
 }
 
@@ -16,6 +17,7 @@ export interface RowMeta {
 export interface RowHooks {
   rowClass?: RowClassHook;
   rowAttrs?: RowAttrsHook;
+  rowStatus?: RowStatusHook;
 }
 
 /** The state {@link resolveRowMeta} reads; a renderer without a table has none. */
@@ -32,7 +34,8 @@ export const PLAIN_ROW_META: RowMeta = Object.freeze({
 
 /** Whether any row hook is there: without one, no row needs {@link resolveRowMeta}. */
 export function hasRowHooks(state: RowMetaState | undefined, hooks: RowHooks): boolean {
-  return !!state?.rowSelectable.value || !!hooks.rowClass || !!hooks.rowAttrs;
+  const { rowClass, rowAttrs, rowStatus } = hooks;
+  return !!state?.rowSelectable.value || !!rowClass || !!rowAttrs || !!rowStatus;
 }
 
 /**
@@ -53,11 +56,13 @@ export function resolveRowMeta(
     },
   };
   const ask = state?.askApp ?? askAlone;
+  const attrs = hooks.rowAttrs && ask("rowAttrs", () => hooks.rowAttrs!(row, ctx), undefined);
+  const status = hooks.rowStatus && resolveRowStatus(hooks.rowStatus, row, ask);
   return {
     selectable: state?.rowSelectable.value
       ? state.isRowSelectable(row, index)
       : PLAIN_ROW_META.selectable,
     cls: hooks.rowClass && ask("rowClass", () => hooks.rowClass!(row, ctx), undefined),
-    attrs: hooks.rowAttrs && ask("rowAttrs", () => hooks.rowAttrs!(row, ctx), undefined),
+    attrs: status ? { ...attrs, ...rowStatusAttrs(status) } : attrs,
   };
 }

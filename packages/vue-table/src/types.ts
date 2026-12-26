@@ -12,6 +12,7 @@ export type {
   ApplyUrlQueryOptions,
   AsTableErrorKind,
   CellBindings,
+  CellStatusMap,
   ColumnMenuConfig,
   ConfirmOptions,
   ConfirmRequest,
@@ -33,6 +34,7 @@ export type {
   RowHookContext,
   RowSelectableHook,
   RowSelectableVerdict,
+  RowStatusHook,
   SelectAllState,
   SelectOn,
   SelectionResetEvent,
@@ -40,6 +42,9 @@ export type {
   TableNavBridge,
   TableSelection,
   TableValuePickers,
+  UiStatus,
+  UiStatusAnswer,
+  UiStatusInfo,
 } from "@atscript/ui-core/table";
 export { ROW_ACTIONS_PATH, ROW_ACTIONS_TYPE } from "@atscript/ui-core/table";
 export type {
