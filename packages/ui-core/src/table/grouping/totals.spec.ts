@@ -138,6 +138,40 @@ describe("the totals of one place", () => {
     expect([totals.error.value, totals.rows.value.length]).toEqual([null, 1]);
   });
 
+  it("a filter taken back before its answer came: the numbers there are stay", async () => {
+    const { totals, load, state, gate, sent } = await setup({});
+    await load();
+    gate.close();
+    state.filters.value = { channel: eq("web") };
+    state.query();
+    await nextTick();
+    expect(sent).toHaveLength(2);
+    vi.useFakeTimers();
+    state.filters.value = {};
+    await nextTick();
+    vi.advanceTimersByTime(500);
+    vi.useRealTimers();
+    gate.open();
+    await settle();
+    expect([totals.numbers.value.map(lines), totals.outdated.value]).toEqual([[["120"]], false]);
+    // The refresh counted, so it asks again; a filter alone does not.
+    expect(sent).toHaveLength(3);
+
+    sent.length = 0;
+    gate.close();
+    vi.useFakeTimers();
+    for (const value of [[eq("web")], []]) {
+      state.filters.value = value.length > 0 ? { channel: value[0]! } : {};
+      await nextTick();
+      vi.advanceTimersByTime(500);
+    }
+    vi.useRealTimers();
+    gate.open();
+    await settle();
+    expect(sent.map(({ signal }) => signal.aborted)).toEqual([true]);
+    expect([totals.numbers.value.map(lines), totals.outdated.value]).toEqual([[["120"]], false]);
+  });
+
   it("a refresh is not answered by a request from before it", async () => {
     const { totals, load, sent, gate, state } = await setup({});
     await load();

@@ -53,21 +53,6 @@ export function saleRows(): Row[] {
   }));
 }
 
-/**
- * A type as `/meta` serves it, with the marks of dimensions and measures. `serializeMetaType(type)`
- * does the same once `@atscript/db` keeps the two keys: remove this then.
- */
-function serveMarked(type: TAtscriptAnnotatedType) {
-  const options = metaSerializeOptions();
-  return serializeMetaType(type, {
-    ...options,
-    processAnnotation: (a) =>
-      a.key === "db.column.dimension" || a.key === "db.column.measure"
-        ? { key: a.key, value: a.value }
-        : options.processAnnotation!(a),
-  });
-}
-
 /** `rows` in a real database, asked with an address as the client does it, and its definition. */
 export async function openSales(rows: Row[]) {
   const space = createAdapter(":memory:");
@@ -78,7 +63,7 @@ export async function openSales(rows: Row[]) {
   const paths = [...Object.keys(rows[0]!).filter((p) => p !== "address"), "address.city"];
   const fields = Object.fromEntries(paths.map((p) => [p, flags]));
   const def: TableDef = createTableDef({
-    type: serveMarked(SaleRow as unknown as TAtscriptAnnotatedType),
+    type: serializeMetaType(SaleRow as unknown as TAtscriptAnnotatedType, metaSerializeOptions()),
     fields: { ...fields, soldAt: { ...flags, bucketable: true } as never },
     primaryKeys: ["id"],
     preferredId: ["id"],
@@ -93,6 +78,7 @@ export async function openSales(rows: Row[]) {
   });
   return {
     def,
+    insert: (more: Row[]) => table.insertMany(more as never),
     run: async (query: AggregateQuery): Promise<Row[]> => {
       const { filter, controls } = parseUrl(buildUrl(query as never));
       return table.aggregate({ filter, controls: { $groupBy: [], ...controls } } as never) as never;
@@ -121,7 +107,7 @@ export async function startSales(sales: Sales, opts: SalesTableOptions = {}) {
   /** Each request for totals, in order. */
   const sent: { query: AggregateQuery; signal: AbortSignal }[] = [];
   /** Answers wait for `gate.open()` while it is closed. */
-  let held: (() => void)[] | null = null;
+  let held: ((error?: Error) => void)[] | null = null;
   let failure: Error | null = null;
   const gate = {
     close: () => (held = []),
@@ -131,11 +117,15 @@ export async function startSales(sales: Sales, opts: SalesTableOptions = {}) {
       for (const go of waiting) go();
     },
     fail: (error: Error | null) => (failure = error),
+    /** How many answers wait. */
+    held: () => held?.length ?? 0,
+    /** Lets one of them go, or makes it an error. */
+    answer: (at: number, error?: Error) => held!.splice(at, 1)[0]!(error),
   };
   const aggregate = vi.fn(async (query: AggregateQuery, { signal }: { signal: AbortSignal }) => {
     sent.push({ query, signal });
-    const error = failure;
-    if (held) await new Promise<void>((resolve) => held!.push(resolve));
+    let error = failure;
+    if (held) error = (await new Promise<Error | undefined>((go) => held!.push(go))) ?? error;
     if (error) throw error;
     return sales.run(query);
   });

@@ -1,4 +1,4 @@
-import type { TableGroupingInput } from "@atscript/ui-table";
+import type { FieldFilters, TableGroupingInput } from "@atscript/ui-table";
 import { totalKey } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
@@ -12,6 +12,7 @@ import {
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
 import { createMockMeta, stubClient } from "../../__tests__/table-helpers";
+import type { ReactiveTableState } from "../types";
 import { createTableGroups, type GroupRow, type TableGroups } from "./groups";
 import { createTableTotals } from "./totals";
 
@@ -34,9 +35,9 @@ const eq = (value: string) => [{ type: "eq" as const, value: [value] }];
 
 async function setup(
   grouping: TableGroupingInput,
-  { pageSize, ...opts }: SalesTableOptions & { pageSize?: number } = {},
+  { pageSize, own, ...opts }: SalesTableOptions & { pageSize?: number; own?: Sales } = {},
 ) {
-  const table = await startSales(sales, { grouping, ...opts });
+  const table = await startSales(own ?? sales, { grouping, ...opts });
   const groups = createTableGroups(table.state, () => ({ pageSize }));
   const stop = groups.start();
   await table.load();
@@ -54,6 +55,20 @@ const shown = (groups: TableGroups) =>
   });
 const rowOf = (groups: TableGroups, text: string) =>
   groups.rows.value.find((row) => row.kind === "group" && row.text === text) as GroupRow;
+/** Sets the filters as a user does, whose typing has come to its end. */
+async function typeFilters(state: ReactiveTableState, filters: FieldFilters): Promise<void> {
+  vi.useFakeTimers();
+  state.filters.value = filters;
+  await nextTick();
+  vi.advanceTimersByTime(500);
+  vi.useRealTimers();
+}
+/** Sales of 10 each: `A EUR`. */
+const salesOf = (names: string[], from = 1): Row[] =>
+  names.map((name, i) => {
+    const [country, currency] = name.split(" ");
+    return { ...rows[0]!, id: from + i, country, currency, revenue: "10" };
+  });
 const count = (fits: (row: Row) => boolean) => rows.filter(fits).length;
 
 describe("the levels of a table with totals", () => {
@@ -266,6 +281,74 @@ describe("changes", () => {
     expect(shown(groups)).toEqual(before);
   });
 
+  it("a filter taken back before its answer came: the numbers there are stay", async () => {
+    const { state, groups, gate, sent } = await setup({
+      by: ["country", "channel"],
+      totals: [COUNT],
+    });
+    groups.toggle(rowOf(groups, "DE"));
+    await settle();
+    const before = shown(groups);
+    sent.length = 0;
+    gate.close();
+    await typeFilters(state, { channel: eq("web") });
+    expect(sent).toHaveLength(2);
+    await typeFilters(state, {});
+    expect([shown(groups), groups.loading.value]).toEqual([before, false]);
+    expect(sent.map(({ signal }) => signal.aborted)).toEqual([true, true]);
+    gate.open();
+    await settle();
+    expect(shown(groups)).toEqual(before);
+    expect(groups.total.value!.cells[0]!.lines[0]!.text).toBe("120");
+    expect(sent).toHaveLength(2);
+  });
+
+  it("another filter begins with the first page; a refresh, a sort or a total keeps what is there", async () => {
+    const { state, groups } = await setup({ by: ["customerId"], totals: [COUNT] }, { pageSize: 5 });
+    const more = async () => {
+      await groups.loadMore(groups.rows.value.at(-1)!);
+      expect(groups.rows.value).toHaveLength(11);
+    };
+    await more();
+    await groups.refresh();
+    expect(groups.rows.value).toHaveLength(11);
+    groups.sortBy("group");
+    await settle();
+    expect(groups.rows.value).toHaveLength(11);
+    state.grouping.value = { ...state.grouping.value!, totals: [COUNT, SCORE] };
+    await settle();
+    expect(groups.rows.value).toHaveLength(11);
+    await typeFilters(state, { channel: eq("web") });
+    await settle();
+    expect(groups.rows.value).toHaveLength(6);
+    await more();
+    state.searchTerm.value = "";
+    state.resetFilters();
+    state.query();
+    await settle();
+    expect(groups.rows.value).toHaveLength(6);
+  });
+
+  it("the sort by an amount does not go by the currency of the filter before", async () => {
+    const sort = { total: REVENUE, direction: "desc" as const };
+    const { state, groups } = await setup({ by: ["country"], totals: [REVENUE] });
+    await typeFilters(state, { currency: [{ type: "contains", value: ["EU"] }] });
+    await settle();
+    expect(groups.canSort(REVENUE)).toBe(true);
+    // The filter still waits when the sort is chosen, and the sort takes it along.
+    state.filters.value = { currency: [{ type: "contains", value: ["US"] }] };
+    await nextTick();
+    state.grouping.value = { ...state.grouping.value!, sort };
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await settle();
+    const values = groups.rows.value.map((r) =>
+      Number((r as GroupRow).cells[0]!.lines[0]!.entry!.value),
+    );
+    expect(values.length).toBeGreaterThan(2);
+    expect(values).toEqual(values.toSorted((a, b) => b - a));
+  });
+
   it("another total, sort or level closes nothing and loads only what is needed", async () => {
     const { state, groups, sent } = await setup({ by: ["country", "channel"], totals: [COUNT] });
     groups.toggle(rowOf(groups, "DE"));
@@ -330,7 +413,111 @@ describe("changes", () => {
   });
 });
 
+describe("a second currency", () => {
+  const lineTexts = (groups: TableGroups, text: string) =>
+    rowOf(groups, text).cells[0]!.lines.map((l) => l.entry!.refs!.currency);
+
+  it("comes in with another filter, right behind the end of a page", async () => {
+    const own = await openSales(salesOf(["A EUR", "B EUR", "B USD", "C EUR"]));
+    const { state, groups, gate } = await setup(
+      { by: ["country"], totals: [REVENUE] },
+      { own, pageSize: 2 },
+    );
+    await typeFilters(state, { currency: [{ type: "contains", value: ["EU"] }] });
+    await settle();
+    gate.close();
+    await typeFilters(state, {});
+    gate.open();
+    await settle();
+    expect(lineTexts(groups, "B")).toEqual(["EUR", "USD"]);
+    await groups.loadMore(groups.rows.value.at(-1)!);
+    expect(shown(groups).map((line) => line[0])).toEqual(["A", "B", "C"]);
+    expect(lineTexts(groups, "B")).toEqual(["EUR", "USD"]);
+  });
+
+  it("was sold after the first page came: the level is loaded again", async () => {
+    const own = await openSales(salesOf(["A EUR", "B EUR", "C EUR", "D EUR", "E EUR"]));
+    const { groups } = await setup({ by: ["country"], totals: [REVENUE] }, { own, pageSize: 2 });
+    await own.insert(salesOf(["B USD"], 10));
+    // As before the page came: the line over all rows is not loaded again.
+    const known = groups.rows.value.length;
+    expect(known).toBe(3);
+    await groups.loadMore(groups.rows.value.at(-1)!);
+    expect(lineTexts(groups, "B")).toEqual(["EUR", "USD"]);
+    await groups.loadMore(groups.rows.value.at(-1)!);
+    expect(shown(groups).map((line) => line[0])).toEqual(["A", "B", "C", "D", "E"]);
+  });
+});
+
+describe("many levels at once", () => {
+  const isInner = ({ query }: { query: { filter?: object } }) =>
+    Object.keys(query.filter ?? {}).length > 0;
+
+  it("six requests at a time, the first level and the line over all rows before the others", async () => {
+    const { groups, gate, sent } = await setup({ by: ["customerId", "country"], totals: [COUNT] });
+    gate.close();
+    await groups.openAll();
+    expect([sent.length, gate.held()]).toEqual([8, 6]);
+    gate.answer(0);
+    await settle();
+    expect([sent.length, gate.held()]).toEqual([9, 6]);
+
+    // What waits and is not needed any more is never sent, and the refresh does not queue behind it.
+    sent.length = 0;
+    void groups.refresh();
+    await settle();
+    expect(sent.map(isInner)).toEqual([false, false]);
+    gate.open();
+    await settle();
+    await settle();
+    expect(sent).toHaveLength(2 + 13);
+    expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false);
+  });
+
+  it("a level at the top overtakes those that wait", async () => {
+    const { state, groups, gate, sent } = await setup({
+      by: ["customerId", "country"],
+      totals: [COUNT],
+    });
+    gate.close();
+    await groups.openAll();
+    sent.length = 0;
+    createTableTotals(state, () => ({ by: "channel" })).start();
+    await nextTick();
+    expect(sent).toHaveLength(0);
+    gate.answer(0);
+    await settle();
+    expect(sent.map(({ query }) => query.controls.$groupBy)).toEqual([["channel"]]);
+    gate.open();
+    await settle();
+    await settle();
+    expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false);
+  });
+});
+
 describe("refreshes, while the rows are held back", () => {
+  it("a silent one does not swallow a page the user has asked for, nor its error", async () => {
+    const { state, groups, gate } = await setup(
+      { by: ["customerId"], totals: [COUNT] },
+      { pageSize: 5 },
+    );
+    gate.close();
+    const loaded = groups.loadMore(groups.rows.value.at(-1)!);
+    state.query({ silent: true });
+    await nextTick();
+    expect(groups.rows.value.at(-1)).toMatchObject({ kind: "more", loading: true });
+    gate.open();
+    expect(await loaded).toBe(groups.rows.value[5]!.key);
+    expect(groups.rows.value).toHaveLength(11);
+
+    state.query({ silent: true });
+    await settle();
+    gate.fail(new Error("down"));
+    await groups.loadMore(groups.rows.value.at(-1)!);
+    expect(groups.rows.value.at(-1)).toMatchObject({ kind: "failed" });
+    expect(groups.rows.value).toHaveLength(11);
+  });
+
   it("a loud one shows, a silent one does not, and one that fails keeps the numbers", async () => {
     const { state, groups, gate, sent, pages } = await setup({ by: ["country"], totals: [COUNT] });
     const refresh = async (run: () => void) => {
@@ -554,6 +741,44 @@ describe("sorting", () => {
       Number((r as GroupRow).cells[0]!.lines[0]!.entry!.value),
     );
     expect(values).toEqual(values.toSorted((a, b) => b - a));
+  });
+
+  it("a silent refresh of that line fails: the order stays, and a level that needs it asks again", async () => {
+    const sort = { total: REVENUE, direction: "desc" as const };
+    const { state, groups, gate, sent } = await setup(
+      { by: ["country"], totals: [REVENUE] },
+      { query: { forceFilters: { currency: { $regex: "/eur/i" } } } },
+    );
+    const values = () =>
+      groups.rows.value.map((r) => Number((r as GroupRow).cells[0]!.lines[0]!.entry!.value));
+    const refreshBadly = async () => {
+      gate.close();
+      state.query({ silent: true });
+      await nextTick();
+      gate.answer(gate.held() - 1);
+      gate.answer(0, new Error("down"));
+      gate.open();
+      await settle();
+    };
+    await refreshBadly();
+    expect(groups.error.value).toBeNull();
+    sent.length = 0;
+    state.grouping.value = { ...state.grouping.value!, sort };
+    await settle();
+    expect(sent.map(({ query }) => query.controls.$groupBy)).toEqual([
+      ["currency"],
+      ["country", "currency"],
+    ]);
+    const sorted = values().toSorted((a, b) => b - a);
+    expect(values()).toEqual(sorted);
+
+    gate.close();
+    state.query({ silent: true });
+    await nextTick();
+    gate.answer(0, new Error("down"));
+    gate.open();
+    await settle();
+    expect([values(), groups.loading.value, groups.error.value]).toEqual([sorted, false, null]);
   });
 
   it("nothing to wait for: the line and the first level go at once", async () => {

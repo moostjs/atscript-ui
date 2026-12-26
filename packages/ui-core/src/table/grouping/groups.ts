@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@atscript/ui";
+import { stableValueKey, type ColumnDef } from "@atscript/ui";
 import {
   groupFilter,
   groupKey,
@@ -168,6 +168,12 @@ interface Level {
   more: boolean;
   /** What the groups were loaded for; `undefined`: nothing yet. */
   signature: string | undefined;
+  /** The scope of `signature`. */
+  scopeKey: string | undefined;
+  /** How many groups the user asked for with "more", until they are there or refused. */
+  wanted: number;
+  /** The signature for which `settled` turned out to be wrong. */
+  unsettledFor: string | undefined;
   /** Of the last request; with groups: that for more of them. */
   error: Error | null;
   load: Load | undefined;
@@ -177,8 +183,14 @@ const TOP = groupKey([]);
 
 function drop(level: Level | undefined): void {
   level?.load?.abort.abort();
-  if (level) level.load = undefined;
+  if (level) Object.assign(level, { load: undefined, wanted: 0 });
 }
+
+/** Whether two results of one group have their amounts in other currencies or units. */
+const hasOtherRefs = (a: TotalsGroup, b: TotalsGroup): boolean =>
+  Object.entries(a.totals).some(
+    ([key, [entry]]) => stableValueKey(entry?.refs) !== stableValueKey(b.totals[key]?.[0]?.refs),
+  );
 
 export function createTableGroups(
   state: ReactiveTableState,
@@ -194,12 +206,13 @@ export function createTableGroups(
     () => sync(),
   );
 
+  const all = line.view;
+
   /** By the key of the group they are in. Plain: `version` tells of every change. */
   const levels = new Map<string, Level>();
   const open = new Set<string>();
   const version = ref(0);
   let round: Round | null = null;
-  let isRunning = false;
   /** The group `message` is about. */
   let openedLast: string | undefined;
   let openings = 0;
@@ -260,6 +273,13 @@ export function createTableGroups(
 
   function run(next: Round | null): void {
     round = next;
+    // First of all, so that nothing new waits behind them.
+    if (next && plan.value) {
+      for (const level of levels.values()) {
+        if (level.load && level.load.signature !== signatureOf(level.path.length)) cancel(level);
+      }
+    }
+    line.run(next);
     openedLast = undefined;
     sync();
     // Closed levels are kept for the numbers they were loaded for.
@@ -276,7 +296,7 @@ export function createTableGroups(
 
   /** Loads each visible level whose numbers are missing or old. Those in a group follow the group. */
   function sync(): void {
-    if (!isRunning || !round || !plan.value) return;
+    if (!rounds.isRunning() || !round || !plan.value) return;
     const { by } = plan.value;
     const visit = (at: string, path: readonly GroupStep[]) => {
       const depth = path.length;
@@ -291,6 +311,9 @@ export function createTableGroups(
           next: 0,
           more: false,
           signature: undefined,
+          scopeKey: undefined,
+          wanted: 0,
+          unsettledFor: undefined,
           error: null,
           load: undefined,
         };
@@ -299,8 +322,10 @@ export function createTableGroups(
       const signature = signatureOf(depth);
       if (level.signature !== signature) {
         if (level.load?.signature !== signature) load(level, signature);
-        return;
+        if (level.signature !== signature) return;
       }
+      // "More" was asked for, and something in between has cancelled it.
+      if (level.wanted && !level.load) load(level, signature, true);
       for (const { key, group } of level.groups) if (open.has(key)) visit(key, group.path);
     };
     visit(TOP, []);
@@ -310,68 +335,106 @@ export function createTableGroups(
   /** Whether a level can be sorted as asked only with what the line over all rows finds. */
   function needsLine(parent: readonly GroupStep[]): boolean {
     const total = plan.value!.sort?.total;
-    if (!total || !line.isBusy.value) return false;
-    const place = { scope: round!.scope, parent };
+    if (!total) return false;
+    const place = { scope: round!.scope, parent, settled: line.settled(round!) };
     return totalSortIssue(state.tableDef.value!, total, place) !== undefined;
   }
 
-  function load(level: Level, signature: string, isMore = false): void {
+  /** A refresh or a sort does not take back the "more" of the user; another filter does. */
+  function cancel(level: Level): void {
+    const wanted = level.scopeKey === round!.scopeKey ? level.wanted : 0;
     drop(level);
-    if (needsLine(level.path)) return;
+    level.wanted = wanted;
+  }
+
+  function load(level: Level, signature: string, isMore = false): void {
+    cancel(level);
     const silent = isSilent(level);
+    if (needsLine(level.path)) {
+      const isQuiet = silent && !level.wanted;
+      if (line.isComing(round!, !isQuiet)) return;
+      if (isQuiet && line.settled() && !line.settled(round!)) {
+        // The silent refresh of the line has failed: the level keeps its order and its numbers too.
+        level.signature = signature;
+        return;
+      }
+    }
     level.load = { signature, isMore, silent, abort: new AbortController() };
     void ask(level, level.load, round!);
   }
 
-  async function ask(level: Level, mine: Load, { scope, clock, epoch }: Round): Promise<void> {
+  async function ask(level: Level, mine: Load, round: Round): Promise<void> {
     const { signature, isMore, silent, abort } = mine;
+    const { scope, scopeKey, clock, epoch } = round;
     const { totals, sort } = plan.value!;
     const { path: parent, by } = level;
     const limit = pageSizeOf(options().pageSize);
-    const groups = isMore ? [...level.groups] : [];
-    const keys = new Set(groups.map(({ key }) => key));
-    // Loaded again, a level has as many groups as before, one page after the other.
-    const wanted = isMore ? groups.length + 1 : Math.max(limit, level.groups.length);
+    const groups = new Map(isMore ? level.groups.map(({ key, group }) => [key, group]) : []);
+    // Loaded again for the same rows, a level has as many groups as before, page by page.
+    const before = level.scopeKey === round!.scopeKey ? level.groups.length : 0;
+    const wanted = Math.max(limit, before, level.wanted);
+    let settled = level.unsettledFor === signature ? undefined : line.settled(round!);
     let skip = isMore ? level.next : 0;
     let more = true;
     try {
-      while (more && groups.length < wanted) {
+      while (more && groups.size < wanted) {
         const page = await loadTotals(
           state.tableDef.value!,
-          { scope, parent, by, totals, sort, limit, skip, clock, settled: line.settled() },
-          (query) => share.ask(query, { epoch, silent, signal: abort.signal }),
+          { scope, parent, by, totals, sort, limit, skip, clock, settled },
+          (query) =>
+            share.ask(query, {
+              epoch,
+              silent: silent && !level.wanted,
+              isInner: parent.length > 0,
+              signal: abort.signal,
+            }),
         );
         if (level.load !== mine) return;
+        // Rows that came in meanwhile can move a group to the next page. In another currency it is
+        // no copy: the pages so far have cut the groups, and begin again without `settled`.
+        const isCut = page.groups.some((group) => {
+          const known = groups.get(groupKey(group.path));
+          return settled && known && hasOtherRefs(known, group);
+        });
+        if (isCut || page.isUnsettled) {
+          settled = undefined;
+          level.unsettledFor = signature;
+          if (skip > 0) {
+            groups.clear();
+            skip = 0;
+            continue;
+          }
+        }
         skip += page.groups.length;
         for (const group of page.groups) {
-          // Rows that came in meanwhile move a group to the next page.
           const key = groupKey(group.path);
-          if (keys.has(key)) continue;
-          keys.add(key);
-          groups.push({ key, group });
+          if (!groups.has(key)) groups.set(key, group);
         }
         more = page.more && page.groups.length > 0;
       }
-      Object.assign(level, { groups, more, next: skip, error: null });
-      const found = groups.map(({ group }) => group);
-      texts.load(by, found);
+      const found = [...groups].map(([key, group]) => ({ key, group }));
+      Object.assign(level, { groups: found, more, next: skip, error: null });
+      texts.load(by, [...groups.values()]);
     } catch (err) {
       if (level.load !== mine) return;
       // After a silent refresh that failed the numbers stay.
-      if (!silent) {
-        level.error = toError(err);
-        if (!isMore) Object.assign(level, { groups: [], more: false });
-      }
+      if (!silent || level.wanted) level.error = toError(err);
+      if (!silent && !isMore) Object.assign(level, { groups: [], more: false });
     }
-    level.signature = signature;
-    level.load = undefined;
+    Object.assign(level, { signature, scopeKey, load: undefined, wanted: 0 });
     sync();
   }
 
   const rounds = createRounds(state, {
     also: () => (plan.value ? JSON.stringify([plan.value.what, plan.value.keys]) : ""),
-    isAwaited: () => line.loading.value || visibleLevels().some(isOutdated),
+    isAwaited: () => all.loading.value || visibleLevels().some(isOutdated),
     run,
+    drop() {
+      openings++;
+      line.drop();
+      for (const level of levels.values()) drop(level);
+      changed();
+    },
   });
 
   // ── What it shows ───────────────────────────────────────────
@@ -382,16 +445,16 @@ export function createTableGroups(
   };
   const loading = computed(() => {
     const level = top();
-    return line.loading.value || (level !== undefined && isOutdated(level));
+    return all.loading.value || (level !== undefined && isOutdated(level));
   });
   const error = computed(() => {
     const level = top();
-    return line.error.value ?? (level && level.groups.length === 0 ? level.error : null);
+    return all.error.value ?? (level && level.groups.length === 0 ? level.error : null);
   });
   const isEmpty = computed(() => {
     if (!state.grouping.value || loading.value || error.value) return false;
     const level = top();
-    return level ? level.groups.length === 0 : line.rows.value.length === 0;
+    return level ? level.groups.length === 0 : all.rows.value.length === 0;
   });
 
   const rows = computed(() => {
@@ -435,7 +498,7 @@ export function createTableGroups(
       if (level.error) {
         out.push({ kind: "failed", key: `${at} failed`, ...place, error: level.error });
       } else if (level.more) {
-        out.push({ kind: "more", key: `${at} more`, ...place, loading: !!level.load?.isMore });
+        out.push({ kind: "more", key: `${at} more`, ...place, loading: level.wanted > 0 });
       }
     };
     visit(TOP, 0, "");
@@ -472,9 +535,9 @@ export function createTableGroups(
   return {
     rows,
     total: computed(() => {
-      const [all] = line.rows.value;
-      if (!all || error.value || isEmpty.value) return null;
-      const { cells } = all;
+      const [whole] = all.rows.value;
+      if (!whole || error.value || isEmpty.value) return null;
+      const { cells } = whole;
       return { cells, isTall: cells.some(({ lines }) => lines.length > TALL) };
     }),
     totals: computed(() =>
@@ -488,9 +551,7 @@ export function createTableGroups(
     depth: computed(() => plan.value?.by.length ?? 0),
     groupDirection: computed(() => directionOf()),
     loading,
-    outdated: computed(
-      () => loading.value && (rows.value.length > 0 || line.rows.value.length > 0),
-    ),
+    outdated: computed(() => loading.value && (rows.value.length > 0 || all.rows.value.length > 0)),
     error,
     isEmpty,
     message,
@@ -535,17 +596,17 @@ export function createTableGroups(
       if (level.signature !== signature) return undefined;
       const known = new Set(level.groups.map(({ key }) => key));
       level.error = null;
+      level.wanted = known.size + 1;
       if (known.size === 0) level.signature = undefined;
       load(level, signature, known.size > 0);
       changed();
-      while (level.load) await nextChange();
+      while (level.wanted) await nextChange();
       return level.groups.find(({ key }) => !known.has(key))?.key;
     },
     async refresh() {
       share.refreshes++;
-      line.now();
       rounds.now();
-      while (isRunning && loading.value) await nextChange();
+      while (rounds.isRunning() && loading.value) await nextChange();
       return rows.value[0]?.key;
     },
     filterOf(row) {
@@ -564,22 +625,6 @@ export function createTableGroups(
       state.grouping.value = { ...rest, sort: total ? { total, direction } : { direction } };
     },
 
-    start() {
-      isRunning = true;
-      const stopLine = line.start();
-      const stop = rounds.start();
-      return () => {
-        isRunning = false;
-        stop();
-        stopLine();
-        // Unless it starts again at once.
-        queueMicrotask(() => {
-          if (isRunning) return;
-          openings++;
-          for (const level of levels.values()) drop(level);
-          changed();
-        });
-      };
-    },
+    start: () => rounds.start(),
   };
 }
