@@ -45,11 +45,11 @@ if (unionCtx) provide(UNION_CONTEXT_KEY, unionCtx);
 // the "Add" placeholder shows once focus leaves it.
 const editing = provideEditingHold();
 
-// The variant's component in the order a field's is resolved (`resolveComponent`). A fixed value
-// has no input: the shell without one, unless its type names a component.
+// The variant's component in the order a field's is resolved (`resolveComponent`).
 const variantComponent = computed(() => {
   const inner = innerField.value;
   if (!inner) return undefined;
+  // A fixed value has no input: the shell without one, unless its type names a component.
   const isFixed = unionField.value?.unionVariants[localUnionIndex.value]?.fixedValue !== undefined;
   const maps = { components: components?.value, types: isFixed ? undefined : types.value };
   return resolveComponent(inner, maps) ?? (isFixed ? AsFieldShell : undefined);
