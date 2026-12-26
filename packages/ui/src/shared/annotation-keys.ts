@@ -95,6 +95,8 @@ export const DB_COLUMN_PRECISION = "db.column.precision" as const;
 export const DB_COLUMN_VERSION = "db.column.version" as const;
 export const DB_COLUMN_VERSION_TOKEN = "db.column.version.token" as const;
 export const DB_COLUMN_DERIVED = "db.column.derived" as const;
+export const DB_COLUMN_DIMENSION = "db.column.dimension" as const;
+export const DB_COLUMN_MEASURE = "db.column.measure" as const;
 export const DB_COMPUTE = "db.compute" as const;
 export const DB_COMPUTE_HOST = "db.compute.host" as const;
 

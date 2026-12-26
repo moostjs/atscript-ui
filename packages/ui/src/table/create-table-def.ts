@@ -42,7 +42,7 @@ import {
 import { extractValueHelp } from "../value-help/extract-ref";
 import type { UiT } from "../i18n/ui-texts";
 import type { ValueHelpInfo } from "../value-help/types";
-import { totalsSupportOf } from "./totals";
+import { columnTotalsOf, totalsSupportOf } from "./totals";
 import type {
   ColumnDef,
   ColumnValueKind,
@@ -78,6 +78,7 @@ export function createTableDef(
         })
       : new Map<string, TAtscriptAnnotatedType>();
 
+  const totals = totalsSupportOf(meta);
   const columns: ColumnDef[] = [];
   const unlisted: string[] = [];
 
@@ -110,7 +111,8 @@ export function createTableDef(
       }
     }
 
-    columns.push(buildColumn(path, prop, fieldMeta, { options, valueHelpInfo, distinct }));
+    const column = buildColumn(path, prop, fieldMeta, { options, valueHelpInfo, distinct });
+    columns.push(Object.assign(column, columnTotalsOf(prop, fieldMeta, column.valueKind, totals)));
   }
 
   if (DEV && unlisted.length > 0) warnUnlisted(type, unlisted);
@@ -122,7 +124,6 @@ export function createTableDef(
   // Older servers / stub fixtures may omit `preferredId` — fall back to PK
   // so identifier extraction and `$1` substitution stay defined.
   const preferredId = meta.preferredId ?? meta.primaryKeys;
-  const totals = totalsSupportOf(meta);
 
   return {
     type,

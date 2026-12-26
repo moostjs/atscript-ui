@@ -340,7 +340,7 @@ export interface ColumnDef extends MeasurementInfo {
   measure?: boolean;
   /** For a dimension that is a timestamp: the period it is grouped by at first. */
   period?: PeriodUnit;
-  /** For a measure: how it is totalled at first. */
+  /** How the field is totalled at first: every measure, and a dimension with `@ui.table.total`. */
   total?: TotalFn;
 }
 

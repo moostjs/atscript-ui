@@ -18,6 +18,19 @@ export interface Sale {
     @ui.table.total 'avg'
     price?: number
 
+    @db.column.measure
+    shippedAt?: number.timestamp
+
+    @db.column.measure
+    @db.encrypted
+    margin?: number
+
+    @ui.table.exclude
+    @db.column.dimension
+    batch?: string
+
+    note?: string
+
     customer: {
         @db.column.dimension
         @ui.table.total 'countDistinct'
@@ -27,4 +40,15 @@ export interface Sale {
         @ui.table.total 'max'
         age: number
     }
+}
+
+/// a table without marks
+@db.table 'visits'
+@db.http.path '/visits'
+export interface Visit {
+    @meta.id
+    id: number
+    page: string
+    seconds: number
+    at: number.timestamp
 }

@@ -134,10 +134,13 @@ export type {
 export type {
   ColumnDef,
   PaginationControl,
+  PeriodUnit,
   RelationInfo,
   SearchIndexInfo,
   SortControl,
   TableActionsModel,
   TableDef,
+  TableTotalsSupport,
+  TotalFn,
   ValuePickerMode,
 } from "@atscript/ui";
