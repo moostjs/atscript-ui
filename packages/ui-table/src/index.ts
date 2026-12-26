@@ -422,7 +422,7 @@ export {
 } from "./export/export-paging";
 export { resolveExportValue } from "./export/export-value";
 /** @internal Shared with `@atscript/ui-core`. */
-export { exportReader } from "./export/export-value";
+export { exportReader, momentText } from "./export/export-value";
 export type { ExportValue, ExportValues } from "./export/export-values";
 /** @internal Shared with `@atscript/ui-core`. */
 export { exportParts, exportValuesOf, withRefs } from "./export/export-values";

@@ -4,9 +4,10 @@ import { scalarText, type CellTextOptions } from "../cells/cell-text";
 /**
  * What an export writes for a value:
  *
- * - `"cell"`: as the table shows it, `Customer 8 (8)`, `Paid`, `19.99`;
+ * - `"cell"`: as the table shows it, `Customer 8 (8)`, `Paid`, `19.99`, a date as `2026-10-05 12:30`;
  * - `"label"`: a code as its text alone, `Customer 8`; all else as `"cell"`;
- * - `"raw"`: as it is stored, `8`, `paid`, `1999`. In an Excel file dates stay dates.
+ * - `"raw"`: as it is stored, `8`, `paid`, `1999`, a `number.timestamp` in milliseconds. In an Excel
+ *   file dates stay dates.
  */
 export type ExportValue = "cell" | "label" | "raw";
 
@@ -17,6 +18,13 @@ export type ExportValue = "cell" | "label" | "raw";
 export type ExportValues =
   | ExportValue
   | Readonly<Record<string, ExportValue | readonly ExportValue[] | undefined>>;
+
+/**
+ * The types of the columns whose values are dates.
+ *
+ * @internal Shared with `typedSheet`.
+ */
+export const DATE_TYPES: ReadonlySet<string> = new Set(["date", "datetime", "relative"]);
 
 const KNOWN: ReadonlySet<unknown> = new Set<ExportValue>(["cell", "label", "raw"]);
 

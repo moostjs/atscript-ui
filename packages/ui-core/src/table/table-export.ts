@@ -8,6 +8,7 @@ import {
   exportReader,
   exportValuesOf,
   getCellValue,
+  momentText,
   toCsv,
   withStableOrder,
   type CsvOptions,
@@ -22,7 +23,8 @@ import type { ReactiveTableState } from "./types";
 /**
  * Per-cell formatter override. Return `undefined` to fall back to the default. An Excel file can
  * also take a `Date`, or a value with its format: `{ value: 0.25, format: { unit: "kg" } }`; the
- * other formats write the value of these alone, a `Date` as ISO text.
+ * other formats write the value of these alone, a `Date` as `2026-10-05 12:30` in the time zone of
+ * the table.
  */
 export type ExportCellFormatter = (
   value: unknown,
@@ -276,7 +278,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
           path: column.path,
           read: (row: Row): ExportScalar => {
             const out = format(row);
-            return out === undefined ? read(row) : scalarOf(out);
+            return out === undefined ? read(row) : scalarOf(out, textOptions.timeZone);
           },
         };
       }),
@@ -367,10 +369,12 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
 }
 
 /** What a format without cells of its own writes for one. */
-export function scalarOf(cell: XlsxCell): ExportScalar {
-  const value =
-    typeof cell === "object" && cell !== null && !(cell instanceof Date) ? cell.value : cell;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
+export function scalarOf(cell: XlsxCell, timeZone: string | undefined): ExportScalar {
+  const isPlain = typeof cell !== "object" || cell === null || cell instanceof Date;
+  const value = isPlain ? cell : cell.value;
+  if (value instanceof Date) {
+    return momentText(value, timeZone, !isPlain && cell.format?.date === "day");
+  }
   return value ?? null;
 }
 

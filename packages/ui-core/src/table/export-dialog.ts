@@ -502,7 +502,7 @@ export function createExportDialog(
       const usual = exportReader(column, textOptions.value, value);
       return (row: Row) => {
         const out = own(row);
-        return out === undefined ? usual(row) : scalarOf(out);
+        return out === undefined ? usual(row) : scalarOf(out, textOptions.value.timeZone);
       };
     });
     const text = toCsv(

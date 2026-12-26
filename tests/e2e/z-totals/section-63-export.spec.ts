@@ -38,7 +38,9 @@ test("63.1 the code that writes Excel files is loaded with the first export to E
   expect(preloads.filter((href) => WRITER.test(href))).toEqual([]);
   const csv = await save(page, "csv");
   expect(csv.name).toBe("sales.csv");
-  expect(csv.bytes.toString("utf8").split("\r\n")[0]).toContain("Sold at,Country");
+  const [head, first] = csv.bytes.toString("utf8").split("\r\n");
+  expect(head).toContain("Sold at,Country");
+  expect(first).toMatch(/(?:^|,)2\d{3}-\d\d-\d\d \d\d:\d\d(?::\d\d)?,/u);
   expect(loaded).toEqual([]);
   const excel = await save(page, "excel");
   expect(excel.name).toBe("sales.xlsx");

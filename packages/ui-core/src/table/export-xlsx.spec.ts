@@ -116,8 +116,12 @@ describe("the rows", () => {
     };
     const { sheet } = await run(opts);
     expect(sheet("export")[1]!.cells).toEqual(["46300.583333333|#22", null, '0.25|0.0" %"']);
+    // The table is in Berlin.
     const plain = await exportRows({ ...opts, format: "rows" });
-    expect(plain).toMatchObject({ rows: [["2026-10-05T12:00:00.000Z", null, 0.25]] });
+    expect(plain).toMatchObject({ rows: [["2026-10-05 14:00", null, 0.25]] });
+    const day = { value: new Date("2026-10-05T23:00:00Z"), format: { date: "day" } } as const;
+    const days = await exportRows({ ...opts, formatters: { id: () => day }, format: "rows" });
+    expect(days).toMatchObject({ rows: [["2026-10-06", "never", "never"]] });
   });
 
   it("pages go to the file in order, and the file says when it is cut", async () => {

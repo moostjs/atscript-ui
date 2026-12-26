@@ -163,6 +163,7 @@ export interface WallDate {
 interface WallTime extends WallDate {
   h: number;
   mi: number;
+  s: number;
 }
 
 /** The wall-clock reading of `instant` on `tz`'s clock (the local zone when `tz` is unusable). @internal */
@@ -179,6 +180,7 @@ export function wallTimeOf(instant: number, tz: string | undefined): WallTime {
     d: shifted.getUTCDate(),
     h: shifted.getUTCHours(),
     mi: shifted.getUTCMinutes(),
+    s: shifted.getUTCSeconds(),
   };
 }
 

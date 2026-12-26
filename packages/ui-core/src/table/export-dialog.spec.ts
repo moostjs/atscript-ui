@@ -46,7 +46,12 @@ const ROWS: Row[] = [
 ];
 
 /** A table of orders with `total` rows (`null`: nobody knows), of which `rows` are loaded. */
-async function orders(rows = ROWS, total: number | null = rows.length, columns = COLUMNS) {
+async function orders(
+  rows = ROWS,
+  total: number | null = rows.length,
+  columns = COLUMNS,
+  timeZone?: string,
+) {
   const fetch = vi.fn(async () => ({
     data: rows,
     count: total ?? rows.length + 1,
@@ -55,7 +60,7 @@ async function orders(rows = ROWS, total: number | null = rows.length, columns =
     pages: 1,
     ...(total === null && { more: true }),
   }));
-  const { state } = startTableState({ columns, queryFn: fetch as never });
+  const { state } = startTableState({ columns, queryFn: fetch as never, timeZone });
   await state.queryImmediate();
   await flushPromises();
   state.valueText = (column: Pick<ColumnDef, "valueHelpInfo">, key: unknown) =>
@@ -283,6 +288,31 @@ describe("the preview", () => {
     run();
     expect(exported()).toMatchObject({ csv: { bom: true }, filename: "orders 2026-10-05.csv" });
     expect(exported().columns).toBeUndefined();
+  });
+
+  // WHY: a CSV file had moments in milliseconds, whatever was chosen for the names.
+  it("has moments in the time zone of the table, in the file as in the preview, also with IDs", async () => {
+    const paidAt = Date.UTC(2026, 9, 5, 22, 30);
+    const columns = [
+      ...COLUMNS.slice(0, 2),
+      mockColumn("paidAt", { label: "Paid", type: "datetime", valueKind: "timestamp" }),
+      mockColumn("due", { label: "Due", type: "date" }),
+      mockColumn("seen", { label: "Seen" }),
+    ];
+    const rows = [{ id: 1, customerId: 8, paidAt, due: "2026-10-05", seen: 0 }];
+    const { state } = await orders(rows, 1, columns, "Europe/Berlin");
+    const given = { formatters: { seen: () => new Date(paidAt + 5_000) } };
+    const { csv, set, run, exported } = open(state, given);
+    set({ names: "raw" });
+    expect(csv.value!.text.split("\r\n")[1]).toBe(
+      "1,8,2026-10-06 00:30,2026-10-05,2026-10-06 00:30:05",
+    );
+    run();
+    const file = await createTableExport(state).exportRows({ ...given, ...exported() });
+    expect(file.format === "csv" && file.csv.slice(1).trimEnd()).toBe(csv.value!.text);
+    // Code can ask for the number.
+    const raw = await createTableExport(state).exportRows({ format: "rows", values: "raw" });
+    expect(raw).toMatchObject({ rows: [[1, 8, paidAt, "2026-10-05", 0]] });
   });
 
   it("shows what has changed", async () => {

@@ -8,13 +8,13 @@ description: The dialog of the export button - what the user can change, the pre
 
 The user sees how many rows there are and which filters are set, and can change:
 
-| Setting  | Choices                                                                                                                                                                                |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| File     | Excel, CSV                                                                                                                                                                             |
-| Contents | Rows, [Groups](./export#groups), Both. Only in a table with a `grouping`                                                                                                               |
-| Names    | How a [reference](./filter-pickers#dictionary-bindings) such as a customer is written: as in the table, Name, ID, or Name and ID in two columns. Only if a column has one              |
-| Also     | [Totals](./export#totals) below, a [sheet with the filters](./export#filters). Totals only if the server has some                                                                      |
-| Columns  | Switches single columns off, and sets how each name is written. A status is written as its text or as its code. To add or move a column, the user changes the [table](./config-dialog) |
+| Setting  | Choices                                                                                                                                                                                                                 |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File     | Excel, CSV                                                                                                                                                                                                              |
+| Contents | Rows, [Groups](./export#groups), Both. Only in a table with a `grouping`                                                                                                                                                |
+| Names    | How a [reference](./filter-pickers#dictionary-bindings) such as a customer is written: as in the table, Name, ID, or Name and ID in two columns. Only if a column has one. [Dates](./export#csv-dates) stay as they are |
+| Also     | [Totals](./export#totals) below, a [sheet with the filters](./export#filters). Totals only if the server has some                                                                                                       |
+| Columns  | Switches single columns off, and sets how each name is written. A status is written as its text or as its code. To add or move a column, the user changes the [table](./config-dialog)                                  |
 
 Below that stand the first rows of the file, as they will be written. They come from the rows and groups that the table has loaded, so the dialog asks the server for nothing.
 

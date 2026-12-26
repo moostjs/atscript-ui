@@ -75,4 +75,15 @@ describe("exportReader", () => {
     expect(written(fee, null, "raw")).toBeNull();
     expect(written(mockColumn("x"), { a: 1 }, "raw")).toBe('{"a":1}');
   });
+
+  it("a moment is milliseconds only as it is stored", () => {
+    const paidAt = mockColumn("paidAt", { type: "datetime", valueKind: "timestamp" });
+    const at = Date.UTC(2026, 9, 5, 12, 30);
+    const read = (as: ExportValue) => exportReader(paidAt, { timeZone: "UTC" }, as)({ paidAt: at });
+    expect([read("cell"), read("label"), read("raw")]).toEqual([
+      "2026-10-05 12:30",
+      "2026-10-05 12:30",
+      at,
+    ]);
+  });
 });

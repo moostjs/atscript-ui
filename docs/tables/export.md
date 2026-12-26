@@ -191,11 +191,11 @@ All are optional. They are props of `<AsExportButton>` too, except the last two:
 
 `values` says what a file has of a value, for all columns or by path:
 
-|                           | a customer         | a status | an amount in cents |
-| ------------------------- | ------------------ | -------- | ------------------ |
-| `"cell"`, as in the table | `Ada Lovelace (7)` | `Paid`   | `19.99`            |
-| `"label"`, the text alone | `Ada Lovelace`     | `Paid`   | `19.99`            |
-| `"raw"`, as it is stored  | `7`                | `paid`   | `1999`             |
+|                           | a customer         | a status | an amount in cents | a moment, in CSV   |
+| ------------------------- | ------------------ | -------- | ------------------ | ------------------ |
+| `"cell"`, as in the table | `Ada Lovelace (7)` | `Paid`   | `19.99`            | `2026-10-05 12:30` |
+| `"label"`, the text alone | `Ada Lovelace`     | `Paid`   | `19.99`            | `2026-10-05 12:30` |
+| `"raw"`, as it is stored  | `7`                | `paid`   | `1999`             | `1791203400000`    |
 
 ```ts fragment
 const file = await exportRows({
@@ -208,18 +208,18 @@ Two of them make two columns, here "Customer ID" and "Customer". A path that is 
 
 ## What is written {#cell-values}
 
-| Value                                               | In Excel                                                                        | In CSV                                                           |
-| --------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| a fixed value, a boolean                            | the [label](./value-labels), "Yes" or "No"                                      | the same                                                         |
-| a [reference](./filter-pickers#dictionary-bindings) | the text as in the cell: "Ada Lovelace (7)"                                     | the same                                                         |
-| a number                                            | a number, shown with its digits and [unit](./cells#numbers)                     | `1250.5`, without the unit                                       |
-| an amount                                           | a number, shown as `EUR 1,250.50`                                               | `1250.5`                                                         |
-| an amount [in cents](./cells#numbers)               | the same in the main unit                                                       | `19.99` for `1999`. A formatter gets `1999`                      |
-| a day, `string.day`                                 | a date, in the style of the reader's Excel                                      | `2026-10-05`                                                     |
-| a moment, `number.timestamp`                        | a date with its time, in the [time zone](./date-filters#time-zone) of the table | **milliseconds**, `1767225600000`. Give it a formatter, as below |
-| a list                                              | the texts with ", " between them                                                | the same                                                         |
-| an object                                           | JSON                                                                            | the same                                                         |
-| nothing                                             | an empty cell                                                                   | an empty field                                                   |
+| Value                                               | In Excel                                                                        | In CSV                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| a fixed value, a boolean                            | the [label](./value-labels), "Yes" or "No"                                      | the same                                                              |
+| a [reference](./filter-pickers#dictionary-bindings) | the text as in the cell: "Ada Lovelace (7)"                                     | the same                                                              |
+| a number                                            | a number, shown with its digits and [unit](./cells#numbers)                     | `1250.5`, without the unit                                            |
+| an amount                                           | a number, shown as `EUR 1,250.50`                                               | `1250.5`                                                              |
+| an amount [in cents](./cells#numbers)               | the same in the main unit                                                       | `19.99` for `1999`. A formatter gets `1999`                           |
+| a day, `string.day`                                 | a date, in the style of the reader's Excel                                      | `2026-10-05`                                                          |
+| a moment, `number.timestamp`                        | a date with its time, in the [time zone](./date-filters#time-zone) of the table | `2026-10-05 12:30`, in the same time zone: [dates in CSV](#csv-dates) |
+| a list                                              | the texts with ", " between them                                                | the same                                                              |
+| an object                                           | JSON                                                                            | the same                                                              |
+| nothing                                             | an empty cell                                                                   | an empty field                                                        |
 
 **Beside each amount whose currency is in another field stands a column with that currency**, unless it is exported anyway. So nobody adds euros to dollars unseen. A unit in another field has the same.
 
@@ -235,12 +235,13 @@ const file = await exportRows({
   formatters: {
     profit: (value, column, row) => Number(row.total) - Number(row.cost),
     weight: (value) => ({ value: Number(value) / 1000, format: { unit: "kg", digits: 1 } }),
-    paidAt: (value) => new Date(Number(value)),
+    // The server has seconds here.
+    paidAt: (value) => new Date(Number(value) * 1000),
   },
 });
 ```
 
-`{ value, format }` is a number or a date with [its format in Excel](/api/ui-table#createxlsx), and a `Date` is a day with its time. A CSV file has the value alone, and a `Date` as `2026-10-05T12:30:00.000Z`. `formatCell` is asked for every column that has no formatter of its own.
+`{ value, format }` is a number or a date with [its format in Excel](/api/ui-table#createxlsx), and a `Date` is a day with its time. A CSV file has the value alone, and a `Date` as any other moment: `2026-10-05 12:30`. For another form return a text, such as `date.toISOString()`. `formatCell` is asked for every column that has no formatter of its own.
 
 ## Excel {#excel}
 
@@ -281,6 +282,16 @@ With `filters: true` the last sheet says what the user had set: the filters in w
 
 ```ts fragment
 const file = await exportRows({ filename: "orders", csv: { bom: true } });
+```
+
+### Dates {#csv-dates}
+
+**A CSV file has a moment as `2026-10-05 12:30` in the [time zone](./date-filters#time-zone) of the table, and only `values: "raw"` writes its milliseconds.** In the dialog, "ID" is about names, so dates stay readable there.
+
+Spreadsheets read this as a date, and as a text it still sorts by time. Seconds are there if they are not zero: `2026-10-05 12:30:07`. A day is `2026-10-05`. For a program that needs the exact number, name the column:
+
+```ts fragment
+const file = await exportRows({ values: { createdAt: "raw" } });
 ```
 
 ### Formulas {#formula-escaping}

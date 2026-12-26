@@ -20,6 +20,7 @@ import {
 import { computeDefaultColumnWidth } from "../columns/column-widths";
 import { measureRefs } from "../grouping/normalize";
 import {
+  DATE_TYPES,
   exportParts,
   storedText,
   withRefs,
@@ -84,8 +85,6 @@ export function storedCell(column: ColumnDef, value: unknown): XlsxCell {
 
 const isNumeric = ({ type, valueKind }: ColumnDef): boolean =>
   type === "number" || (valueKind !== undefined && NUMERIC_VALUE_KINDS.has(valueKind));
-
-const DATE_TYPES = new Set(["date", "datetime", "relative"]);
 
 /**
  * A number, a date or a plain text of `column`; `read` gives its currency and unit.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { ColumnDef, ValueLabelArrangement } from "@atscript/ui";
-import { resolveExportValue } from "./export-value";
+import { momentText, resolveExportValue } from "./export-value";
 import { mockColumn } from "../__tests__/helpers";
 
 const col = (overrides: Partial<ColumnDef> = {}) => mockColumn("x", { label: "X", ...overrides });
@@ -63,10 +63,45 @@ describe("resolveExportValue", () => {
     expect(resolveExportValue(col(), row([true, false]), { t })).toBe("Ja, Nein");
   });
 
-  it("renders a Date as ISO 8601", () => {
-    expect(resolveExportValue(col(), row(new Date("2026-01-02T03:04:05.000Z")))).toBe(
-      "2026-01-02T03:04:05.000Z",
+  // WHY: a CSV file had 1791203400000, which nobody can read and no spreadsheet takes for a date.
+  it("a moment is a date and a time on the clock of the zone, the seconds only when there are some", () => {
+    const written = (value: unknown, type: ColumnDef["type"] = "datetime", timeZone = "UTC") =>
+      resolveExportValue(col({ type }), row(value), { timeZone });
+    const at = Date.UTC(2026, 9, 5, 12, 30);
+    expect(written(at)).toBe("2026-10-05 12:30");
+    expect(written(at + 7_999)).toBe("2026-10-05 12:30:07");
+    expect(written(at + 999)).toBe("2026-10-05 12:30");
+    expect(written(at, "datetime", "Asia/Kolkata")).toBe("2026-10-05 18:00");
+    // It says "3 days ago" in the table.
+    expect(written(at, "relative")).toBe("2026-10-05 12:30");
+    expect(written(new Date(at).toISOString())).toBe("2026-10-05 12:30");
+    expect(written(new Date(at), "text")).toBe("2026-10-05 12:30");
+    // Not set, as the table shows it.
+    expect(written(0)).toBeNull();
+    expect(written(new Date(Number.NaN))).toBeNull();
+    expect(written("soon")).toBe("soon");
+  });
+
+  it("a day is the same in every zone, and a moment in a column of days is its day there", () => {
+    const written = (value: unknown, timeZone: string) =>
+      resolveExportValue(col({ type: "date" }), row(value), { timeZone });
+    for (const zone of ["America/New_York", "Asia/Tokyo"]) {
+      expect(written("2026-10-05", zone)).toBe("2026-10-05");
+      expect(written("10/05/2026", zone)).toBe("2026-10-05");
+    }
+    const evening = Date.UTC(2026, 9, 5, 22, 30);
+    expect(written(evening, "America/New_York")).toBe("2026-10-05");
+    expect(written(evening, "Asia/Tokyo")).toBe("2026-10-06");
+  });
+
+  it("the texts of moments sort in the order of time", () => {
+    const start = Date.UTC(2026, 11, 31, 22, 59);
+    const texts = Array.from({ length: 200 }, (_, i) =>
+      momentText(new Date(start + i * 37_000), "Europe/Berlin"),
     );
+    expect(texts.every((text, i) => i === 0 || texts[i - 1]! < text!)).toBe(true);
+    expect(texts[0]).toBe("2026-12-31 23:59");
+    expect(texts[2]).toBe("2027-01-01 00:00:14");
   });
 
   it("JSON-encodes objects", () => {

@@ -740,7 +740,7 @@ function resolveExportValue(
 ): ExportScalar;
 ```
 
-The value of a cell for a file: words where the cell shows words, as a label or `Yes`. Numbers and decimals stay plain, a `Date` becomes an ISO text, a list its items with commas, another object JSON. With the `textOptions` of a table, the file reads like the screen.
+The value of a cell for a file: words where the cell shows words, as a label or `Yes`. Numbers and decimals stay plain, a moment becomes `2026-10-05 12:30` in the `timeZone` of `opts` and a day `2026-10-05`, a list its items with commas, another object JSON. With the `textOptions` of a table, the file reads like the screen.
 
 ## Cell texts {#cell-text}
 
