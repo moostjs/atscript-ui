@@ -40,18 +40,23 @@ function onOpenAutoFocus(event: Event) {
       <slot name="button" />
     </PopoverTrigger>
     <PopoverPortal>
+      <!-- Reka names it by its button with `aria-labelledby`, which would win over the label. -->
       <PopoverContent
-        class="as-grouping-panel"
-        :class="{ 'as-grouping-panel-add': isAdd }"
-        :aria-label="label"
-        :aria-labelledby="undefined"
-        tabindex="-1"
+        as-child
         :side-offset="4"
         :collision-padding="8"
         align="start"
         @open-auto-focus="onOpenAutoFocus"
       >
-        <slot :close="close" />
+        <div
+          class="as-grouping-panel"
+          :class="{ 'as-grouping-panel-add': isAdd }"
+          :aria-label="label"
+          :aria-labelledby="undefined"
+          tabindex="-1"
+        >
+          <slot :close="close" />
+        </div>
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>

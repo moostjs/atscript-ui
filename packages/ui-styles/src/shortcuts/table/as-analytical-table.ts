@@ -22,6 +22,8 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
       "table-auto border-separate border-spacing-0 [--as-group-indent:1.6em] max-sm:[--as-group-indent:0.9em]",
     // The focus ring of a button is as large as its cell.
     "[&_:is(th,td)]:": "align-top !overflow-visible",
+    // One line, beside the button that brings the usual totals.
+    "[&_thead_th]:": "align-middle",
     // The sticky first cell takes the color of its row.
     "[&_:is(thead,tfoot)_tr]:": "bg-inherit",
     // The color of the page, which the primary scope of the table would tint in dark mode.
