@@ -78,12 +78,14 @@ The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup
 
 - [Columns](./config-dialog): order, width, and which are shown
 - [Built-in Cells](./cells) and [Cells of Your Own](./custom-cells)
+- [Good or Bad](./customization#status): an overdue order in red, with an icon
 - [Fields a Cell Needs](./extra-fields)
 - [Columns the Server Does Not Know](./display-columns)
 
 ## Totals
 
 - [Totals per Group](./totals): the revenue by country, channel and month, down to the single rows
+- [KPI Tiles](./kpis): large numbers, better or worse than last year, or than a target
 - [Charts](./charts): bars, columns, lines with a trend, donuts; a click filters the page
 - [Totals in Your Own Design](./own-totals): the same numbers in your cards, lists and tables
 - [Your Own Chart](./own-charts): any chart library, with our data and filters

@@ -89,6 +89,10 @@ Without `types` the values are written the same way, but every cell is a plain t
 
 A cell shows the words for a value where the type has them: the label of a fixed value, the text of a referenced row, or [a text that the row keeps](/forms/reference-texts#a-code-with-a-text-of-the-row-ui-valuelabel). The texts of references are loaded with one request for each page of rows. Until they are there, and when there is none, the cell shows the code.
 
+## Good and bad values
+
+A paid order in green, a low stock with a warning sign: `cellStatus` gives a value a color and an icon. See [The status of cells and rows](./customization#status).
+
 ## Empty, long and wrong values {#unexpected-values}
 
 | Value                                                                             | The cell                                                                     |

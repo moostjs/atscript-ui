@@ -117,7 +117,7 @@ This gives two charts side by side, and one below the other on a phone:
 
 - A field alone as `total` takes the total from its [annotation](./totals#marks), else the sum. For the number of rows write `{ fn: "count", field: "*" }`.
 - Each chart is a [card](#card), and has room for [controls of yours](#tools) in its head.
-- `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too. `<AsNumbers>` and `<AsAnalyticalTable>` go into the same table, and follow the same filters.
+- `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too. [KPI tiles](./kpis) and [`<AsAnalyticalTable>`](./totals) go into the same table, and follow the same filters.
 
 ## Which type {#types}
 
@@ -348,7 +348,7 @@ Rows without a country have a bar of their own, "empty". A click on it finds the
 
 Euros and dollars never share an axis. **A chart shows one currency at a time**, and has a small switch in its head when there are more. It starts with the one that most rows have. When a link or a view has already chosen a bar, it starts with a currency of the chosen rows.
 
-The switch belongs to this chart. It sets no filter, and does not change the other charts. After a filter to one currency there is no switch. Units, such as kilograms and pieces, work in the same way.
+The switch belongs to this chart. It sets no filter, and does not change the other charts. After a filter to one currency there is no switch. With [KPI tiles](./kpis#currencies) in the same table, their switch is the one for all charts. Units, such as kilograms and pieces, work in the same way.
 
 The field with the currency or unit has to be a dimension, as for [every total](./totals#currencies).
 
@@ -421,6 +421,7 @@ With a head of your own there are no tools: the whole line is yours. A title of 
 
 ## Next steps
 
+- [KPI Tiles](./kpis): a few large numbers above the charts. A click on one shows it in the charts
 - [Your Own Chart](./own-charts): another drawing, or any chart library, with our data and filters
 - [Totals per Group](./totals): the same numbers as a table that opens
 - [Totals in Your Own Design](./own-totals): cards and tables of your own

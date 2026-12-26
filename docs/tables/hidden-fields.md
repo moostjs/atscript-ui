@@ -149,9 +149,10 @@ The server adds up [totals](/tables/totals) with the rights of the user who is s
 - **A hidden field makes no groups and has no total.** It is missing in the bar, in the menus and in the settings. A request that asks for it all the same is refused.
 - If the hidden field holds the [currency](/tables/totals#currencies) of an amount, this amount has no total either.
 - **A [chart](/tables/charts) by such a field, or of it, is not on the page** for this user. In [a chart of your own](/tables/own-charts#own), ask `hasNothing`.
+- **A [KPI tile](/tables/kpis) of such a field** is left out, and the others stay.
 - **If a user may see none of the fields to group by or to total**, the table says so in place of the groups: "There are no totals to show for you here."
 
-The `grouping` of your page, or a chart, can name such a field for the users who see it. For the others it is left out, and reported once, with the `source` `"model"`. A name that is misspelled is reported in the same way.
+The `grouping` of your page, a chart or a KPI tile can name such a field for the users who see it. For the others it is left out, and reported once, with the `source` `"model"`. A name that is misspelled is reported in the same way.
 
 ## Filters of your page {#forcefilters-and-forcesorters}
 

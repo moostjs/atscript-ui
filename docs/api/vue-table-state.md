@@ -447,7 +447,7 @@ The parts of our filter bar and dialogs have no composables of their own. Replac
 
 ## Groups and totals {#totals}
 
-For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guides: [Totals in Your Own Design](/tables/own-totals), [Your Own Chart](/tables/own-charts).
+For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guides: [Totals in Your Own Design](/tables/own-totals), [Your Own Chart](/tables/own-charts), [KPI tiles without our look](/tables/kpis#own).
 
 ### `useTableTotals()` {#usetabletotals}
 
@@ -529,6 +529,178 @@ interface TotalCell {
   lines: TotalLine[];
 }
 ```
+
+### `useTableKpis()` {#usetablekpis}
+
+```typescript
+function useTableKpis(options: MaybeRefOrGetter<TableKpisOptions>): UseTableKpisReturn;
+```
+
+All of the [KPI tiles](/tables/kpis) but their elements: the numbers, what they are compared with, and a line of months. The options are the props of [`<AsKpis>`](/api/vue-table#askpis). All members but the functions are refs. Guide: [Without our look](/tables/kpis#own).
+
+#### `TableKpisOptions`
+
+| Option    | Default                     | Meaning                                                |
+| --------- | --------------------------- | ------------------------------------------------------ |
+| `tiles`   | required                    | The tiles, in their order                              |
+| `compare` | required                    | `"year"`, `"before"` or `false` (type `PeriodCompare`) |
+| `date`    | the only `number.timestamp` | The timestamp to compare by                            |
+| `total`   | —                           | The `total` of the chosen tile, for `isChosen`         |
+
+#### `KpiTile` {#kpitile}
+
+```typescript
+interface KpiTile {
+  /** `"revenue"` with its own total, or `{ fn: "count", field: "*" }`. */
+  total: string | GroupingTotal;
+  /** In place of the label of the field. */
+  label?: string;
+  /** Which way is good. Without it the change is grey. */
+  better?: "more" | "less";
+  /** Worse by up to this part is a warning, by more an error. Default `0.05`. */
+  tolerance?: number;
+  /** Your own rule, in place of `better` and `tolerance`. */
+  status?: (of: KpiJudged) => UiStatusAnswer;
+  /** What the number should be. Nothing, or not more than 0: the tile shows the change. */
+  target?: (of: KpiTargetFor) => number | null | undefined;
+}
+/** All amounts in the main unit: euros, not cents. */
+interface KpiJudged {
+  value: number;
+  /** The number of the period before; `null` for none. */
+  before: number | null;
+  /** `0.032` for +3.2%; `null` when `before` is `null`, 0 or less. */
+  change: number | null;
+  target: number | undefined;
+}
+interface KpiTargetFor {
+  /** The currency that shows; `undefined` for a number without one. */
+  currency: string | undefined;
+  unit: string | undefined;
+  /** The period in milliseconds, `end` is the first moment after it. A running one ends now. */
+  start: number | undefined;
+  end: number | undefined;
+  /** What the user has filtered, by field. */
+  filters: FieldFilters;
+}
+```
+
+A `target` that is not needed for every currency or filter returns nothing: [A target](/tables/kpis#target). [`UiStatusAnswer`](/api/vue-table#cellstatusmap) is what a status of a cell can be, too.
+
+#### `UseTableKpisReturn`
+
+| Member               | Holds                                                                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`              | One `Kpi` for each tile, without those of fields that this user may not see. They are there from the start, before their numbers                                                   |
+| `period`             | The text above: `KpiPeriod`. `undefined` before the first numbers, and without a timestamp                                                                                         |
+| `switches`           | One `KpiSwitch` for each field with more than one currency or unit: as a rule one or none. While these tiles are on the page, the charts follow it and have no `refs` of their own |
+| `hasLines`           | The tiles have a line, or a place for it. `false` when the server cannot [group by month](/tables/kpis#servers)                                                                    |
+| `loading`            | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                  |
+| `outdated`           | The same, and old numbers are there meanwhile                                                                                                                                      |
+| `error`, `refresh()` | Why there are no numbers, else `null`; asks again                                                                                                                                  |
+| `hasNothing`         | This user may not see any of the totals: leave out all of it                                                                                                                       |
+
+```typescript
+interface Kpi {
+  /** For your list: it never changes. */
+  key: string;
+  /** The `total` as you wrote it, for a click. */
+  asked: string | GroupingTotal;
+  total: GroupingTotal;
+  /** `undefined` for the number of rows. */
+  column: ColumnDef | undefined;
+  /** `"Revenue"`. Empty until the table knows its fields, unless the tile has a `label`. */
+  label: string;
+  /** `"EUR"`, `"all currencies"`; empty when the table has only one. */
+  refText: string;
+  /** `"€302,290"`, or `"–"` for no value; empty before the first number. */
+  text: string;
+  /** `"€302,290.15"` */
+  exact: string;
+  /** In the main unit of the currency. */
+  value: number | null;
+  before: number | null;
+  target: number | undefined;
+  /** `undefined`: nothing to compare with, or not loaded yet. */
+  change: KpiChange | undefined;
+  /** `undefined`: fewer than two months with a value, or not loaded yet. */
+  line: KpiLine | undefined;
+  isChosen: boolean;
+  /** What has not come yet. */
+  loading: { number: boolean; change: boolean; line: boolean };
+}
+interface KpiChange {
+  /** `"+3.2%"`, `"96%"` of a target, `"+€1,234.00"` from zero; empty when there is only a `note`. */
+  text: string;
+  /** With its word, for a screen reader. `undefined`: grey, without an icon. */
+  status: { status: UiStatus; text: string } | undefined;
+  /** `"from €293,051"`, `"of the target €313,000"`, `"nothing before"`. */
+  note: string;
+}
+/** For an SVG with `viewBox="0 0 100 100"`. */
+interface KpiLine {
+  path: string;
+  /** From the line down to zero, to fill. */
+  area: string;
+  /** The months with a value. */
+  points: KpiLinePoint[];
+  /** The last one. */
+  end: KpiLinePoint;
+}
+interface KpiLinePoint {
+  key: string;
+  /** In percent, from the left and from the top. */
+  x: number;
+  y: number;
+  /** `"Oct 2025: €24,310"` */
+  text: string;
+}
+interface KpiPeriod {
+  /** `"1 Jan – 9 Oct 2026"` */
+  text: string;
+  /** `"compared with 1 Jan – 9 Oct 2025."`, or why nothing is compared. */
+  note: string;
+  /** `"Lines: Oct 2025 – Sep 2026."` */
+  lines: string;
+  /** Why nothing is compared. */
+  why: KpiWhyNot | undefined;
+}
+type KpiWhyNot =
+  | "all" // the date has no filter
+  | "open" // the filter has no first day
+  | "several" // several periods
+  | "unclear" // the filter says no time
+  | "ahead" // the period is still to come
+  | "other" // another filter cuts one of the two periods
+  | "nothing" // no rows before
+  | "begins"; // the table begins too late
+/** The switch between the currencies. */
+interface KpiSwitch {
+  key: string;
+  /** `"Currency"`: the label of the field. */
+  label: string;
+  /** `{ value, text, isDisabled }`: a currency without rows now cannot be chosen. */
+  refs: KpiRef[];
+  /** The one that shows. */
+  ref: string | undefined;
+  /** More than five: better a list than buttons. */
+  isList: boolean;
+  set: (value: string) => void;
+}
+interface KpiRef {
+  value: string;
+  text: string;
+  isDisabled: boolean;
+}
+```
+
+#### `kpiPointAt()` {#kpipointat}
+
+```typescript
+function kpiPointAt(line: KpiLine | undefined, event: PointerEvent): KpiLinePoint | undefined;
+```
+
+The month of a line nearest to the pointer. Call it in `@pointermove` of the element around the line. For a finger it is `undefined`: that one scrolls.
 
 ### `useTableChart()` {#usetablechart}
 

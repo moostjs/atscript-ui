@@ -523,18 +523,18 @@ Put it inside `<AsTableRoot>` with a [`grouping`](./totals#grouping), like `<AsC
 
 **`points`**, in the order to draw them:
 
-| Field                    | What it is                                                                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`                    | For your list. It stays with its value when new numbers come                                                                                             |
-| `text`                   | `"DE"`, `"March 2026"`, "Others", in the language of the user                                                                                            |
-| `value`                  | `"DE"`, `"2026-03-01"`: the first day of the period. `null` for rows without a value, `undefined` for "Others"                                           |
-| `label`                  | The amount as a text: `"€20,880.50"`, or "no value"                                                                                                      |
-| `size`                   | The amount as a number, to draw with. **It can be `null`**: an average of no rows is not zero. To calculate, take `entry.value`                          |
-| `entry`                  | The value from the server with its currency: `{ value: "20880.50", refs: { currency: "EUR" } }`. A `decimal` is a text, so that no cent is lost          |
-| `isChosen`, `canChoose`  | The filter chooses it; a click can set a filter                                                                                                          |
-| `isRest`, `isEmptyGroup` | "Others"; the rows without a value                                                                                                                       |
-| `start`, `share`         | For a drawing in HTML: where the bar begins and how long it is, in percent of the axis. It is right for amounts below zero too                           |
-| `part`, `partText`       | Its percent of the whole, `43.81`, and the text, `\"44%\"`. `null` and `\"\"` where the points do not add up to a whole: averages, or amounts below zero |
+| Field                    | What it is                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`                    | For your list. It stays with its value when new numbers come                                                                                         |
+| `text`                   | `"DE"`, `"March 2026"`, "Others", in the language of the user                                                                                        |
+| `value`                  | `"DE"`, `"2026-03-01"`: the first day of the period. `null` for rows without a value, `undefined` for "Others"                                       |
+| `label`                  | The amount as a text: `"€20,880.50"`, or "no value"                                                                                                  |
+| `size`                   | The amount as a number, to draw with. **It can be `null`**: an average of no rows is not zero. To calculate, take `entry.value`                      |
+| `entry`                  | The value from the server with its currency: `{ value: "20880.50", refs: { currency: "EUR" } }`. A `decimal` is a text, so that no cent is lost      |
+| `isChosen`, `canChoose`  | The filter chooses it; a click can set a filter                                                                                                      |
+| `isRest`, `isEmptyGroup` | "Others"; the rows without a value                                                                                                                   |
+| `start`, `share`         | For a drawing in HTML: where the bar begins and how long it is, in percent of the axis. It is right for amounts below zero too                       |
+| `part`, `partText`       | Its percent of the whole, `43.81`, and the text, `"44%"`. `null` and `""` where the points do not add up to a whole: averages, or amounts below zero |
 
 **The rest of the chart:**
 
@@ -543,7 +543,7 @@ Put it inside `<AsTableRoot>` with a [`grouping`](./totals#grouping), like `<AsC
 | `title`, `period`               | `"Revenue by week"`, `"week"`. The period can be longer than you asked for: [at most 60](./charts#periods)                                |
 | `type`                          | How to draw it. It can be [another one than you asked for](./charts#types), so take this one                                              |
 | `trend`                         | With the option `trend`: `{ from, to, perStep, label }`, the [straight line](./charts#trend) and its text. `undefined` when there is none |
-| `whole`                         | All points together, with \"Others\": `{ value, label }`. `undefined` where they do not add up                                            |
+| `whole`                         | All points together, with "Others": `{ value, label }`. `undefined` where they do not add up                                              |
 | `ticks`, `zero`                 | The round numbers of the axis, `{ value, text, place }`. Places are in percent                                                            |
 | `choose(point)`, `clear()`      | Sets the filter, or takes it back                                                                                                         |
 | `hasChoice`                     | Something is chosen, perhaps a value inside of "Others". Pale the points that are not                                                     |

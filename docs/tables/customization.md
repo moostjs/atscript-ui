@@ -382,6 +382,7 @@ All rows are shown, and only the row in question goes without the answer:
 | `sortValue` of a [display column](/tables/display-columns) | is sorted like one without a value                                                   |
 | `enabled` of an [own action](/tables/row-actions)          | does not have the action                                                             |
 | `href` of an own action, also an empty address             | has the action without a link: it runs `onInvoke`. Without `onInvoke` it is left out |
+| `status`, `target` of a [KPI tile](/tables/kpis)           | is a tile, which stays grey, or shows its change                                     |
 | [`@ui.table.fn.*`](/tables/annotations)                    | has no such class, style or attribute. The fixed ones of the type stay               |
 
 ::: vue

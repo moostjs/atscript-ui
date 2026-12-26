@@ -1,0 +1,542 @@
+---
+description: KPI tiles above a table, for Vue and React - revenue, orders or costs with one large number each, better or worse than last year or than the period before, a target, and a click that changes the charts.
+---
+
+# KPI Tiles
+
+Revenue is €302,290. Is that good? A bare number does not say. A KPI tile does: it shows one large number, and whether it is **better or worse** than before.
+
+```text
+1 Jan – 9 Oct 2026 compared with 1 Jan – 9 Oct 2025.      [ EUR | CHF | USD ]
+
+Revenue             EUR   │  Shipping cost       EUR   │  Sales     all currencies
+€302,290                  │  €24,180                   │  4,812
+✓ +3.2%  from €293,051    │  ⚠ +4.1%  from €23,228     │  ✓ +6.0%  from 4,540
+▁▂▂▃▂▄▅▄▅▆▅▆              │  ▂▂▃▂▃▃▄▃▄▄▅▄              │  ▁▂▃▂▃▄▄▅▄▅▆▆
+```
+
+- **The change** is green, yellow or red, with an icon and a word for screen readers.
+- **The small line** has the last twelve full months: a trend, or one lucky month? Under the pointer each month has its amount.
+- **The text above** says what is compared with what.
+- **The tiles follow the filters** of the table. With the filter "France" they compare France with France.
+
+## The page {#page}
+
+Mark the fields as for a [table with totals](./totals#marks): a number that a tile shows is a `@db.column.measure`, the date and the currency are a `@db.column.dimension`.
+
+```atscript
+// src/sale.as
+@db.table 'sales'
+export interface Sale {
+    @meta.id
+    @db.default.increment
+    id: number
+
+    @meta.label 'Country'
+    @db.column.dimension
+    country?: string
+
+    @meta.label 'Sold at'
+    @db.column.dimension
+    soldAt: number.timestamp
+
+    @meta.label 'Currency'
+    @db.column.dimension
+    currency: db.currencyCode
+
+    @meta.label 'Revenue'
+    @db.column.measure
+    @db.amount.currency.ref 'currency'
+    revenue: decimal
+
+    @meta.label 'Shipping cost'
+    @db.column.measure
+    @db.amount.currency.ref 'currency'
+    shippingCost: decimal
+}
+```
+
+Put `<AsKpis>` into a table with a [`grouping`](./totals#grouping); the empty one, `{}`, is enough. Let the page start with a period, here this year. Without one there is nothing to compare:
+
+::: vue
+
+```vue
+<!-- src/SalesPage.vue -->
+<script setup lang="ts">
+import { AsFilters, AsKpis, AsTableRoot, type KpiTile } from "@atscript/vue-table";
+
+const tiles: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: "shippingCost", better: "less" },
+  { total: { fn: "count", field: "*" }, label: "Sales", better: "more" },
+];
+</script>
+
+<template>
+  <AsTableRoot
+    url="/api/sales"
+    :grouping="{}"
+    :filters="{ soldAt: [{ type: 'eq', value: ['year'] }] }"
+    :filter-fields="['soldAt', 'country', 'currency']"
+    :query-rows="false"
+  >
+    <AsFilters />
+    <AsKpis compare="year" :tiles="tiles" />
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/sales-page.tsx
+import { AsFilters, AsKpis, AsTableRoot, type KpiTile } from "@atscript/react-table";
+
+const TILES: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: "shippingCost", better: "less" },
+  { total: { fn: "count", field: "*" }, label: "Sales", better: "more" },
+];
+
+export const SalesPage = () => (
+  <AsTableRoot
+    url="/api/sales"
+    defaultGrouping={{}}
+    defaultFilters={{ soldAt: [{ type: "eq", value: ["year"] }] }}
+    defaultFilterFields={["soldAt", "country", "currency"]}
+    queryRows={false}
+  >
+    <AsFilters />
+    <AsKpis compare="year" tiles={TILES} />
+  </AsTableRoot>
+);
+```
+
+:::
+
+- **`total` is written as for a [chart](./charts#page).** A field alone takes the total from its annotation, else the sum. `{ fn: "count", field: "*" }` is the number of rows.
+- `label` is another name for the tile.
+- **`date` names the timestamp to compare by.** You need it only when the table has several. It has to be a `number.timestamp`.
+- **Take four tiles at most.** So many fit in one line, and when everything is important, nothing is. On a phone two stand in a line.
+- `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too.
+
+## What to compare with {#compare}
+
+`compare` has no default, because only you know what is fair for your numbers:
+
+| `compare`  | March 2026 is compared with | 1 to 9 October with | Take it for                                                      |
+| ---------- | --------------------------- | ------------------- | ---------------------------------------------------------------- |
+| `"year"`   | March 2025                  | the same days 2025  | everything with a season: a shop, a hotel, heating               |
+| `"before"` | February 2026               | 1 to 9 September    | what grows month by month: a young product, subscriptions        |
+| `false`    | nothing                     | nothing             | a number that says enough alone, or that has a [target](#target) |
+
+A shop that compares December with November looks great every year, and one that compares January with December looks lost. That is why the choice is part of your page, and TypeScript reports when it is missing. Two `<AsKpis>` on a page can compare in two ways.
+
+**A period that still runs is compared fairly**, only up to the same day and minute: on 9 October, "this year" is compared with 1 January to 9 October of last year. The large number, too, counts only until now.
+
+**`"before"` takes a period of the same length:** whole months go back by as many months, anything else by its days. So a week is compared with the week before, Monday with Monday. With `"year"` the dates are the same and the weekdays are not.
+
+The days are those of the [time zone](./date-filters#time-zone) of the table.
+
+## Good or bad {#better}
+
+More revenue is good, more shipping cost is not. `better` says it:
+
+| `better`  | The change is                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| `"more"`  | green when the number has grown, yellow when it has fallen by up to 5%, red when it fell more  |
+| `"less"`  | the other way round                                                                            |
+| _missing_ | grey: right for a number such as the average price, where neither more nor less is good itself |
+
+A change below 0.5% is grey too, as "No change". `tolerance` moves the border between yellow and red: `{ total: "revenue", better: "more", tolerance: 0.1 }` is red only when more than 10% is lost.
+
+For a rule of your own, give the tile a function `status` in place of both. It returns one of the five words of the [status of cells](./customization#status), a word with a text that says why, or nothing for grey:
+
+::: vue
+
+```ts
+// src/sales-tiles.ts
+import type { KpiTile } from "@atscript/vue-table";
+
+export const revenue: KpiTile = {
+  total: "revenue",
+  status: ({ value, change }) => {
+    if (value < 10_000) return { status: "error", text: "Below the costs of the shop" };
+    return change !== null && change > 0 ? "good" : "warning";
+  },
+};
+```
+
+:::
+
+::: react
+
+```ts
+// src/sales-tiles.ts
+import type { KpiTile } from "@atscript/react-table";
+
+export const revenue: KpiTile = {
+  total: "revenue",
+  status: ({ value, change }) => {
+    if (value < 10_000) return { status: "error", text: "Below the costs of the shop" };
+    return change !== null && change > 0 ? "good" : "warning";
+  },
+};
+```
+
+:::
+
+- It gets `value`, `before`, `change` and `target`. A `change` of `0.032` is +3.2%; it is `null` when there is [no percentage](#no-percentage).
+- **Amounts are in the main unit**, euros and not cents, also for an [amount stored in cents](./cells#numbers).
+- It is asked when there is something to judge by: a number of before, or a target.
+
+## A target {#target}
+
+With a `target` the tile says how much of it is reached, "96% of the target €313,000", in place of the change:
+
+::: vue
+
+```ts
+// src/target.ts
+import type { KpiTargetFor, KpiTile } from "@atscript/vue-table";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+// We plan 1,100 euros a day, in all countries together.
+function plan({ currency, start, end, filters }: KpiTargetFor) {
+  const isAll = Object.keys(filters).every((field) => ["soldAt", "currency"].includes(field));
+  if (!isAll || currency !== "EUR" || !start || !end) return undefined;
+  return ((end - start) / DAY) * 1_100;
+}
+
+export const revenue: KpiTile = { total: "revenue", better: "more", target: plan };
+```
+
+:::
+
+::: react
+
+```ts
+// src/target.ts
+import type { KpiTargetFor, KpiTile } from "@atscript/react-table";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+// We plan 1,100 euros a day, in all countries together.
+function plan({ currency, start, end, filters }: KpiTargetFor) {
+  const isAll = Object.keys(filters).every((field) => ["soldAt", "currency"].includes(field));
+  if (!isAll || currency !== "EUR" || !start || !end) return undefined;
+  return ((end - start) / DAY) * 1_100;
+}
+
+export const revenue: KpiTile = { total: "revenue", better: "more", target: plan };
+```
+
+:::
+
+It is a function, as a target belongs to a period, a currency and a choice of rows:
+
+- **`start` and `end` are the period in milliseconds.** A period that still runs ends now, so on 9 October the plan above asks for nine days of October, not for 31. Both are missing when the filter is no single period.
+- **`filters` are those of the user.** The target of the whole company says nothing once somebody has chosen France.
+- **Return nothing when there is no target.** The tile then shows the change, if you `compare`.
+- `better` and `tolerance` work as above: with `better: "more"`, 96% is yellow and 94% is red.
+
+## Choose a tile for the charts {#choose}
+
+The charts below can show the number of the tile that the user clicks. Hold it in your page, and give it to both:
+
+::: vue
+
+```vue
+<!-- src/SalesOverview.vue -->
+<script setup lang="ts">
+import { AsChart, AsKpis, type GroupingTotal, type KpiTile } from "@atscript/vue-table";
+import { ref } from "vue";
+
+const tiles: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: "shippingCost", better: "less" },
+];
+const total = ref<string | GroupingTotal>("revenue");
+</script>
+
+<template>
+  <AsKpis v-model:total="total" compare="year" :tiles="tiles" />
+  <AsChart by="soldAt" :total="total" />
+  <AsChart by="country" :total="total" />
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/sales-overview.tsx
+import { AsChart, AsKpis, type GroupingTotal, type KpiTile } from "@atscript/react-table";
+import { useState } from "react";
+
+const TILES: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: "shippingCost", better: "less" },
+];
+
+export function SalesOverview() {
+  const [total, setTotal] = useState<string | GroupingTotal>("revenue");
+  return (
+    <>
+      <AsKpis compare="year" tiles={TILES} total={total} onTotalChange={setTotal} />
+      <AsChart by="soldAt" total={total} />
+      <AsChart by="country" total={total} />
+    </>
+  );
+}
+```
+
+:::
+
+The tiles are buttons then, and the chosen one is marked. Without `total` they are no buttons. A click sets no filter, so it is not in the [address](./url-state).
+
+It works the other way too: a [click in a chart](./charts#click) filters the page, and the tiles follow. A click on March compares March.
+
+## Several currencies {#currencies}
+
+**The tiles show one currency at a time**, and never add euros and dollars up. When there are several, one switch stands above the tiles, **for the tiles and all charts of the table**. The charts then have no switch of their own.
+
+- It starts with the currency that most rows have.
+- A currency without rows under the filter stays in its place, but cannot be chosen. If it was the chosen one, the tiles show another until the filter goes.
+- More than five currencies are a list in place of buttons.
+- **A number without a currency counts all rows**, whatever the switch says. The tile "Sales" says so: "all currencies".
+
+All currencies side by side are in the line "Total" of the [table with totals](./totals#currencies). Units, such as kilograms and pieces, work in the same way.
+
+## When there is no percentage {#no-percentage}
+
+A wrong percentage is worse than none. Where a comparison would not be fair, the numbers stay and the text above says why:
+
+| It says                                                       | Because                                                                                                                             |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| "Choose a period to compare it with an earlier one."          | the date has no filter                                                                                                              |
+| "Choose its first day as well to compare it."                 | the filter has only an end: "on or before 9 October"                                                                                |
+| "Choose one to compare it."                                   | the filter has several periods: March or May                                                                                        |
+| "This filter on Sold at cannot be compared."                  | it says no time, such as "is empty"                                                                                                 |
+| "There is nothing to compare yet."                            | the period is still to come                                                                                                         |
+| "Another filter limits the time, so nothing is compared."     | a [filter of your page](./forced-scope) or from the address cuts one of the two periods. One that cuts nothing off does not disturb |
+| "There is nothing in 2025 to compare with."                   | the period before has no rows                                                                                                       |
+| "The data begin only on 14 Mar 2025, so nothing is compared." | the table had no rows until a good part of the period before was over. A year against nine months would be a growth that never was  |
+
+A single tile can be without a percentage too:
+
+- **"nothing before"**: only this number had no value then.
+- **From zero, or from a loss**, there is no honest percentage. The tile shows the difference as an amount: "+€1,234.00 from €0.00".
+
+Each of these texts has a [code](/api/ui-text-codes#key-figures), for a [translation](/guide/i18n).
+
+## A server that can do less {#servers}
+
+A controller of [Atscript DB](https://db.atscript.dev/api/calendar-buckets) does all of this. Another server may not, and says so in [`/meta`](/api/ui-tables#metaresponse). The tiles then leave a part out:
+
+| The server cannot    | The tiles                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| group by month       | have no line, and are lower. The number, the change and the target stay              |
+| count rows           | have none for the number of rows. The others stay                                    |
+| filter by the `date` | have no change and no line. The [console](/api/errors#tables) says it in development |
+
+It needs a server that can total at all: see the [limits](./totals#limits) of the table with totals. A user who may not see a field [has no tile for it](./hidden-fields#totals).
+
+## Your own content of a tile {#tile}
+
+To change what stands in a tile, keep the frame, the switch and the text above, and write the rest:
+
+::: vue
+
+```vue
+<!-- src/PlainTiles.vue -->
+<script setup lang="ts">
+import { AsKpis, AsStatusBadge, type KpiTile } from "@atscript/vue-table";
+
+const tiles: KpiTile[] = [{ total: "revenue", better: "more" }];
+</script>
+
+<template>
+  <AsKpis compare="year" :tiles="tiles">
+    <template #tile="{ kpi }">
+      <span>{{ kpi.label }}</span>
+      <strong>{{ kpi.text || "…" }}</strong>
+      <AsStatusBadge v-if="kpi.change?.status" v-bind="kpi.change.status">
+        {{ kpi.change.text }}
+      </AsStatusBadge>
+      <span>{{ kpi.change?.note }}</span>
+    </template>
+  </AsKpis>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/plain-tiles.tsx
+import { AsKpis, AsStatusBadge, type KpiTile } from "@atscript/react-table";
+
+const TILES: KpiTile[] = [{ total: "revenue", better: "more" }];
+
+export const PlainTiles = () => (
+  <AsKpis
+    compare="year"
+    tiles={TILES}
+    renderTile={({ label, text, change }) => (
+      <>
+        <span>{label}</span>
+        <strong>{text || "…"}</strong>
+        {change?.status && <AsStatusBadge {...change.status}>{change.text}</AsStatusBadge>}
+        <span>{change?.note}</span>
+      </>
+    )}
+  />
+);
+```
+
+:::
+
+- **A tile can be a button, so put only `<span>` and the like into it**, no `<div>` and no link.
+- All texts are finished, in the language of the user. What `kpi` holds is in the reference for [Vue](/api/vue-table-state#usetablekpis) and [React](/api/react-table-state#usetablekpis).
+- **Tiles in a card of yours** need no frame: put the class [`as-no-card`](./charts#card) on them or around them.
+
+## Without our look {#own}
+
+`useTableKpis()` gives all of it without an element: the numbers, the changes, the lines and the currencies. Use it in a component inside `<AsTableRoot>`:
+
+::: vue
+
+```vue
+<!-- src/KeyFigures.vue -->
+<script setup lang="ts">
+import { useTableKpis } from "@atscript/vue-table";
+
+const { tiles, period, switches, error, refresh, hasNothing } = useTableKpis({
+  compare: "year",
+  tiles: [
+    { total: "revenue", better: "more" },
+    { total: "shippingCost", better: "less" },
+  ],
+});
+</script>
+
+<template>
+  <section v-if="!hasNothing" aria-label="Key figures">
+    <p role="status">{{ period?.text }} {{ period?.note }}</p>
+    <select
+      v-for="one in switches"
+      :key="one.key"
+      :aria-label="one.label"
+      :value="one.ref"
+      @change="one.set(($event.target as HTMLSelectElement).value)"
+    >
+      <option
+        v-for="{ value, text, isDisabled } in one.refs"
+        :key="value"
+        :value="value"
+        :disabled="isDisabled"
+      >
+        {{ text }}
+      </option>
+    </select>
+    <p v-if="error" role="alert">
+      The key figures did not load. <button type="button" @click="refresh">Try again</button>
+    </p>
+    <dl v-else>
+      <div v-for="{ key, label, exact, text, change, line } in tiles" :key="key">
+        <dt>{{ label }}</dt>
+        <dd :title="exact">{{ text || "…" }}</dd>
+        <dd v-if="change">
+          {{ change.status?.text }} <b :class="change.status?.status">{{ change.text }}</b>
+          {{ change.note }}
+        </dd>
+        <svg v-if="line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path :d="line.path" />
+        </svg>
+      </div>
+    </dl>
+  </section>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/key-figures.tsx
+import { useTableKpis } from "@atscript/react-table";
+
+export function KeyFigures() {
+  const { tiles, period, switches, error, refresh, hasNothing } = useTableKpis({
+    compare: "year",
+    tiles: [
+      { total: "revenue", better: "more" },
+      { total: "shippingCost", better: "less" },
+    ],
+  });
+  if (hasNothing) return null;
+  return (
+    <section aria-label="Key figures">
+      <p role="status">
+        {period?.text} {period?.note}
+      </p>
+      {switches.map(({ key, label, ref, refs, set }) => (
+        <select key={key} aria-label={label} value={ref} onChange={(e) => set(e.target.value)}>
+          {refs.map(({ value, text, isDisabled }) => (
+            <option key={value} value={value} disabled={isDisabled}>
+              {text}
+            </option>
+          ))}
+        </select>
+      ))}
+      {error ? (
+        <p role="alert">
+          The key figures did not load. <button onClick={refresh}>Try again</button>
+        </p>
+      ) : (
+        <dl>
+          {tiles.map(({ key, label, exact, text, change, line }) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd title={exact}>{text || "…"}</dd>
+              {change && (
+                <dd>
+                  {change.status?.text} <b className={change.status?.status}>{change.text}</b>{" "}
+                  {change.note}
+                </dd>
+              )}
+              {line && (
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path d={line.path} />
+                </svg>
+              )}
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+```
+
+:::
+
+- **Color alone is not enough:** show `change.status.text` too, "Good" or "Error", at least to a screen reader.
+- **Draw a switch**, or name the currency with `refText`. The charts of the table follow yours, and hide their own.
+- **For a line that answers to the pointer**, `kpiPointAt(line, event)` gives the month below it, with its text.
+- Everything else, such as `loading` and `hasLines`, is in the reference for [Vue](/api/vue-table-state#usetablekpis) and [React](/api/react-table-state#usetablekpis).
+
+Plain totals without a comparison need no KPI: the line "Total" of the [table with totals](./totals) has them, and [`useTableTotals()`](./own-totals#cards) gives them for a card of yours.
+
+## Next steps
+
+- [Charts](./charts): the same numbers by month and by country
+- [Totals per Group](./totals): the table below, with all currencies side by side
+- [The status of cells and rows](./customization#status): the same five words in a table

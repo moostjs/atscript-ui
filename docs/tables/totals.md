@@ -16,10 +16,10 @@ How much did we sell in each country, through which channel, in which month? Thi
 | &emsp;&emsp;February&nbsp;2026 |                       €5,500.00 |     160 |  140 |
 | **Total**                      | CHF&nbsp;4,210.00<br>€20,880.50 |     608 |  489 |
 
-You mark the fields in the type and put two components on the page. You get:
+You mark the fields in the type and put one component on the page. You get:
 
 - totals over **all** rows that match the filters, added up by the server
-- large numbers on top, and a line "Total" below
+- a line "Total" below, over all of these rows
 - a bar and column menus where the user chooses other groups, periods and totals
 - one line for each currency, never a sum of euros and dollars
 
@@ -84,7 +84,7 @@ The server needs nothing else. A [table controller](/guide/server) of Atscript D
 
 ## The page {#page}
 
-Give the table a `grouping`, and put `<AsNumbers>` and `<AsAnalyticalTable>` into it:
+Give the table a `grouping`, and put `<AsAnalyticalTable>` into it:
 
 ::: vue
 
@@ -94,7 +94,6 @@ Give the table a `grouping`, and put `<AsNumbers>` and `<AsAnalyticalTable>` int
 import {
   AsAnalyticalTable,
   AsFilters,
-  AsNumbers,
   AsTableRoot,
   type TableGroupingInput,
 } from "@atscript/vue-table";
@@ -110,7 +109,6 @@ const grouping: TableGroupingInput = { by: ["country", "channel", "soldAt"] };
     :query-rows="false"
   >
     <AsFilters />
-    <AsNumbers />
     <AsAnalyticalTable label="Sales by group" />
   </AsTableRoot>
 </template>
@@ -125,7 +123,6 @@ const grouping: TableGroupingInput = { by: ["country", "channel", "soldAt"] };
 import {
   AsAnalyticalTable,
   AsFilters,
-  AsNumbers,
   AsTableRoot,
   type TableGroupingInput,
 } from "@atscript/react-table";
@@ -140,7 +137,6 @@ export const SalesPage = () => (
     queryRows={false}
   >
     <AsFilters />
-    <AsNumbers />
     <AsAnalyticalTable label="Sales by group" />
   </AsTableRoot>
 );
@@ -148,7 +144,7 @@ export const SalesPage = () => (
 
 :::
 
-- **All parts follow the same filters.** A filter, a search or [a filter of your page](./forced-scope) changes the numbers on top and the groups together.
+- **All parts follow the same filters.** A filter, a search or [a filter of your page](./forced-scope) changes the groups, the line "Total", and the [KPI tiles](./kpis) and [charts](./charts) of the same table.
 - **`queryRows` is `false` because this page shows no rows.** The table then does not ask for them. If `<AsTable>` stands on the page as well, leave it out.
 - `label` is the name of the table for screen readers.
 
@@ -162,7 +158,7 @@ Without a height, the table is as long as its groups. In a box with a height the
 </div>
 ```
 
-If something else stands in the same box, such as `<AsNumbers>`, make the box a flex column.
+If something else stands in the same box, make the box a flex column.
 
 ## Groups and totals at the start {#grouping}
 
@@ -244,40 +240,6 @@ The tab "Groups and totals" of the [settings](./config-dialog#the-settings) has 
 - **A name that is too long** ends with "…". The function beside it always stays. The whole name comes in a small bubble: under a mouse that rests, at the focus of the keyboard, and at a long tap.
 - **In a high contrast theme**, as Windows has them, the system chooses the colors. Icons, the chosen entry of a menu and the place where a dragged row goes stay visible.
 
-## The numbers on top {#numbers}
-
-`<AsNumbers>` shows the same totals over all rows, large. With `totals` it shows others, for example only two of them:
-
-::: vue
-
-```vue
-<AsNumbers
-  :totals="[
-    { fn: 'sum', field: 'revenue' },
-    { fn: 'count', field: '*' },
-  ]"
-/>
-```
-
-:::
-
-::: react
-
-```tsx fragment
-<AsNumbers
-  totals={[
-    { fn: "sum", field: "revenue" },
-    { fn: "count", field: "*" },
-  ]}
-/>
-```
-
-:::
-
-After a filter to one currency each number keeps its height, so that nothing below it moves.
-
-It works without `<AsAnalyticalTable>` too, above a normal table of rows. Give the table a `grouping`; `{}` is enough.
-
 ## From a group to its rows {#rows}
 
 A group of the last level opens its rows: a dialog shows them in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too.
@@ -288,7 +250,7 @@ To show the rows on a page of their own, or in a dialog of your own, see [The ro
 
 ## Several currencies and units {#currencies}
 
-Euros and dollars are never added up. When the currency stands in another field (`@db.amount.currency.ref`), each group has **one line for each currency**. The line "Total" and `<AsNumbers>` do the same. A unit in another field (`@db.unit.ref`) works in the same way: kilograms and pieces are two lines.
+Euros and dollars are never added up. When the currency stands in another field (`@db.amount.currency.ref`), each group has **one line for each currency**. The line "Total" does the same. A unit in another field (`@db.unit.ref`) works in the same way: kilograms and pieces are two lines.
 
 - **To sort by an amount, one currency has to be left.** Until then the menu of the head says "Filter by one currency first". After a filter to one currency it sorts. It also does when the currency is a level further up.
 - The number of rows has no currency. It can always be sorted by.
@@ -310,7 +272,7 @@ How the database makes them: [Group by Day, Week or Month](https://db.atscript.d
 
 Sales without a country make a group of their own, "empty", so that the groups together are the total. If some have an empty text `""` in place of a country, these are a group too, "(empty text)". Both open like the others.
 
-In the totals, rows without a value are left out: an average is made of the rows that have one. A total without any value shows nothing in a group, and "–" in `<AsNumbers>`.
+In the totals, rows without a value are left out: an average is made of the rows that have one. A total without any value shows nothing in a group.
 
 ## Load again {#refresh}
 
@@ -330,6 +292,7 @@ If one level does not load, the message stands below its group, with "Try again"
 
 ## Next steps
 
+- [KPI Tiles](./kpis): a few large numbers above the table, better or worse than before
 - [Charts](./charts): the same totals as bars, columns, a line or a donut; a click filters the table
 - [Totals in Your Own Design](./own-totals): your own cards, lists and tables with these numbers
 - [Totals per Group](https://db.atscript.dev/api/aggregation) in Atscript DB: the same in your code on the server

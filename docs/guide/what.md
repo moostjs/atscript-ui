@@ -106,7 +106,7 @@ A design of your own, or a phone layout, is no reason to write forms and lists b
 ## What it does for you
 
 - **[Forms](/forms/)** with nested objects, lists, [rules](/forms/validation), fields that [depend on others](/forms/dynamic-fields), and pickers for [records of another table](/forms/references).
-- **[Tables](/tables/)** that sort, filter and search on the server, with [saved views](/tables/presets), [actions](/tables/actions), [totals per group](/tables/totals), [charts](/tables/charts) and [export](/tables/export).
+- **[Tables](/tables/)** that sort, filter and search on the server, with [saved views](/tables/presets), [actions](/tables/actions), [totals per group](/tables/totals), [KPI tiles](/tables/kpis), [charts](/tables/charts) and [export](/tables/export).
 - **[Workflows](/workflows/)**: forms of several steps. Your server decides which step comes next.
 - **Your language.** All texts, numbers and dates [follow the user](./i18n).
 

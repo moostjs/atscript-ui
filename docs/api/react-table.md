@@ -202,15 +202,20 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 
 `row` is a [`GroupRow`](/api/react-table-state#usetablegroups).
 
-### `<AsNumbers>` {#asnumbers}
+### `<AsKpis>` {#askpis}
 
-The totals over all rows, as [large numbers](/tables/totals#numbers).
+[KPI tiles](/tables/kpis): one large number each, better or worse than before, and the last twelve months. In a table whose [`grouping`](/tables/totals#grouping) is set. Its props are of the type `AsKpisProps`.
 
-| Prop        | Default                 | Meaning                                                                                                 |
-| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `totals`    | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`: other totals                                                       |
-| `children`  | ours                    | A function that gets one [`TotalNumber`](/api/react-table-state#usetabletotals) and returns its content |
-| `className` | —                       | For the outer element, next to our class                                                                |
+| Prop            | Default                     | Meaning                                                                                                                          |
+| --------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`         | required                    | The tiles, a list of [`KpiTile`](/api/react-table-state#kpitile)                                                                 |
+| `compare`       | required                    | What to [compare with](/tables/kpis#compare): `"year"`, the same days last year; `"before"`, the period before; `false`, nothing |
+| `date`          | the only `number.timestamp` | The timestamp to compare by. Needed when the table can be grouped by several                                                     |
+| `total`         | —                           | The `total` of the [chosen tile](/tables/kpis#choose)                                                                            |
+| `onTotalChange` | —                           | `(total) => void`: the user has chosen another tile. With this or with `total` the tiles are buttons                             |
+| `renderTile`    | ours                        | The [content of a tile](/tables/kpis#tile), a function that gets a [`Kpi`](/api/react-table-state#usetablekpis)                  |
+
+Other attributes, such as `className`, go to its `<section>`. A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 
 ### `<AsChart>` {#aschart}
 

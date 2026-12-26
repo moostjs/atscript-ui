@@ -9,6 +9,7 @@ Cards, lists and tables of your own, with the numbers of a [table with totals](.
 | You want                                           | Take                                     |
 | -------------------------------------------------- | ---------------------------------------- |
 | a number in a card of yours                        | [`useTableTotals()`](#cards)             |
+| a number that says better or worse than before     | [`useTableKpis()`](./kpis#own)           |
 | a chart                                            | [Your Own Chart](./own-charts)           |
 | the best five countries, several totals for each   | [`useTableTotals({ by })`](#by-a-field)  |
 | groups that open, in your own markup               | [`useTableGroups()`](#groups)            |
@@ -702,27 +703,22 @@ To change only how a group or a number looks, keep our components:
 
 ::: vue
 
-| Slot                              | Replaces                                                                  | Gets                                                 |
-| --------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `#group`                          | the name of a group                                                       | `row`, `text`                                        |
-| `#total`                          | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
-| `#rows`                           | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
-| `#empty`                          | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
-| the default slot of `<AsNumbers>` | one of the numbers, with its label                                        | `label`, `fn`, `lines`, `loading`, `total`, `column` |
+| Slot     | Replaces                                                                  | Gets                                                 |
+| -------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `#group` | the name of a group                                                       | `row`, `text`                                        |
+| `#total` | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
+| `#rows`  | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
+| `#empty` | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
 
 ```vue
 <!-- src/SalesTable.vue -->
 <script setup lang="ts">
-import { AsAnalyticalTable, AsNumbers } from "@atscript/vue-table";
+import { AsAnalyticalTable } from "@atscript/vue-table";
 
 const NAMES: Record<string, string> = { DE: "Germany", FR: "France" };
 </script>
 
 <template>
-  <AsNumbers v-slot="{ label, fn, lines }">
-    <dt>{{ label }} {{ fn }}</dt>
-    <dd v-for="line in lines" :key="line.key">{{ line.text }}</dd>
-  </AsNumbers>
   <AsAnalyticalTable>
     <template #group="{ row, text }">{{ NAMES[String(row.value)] ?? text }}</template>
     <template #total="{ row, text }">
@@ -737,46 +733,30 @@ const NAMES: Record<string, string> = { DE: "Germany", FR: "France" };
 
 ::: react
 
-| Prop                        | Replaces                                                                  | Gets                                                 |
-| --------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `renderGroup`               | the name of a group                                                       | `row`, `text`                                        |
-| `renderTotal`               | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
-| `renderRows`                | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
-| `renderEmpty`               | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
-| `children` of `<AsNumbers>` | one of the numbers, with its label                                        | `label`, `fn`, `lines`, `loading`, `total`, `column` |
+| Prop          | Replaces                                                                  | Gets                                                 |
+| ------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `renderGroup` | the name of a group                                                       | `row`, `text`                                        |
+| `renderTotal` | one number: a cell has one for each currency                              | `row`, `total`, `column`, `entry`, `text`            |
+| `renderRows`  | the first cell of a group at the last level, with the button for its rows | `row`, `text`, `filter`, `open()`                    |
+| `renderEmpty` | the text when nothing matches                                             | as in [`<AsTable>`](./customization#around-the-rows) |
 
 ```tsx
 // src/sales-table.tsx
-import { AsAnalyticalTable, AsNumbers } from "@atscript/react-table";
+import { AsAnalyticalTable } from "@atscript/react-table";
 
 const NAMES: Record<string, string> = { DE: "Germany", FR: "France" };
 
 export const SalesTable = () => (
-  <>
-    <AsNumbers>
-      {({ label, fn, lines }) => (
-        <>
-          <dt>
-            {label} {fn}
-          </dt>
-          {lines.map((line) => (
-            <dd key={line.key}>{line.text}</dd>
-          ))}
-        </>
-      )}
-    </AsNumbers>
-    <AsAnalyticalTable
-      renderGroup={({ row, text }) => NAMES[String(row.value)] ?? text}
-      renderTotal={({ row, text }) => (row === null ? <em>{text}</em> : text)}
-    />
-  </>
+  <AsAnalyticalTable
+    renderGroup={({ row, text }) => NAMES[String(row.value)] ?? text}
+    renderTotal={({ row, text }) => (row === null ? <em>{text}</em> : text)}
+  />
 );
 ```
 
 :::
 
 - `row` is `null` in the line "Total".
-- `<AsNumbers>` is a `<dl>`, so put a `<dt>` and a `<dd>` into it.
 
 ## The rows of a group {#group-rows}
 
@@ -943,6 +923,7 @@ For a whole dialog of yours, see [The settings](./own-dialogs#settings).
 ## Next steps
 
 - [Totals per Group](./totals): marks, currencies, periods and limits
+- [KPI tiles without our look](./kpis#own): the change since last year, and a line of months
 - [Your Own Chart](./own-charts): any drawing, with our data and filters
 - [The State of a Table](./state): change the filters from your code
 - [Your Own Table UI](./own-ui): the same for the rows
