@@ -102,12 +102,12 @@ export function OrdersPage() {
 It is called once each time a view or a link is applied and something was left out. That is no error, so a quiet note is
 enough. The report has:
 
-| Field                                                       | Holds                                                   |
-| ----------------------------------------------------------- | ------------------------------------------------------- |
-| `source`                                                    | `"preset"` or `"url"`                                   |
-| `presetId`                                                  | the view, with `"preset"`                               |
-| `fields`                                                    | the names of the fields                                 |
-| `columns`, `filterFields`, `filters`, `residual`, `sorters` | what was left out: the parts of the view or of the link |
+| Field                                                                   | Holds                                                                      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `source`                                                                | `"preset"` or `"url"`, or `"model"` for the [groups of your page](#totals) |
+| `presetId`                                                              | the view, with `"preset"`                                                  |
+| `fields`                                                                | the names of the fields                                                    |
+| `columns`, `filterFields`, `filters`, `residual`, `sorters`, `grouping` | what was left out: the parts of the view or of the link                    |
 
 ::: warning The names, and the values in the filters, are not secret
 The report has the name of the hidden field, and a user can read it in the saved view and in the link too, together with
@@ -123,6 +123,7 @@ The user then sees **more** rows than the view meant, never fewer:
 - **Filters** on the field go, the others stay.
 - **A condition with several fields**, such as "cost over 100 or paid", goes as a whole.
 - **Sorting** by the field goes, the rest keeps its order.
+- **Groups** by the field and its totals go, the other levels and totals stay.
 
 ## Saved views {#presets}
 
@@ -139,6 +140,16 @@ everything.
 
 A plain `cost=5` in a link is left out without a report. The table cannot tell it from
 [a key of your page](/tables/url-keys).
+
+## Totals {#totals}
+
+The server adds up [totals](/tables/totals) with the rights of the user who is signed in:
+
+- **Only rows that this user may see count.** If you [limit the rows](https://db.atscript.dev/http/row-access), somebody who sees only Germany gets the total of Germany, in the line "Total" too.
+- **A hidden field makes no groups and has no total.** It is missing in the bar and in the settings. A request that asks for it all the same is refused.
+- If the hidden field holds the [currency](/tables/totals#currencies) of an amount, this amount has no total either.
+
+The `grouping` of your page can name such a field for the users who see it. For the others it is left out, and reported once, with the `source` `"model"`.
 
 ## Filters of your page {#forcefilters-and-forcesorters}
 

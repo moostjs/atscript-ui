@@ -70,6 +70,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AppConfData`](/api/ui-table-presets#presets-application-types) ·
 [`appConfId`](/api/ui-table-presets#presets-id-helpers) ·
 [`applyFormChanges`](/api/ui-forms#applyformchanges) ·
+[`applyGroupingUrl`](/api/ui-table-url#readgroupingurl) ·
 `applyRowsGate` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `ApplyUrlQueryOptions` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`AppPrefsClient`](/api/ui-table-presets#appprefsclient) ·
@@ -87,6 +88,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asActionShortcuts`](/api/ui-styles#by-component) ·
 [`AsActionTriggerOptions`](/api/react-table-state#usetableactions) (React) ·
 [`AsActionTriggers`](/api/react-table-state#useasrowactions) (React) ·
+`AsAnalyticalTable` ([Vue](/api/vue-table#asanalyticaltable), [React](/api/react-table#asanalyticaltable)) ·
+[`asAnalyticalTableShortcuts`](/api/ui-styles#by-component) ·
 `AsArray` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`AsArrayRow`](/api/react-form#useasarray) (React) ·
 [`asArrayShortcuts`](/api/ui-styles#by-component) ·
@@ -173,6 +176,14 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asFpillShortcuts`](/api/ui-styles#by-component) ·
 [`AsGrid`](/api/react-table-state#useastablegrid) (React) ·
 [`AsGridOptions`](/api/react-table-state#useastablegrid) (React) ·
+[`AsGroupingChipView`](/api/react-table-state#useasgroupingbar) (React) ·
+[`AsGroupingConfigProps`](/api/react-table#astablecontrols) (React) ·
+[`asGroupingShortcuts`](/api/ui-styles#by-component) ·
+`AsGroupRowsDialog` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
+[`AsGroupRowsDialogProps`](/api/react-table#astablecontrols) (React) ·
+[`AsGroupRowsState`](/api/react-table#asanalyticaltable) (React) ·
+[`AsGroupState`](/api/react-table#asanalyticaltable) (React) ·
+[`AsGroupTotalState`](/api/react-table#asanalyticaltable) (React) ·
 `AsGroupUseProps` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 [`AsHeaderCellView`](/api/react-table-state#asrowview) (React) ·
 [`AsHeaders`](/api/react-table#definecells) (React) ·
@@ -186,6 +197,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asNoDataShortcuts`](/api/ui-styles#by-component) ·
 `AsNumber` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`AsNumberInputProps`](/api/react-form-controls#useasnumberinput) (React) ·
+`AsNumbers` ([Vue](/api/vue-table#asnumbers), [React](/api/react-table#asnumbers)) ·
+[`asNumbersShortcuts`](/api/ui-styles#by-component) ·
 `AsObject` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`asObjectShortcuts`](/api/ui-styles#by-component) ·
 [`asOrderableListShortcuts`](/api/ui-styles#by-component) ·
@@ -425,6 +438,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`defaultAsIconAliases`](/api/ui-styles) ·
 [`defaultAsVunorOptions`](/api/ui-styles#defaultasvunoroptions) ·
 [`defaultCondition`](/api/ui-table#conditions-per-type) ·
+[`defaultPeriod`](/api/ui-table#resolvegrouping) ·
+[`defaultTotals`](/api/ui-table#resolvegrouping) ·
 [`defineCells`](/api/react-table#definecells) (React) ·
 [`defineShortcuts`](/api/ui-styles#defineshortcuts) ·
 [`derivePresetAspects`](/api/ui-table-presets#presetsnapshot) ·
@@ -442,7 +457,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`draftMatchesPreset`](/api/ui-table-presets#presets-local-draft) ·
 [`DraftPersistedAspect`](/api/ui-table-presets#presets-local-draft) ·
 [`DroppedFields`](/api/ui-table-presets#droppedfields) ·
-`DroppedFieldsReport` ([Vue](/api/vue-table#astableroot), [React](/api/react-table#astableroot))
+`DroppedFieldsReport` ([Vue](/api/vue-table#astableroot), [React](/api/react-table#astableroot)) ·
+[`DroppedGrouping`](/api/ui-table#resolvegrouping)
 
 ### E
 
@@ -469,6 +485,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 ### F
 
+`FailedGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`FieldFilters`](/api/ui-table#fieldfilters) ·
 [`FieldMeta`](/api/ui-tables#metaresponse) ·
 `fieldOf` ([React](/api/react-form#fieldof), [ui](/api/ui-forms#fieldof)) ·
@@ -549,7 +566,21 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`goToTab`](/api/react-table-state#dialog-hooks) (React) ·
 [`GridSpanArgs`](/api/ui#grid-layout) ·
 [`GridSpec`](/api/ui#grid-layout) ·
-[`groupInteger`](/api/ui-values#decimal-parts)
+[`groupFilter`](/api/ui-table#groupfilter) ·
+[`GroupingChip`](/api/react-table-state#useasgroupingbar) (React) ·
+[`groupingDimensions`](/api/ui-table#resolvegrouping) ·
+[`GroupingField`](/api/ui-table#tablegrouping) ·
+[`groupingMeasures`](/api/ui-table#resolvegrouping) ·
+[`GroupingSort`](/api/ui-table#tablegrouping) ·
+[`GroupingSource`](/api/ui-table#resolvegrouping) ·
+[`GroupingTotal`](/api/ui-table#tablegrouping) ·
+[`GroupingUrl`](/api/ui-table-url#readgroupingurl) ·
+[`GroupingUrlReader`](/api/ui-table-url#readgroupingurl) ·
+[`groupInteger`](/api/ui-values#decimal-parts) ·
+[`groupKey`](/api/ui-table#groupfilter) ·
+`GroupRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+[`GroupStep`](/api/ui-table#groupfilter) ·
+[`groupText`](/api/ui-table#groupfilter)
 
 ### H
 
@@ -607,7 +638,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 ### L
 
+[`LevelItem`](/api/react-table-state#useasgroupingconfig) (React) ·
 [`listsDictionary`](/api/ui-value-help#listsdictionary) ·
+[`loadTotals`](/api/ui-table#loadtotals) ·
 [`loadValueHelpTexts`](/api/ui-value-help#loadvaluehelptexts) ·
 `LocalRowAction` ([Vue](/api/vue-table#rowactionsconfig), [React](/api/react-table#rowactionsconfig))
 
@@ -619,6 +652,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`MAX_DEFAULT_COLUMN_WIDTH_PX`](/api/ui-table#column-widths) ·
 [`Measurement`](/api/ui-values#extractmeasurement) ·
 [`MeasurementInfo`](/api/ui-values#extractmeasurement) ·
+[`measureRefs`](/api/ui-table#resolvegrouping) ·
 [`mergeDisplayColumns`](/api/ui-table#display-columns) ·
 [`mergeErrorMaps`](/api/ui-forms#errors) ·
 [`mergeFilters`](/api/ui#mergefilters) ·
@@ -634,6 +668,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`MetaCacheEntry`](/api/ui-clients#getmetaentry) ·
 [`MetaEntryOptions`](/api/ui-clients) ·
 [`MetaResponse`](/api/ui-tables#metaresponse) ·
+`MoreGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`moveInList`](/api/ui-forms#list-keys)
 
 ### N
@@ -668,6 +703,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`parseRowSpan`](/api/ui#grid-layout) ·
 [`parseSearch`](/api/ui-table-url#parsesearch-stringifysearch) ·
 [`parseStaticOptions`](/api/ui-forms#resolveoptions) ·
+[`PeriodChoice`](/api/react-table-state#useasgroupingbar) (React) ·
+[`PeriodClock`](/api/ui-table#groupfilter) ·
+[`PeriodUnit`](/api/ui-tables#tabletotalssupport) ·
 [`pickedConditions`](/api/ui-table#condition-helpers) ·
 [`pickedValues`](/api/ui-table#condition-helpers) ·
 [`PRESET_ASPECTS`](/api/ui-table-presets#presetsnapshot) ·
@@ -677,6 +715,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`PresetData`](/api/ui-table-presets#presets-application-types) ·
 [`PresetDraft`](/api/ui-table-presets#presets-local-draft) ·
 [`PresetFilterOpEntry`](/api/ui-table-presets#towiresnapshot) ·
+[`PresetGrouping`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetLimitReachedBody`](/api/moost-ui-presets#routes) ·
 [`PresetManagerRow`](/api/react-table-state) (React) ·
 [`PresetManagerSection`](/api/react-table-state) (React) ·
@@ -715,6 +754,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 ### R
 
 [`ReactiveTableState`](/api/vue-table-state#reactivetablestate) (Vue) ·
+[`readGroupingUrl`](/api/ui-table-url#readgroupingurl) ·
 `RebaseOntoResult` ([Vue](/api/vue-form#useasformpatch), [React](/api/react-form#asformhandle)) ·
 [`reconcileColumnWidthDefaults`](/api/ui-table#column-widths) ·
 [`RelationInfo`](/api/ui-tables#metaresponse) ·
@@ -736,6 +776,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`resolveFieldProp`](/api/ui#resolvefieldprop) ·
 [`resolveFormProp`](/api/ui#resolvefieldprop) ·
 [`resolveGridSpec`](/api/ui#grid-layout) ·
+[`resolveGrouping`](/api/ui-table#resolvegrouping) ·
 [`resolveMeasurement`](/api/ui-values#extractmeasurement) ·
 [`resolveOptionalMode`](/api/ui-forms#resolveoptionalmode) ·
 [`resolveOptions`](/api/ui-forms#resolveoptions) ·
@@ -762,6 +803,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 ### S
 
 [`sameColumnSet`](/api/ui-table#utilities) ·
+[`sameGrouping`](/api/ui-table#resolvegrouping) ·
 [`SearchIndexInfo`](/api/ui-tables#metaresponse) ·
 `SelectAllState` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`SelectionMode`](/api/ui-table#selection) ·
@@ -807,10 +849,16 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TableActionsModel`](/api/ui-tables#tableactionsmodel) ·
 [`TableContext`](/api/vue-table-state#usetablecontext) (Vue) ·
 [`TableDef`](/api/ui-tables#tabledef) ·
+[`TableGrouping`](/api/ui-table#tablegrouping) ·
+[`TableGroupingInput`](/api/ui-table#tablegrouping) ·
+`TableGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`TableNavBridge`](/api/vue-table-state#usetablenavbridge) (Vue) ·
 [`TableQueryState`](/api/ui-tables#tablequerystate) ·
 `TableSelection` ([Vue](/api/vue-table-state#tableselection), [React](/api/react-table-state#tableselection)) ·
 [`tableShortcuts`](/api/ui-styles#shortcuts) ·
+[`TableSource`](/api/vue-table-state#usetablecontext) (Vue) ·
+[`TableTotalsOptions`](/api/vue-table-state) (Vue) ·
+[`TableTotalsSupport`](/api/ui-tables#tabletotalssupport) ·
 [`TableUrlQueryRoute`](/api/vue-table-state#usetableurlquery) (Vue) ·
 [`TableUrlQueryRouter`](/api/vue-table-state#usetableurlquery) (Vue) ·
 [`TableValuePickers`](/api/vue-table-state#value-pickers) (Vue) ·
@@ -856,6 +904,26 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`toMainUnit`](/api/ui-values#tomainunit) ·
 [`TOptionalMode`](/api/ui-forms#setdefaultoptionalmode) ·
 [`toSmallestUnit`](/api/ui-values#tomainunit) ·
+`TotalCell` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+[`TotalChoice`](/api/react-table-state#useasgroupingbar) (React) ·
+[`TotalEntry`](/api/ui-table#loadtotals) ·
+[`TotalFn`](/api/ui-tables#tabletotalssupport) ·
+[`totalFnsOf`](/api/ui-table#resolvegrouping) ·
+`TotalHeader` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`TotalInfo` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+[`TotalItem`](/api/react-table-state#useasgroupingconfig) (React) ·
+[`totalKey`](/api/ui-table#resolvegrouping) ·
+`TotalLine` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`TotalNumber` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+[`TotalsGroup`](/api/ui-table#loadtotals) ·
+[`TotalsInput`](/api/ui-table#loadtotals) ·
+[`totalSortIssue`](/api/ui-table#loadtotals) ·
+[`TotalSortIssue`](/api/ui-table#loadtotals) ·
+[`TotalsPage`](/api/ui-table#loadtotals) ·
+[`TotalsPlace`](/api/ui-table#loadtotals) ·
+`TotalsRow` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+[`TotalsSource`](/api/ui-table#loadtotals) ·
+[`totalText`](/api/ui-table#groupfilter) ·
 [`toUnoShortcut`](/api/ui-styles#defineshortcuts) ·
 [`toWireSnapshot`](/api/ui-table-presets#towiresnapshot) ·
 [`TResolveOptions`](/api/ui) ·
@@ -934,8 +1002,10 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UI_TABLE_FN_PREFIX`](/api/ui#annotation-key-constants) ·
 [`UI_TABLE_FN_STYLES`](/api/ui#annotation-key-constants) ·
 [`UI_TABLE_ORDER`](/api/ui#annotation-key-constants) ·
+[`UI_TABLE_PERIOD`](/api/ui#annotation-key-constants) ·
 [`UI_TABLE_SELECT_WITH`](/api/ui#annotation-key-constants) ·
 [`UI_TABLE_STYLES`](/api/ui#annotation-key-constants) ·
+[`UI_TABLE_TOTAL`](/api/ui#annotation-key-constants) ·
 [`UI_TABLE_TYPE`](/api/ui#annotation-key-constants) ·
 [`UI_TABLE_WIDTH`](/api/ui#annotation-key-constants) ·
 [`UI_TYPE`](/api/ui#annotation-key-constants) ·
@@ -976,6 +1046,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsColumnMenu`](/api/react-table-state#useascolumnmenu) (React) ·
 [`useAsColumnStyles`](/api/react-table-state#useastablegrid) (React) ·
 [`useAsConfigDialog`](/api/react-table-state#dialog-hooks) (React) ·
+[`useAsConfigTabs`](/api/react-table-state#dialog-hooks) (React) ·
 [`useAsConfirm`](/api/react-table-state#dialog-hooks) (React) ·
 [`useAsConsentArray`](/api/react-aooth#useasconsentarray) (React) ·
 [`UseAsConsentArrayReturn`](/api/react-aooth#useasconsentarray) (React) ·
@@ -1031,6 +1102,10 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsFormPatch`](/api/vue-form#useasformpatch) (Vue) ·
 [`UseAsFormReturn`](/api/vue-form#useasformreturn) (Vue) ·
 [`useAsFormState`](/api/react-form#useasformstate-select-form) (React) ·
+[`useAsGroupingBar`](/api/react-table-state#useasgroupingbar) (React) ·
+[`useAsGroupingConfig`](/api/react-table-state#useasgroupingconfig) (React) ·
+[`useAsGroupRowsTable`](/api/react-table-state#useasgrouprowstable) (React) ·
+[`useAsGroupsStatus`](/api/react-table-state#useasgroupingconfig) (React) ·
 `useAsGroupUse` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 `UseAsGroupUseReturn` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 [`useAsHeaderLabel`](/api/react-table-state#useastablegrid) (React) ·
@@ -1041,6 +1116,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsNestedSections`](/api/react-form#useasnestedsections) (React) ·
 [`UseAsNestedSectionsReturn`](/api/react-form#useasnestedsections) (React) ·
 [`useAsNestedSectionsStore`](/api/vue-form#useasnestedsections) (Vue) ·
+[`useAsNotLoaded`](/api/react-table-state#dialog-hooks) (React) ·
 [`useAsNumber`](/api/vue-form-controls#useasnumber-options) (Vue) ·
 [`useAsNumberInput`](/api/react-form-controls#useasnumberinput) (React) ·
 [`UseAsNumberInputOptions`](/api/react-form-controls) (React) ·
@@ -1052,7 +1128,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `UseAsOptionalAddFlowReturn` ([Vue](/api/vue-form-controls#useasfocusfirstafter), [React](/api/react-form-controls#focus)) ·
 `useAsOptionalField` ([Vue](/api/vue-form#useasoptionalfield-field), [React](/api/react-form#useasoptionalfield-field)) ·
 `UseAsOptionalFieldReturn` ([Vue](/api/vue-form#useasoptionalfield-field), [React](/api/react-form#useasoptionalfield-field)) ·
-[`useAsOrderableList`](/api/react-table-state#dialog-hooks) (React) ·
+[`useAsOrderableList`](/api/react-table-state#useasgroupingconfig) (React) ·
 [`useAsOutsidePress`](/api/react-form-controls#helpers-for-controls) (React) ·
 `useAsPasskey` ([Vue](/api/vue-aooth#useaspasskey), [React](/api/react-aooth#useaspasskey)) ·
 [`UseAsPasskeyProps`](/api/vue-aooth#useaspasskey) (Vue) ·
@@ -1148,6 +1224,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `UseTableExportReturn` ([Vue](/api/vue-table-state#usetableexport), [React](/api/react-table-state#usetableexport)) ·
 `useTableFilter` ([Vue](/api/vue-table-state#usetablefilter), [React](/api/react-table-state#usetablefilter)) ·
 [`UseTableFilterReturn`](/api/react-table-state#usetablefilter) (React) ·
+`useTableGroups` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 `useTableNavBridge` ([Vue](/api/vue-table-state#usetablenavbridge), [React](/api/react-table-state#usetablenavbridge)) ·
 [`UseTableNavBridgeOptions`](/api/react-table-state) (React) ·
 [`UseTableNavBridgeReturn`](/api/react-table-state#usetablenavbridge) (React) ·
@@ -1156,6 +1233,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 `useTableSearch` ([Vue](/api/vue-table-state#usetablesearch), [React](/api/react-table-state#usetablesearch)) ·
 [`UseTableSearchReturn`](/api/react-table-state#usetablesearch) (React) ·
 [`useTableState`](/api/react-table-state#usetablestate) (React) ·
+`useTableTotals` ([Vue](/api/vue-table-state#usetabletotals), [React](/api/react-table-state#usetabletotals)) ·
+[`UseTableTotalsOptions`](/api/react-table-state) (React) ·
+`UseTableTotalsReturn` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `useTableUrlQuery` ([Vue](/api/vue-table-state#usetableurlquery), [React](/api/react-table-state#usetableurlquery)) ·
 [`UseTableUrlQueryReturn`](/api/react-table-state#usetableurlquery) (React) ·
 [`useTracked`](/api/react-form#following-the-state) (React) ·

@@ -100,19 +100,22 @@ export function LiveRefresh() {
 - **With endless scrolling it costs one request for each loaded block.** If your table loads more rows with `queryNext()`, a silent refresh reads all of them again, so that the user keeps the rows and the place. Ten loaded blocks are ten requests, after each action and each time the timer runs: give such a table a long interval, or none. A [window table](./window-table#how-the-rows-are-loaded) reads only the blocks in view again.
 - It disturbs nobody who is typing: an open filter dialog keeps its input, and a filter that waits to be sent is sent with this request.
 
+On a [table with totals](./totals), `query()` loads the totals again too, also when `blockQuery` holds back the rows.
+
 `queryImmediate()` does the same as `query()`, and returns a promise that is done when the rows are there. It does not fail: look at `queryError` afterwards. A silent request leaves it empty.
 
 ## What asks for the rows {#state-changes-that-invalidate}
 
-| A change of                                    | Asks                             | And the page                            |
-| ---------------------------------------------- | -------------------------------- | --------------------------------------- |
-| `filters`, `residualFilters`, `searchTerm`     | after 500 ms without another     | goes to 1                               |
-| `sorters`, or a column that is shown or hidden | at once                          | stays                                   |
-| `pagination`                                   | at once                          | as you say. Another page size goes to 1 |
-| [`forceFilters`](./forced-scope)               | at once                          | goes to 1                               |
-| `forceSorters`, `alwaysSelected`               | at once                          | stays                                   |
-| the time zone or the first day of the week     | at once, if a date filter is set | stays                                   |
-| an action that has run, a deleted row          | at once                          | stays                                   |
+| A change of                                    | Asks                                 | And the page                            |
+| ---------------------------------------------- | ------------------------------------ | --------------------------------------- |
+| `filters`, `residualFilters`, `searchTerm`     | after 500 ms without another         | goes to 1                               |
+| `sorters`, or a column that is shown or hidden | at once                              | stays                                   |
+| `pagination`                                   | at once                              | as you say. Another page size goes to 1 |
+| [`forceFilters`](./forced-scope)               | at once                              | goes to 1                               |
+| `forceSorters`, `alwaysSelected`               | at once                              | stays                                   |
+| the time zone or the first day of the week     | at once, if a date filter is set     | stays                                   |
+| an action that has run, a deleted row          | at once                              | stays                                   |
+| `grouping`                                     | at once, for [totals](./totals) only | stays                                   |
 
 - Changes made together are one request. The order of columns, their width and the selection ask for nothing.
 - Only the last request counts. An older one that answers later is dropped.

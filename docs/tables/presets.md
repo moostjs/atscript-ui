@@ -209,19 +209,22 @@ gives it.
 
 ## What a view holds {#aspects}
 
-| Name           | Part                                         | By default |
-| -------------- | -------------------------------------------- | ---------- |
-| `columns`      | which columns, their order and their width   | yes        |
-| `filters`      | which fields have an input in the filter bar | yes        |
-| `filterOps`    | the filters themselves                       | yes        |
-| `sorters`      | the sorting                                  | yes        |
-| `itemsPerPage` | rows on a page                               | no         |
+| Name           | Part                                         | By default                               |
+| -------------- | -------------------------------------------- | ---------------------------------------- |
+| `columns`      | which columns, their order and their width   | yes                                      |
+| `filters`      | which fields have an input in the filter bar | yes                                      |
+| `filterOps`    | the filters themselves                       | yes                                      |
+| `sorters`      | the sorting                                  | yes                                      |
+| `grouping`     | the groups and totals                        | on a [table with totals](/tables/totals) |
+| `itemsPerPage` | rows on a page                               | no                                       |
 
 The option `aspects` says which parts there are for this table. Name all of them, for example to add the page size:
 
 ```ts
 const aspects = ["columns", "filters", "filterOps", "sorters", "itemsPerPage"];
 ```
+
+On a table with totals, a view of your app can choose the groups: `content: { grouping: { by: ["channel"] } }`. Name the `totals` too, or it shows all that the type has. A view that names no `grouping` brings back the one your page starts with.
 
 The search text, the page, the selection and [conditions no field can hold](/tables/custom-conditions) are never part of
 a view. How views behave in detail is in [How Saved Views Behave](/tables/preset-rules).

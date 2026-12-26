@@ -315,5 +315,6 @@ If your own setup renders pages on the server with Vite, keep the driver of the 
 
 - [Your First Table](/tables/hello-world): the parts of the table on the page.
 - [Actions](/tables/actions): buttons of the table that call the server.
+- [Totals per Group](/tables/totals): the same address adds up the rows, too.
 - [Pick a Record](/forms/references): a field that takes a row of another table.
 - [Workflows](/workflows/): forms of several steps, led by the server.

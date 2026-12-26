@@ -16,6 +16,7 @@ The dialogs of a table are not in the first download:
 | table settings (`AsConfigDialog`)             | when it is first opened                           |
 | filter of a column (`AsFilterDialog`)         | when it is first opened                           |
 | saved views (`AsPresetDialog`)                | when it is first opened                           |
+| rows of a group (`AsGroupRowsDialog`)         | when it is first opened                           |
 | form of an action (`AsActionFormDialog`)      | for a table with an action that has an input form |
 
 - **A dialog that you pass in `controls` is in the bundle** of the page that imports it.
@@ -140,13 +141,13 @@ export default defineConfig({
 
 The names are those of the components, with dashes; your editor completes them. What only an excluded component would show goes too. What another one still shows stays.
 
-| Your app                                          | Exclude                                                                                                                                                                                                                                                            |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| never opens the dialogs of a table                | `as-config-dialog`, `as-filter-dialog`, `as-preset-dialog`, `as-action-form-dialog`: about a quarter of the styles of a table                                                                                                                                      |
-| shows its own list or cards in `<AsTableRoot>`    | the four dialogs, and `as-table-header-cell`, `as-table-cell-value`, `as-row-actions`, `as-column-menu`, `as-filter-field`, `as-filter-input`, `as-cell-array`, `as-cell-date`, `as-cell-json`, `as-cell-number`, `as-cell-union`, as far as you show none of them |
-| has its own cells in `<AsTable>`                  | the `as-cell-…` names that you replaced. Keep `as-table-cell-value` and `as-row-actions`, unless you replaced them too                                                                                                                                             |
-| has workflows whose forms use few kinds of fields | the fields that no form shows, such as `as-array`, `as-union`, `as-tuple`, `as-ref`                                                                                                                                                                                |
-| replaced a built-in component everywhere          | that component, such as `as-input` or `as-filter-dialog`                                                                                                                                                                                                           |
+| Your app                                          | Exclude                                                                                                                                                                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| never opens the dialogs of a table                | `as-config-dialog`, `as-filter-dialog`, `as-preset-dialog`, `as-action-form-dialog`, `as-group-rows-dialog`: about a quarter of the styles of a table                                                                                                           |
+| shows its own list or cards in `<AsTableRoot>`    | these dialogs, and `as-table-header-cell`, `as-table-cell-value`, `as-row-actions`, `as-column-menu`, `as-filter-field`, `as-filter-input`, `as-cell-array`, `as-cell-date`, `as-cell-json`, `as-cell-number`, `as-cell-union`, as far as you show none of them |
+| has its own cells in `<AsTable>`                  | the `as-cell-…` names that you replaced. Keep `as-table-cell-value` and `as-row-actions`, unless you replaced them too                                                                                                                                          |
+| has workflows whose forms use few kinds of fields | the fields that no form shows, such as `as-array`, `as-union`, `as-tuple`, `as-ref`                                                                                                                                                                             |
+| replaced a built-in component everywhere          | that component, such as `as-input` or `as-filter-dialog`                                                                                                                                                                                                        |
 
 Keep `as-confirm-dialog`: actions with a question use it.
 

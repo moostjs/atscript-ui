@@ -41,6 +41,8 @@ interface UrlQueryStateLike {
   searchTerm?: string;
   /** Whether the best matches of the search come first. */
   ignoreSorters?: boolean;
+  /** The groups of a table with totals: `$group`, `$totals` and `$groupSort`. */
+  grouping?: TableGrouping;
 }
 ```
 
@@ -72,6 +74,8 @@ interface UrlQueryStateSnapshot {
   /** The address is a complete view: take away other filters and sorters before. */
   snapshot?: true;
   ignoreSorters?: boolean;
+  /** What the address says about the groups. Only with the option `readGrouping`. */
+  grouping?: GroupingUrl;
   /** Conditions over several columns. */
   residual?: FilterExpr[];
   /** Parts that could not be read or used. The rows are more than the link meant. */
@@ -87,11 +91,35 @@ It never throws and never warns: what it cannot use is in the last three. They a
 
 #### `UrlQueryParseOptions`
 
-| Option        | Default    | Meaning                                                                                                       |
-| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `knownFields` | all fields | The paths of the columns. A plain `name=value` with another name belongs to the page, and is not in `unknown` |
-| `localFields` | none       | The [extra columns](/tables/display-columns) of your page. They are never in an address, and are not reported |
-| `sync`        | everything | The same as for writing                                                                                       |
+| Option         | Default    | Meaning                                                                                                       |
+| -------------- | ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `knownFields`  | all fields | The paths of the columns. A plain `name=value` with another name belongs to the page, and is not in `unknown` |
+| `localFields`  | none       | The [extra columns](/tables/display-columns) of your page. They are never in an address, and are not reported |
+| `sync`         | everything | The same as for writing                                                                                       |
+| `readGrouping` | none       | [`readGroupingUrl`](#readgroupingurl), for a table with totals                                                |
+
+### `readGroupingUrl()`, `applyGroupingUrl()` {#readgroupingurl}
+
+```typescript
+/** Give it to `urlQueryStringToState()` as `readGrouping`. */
+const readGroupingUrl: GroupingUrlReader;
+type GroupingUrlReader = (controls: object) => {
+  grouping?: GroupingUrl;
+  unsupported: UnsupportedFilter[];
+};
+
+/** Puts what the address says over the groups of a table. A missing key changes nothing. */
+function applyGroupingUrl(current: TableGrouping, url: GroupingUrl): TableGrouping;
+
+interface GroupingUrl {
+  by?: GroupingField[];
+  totals?: GroupingTotal[];
+  /** `null`: the address has both other keys and no order. */
+  sort?: GroupingSort | null;
+}
+```
+
+The keys are explained in [Links with groups](/tables/url-links#groups). Whether the table has these fields is not checked here: [`resolveGrouping()`](/api/ui-table#resolvegrouping) does that.
 
 ### `UrlQuerySync` {#urlquerysync}
 
@@ -102,6 +130,7 @@ What belongs into the address. A table takes it as the option `urlQuerySync`. **
 | `filters`    | `true`  | `false` for none, or a list of columns                                                                                                                                                    |
 | `sorters`    | `true`  | The same                                                                                                                                                                                  |
 | `search`     | `true`  | `$search`, and `$relevance`                                                                                                                                                               |
+| `grouping`   | `true`  | `$group`, `$totals` and `$groupSort`                                                                                                                                                      |
 | `pagination` | `true`  | `$skip`                                                                                                                                                                                   |
 | `snapshot`   | `true`  | Marks the address as a complete view, with `$snapshot`. With `false`, a link only adds to what the table starts with                                                                      |
 | `residual`   | `true`  | [Conditions over several columns](/tables/custom-conditions). One is written only if `filters` allows all its columns. With `false` they are not written, and are `unsupported` when read |

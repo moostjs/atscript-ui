@@ -4,7 +4,7 @@ description: Replace a built-in icon, add your own, use a whole icon collection 
 
 # Icons
 
-Our components use about forty icons, by names such as `i-as-search` and `i-as-close`. They are part of the package, so nothing is loaded while you build. With the [setup](/guide/installation#unocss) for [UnoCSS](https://unocss.dev) you can replace them, add others, and use them as classes in your own markup:
+Our components use about fifty icons, by names such as `i-as-search` and `i-as-close`. They are part of the package, so nothing is loaded while you build. With the [setup](/guide/installation#unocss) for [UnoCSS](https://unocss.dev) you can replace them, add others, and use them as classes in your own markup:
 
 ```html
 <span class="i-as-search" aria-hidden="true"></span>

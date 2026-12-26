@@ -65,7 +65,7 @@ Holds a table and brings its dialogs. It draws nothing around its `children`. Ev
 | `blockSize`             | `100`           | Rows per request of an `<AsWindowTable>`                                                                                                            |
 | `dragReleaseDebounceMs` | `300`           | How long an `<AsWindowTable>` waits after a jump before it loads                                                                                    |
 | `queryOnMount`          | `true`          | `false` loads nothing before the first change or `query()`                                                                                          |
-| `blockQuery`            | `false`         | [Holds back every request](/tables/forced-scope) while it is `true`                                                                                 |
+| `blockQuery`            | `false`         | [Holds back every request for rows](/tables/forced-scope) while it is `true`. Totals are loaded all the same                                        |
 
 **What is loaded.**
 
@@ -92,19 +92,20 @@ Holds a table and brings its dialogs. It draws nothing around its `children`. Ev
 
 **What your page holds.** Each part has three props, for example `sorters`, `defaultSorters` (only the start) and `onSortersChange`. The table applies a change before it calls you, so ignoring it undoes nothing. Type: `AsTableModelProps`.
 
-| Prop                                                                                                 | Holds                                                                                                                         |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `filters`, `defaultFilters`, `onFiltersChange`                                                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                   |
-| `filterFields`, `defaultFilterFields`, `onFilterFieldsChange`                                        | Which columns have a filter input                                                                                             |
-| `sorters`, `defaultSorters`, `onSortersChange`                                                       | `[{ field: "due", direction: "asc" }]`                                                                                        |
-| `searchTerm`, `defaultSearchTerm`, `onSearchTermChange`                                              | The search text                                                                                                               |
-| `ignoreSortersWhenSearched`, `defaultIgnoreSortersWhenSearched`, `onIgnoreSortersWhenSearchedChange` | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression) in a search                           |
-| `pagination`, `defaultPagination`, `onPaginationChange`                                              | `{ page: 1, itemsPerPage: 25 }`. It wins over `limit`                                                                         |
-| `columnNames`, `defaultColumnNames`, `onColumnNamesChange`                                           | The visible columns, in their order. An empty list means all                                                                  |
-| `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange`                                        | The widths: [`ColumnWidthsMap`](/api/ui-table#column-widths)                                                                  |
-| `selectedRows`, `defaultSelectedRows`, `onSelectedRowsChange`                                        | The selection, as `rowValueFn` gives it, else the rows                                                                        |
-| `querySelection`, `defaultQuerySelection`, `onQuerySelectionChange`                                  | The selection of all matching rows, or `null`                                                                                 |
-| `urlQuery`, `onUrlQueryChange`                                                                       | The part of the [address](/tables/url-state), from [`useTableUrlQuery()`](/api/react-table-state#usetableurlquery). Pass both |
+| Prop                                                                                                 | Holds                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`, `defaultFilters`, `onFiltersChange`                                                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                          |
+| `filterFields`, `defaultFilterFields`, `onFilterFieldsChange`                                        | Which columns have a filter input                                                                                                                    |
+| `sorters`, `defaultSorters`, `onSortersChange`                                                       | `[{ field: "due", direction: "asc" }]`                                                                                                               |
+| `grouping`, `defaultGrouping`, `onGroupingChange`                                                    | The groups and totals of a [table with totals](/tables/totals#grouping): [`TableGroupingInput`](/api/ui-table#tablegrouping). Give it from the start |
+| `searchTerm`, `defaultSearchTerm`, `onSearchTermChange`                                              | The search text                                                                                                                                      |
+| `ignoreSortersWhenSearched`, `defaultIgnoreSortersWhenSearched`, `onIgnoreSortersWhenSearchedChange` | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression) in a search                                                  |
+| `pagination`, `defaultPagination`, `onPaginationChange`                                              | `{ page: 1, itemsPerPage: 25 }`. It wins over `limit`                                                                                                |
+| `columnNames`, `defaultColumnNames`, `onColumnNamesChange`                                           | The visible columns, in their order. An empty list means all                                                                                         |
+| `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange`                                        | The widths: [`ColumnWidthsMap`](/api/ui-table#column-widths)                                                                                         |
+| `selectedRows`, `defaultSelectedRows`, `onSelectedRowsChange`                                        | The selection, as `rowValueFn` gives it, else the rows                                                                                               |
+| `querySelection`, `defaultQuerySelection`, `onQuerySelectionChange`                                  | The selection of all matching rows, or `null`                                                                                                        |
+| `urlQuery`, `onUrlQueryChange`                                                                       | The part of the [address](/tables/url-state), from [`useTableUrlQuery()`](/api/react-table-state#usetableurlquery). Pass both                        |
 
 `urlQuerySync` says [what belongs into the address](/api/ui-table-url#urlquerysync).
 
@@ -179,6 +180,34 @@ It takes the props of [`<AsTable>`](#astable) (types `AsGridOptions` and `AsTabl
 | `minRows`, `maxRows` | —       | The least and the greatest height, as a number of rows. With fewer rows than `maxRows` the table is as high as they are |
 | `rowHeight`          | `32`    | The height of a row in px. All are the same                                                                             |
 | `wheelRowsPerTick`   | `1`     | How many rows one step of the mouse wheel moves                                                                         |
+
+### `<AsAnalyticalTable>` {#asanalyticaltable}
+
+The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/totals#grouping) is set.
+
+| Prop          | Default    | Meaning                                                                                                                                                                   |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | `"Groups"` | The name of the table for screen readers                                                                                                                                  |
+| `bar`         | `true`     | The bar above it, where the user chooses the groups and the totals                                                                                                        |
+| `pageSize`    | `50`       | How many groups a level loads at once. At most 100                                                                                                                        |
+| `onOpenRows`  | —          | `(row, filter)`: the user opens the [rows of a group](/tables/own-totals#group-rows). `filter` is a [`SelectionQuery`](/api/ui-table#selection). Our dialog opens as well |
+| `renderGroup` | ours       | `({ row, text })`: the name of a group (type `AsGroupState`)                                                                                                              |
+| `renderTotal` | ours       | `({ row, total, column, entry, text })`: one number. `row` is `null` in the line "Total" (type `AsGroupTotalState`)                                                       |
+| `renderRows`  | ours       | `({ row, text, filter, open })`: the first cell of a group at the last level (type `AsGroupRowsState`)                                                                    |
+| `renderEmpty` | ours       | As in [`<AsTable>`](#astable): when nothing matches                                                                                                                       |
+| `className`   | —          | For the outer element, next to our class                                                                                                                                  |
+
+`row` is a [`GroupRow`](/api/react-table-state#usetablegroups).
+
+### `<AsNumbers>` {#asnumbers}
+
+The totals over all rows, as [large numbers](/tables/totals#numbers).
+
+| Prop        | Default                 | Meaning                                                                                                 |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| `totals`    | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`: other totals                                                       |
+| `children`  | ours                    | A function that gets one [`TotalNumber`](/api/react-table-state#usetabletotals) and returns its content |
+| `className` | —                       | For the outer element, next to our class                                                                |
 
 ### `<AsFilters>` {#asfilters}
 
@@ -295,6 +324,8 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `residualFilter`                                                                    | `AsResidualFilterProps`  | `expr`, and `index`, its place in `residualFilters`                                                                                                                                                                                                            |
 | `fieldsSelector`                                                                    | `AsFieldsSelectorProps`  | `columns`, `value` (paths), `onChange(paths)`, `renderLabel({ label, value })`. It is used twice, for the columns and for the filters                                                                                                                          |
 | `sortersConfig`                                                                     | `AsSortersConfigProps`   | `columns`, `forceSorters`, `value`, `onChange(sorters)`                                                                                                                                                                                                        |
+| `groupingConfig`                                                                    | `AsGroupingConfigProps`  | `value` (a [`TableGrouping`](/api/ui-table#tablegrouping)), `onChange(grouping)`, `part` (`"by"` or `"totals"`), `onPartChange(part)`                                                                                                                          |
+| `groupRowsDialog`                                                                   | `AsGroupRowsDialogProps` | `open`, `onOpenChange(open)`, `row`, `filter`, `onCloseAutoFocus(event)`, which puts the focus back on the group                                                                                                                                               |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | —                        | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/react-table-state#dialog-hooks)                                                                                                                                             |
 
 Guides: [Dialogs, menus and controls](/tables/customization#controls-map-controls), [Dialogs of Your Own](/tables/own-dialogs).
@@ -312,6 +343,7 @@ They work inside a table, on their own or around yours:
 | `AsFilterInput`                                                                               | The value of one condition                                                                                               |
 | `AsResidualFilter`                                                                            | The chip of a condition no field can hold                                                                                |
 | `AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, `AsConfirmDialog`, `AsActionFormDialog` | The dialogs. A table loads them when they are needed. One given in `controls` is there from the start                    |
+| `AsGroupRowsDialog`                                                                           | The [rows of a group](/tables/totals#rows). It takes the props of `groupRowsDialog` above                                |
 
 ## Cells
 

@@ -1,0 +1,286 @@
+---
+description: Show totals per group in a table, such as the revenue by country, channel and month - which fields can be grouped and totaled, several currencies, periods, and the way from a group to its rows.
+---
+
+# Totals per Group
+
+How much did we sell in each country, through which channel, in which month? A table with totals answers it. The server adds up all rows that match the filters, also when there are millions of them. The user opens a country to see its channels, and a month to see its single sales:
+
+| Group                          |                         Revenue | Parcels | Rows |
+| ------------------------------ | ------------------------------: | ------: | ---: |
+| ▸&nbsp;CH                      |    CHF&nbsp;4,210.00<br>€380.00 |      96 |   58 |
+| ▾&nbsp;DE                      |                      €20,500.50 |     512 |  431 |
+| &emsp;▸&nbsp;Store             |                       €8,100.50 |     202 |  171 |
+| &emsp;▾&nbsp;Web&nbsp;shop     |                      €12,400.00 |     310 |  260 |
+| &emsp;&emsp;January&nbsp;2026  |                       €6,900.00 |     150 |  120 |
+| &emsp;&emsp;February&nbsp;2026 |                       €5,500.00 |     160 |  140 |
+| **Total**                      | CHF&nbsp;4,210.00<br>€20,880.50 |     608 |  489 |
+
+You mark the fields in the type and put two components on the page. The user can then choose other groups and other totals.
+
+## Mark the fields {#marks}
+
+A sum of ids says nothing. So you say in the type which fields make groups and which are added up:
+
+```atscript
+// src/sale.as
+@meta.label 'Sale'
+@db.table 'sales'
+export interface Sale {
+    @meta.id
+    @db.default.increment
+    id: number
+
+    @meta.label 'Country'
+    @db.column.dimension // [!code highlight]
+    country?: string
+
+    @meta.label 'Channel'
+    @ui.literalLabel 'store', 'Store'
+    @ui.literalLabel 'web', 'Web shop'
+    @db.column.dimension
+    channel: 'store' | 'web'
+
+    @meta.label 'Sold at'
+    @db.column.dimension
+    soldAt: number.timestamp
+
+    @meta.label 'Currency'
+    @db.column.dimension
+    currency: db.currencyCode
+
+    @meta.label 'Revenue'
+    @db.column.measure // [!code highlight]
+    @db.amount.currency.ref 'currency'
+    revenue: decimal
+
+    @meta.label 'Parcels'
+    @db.column.measure
+    parcels: number.int
+}
+```
+
+| Annotation                | Says                                                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@db.column.dimension`    | the table can be grouped by this field                                                                                                                                    |
+| `@db.column.measure`      | this field can be totaled                                                                                                                                                 |
+| `@ui.table.total 'avg'`   | the total that this field starts with: `sum`, `avg`, `min`, `max`, `count` (how many rows have a value) or `countDistinct` (how many different values). Without it, `sum` |
+| `@ui.table.period 'week'` | the period that a `number.timestamp` starts with: `hour`, `day`, `week`, `month`, `quarter` or `year`. Without it, `month`                                                |
+
+`@ui.table.total 'countDistinct'` can also stand at a dimension. On a field such as `customerId` it gives a column with the number of customers.
+
+The first two belong to the database: see [Dimensions, Measures and Units](https://db.atscript.dev/api/dimensions). The server then refuses to group by other fields, or to total them.
+
+::: warning The first mark counts for the whole table
+Without any mark, the server can group by nearly every field. With one, it groups only by the marked ones. So mark each field too that offers [its own values in a filter](./filter-pickers#distinct-values): that list is made with groups.
+:::
+
+The server needs nothing else. A [table controller](/guide/server) of Atscript DB answers these requests at the address it has already.
+
+## The page {#page}
+
+Give the table a `grouping`, and put `<AsNumbers>` and `<AsAnalyticalTable>` into it:
+
+::: vue
+
+```vue
+<!-- src/SalesPage.vue -->
+<script setup lang="ts">
+import {
+  AsAnalyticalTable,
+  AsFilters,
+  AsNumbers,
+  AsTableRoot,
+  type TableGroupingInput,
+} from "@atscript/vue-table";
+
+const grouping: TableGroupingInput = { by: ["country", "channel", "soldAt"] };
+</script>
+
+<template>
+  <AsTableRoot
+    url="/api/sales"
+    :grouping="grouping"
+    :filter-fields="['soldAt', 'country', 'currency']"
+    block-query
+  >
+    <AsFilters />
+    <AsNumbers />
+    <AsAnalyticalTable label="Sales by group" />
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/sales-page.tsx
+import {
+  AsAnalyticalTable,
+  AsFilters,
+  AsNumbers,
+  AsTableRoot,
+  type TableGroupingInput,
+} from "@atscript/react-table";
+
+const GROUPING: TableGroupingInput = { by: ["country", "channel", "soldAt"] };
+
+export const SalesPage = () => (
+  <AsTableRoot
+    url="/api/sales"
+    defaultGrouping={GROUPING}
+    defaultFilterFields={["soldAt", "country", "currency"]}
+    blockQuery
+  >
+    <AsFilters />
+    <AsNumbers />
+    <AsAnalyticalTable label="Sales by group" />
+  </AsTableRoot>
+);
+```
+
+:::
+
+- **All parts follow the same filters.** A filter, a search or [a filter of your page](./forced-scope) changes the numbers on top and the groups together.
+- **`blockQuery` is for a page without a table of rows.** The table then does not ask for rows that nobody sees. If `<AsTable>` stands on the page as well, leave it out. It does not hold back the totals. When your page has to [wait for a filter of its own](./forced-scope#wait-until-it-is-known), render the table only when you know it.
+- `label` is the name of the table for screen readers.
+
+### A table that scrolls {#height}
+
+Without a height, the table is as long as its groups. To keep the head and the line "Total" in view, put it into a flex column with a height:
+
+```html
+<div style="display: flex; flex-direction: column; height: 70vh">
+  <!-- the table with totals -->
+</div>
+```
+
+## Groups and totals at the start {#grouping}
+
+`grouping` has three parts. What you leave out comes from the type:
+
+| Part     | Example                                                          | Left out                                                                      |
+| -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `by`     | `["country", { field: "soldAt", period: "week" }]`               | no groups: the table shows only the line "Total", until the user adds a group |
+| `totals` | `[{ fn: "sum", field: "revenue" }, { fn: "count", field: "*" }]` | one total for each measure, then the number of rows                           |
+| `sort`   | `{ total: { fn: "sum", field: "parcels" }, direction: "desc" }`  | the groups by their own value, ascending                                      |
+
+- **Each entry of `by` is one level**, from the outside to the inside. A timestamp can be there twice, by year and by month.
+- **Each entry of `totals` is one column.** A field can have several: its sum and its average. `{ fn: "count", field: "*" }` is the number of rows.
+- `sort` counts for all levels.
+- Give `grouping` from the start. `{}` is enough for a table that starts without groups. Without it, the table has no totals.
+- A field that this user may not see is left out: see [Fields Hidden by Role](./hidden-fields#totals).
+
+::: vue
+
+To hold it in your page, use `v-model:grouping`. What comes back is always complete, with all levels, periods and totals.
+
+:::
+
+::: react
+
+To hold it in your page, use `grouping` with `onGroupingChange`. What comes back is always complete, with all levels, periods and totals.
+
+:::
+
+## What the user can change {#user}
+
+The bar above the groups has:
+
+- **Group by:** each level is a chip. Its menu changes the period and moves the level up or down. The mouse can drag it. "+" adds a level.
+- **Totals:** a menu to switch columns on and off.
+- **Open all** and **Close all**, when there are two levels or more.
+
+A click on the head of a column sorts by it, the largest first. A second click turns it round. More totals, such as the average revenue, are in the [settings](./config-dialog#the-settings), on the tab "Groups". Open it from a button of yours with `showConfigDialog("groups")`.
+
+What the user has chosen is in the [address](./url-state) and in [saved views](./presets), if the table has them.
+
+`:bar="false"` in Vue, `bar={false}` in React, takes the bar away. The settings still have everything.
+
+## The numbers on top {#numbers}
+
+`<AsNumbers>` shows the same totals over all rows, large. With `totals` it shows others, for example only two of them:
+
+::: vue
+
+```vue
+<AsNumbers
+  :totals="[
+    { fn: 'sum', field: 'revenue' },
+    { fn: 'count', field: '*' },
+  ]"
+/>
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsNumbers
+  totals={[
+    { fn: "sum", field: "revenue" },
+    { fn: "count", field: "*" },
+  ]}
+/>
+```
+
+:::
+
+It works without `<AsAnalyticalTable>` too, above a normal table of rows: give the table `grouping`, with `{}` as its value, and leave out `blockQuery`.
+
+## From a group to its rows {#rows}
+
+A group of the last level opens its rows: a dialog shows them in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too. The tabs "Columns" and "Sorters" of the settings say what the dialog shows.
+
+To show the rows on a page of their own, or in a dialog of your own, see [The rows of a group](./own-totals#group-rows).
+
+## Several currencies and units {#currencies}
+
+Euros and dollars are never added up. When the currency stands in another field (`@db.amount.currency.ref`), each group has **one line for each currency**. The line "Total" and `<AsNumbers>` do the same. A unit in another field (`@db.unit.ref`) works in the same way: kilograms and pieces are two lines.
+
+- **To sort by an amount, one currency has to be left.** Until then the head says "Filter by one currency first". After a filter to one currency it sorts. It also does when the currency is a level further up.
+- The number of rows has no currency. It can always be sorted by.
+- **The field with the currency or unit has to be a dimension.** If it is not marked, the server cannot keep the currencies apart, and the total is not offered. During development the console names the field.
+- With a fixed currency, `@db.amount.currency 'EUR'`, there is one line and no such rule.
+
+More on both: [Amounts and Units](https://db.atscript.dev/api/quantities).
+
+## Periods {#periods}
+
+A `number.timestamp` is grouped by hour, day, week, month, quarter or year. A sale at 23:30 can belong to another day in another place. So the periods go by the [time zone and the first day of the week](./date-filters#time-zone) of the table, the same as its filters and its cells.
+
+- A month without sales has no group. For a chart, [fill the gaps](./own-totals#charts).
+- Only a `number.timestamp` has periods. A `string.date` is grouped by day only.
+
+How the database makes them: [Group by Day, Week or Month](https://db.atscript.dev/api/calendar-buckets).
+
+## Rows without a value {#empty}
+
+Sales without a country make a group of their own, "empty", so that the groups together are the total. If some have an empty text `""` in place of a country, these are a group too, "(empty text)". Both open like the others.
+
+In the totals, rows without a value are left out: an average is made of the rows that have one. A total without any value shows nothing in a group, and "–" in `<AsNumbers>`.
+
+## Load again {#refresh}
+
+The totals follow each change of the filters. When the data on the server have changed, `query()` loads them again, together with the rows: see [Refresh and Failures](./refresh). After an [action](./actions) the table does it by itself.
+
+If one level does not load, the message stands below its group, with "Try again". The other groups stay.
+
+## Limits {#limits}
+
+- **It needs a server that can total.** A table with [`rows`](./local-rows) or with your own [query function](./query-function#path-b-custom-queryfn) shows no groups and no totals. The console says why during development.
+- **A field of a related table** cannot make groups. Join both tables in a [view](https://db.atscript.dev/views/joins), and show the view.
+- **Groups come 50 at a time**, with "More groups" below. `pageSize` of `<AsAnalyticalTable>` changes the number, up to 100.
+- **"Open all" opens 100 groups**, then it says so. Another click goes on.
+- **There is no export of the totals.** The [export](./export) writes the rows.
+- The columns take the width of their numbers. The user cannot change it.
+- **On MongoDB**, do not group by a text with `@db.column.collate 'nocase'`: "Berlin" and "berlin" are two groups there, but the filter of each finds the rows of both. Store the text in one form instead, with `@normalize.lowercase`.
+
+## Next steps
+
+- [Totals in Your Own Design](./own-totals): your own cards, charts and tables with these numbers
+- [Totals per Group](https://db.atscript.dev/api/aggregation) in Atscript DB: the same in your code on the server
+- [Links to a View](./url-links#groups): a link that opens the table with your groups

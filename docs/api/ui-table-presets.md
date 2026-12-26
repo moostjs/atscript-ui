@@ -38,13 +38,15 @@ interface PresetSnapshot {
   filterOps?: FieldFilters;
   sorters?: SortControl[];
   itemsPerPage?: number;
+  /** The groups and totals of a table with totals. */
+  grouping?: TableGroupingInput;
 }
 ```
 
 Each key is one part of a view. **A missing part and an empty one are different:** `{ filterOps: {} }` removes all filters, `{}` leaves them as they are.
 
 ```typescript
-type PresetAspect = "columns" | "filters" | "filterOps" | "sorters" | "itemsPerPage";
+type PresetAspect = "columns" | "filters" | "filterOps" | "sorters" | "itemsPerPage" | "grouping";
 const PRESET_ASPECTS: readonly PresetAspect[];
 
 /** Which parts a view has. */
@@ -122,7 +124,7 @@ What a table with `persistDrafts` keeps in the browser.
 ```typescript
 /** A view without its conditions: they are never in a draft. */
 type PresetDraft = Omit<PresetSnapshot, "filterOps">;
-type DraftPersistedAspect = "columns" | "filters" | "sorters" | "itemsPerPage";
+type DraftPersistedAspect = "columns" | "filters" | "sorters" | "itemsPerPage" | "grouping";
 const DRAFT_PERSISTED_ASPECTS: readonly DraftPersistedAspect[];
 
 /** Only the parts in `availableAspects`. */
@@ -171,6 +173,11 @@ interface KnownFields {
   columns: ReadonlySet<string>;
   /** Only those of the server: they can have filters. */
   server: ReadonlySet<string>;
+  /** For a table with totals: `(input) => resolveGrouping(input, tableDef)`. */
+  resolveGrouping?: (grouping: TableGroupingInput) => {
+    grouping: TableGrouping;
+    dropped: DroppedGrouping | null;
+  };
 }
 ```
 
@@ -189,8 +196,12 @@ interface DroppedFields {
   filters: FieldFilters;
   residual: FilterExpr[];
   sorters: SortControl[];
+  /** Levels and totals. */
+  grouping?: DroppedGrouping;
 }
 ```
+
+The types of the groups are in [Groups and totals](/api/ui-table#tablegrouping).
 
 A lost column width alone is not reported: `dropped` is then `null`.
 
@@ -325,6 +336,7 @@ interface PresetSnapshotWire {
   filterOps?: PresetFilterOpEntry[];
   sorters?: PresetSorterEntry[];
   itemsPerPage?: number;
+  grouping?: PresetGrouping;
 }
 interface PresetColumnWidthEntry {
   field: string;
@@ -337,6 +349,11 @@ interface PresetFilterOpEntry {
 interface PresetSorterEntry {
   field: string;
   direction: "asc" | "desc";
+}
+interface PresetGrouping {
+  by: GroupingField[];
+  totals?: GroupingTotal[];
+  sort?: GroupingSort;
 }
 ```
 

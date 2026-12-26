@@ -347,6 +347,13 @@ const tablesSidebar = [
     ],
   },
   {
+    text: "Totals",
+    items: [
+      { text: "Totals per Group", link: "/tables/totals" },
+      { text: "Totals in Your Own Design", link: "/tables/own-totals" },
+    ],
+  },
+  {
     text: "Actions and Selection",
     items: [
       { text: "Actions", link: "/tables/actions" },

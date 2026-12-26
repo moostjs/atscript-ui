@@ -61,7 +61,7 @@ Holds a table and brings its dialogs. It draws nothing around its slot. Everythi
 | `blockSize`             | `100`           | Rows per request of an `<AsWindowTable>`                                                                                                            |
 | `dragReleaseDebounceMs` | `300`           | How long an `<AsWindowTable>` waits after a jump before it loads                                                                                    |
 | `queryOnMount`          | `true`          | `false` loads nothing before the first change or `query()`                                                                                          |
-| `blockQuery`            | `false`         | [Holds back every request](/tables/forced-scope) while it is `true`                                                                                 |
+| `blockQuery`            | `false`         | [Holds back every request for rows](/tables/forced-scope) while it is `true`. Totals are loaded all the same                                        |
 
 **What is loaded.**
 
@@ -88,19 +88,20 @@ Holds a table and brings its dialogs. It draws nothing around its slot. Everythi
 
 **What your page holds.** Each part has a `v-model`, such as `v-model:sorters`. Without it, `:sorters="…"` says only how the table starts. Write a new array or object, do not change the old one. The table applies a change before it tells you, so ignoring it undoes nothing.
 
-| Prop                        | Holds                                                                                                            |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `filters`                   | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                      |
-| `filterFields`              | Which columns have a filter input                                                                                |
-| `sorters`                   | `[{ field: "due", direction: "asc" }]`                                                                           |
-| `searchTerm`                | The search text                                                                                                  |
-| `ignoreSortersWhenSearched` | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression) in a search              |
-| `pagination`                | `{ page: 1, itemsPerPage: 25 }`. It wins over `limit`                                                            |
-| `columnNames`               | The visible columns, in their order. An empty list means all                                                     |
-| `columnWidths`              | The widths: [`ColumnWidthsMap`](/api/ui-table#column-widths)                                                     |
-| `selectedRows`              | The selection, as `rowValueFn` gives it, else the rows                                                           |
-| `querySelection`            | The selection of all matching rows, or `null`                                                                    |
-| `urlQuery`                  | The part of the [address](/tables/url-state), from [`useTableUrlQuery()`](/api/vue-table-state#usetableurlquery) |
+| Prop                        | Holds                                                                                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`                   | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                          |
+| `filterFields`              | Which columns have a filter input                                                                                                                    |
+| `sorters`                   | `[{ field: "due", direction: "asc" }]`                                                                                                               |
+| `grouping`                  | The groups and totals of a [table with totals](/tables/totals#grouping): [`TableGroupingInput`](/api/ui-table#tablegrouping). Give it from the start |
+| `searchTerm`                | The search text                                                                                                                                      |
+| `ignoreSortersWhenSearched` | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression) in a search                                                  |
+| `pagination`                | `{ page: 1, itemsPerPage: 25 }`. It wins over `limit`                                                                                                |
+| `columnNames`               | The visible columns, in their order. An empty list means all                                                                                         |
+| `columnWidths`              | The widths: [`ColumnWidthsMap`](/api/ui-table#column-widths)                                                                                         |
+| `selectedRows`              | The selection, as `rowValueFn` gives it, else the rows                                                                                               |
+| `querySelection`            | The selection of all matching rows, or `null`                                                                                                        |
+| `urlQuery`                  | The part of the [address](/tables/url-state), from [`useTableUrlQuery()`](/api/vue-table-state#usetableurlquery)                                     |
 
 `urlQuerySync` says [what belongs into the address](/api/ui-table-url#urlquerysync).
 
@@ -120,7 +121,7 @@ Holds a table and brings its dialogs. It draws nothing around its slot. Everythi
 The slot `default` gets `state`, the whole [state](/api/vue-table-state#state-table), and most of it by name, without `.value`:
 
 - the rows: `results`, `totalCount`, `totalCountKnown`, `loadedCount`, `loading`, `querying`, `queryingNext`, `queryError`, `mustRefresh`, `pagination`, `query()`, `queryNext()`
-- the table: `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columns`, `columnNames`, `columnWidths`, `sorters`, `showConfigDialog()`
+- the table: `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columns`, `columnNames`, `columnWidths`, `sorters`, `grouping`, `showConfigDialog()`
 - filters and search: `filters`, `filterFields`, `residualFilters`, `searchTerm`, `ignoreSortersWhenSearched`, `setFieldFilter()`, `removeFieldFilter()`, `setResidualFilters()`, `removeResidualFilter()`, `addFilterField()`, `removeFilterField()`, `resetFilters()`, `openFilterDialog()`, `closeFilterDialog()`
 - the selection: `selection`, `selectedRows`, `selectedCount`, `clearSelection()`, `canSelectAllMatching`, `selectAllMatching()`
 - `actions`, `prompt()`, `valueText()`, `loadValueTexts()`, `textOptions`, `cellText()`, `cellItems()`, and `navBridge`, as from [`useTableNavBridge()`](/api/vue-table-state#usetablenavbridge)
@@ -196,6 +197,39 @@ It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDel
 | `wheelRowsPerTick`   | `1`     | How many rows one step of the mouse wheel moves                                                                         |
 
 `@error`, with `(error, kind)`, tells of its failures, as at `<AsTableRoot>`.
+
+### `<AsAnalyticalTable>` {#asanalyticaltable}
+
+The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/totals#grouping) is set.
+
+| Prop       | Default    | Meaning                                                            |
+| ---------- | ---------- | ------------------------------------------------------------------ |
+| `label`    | `"Groups"` | The name of the table for screen readers                           |
+| `bar`      | `true`     | The bar above it, where the user chooses the groups and the totals |
+| `pageSize` | `50`       | How many groups a level loads at once. At most 100                 |
+
+| Event        | With            | When                                                                                                                                                     |
+| ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@open-rows` | `(row, filter)` | The user opens the [rows of a group](/tables/own-totals#group-rows). `filter` is a [`SelectionQuery`](/api/ui-table#selection). Our dialog opens as well |
+
+| Slot     | Gets                                      | Replaces                                        |
+| -------- | ----------------------------------------- | ----------------------------------------------- |
+| `#group` | `row`, `text`                             | The name of a group                             |
+| `#total` | `row`, `total`, `column`, `entry`, `text` | One number. `row` is `null` in the line "Total" |
+| `#rows`  | `row`, `text`, `filter`, `open()`         | The first cell of a group at the last level     |
+| `#empty` | as in [`<AsTable>`](#astable)             | The text when nothing matches                   |
+
+`row` is a [`GroupRow`](/api/vue-table-state#usetablegroups).
+
+### `<AsNumbers>` {#asnumbers}
+
+The totals over all rows, as [large numbers](/tables/totals#numbers).
+
+| Prop     | Default                 | Meaning                                           |
+| -------- | ----------------------- | ------------------------------------------------- |
+| `totals` | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`: other totals |
+
+The default slot replaces the content of one number. It gets `label`, `fn`, `lines`, `loading`, `total` and `column` of a [`TotalNumber`](/api/vue-table-state#usetabletotals).
 
 ### `<AsFilters>` {#asfilters}
 
@@ -321,6 +355,8 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `residualFilter`                                                                    | `expr`, and `index`, its place in `residualFilters`                                                                                                                              | —                                                                                                                                              |
 | `fieldsSelector`                                                                    | `columns`, `modelValue` (paths). It is used twice, for the columns and for the filters                                                                                           | `update:modelValue(paths)`. The slot `label` gets `label` and `value`                                                                          |
 | `sortersConfig`                                                                     | `columns`, `forceSorters`, `modelValue`                                                                                                                                          | `update:modelValue(sorters)`                                                                                                                   |
+| `groupingConfig`                                                                    | `modelValue` (a [`TableGrouping`](/api/ui-table#tablegrouping)), `part` (`"by"` or `"totals"`)                                                                                   | `update:modelValue(grouping)`, `update:part(part)`                                                                                             |
+| `groupRowsDialog`                                                                   | `row`, `filter`, `open`, and `onCloseAutoFocus(event)`, a function that puts the focus back on the group                                                                         | `update:open(open)`                                                                                                                            |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/vue-table-state#dialog-hooks)                                                                 | —                                                                                                                                              |
 
 Guides: [Dialogs, menus and controls](/tables/customization#controls-map-controls), [Dialogs of Your Own](/tables/own-dialogs).
@@ -338,6 +374,7 @@ They work inside a table, on their own or around yours:
 | `AsFilterInput`                                                         | The value of one condition                                                                                               |
 | `AsResidualFilter`                                                      | The chip of a condition no field can hold                                                                                |
 | `AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, `AsConfirmDialog` | The dialogs. A table loads them when they are needed. One given in `controls` is there from the start                    |
+| `AsGroupRowsDialog`                                                     | The [rows of a group](/tables/totals#rows). It takes the props of `groupRowsDialog` above                                |
 
 The form of an action, `AsActionFormDialog`, is only in `@atscript/vue-table/as-action-form-dialog`.
 

@@ -1,5 +1,5 @@
 ---
-description: Reference of all annotations that a table reads - columns, cells, functions, labels of values, filters and references, and what a table does with the annotations of the database.
+description: Reference of all annotations that a table reads - columns, cells, functions, totals, labels of values, filters and references, and what a table does with the annotations of the database.
 ---
 
 # Table Annotations
@@ -75,6 +75,19 @@ Classes and styles of a function **add to** the fixed ones. Where both set the s
 
 They need the package `@atscript/ui-fns` and a call of `installDynamicResolver()` in the browser: [Install the resolver](/forms/dynamic-fields#install-the-resolver). Without it they do nothing, without a message. A row has the fields of the visible columns only: name the ones that a function needs in `@ui.table.selectWith`.
 
+## Totals {#totals}
+
+For a [table with totals](./totals). The first two are annotations of the [database](https://db.atscript.dev/api/dimensions), and the server follows them too:
+
+| Annotation                | Above | What it does                                                                                                                                                                              | More                              |
+| ------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `@db.column.dimension`    | field | the table can be grouped by this field. From the first mark on, the server groups only by marked fields, also for the [values that a column has](./filter-pickers#distinct-values)        | [Mark the fields](./totals#marks) |
+| `@db.column.measure`      | field | the field can be totaled                                                                                                                                                                  | [Mark the fields](./totals#marks) |
+| `@ui.table.total 'avg'`   | field | the total it starts with: `sum`, `avg`, `min`, `max`, `count` or `countDistinct`. Without it, `sum`. Only at a measure; `countDistinct` at a dimension too. `sum` and `avg` need a number | [Mark the fields](./totals#marks) |
+| `@ui.table.period 'week'` | field | the period it starts with: `hour`, `day`, `week`, `month`, `quarter` or `year`. Without it, `month`. Only at a `number.timestamp` that is a dimension                                     | [Periods](./totals#periods)       |
+
+The compiler refuses the last two where they make no sense.
+
 ## Values and filters {#ui-valuehelp-ui-valuehelp-distinct-ui-literallabel}
 
 | Annotation                                    | Above       | What it does                                                                                         | More                                                                                               |
@@ -117,7 +130,7 @@ The server reads these and says in `/meta` what follows from them. They belong t
 | `@db.index.fulltext 'orders_search'`                              | field     | the search box looks into this column                                                                                   | [Search](./search)                                                              |
 | `@db.table.filterable 'manual'`                                   | interface | only the columns with `@db.column.filterable` can be filtered. Without it all can                                       | [Limit Filters and Sorting](https://db.atscript.dev/http/query-gate)            |
 | `@db.table.sortable 'manual'`                                     | interface | only the columns with `@db.column.sortable` can be sorted                                                               | [Limit Filters and Sorting](https://db.atscript.dev/http/query-gate)            |
-| `@db.column.dimension`                                            | field     | on a table that has it, only these columns can offer their own values as a filter                                       | [Values that the column has](./filter-pickers#distinct-values)                  |
+| `@db.column.dimension`, `@db.column.measure`                      | field     | makes groups, and gets totals                                                                                           | [Totals](#totals)                                                               |
 | `@db.json`                                                        | field     | an object is one column, not one for each of its fields. On SQL databases it can only be filtered by empty or not empty | [Storage](https://db.atscript.dev/api/storage)                                  |
 | `@db.writeOnly`                                                   | field     | no column: the server never sends it                                                                                    | [Write-only Fields](https://db.atscript.dev/http/write-only)                    |
 | `@db.column.version`                                              | field     | no column. The number stays in the row, for a form that saves it                                                        | [Edit Forms](./edit-form-occ)                                                   |
@@ -131,7 +144,7 @@ An [index](https://db.atscript.dev/api/indexes) (`@db.index.plain`) changes noth
 `email: Customer.email` [takes over](https://atscript.dev/packages/typescript/type-paths#what-comes-along) most annotations of `Customer.email`, and those that you write at the field win. These are **not** taken over, so repeat the ones that you need:
 
 - `@meta.id`
-- `@ui.table.order`, `@ui.table.fill`, `@ui.table.exclude`, `@ui.table.selectWith`
+- `@ui.table.order`, `@ui.table.fill`, `@ui.table.exclude`, `@ui.table.selectWith`, `@ui.table.total`, `@ui.table.period`
 - `@ui.valueLabel`, all `@ui.dict.*`
 - all `@db.*` except `@db.amount.currency 'EUR'`, `@db.amount.minor 'EUR'` and `@db.unit 'kg'`
 - the `.ref` forms of these three, because the field that they name may be missing here. Without `@db.amount.minor.ref 'currency'` the table shows `1999` in place of €19.99, so write it again

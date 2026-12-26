@@ -76,6 +76,7 @@ The table asks the server for the visible columns only. A hidden one is no secre
 
 | Tab         | What the user does there                                                                                                               |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `"groups"`  | on a [table with totals](./totals): chooses and orders the groups, their periods and the totals                                        |
 | `"columns"` | shows, hides and orders the columns                                                                                                    |
 | `"filters"` | chooses which columns have an input in the [filter bar](./filtering). **Hiding an input keeps its filter**; a small number tells of it |
 | `"sorters"` | [sorts by several columns](./sorting). Those of [`forceSorters`](./forced-scope#force-sorters) are shown, but locked                   |
@@ -83,6 +84,8 @@ The table asks the server for the visible columns only. A hidden one is no secre
 The user drags a row by its grip, with the mouse, a pen or a finger, or moves it with its buttons. Near the upper or lower edge the list scrolls by itself. Escape during a drag ends only the drag.
 
 Nothing changes in the table before "Apply". "Cancel" and Escape throw the changes away. Everything in it works with the keyboard and on a [touch screen](/styling/touch). Dragging a head is made for the mouse, so keep a button for the settings on the page.
+
+On a page with groups only, the columns and the sorting are those of the [rows of a group](./totals#rows).
 
 To write your own dialog, see [The settings](./own-dialogs#settings).
 

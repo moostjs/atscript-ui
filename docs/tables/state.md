@@ -10,17 +10,18 @@ description: What a table holds - filters, sorting, page, columns, selection, ro
 
 You can change these. Each is replaced as a whole, with a new array or object:
 
-| Name              | Holds                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `filters`         | the conditions by column: `{ status: [{ type: "eq", value: ["open"] }] }`. See [Filters](./filtering)                   |
-| `filterFields`    | which columns have an input in the filter bar. It has nothing to do with `filters`: hiding an input keeps its condition |
-| `residualFilters` | [conditions no field can hold](./custom-conditions)                                                                     |
-| `sorters`         | `[{ field: "due", direction: "asc" }]`, the most important first                                                        |
-| `searchTerm`      | the search text                                                                                                         |
-| `pagination`      | `{ page: 1, itemsPerPage: 25 }`                                                                                         |
-| `columnNames`     | the visible columns, in their order                                                                                     |
-| `columnWidths`    | the width of each column, now and by default: `{ due: { w: "160px", d: "160px" } }`                                     |
-| `selectedRows`    | the [selection](./selection)                                                                                            |
+| Name              | Holds                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`         | the conditions by column: `{ status: [{ type: "eq", value: ["open"] }] }`. See [Filters](./filtering)                             |
+| `filterFields`    | which columns have an input in the filter bar. It has nothing to do with `filters`: hiding an input keeps its condition           |
+| `residualFilters` | [conditions no field can hold](./custom-conditions)                                                                               |
+| `sorters`         | `[{ field: "due", direction: "asc" }]`, the most important first                                                                  |
+| `grouping`        | the groups and totals of a [table with totals](./totals): `{ by: [{ field: "country" }], totals: [{ fn: "count", field: "*" }] }` |
+| `searchTerm`      | the search text                                                                                                                   |
+| `pagination`      | `{ page: 1, itemsPerPage: 25 }`                                                                                                   |
+| `columnNames`     | the visible columns, in their order                                                                                               |
+| `columnWidths`    | the width of each column, now and by default: `{ due: { w: "160px", d: "160px" } }`                                               |
+| `selectedRows`    | the [selection](./selection)                                                                                                      |
 
 These you only read:
 
@@ -31,6 +32,7 @@ These you only read:
 | `loading`, `querying`               | nothing can be shown yet, and: rows are on their way                                                        |
 | `queryError`, `metadataError`       | [what went wrong](./refresh#when-a-request-fails)                                                           |
 | `tableDef`, `allColumns`, `columns` | what the server said about the table, all columns, and the visible ones                                     |
+| `dimensions`, `measures`            | the columns that a [table with totals](./totals) can be grouped by, and those with a total                  |
 | `selectedCount`                     | how many rows are selected                                                                                  |
 
 The complete list is in the reference, for [Vue](/api/vue-table-state#state-table) and [React](/api/react-table-state#state-table).
@@ -201,7 +203,7 @@ const sorters = ref<SortControl[]>([{ field: "due", direction: "asc" }]);
 </template>
 ```
 
-- There is a `v-model` for `filters`, `filterFields`, `sorters`, `searchTerm`, `ignoreSortersWhenSearched`, `pagination`, `columnNames`, `columnWidths`, `selectedRows`, `querySelection` and [`urlQuery`](./url-state).
+- There is a `v-model` for `filters`, `filterFields`, `sorters`, `grouping`, `searchTerm`, `ignoreSortersWhenSearched`, `pagination`, `columnNames`, `columnWidths`, `selectedRows`, `querySelection` and [`urlQuery`](./url-state).
 - Without `v-model`, `:filters="…"` says only how the table **starts**.
 - Here too: write a new array or object, and do not change the old one.
 
@@ -231,7 +233,7 @@ export function OrdersPage() {
 }
 ```
 
-Each part has three props, here for `sorters`: `defaultSorters` says how the table starts, `sorters` holds it in your page, and `onSortersChange` tells of a change. The others are `filters`, `filterFields`, `searchTerm`, `ignoreSortersWhenSearched`, `pagination`, `columnNames`, `columnWidths`, `selectedRows` and `querySelection`.
+Each part has three props, here for `sorters`: `defaultSorters` says how the table starts, `sorters` holds it in your page, and `onSortersChange` tells of a change. The others are `filters`, `filterFields`, `grouping`, `searchTerm`, `ignoreSortersWhenSearched`, `pagination`, `columnNames`, `columnWidths`, `selectedRows` and `querySelection`.
 
 :::
 

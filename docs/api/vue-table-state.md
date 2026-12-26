@@ -38,6 +38,8 @@ function useTableContextOptional(): TableContext | undefined;
 interface TableContext {
   state: ReactiveTableState;
   client: ClientLike;
+  /** Where the rows come from. `undefined` for a table with `rows`. */
+  source?: TableSource;
   /** The language that the table asks the server in. */
   locale?: string;
   /** The maps of `<AsTableRoot>`. */
@@ -48,6 +50,8 @@ interface TableContext {
   formComponents?: Record<string, Component>;
 }
 ```
+
+`TableSource` has the `url` of the table, and its options `metaKey`, `displayColumns`, `alwaysSelected` and `weekStart`, for a second table over the same rows.
 
 The table around the component. It throws outside of one, also in the component that renders `<AsTableRoot>` itself.
 
@@ -81,21 +85,22 @@ Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLoc
 
 **What the user has chosen.** Write these: `state.sorters.value = […]`. Pass new arrays and objects, do not change the old ones.
 
-| State                           | Holds                                                                                   |
-| ------------------------------- | --------------------------------------------------------------------------------------- |
-| `filters`                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)             |
-| `filterFields`                  | The columns that have an input in the filter bar. Independent of `filters`              |
-| `residualFilters`               | [Conditions no field can hold](/tables/custom-conditions)                               |
-| `sorters`                       | `[{ field: "due", direction: "asc" }]`                                                  |
-| `searchTerm`                    | The search text                                                                         |
-| `ignoreSortersWhenSearched`     | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression) |
-| `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                         |
-| `columnNames`                   | The paths of the visible columns, in their order                                        |
-| `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                              |
-| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                  |
-| `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`            |
-| `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                          |
-| `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"` or `"sorters"`           |
+| State                           | Holds                                                                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
+| `filterFields`                  | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
+| `residualFilters`               | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
+| `sorters`                       | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
+| `grouping`                      | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
+| `searchTerm`                    | The search text                                                                                                                                           |
+| `ignoreSortersWhenSearched`     | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
+| `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
+| `columnNames`                   | The paths of the visible columns, in their order                                                                                                          |
+| `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                                                                                                |
+| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
+| `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
+| `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                                                                                            |
+| `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"`, `"sorters"` or `"groups"`                                                                 |
 
 **The rows.**
 
@@ -114,13 +119,14 @@ Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLoc
 
 **The table and its columns.**
 
-| State                                                       | Holds                                                                            |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `tableDef`                                                  | The [definition](/api/ui-tables#tabledef), `null` until it is loaded             |
-| `loadingMetadata`, `metadataError`                          | It is on its way; why it did not come                                            |
-| `allColumns`, `columns`, `sortableColumns`                  | All [columns](/api/ui-tables#columndef), the visible ones, those one can sort by |
-| `localColumnPaths`                                          | The paths of the [extra columns](/tables/display-columns) of your page           |
-| `forceFilters`, `forceSorters`, `timeZone`, `clientFactory` | What your page has set                                                           |
+| State                                                       | Holds                                                                                    |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `tableDef`                                                  | The [definition](/api/ui-tables#tabledef), `null` until it is loaded                     |
+| `loadingMetadata`, `metadataError`                          | It is on its way; why it did not come                                                    |
+| `allColumns`, `columns`, `sortableColumns`                  | All [columns](/api/ui-tables#columndef), the visible ones, those one can sort by         |
+| `dimensions`, `measures`                                    | The columns of a [table with totals](/tables/totals) to group by, and those with a total |
+| `localColumnPaths`                                          | The paths of the [extra columns](/tables/display-columns) of your page                   |
+| `forceFilters`, `forceSorters`, `timeZone`, `clientFactory` | What your page has set                                                                   |
 
 **Selection, actions, dialogs.**
 
@@ -155,7 +161,7 @@ After a change the table loads the rows by itself: **do not call `query()` for t
 
 | Function                                       | What it does                                                                                                                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `query(options?)`                              | [Loads the rows again](/tables/refresh). `{ silent: true }`: without a sign of loading, for a timer                                                                             |
+| `query(options?)`                              | [Loads the rows again](/tables/refresh), and the totals. `{ silent: true }`: without a sign of loading, for a timer                                                             |
 | `queryImmediate(options?)`                     | The same, without waiting for other changes. The promise ends when the rows are there                                                                                           |
 | `queryNext()`                                  | Loads more rows below the loaded ones                                                                                                                                           |
 | `invalidate()`                                 | Forgets all loaded rows. An `<AsWindowTable>` then loads those in view. For an `<AsTable>` call `query()` too                                                                   |
@@ -188,7 +194,7 @@ After a change the table loads the rows by itself: **do not call `query()` for t
 
 | Function                                          | What it does                                                                                                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `showConfigDialog(tab?)`                          | Opens the settings, at `"columns"`, `"filters"` or `"sorters"`                                                                                                               |
+| `showConfigDialog(tab?)`                          | Opens the settings, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`                                                                                                   |
 | `openFilterDialog(column)`, `closeFilterDialog()` | The filter dialog of a column                                                                                                                                                |
 | `prompt(message, options?)`                       | Asks the user in the dialog of the table: `Promise<boolean>`. `options`: `confirmButton`, `cancelButton`, and `scope` for the color, such as `"error"` (type `ConfirmScope`) |
 | `cellBindings(row, column, index)`                | [What `@ui.table.*` says](#cell-bindings) for a cell                                                                                                                         |
@@ -423,6 +429,181 @@ interface TableValuePickers {
 
 The parts of our filter bar and dialogs have no composables of their own. Replace a part in [`controls`](/api/vue-table#tastablecontrols), or build on those above.
 
+## Groups and totals {#totals}
+
+For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guide: [Totals in Your Own Design](/tables/own-totals).
+
+### `useTableTotals()` {#usetabletotals}
+
+```typescript
+function useTableTotals(options?: MaybeRefOrGetter<TableTotalsOptions>): UseTableTotalsReturn;
+```
+
+Totals over all rows, or with `by` one row for each group. They follow the filters and the search of the table.
+
+#### `TableTotalsOptions`
+
+| Option      | Default                 | Meaning                                                                                                                  |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `by`        | none                    | `"country"`, or `{ field: "soldAt", period: "week" }`                                                                    |
+| `totals`    | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`                                                                                      |
+| `limit`     | `50`                    | With `by`: how many groups. At most 100                                                                                  |
+| `sort`      | by the group            | With `by`: `{ total, direction }`                                                                                        |
+| `ownFilter` | `true`                  | `false`: the user's filter on the field `by` does not count, so that a [chart](/tables/own-totals#charts) keeps its bars |
+
+#### `UseTableTotalsReturn`
+
+All but `refresh()` are refs.
+
+| Member      | Holds                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `numbers`   | Without `by`: each total with its number, a `TotalNumber`                                                         |
+| `rows`      | With `by`: one `TotalsRow` for each group. Without it, one for all rows                                           |
+| `totals`    | The totals, a `TotalInfo` for each cell of a row                                                                  |
+| `loading`   | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh) |
+| `outdated`  | The same, and old numbers are there meanwhile                                                                     |
+| `error`     | Why there are no numbers, else `null`                                                                             |
+| `more`      | There are more groups than `limit`                                                                                |
+| `refresh()` | Asks again                                                                                                        |
+
+```typescript
+interface TotalInfo {
+  /** `"sum(revenue)"` */
+  key: string;
+  total: GroupingTotal;
+  /** `undefined` for the number of rows. */
+  column: ColumnDef | undefined;
+  /** The name of the column, or "Rows". */
+  label: string;
+  /** "Average". Empty for a sum, unless the field has two totals here. */
+  fn: string;
+  /** The function in any case. Empty for the number of rows. */
+  fnName: string;
+  /** `label` and `fn` together. */
+  text: string;
+}
+interface TotalNumber extends TotalInfo {
+  /** One for each currency or unit, "–" without any value. Empty before the first numbers. */
+  lines: TotalLine[];
+  loading: boolean;
+}
+interface TotalLine {
+  key: string;
+  /** `"€1,234.50"`. Empty: this group has nothing in the currency of this line. */
+  text: string;
+  /** `{ value: "1234.5", refs: { currency: "EUR" } }`, as the server gave it. */
+  entry: TotalEntry | undefined;
+}
+interface TotalsRow {
+  key: string;
+  path: readonly GroupStep[];
+  /** `"DE"`, `"2026-03-01"` for a month, `null` for the rows without a value. */
+  value: unknown;
+  /** `"March 2026"` */
+  text: string;
+  /** One for each total, in the order of `totals`. */
+  cells: TotalCell[];
+}
+interface TotalCell {
+  key: string;
+  lines: TotalLine[];
+}
+```
+
+### `useTableGroups()` {#usetablegroups}
+
+```typescript
+function useTableGroups(options?: MaybeRefOrGetter<TableGroupsOptions>): UseTableGroupsReturn;
+```
+
+The groups that `<AsAnalyticalTable>` shows, for [a table of your own](/tables/own-totals#groups). The only option is `pageSize`: how many groups a level loads at once, 50 if you do not say it and 100 at most. What the groups are is `grouping` of the [state](#state-table).
+
+It returns these refs:
+
+| Member                | Holds                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`. Empty while there is an `error`        |
+| `total`               | `{ cells, isTall }`: the line over all rows, or `null`. `isTall`: it has more than 4 lines             |
+| `totals`              | A `TotalHeader` for each column                                                                        |
+| `depth`               | How many levels there are                                                                              |
+| `groupDirection`      | `"asc"` or `"desc"` when the groups are sorted by their own value                                      |
+| `loading`, `outdated` | The first level or the line over all rows is on its way; the same, and old numbers are there meanwhile |
+| `error`               | Why the first level or the line did not load. A deeper level has a row `"failed"`                      |
+| `isEmpty`             | Nothing matches                                                                                        |
+| `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                         |
+| `note`                | `openAll()` has stopped at 100 groups, in words. Empty after the next change                           |
+
+and these functions:
+
+| Function         | What it does                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle(row)`    | Opens or closes a group                                                                                                               |
+| `openAll()`      | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
+| `closeAll()`     | Closes all                                                                                                                            |
+| `loadMore(row)`  | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
+| `refresh()`      | Loads all numbers again. Returns the key of the first group                                                                           |
+| `filterOf(row?)` | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
+| `canSort(total)` | Whether the groups can be sorted by this total                                                                                        |
+| `sortBy(what)`   | By a total, or by the `"group"` itself. A second call turns the order round                                                           |
+
+```typescript
+interface GroupRow {
+  kind: "group";
+  key: string;
+  /** From 0. */
+  level: number;
+  /** The groups around it, and itself at the end. */
+  path: readonly GroupStep[];
+  column: ColumnDef | undefined;
+  value: unknown;
+  text: string;
+  /** The rows without a value, or with an empty text. */
+  isEmpty: boolean;
+  /** The groups around it: `"DE / Web shop"`. */
+  parents: string;
+  /** The same with itself. */
+  pathText: string;
+  cells: TotalCell[];
+  /** There is a level below it. At the last level: `false`. */
+  canOpen: boolean;
+  open: boolean;
+  /** It is open, and its groups are on their way. */
+  loading: boolean;
+  /** Its numbers are old, and new ones are on their way. */
+  outdated: boolean;
+}
+/** There are more groups in this place. */
+interface MoreGroupsRow {
+  kind: "more";
+  key: string;
+  level: number;
+  path: readonly GroupStep[];
+  /** The group they are in; `undefined` at the top. */
+  parentKey: string | undefined;
+  parents: string;
+  loading: boolean;
+}
+/** The groups of this place did not load. */
+interface FailedGroupsRow {
+  kind: "failed";
+  key: string;
+  level: number;
+  path: readonly GroupStep[];
+  parentKey: string | undefined;
+  parents: string;
+  error: Error;
+}
+type TableGroupsRow = GroupRow | MoreGroupsRow | FailedGroupsRow;
+
+interface TotalHeader extends TotalInfo {
+  /** How the groups are sorted by it. */
+  direction: "asc" | "desc" | undefined;
+  /** Why they cannot be sorted by it, and the same in words. */
+  issue: TotalSortIssue | undefined;
+  reason: string | undefined;
+}
+```
+
 ## Selection {#selection}
 
 ### `TableSelection` {#tableselection}
@@ -531,7 +712,7 @@ A dialog of your own is on the page all the time, and reads the state. Guide: [D
 | `actionFormRequest`                   | A form waits for the user. `acceptActionForm(input)` sends it, `dismissActionForm()` closes it                                                                                                  |
 | `actionForm`                          | [The form itself](#action-form)                                                                                                                                                                 |
 | `confirmDisplay`, `actionFormDisplay` | For a dialog that fades out: the last question and form, until you call `releaseConfirm()` or `releaseActionForm()`                                                                             |
-| `configDialogOpen`, `configTab`       | [The settings](/tables/own-dialogs#settings). Copy `columnNames`, `filterFields` and `sorters` when it opens, and write them back                                                               |
+| `configDialogOpen`, `configTab`       | [The settings](/tables/own-dialogs#settings). Copy `columnNames`, `filterFields`, `sorters` and `grouping` when it opens, and write them back                                                   |
 | `filterDialogColumn`                  | The filter of a column, with `useTableFilter()`                                                                                                                                                 |
 | `preset.dialogOpen`                   | The dialog that manages views                                                                                                                                                                   |
 
@@ -779,6 +960,7 @@ This package exports the types of its props and results. Those of columns, filte
 - **The table**: `QueryFn`, the type of `queryFn`; `QueryOptions`, `ApplyUrlQueryOptions`, `SelectionPersistence`, `ConfigTab`, `DisplayColumnDef`, `UrlQuerySync`, `CellTextOptions`, `ClientFactory`, `QueryErrorKind`.
 - **Rows and actions**: `RowSelectableVerdict`, `SelectAllState`, `SelectionResetEvent`, `SelectionQuery`, `MainActionRequest`, `ActionQueryTarget`, `ActionBuckets`.
 - **Filters**: `UnsupportedFilter`, `UnsupportedFilterReason`.
+- **Totals**: `TableGrouping`, `TableGroupingInput`, `GroupingField`, `GroupingTotal`, `GroupingSort`, `GroupStep`, `TotalEntry` ([Groups and totals](/api/ui-table#tablegrouping)).
 - **Views**: `PresetSnapshot`, `PresetSnapshotWire`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `SystemPreset`, `SystemPresetInput`, `UserConfData` ([Presets & Preferences](/api/ui-table-presets)); `ActivePresetView`, the type of `activePreset`.
 - **Export**: `ExportResultBase`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`.
 

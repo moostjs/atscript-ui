@@ -1,5 +1,5 @@
 ---
-description: What a link does to the filters and the sorting of a table, how to write a link to a filtered table, and what happens to conditions the filter bar cannot show.
+description: What a link does to the filters, the sorting and the groups of a table, how to write a link to a filtered table, and what happens to conditions the filter bar cannot show.
 ---
 
 # Links to a View
@@ -116,6 +116,24 @@ By hand, a link for the whole view gets the key at its end: `/orders?status=open
 To apply such a query string from your code, without a link, there is `applyUrlQuery(text)` of the table. With
 `{ mode: "replace" }` it treats the text as a whole view, with `{ mode: "merge" }` as one without the marker.
 
+## Links with groups {#groups}
+
+On a [table with totals](/tables/totals) a link can say the groups as well:
+
+```txt
+/sales?country=DE&$group=channel,soldAt:month&$totals=sum(revenue),count(*)&$groupSort=-count(*)
+```
+
+| Key          | Says                                                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `$group`     | the levels, from the outside to the inside. After a timestamp comes the period: `soldAt:month`. Empty (`$group=`) means no groups |
+| `$totals`    | the totals as function and field. `count(*)` is the number of rows                                                                |
+| `$groupSort` | a total, or `group` for the value of the groups. A `-` means descending                                                           |
+
+**A key that is missing changes nothing**, also in a link with the marker: `?$group=channel` keeps the totals and their order of the start. Only when a link has both `$group` and `$totals`, a missing `$groupSort` means the usual order.
+
+`stateToUrlQueryRecord` and `stateToUrlQueryString` write these keys from `grouping`. Name both parts there, each level as an object: `{ by: [{ field: "channel" }], totals: [{ fn: "count", field: "*" }] }`.
+
 ## Conditions no single field can hold {#links-the-filter-model-cannot-hold}
 
 The filter bar has one input for each field. A link can say more, such as "large and shipped, or small and open":
@@ -134,6 +152,7 @@ A part of a link that the table cannot use is dropped, and the rest still applie
 the link meant, never fewer. This happens to:
 
 - a part that is written wrong: `?status=open&total>>'2'` filters by the status only
+- a function or a period that does not exist: `$totals=median(total)`
 - a condition that joins a column of the server with a
   [column the server does not know](/tables/display-columns)
 - conditions as in the section above, when `urlQuerySync` has `residual: false`

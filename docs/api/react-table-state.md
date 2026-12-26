@@ -63,21 +63,22 @@ The [functions](#functions) of a table. It is the same object at every render, w
 
 **What the user has chosen.** `table.set({ … })` writes these (type `AsTableModels`). Pass new arrays and objects, do not change the old ones.
 
-| State                           | Holds                                                                                   |
-| ------------------------------- | --------------------------------------------------------------------------------------- |
-| `filters`                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)             |
-| `filterFields`                  | The columns that have an input in the filter bar. Independent of `filters`              |
-| `residualFilters`               | [Conditions no field can hold](/tables/custom-conditions)                               |
-| `sorters`                       | `[{ field: "due", direction: "asc" }]`                                                  |
-| `searchTerm`                    | The search text                                                                         |
-| `ignoreSortersWhenSearched`     | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression) |
-| `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                         |
-| `columnNames`                   | The paths of the visible columns, in their order                                        |
-| `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                              |
-| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                  |
-| `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`            |
-| `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                          |
-| `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"` or `"sorters"`           |
+| State                           | Holds                                                                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
+| `filterFields`                  | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
+| `residualFilters`               | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
+| `sorters`                       | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
+| `grouping`                      | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
+| `searchTerm`                    | The search text                                                                                                                                           |
+| `ignoreSortersWhenSearched`     | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
+| `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
+| `columnNames`                   | The paths of the visible columns, in their order                                                                                                          |
+| `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                                                                                                |
+| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
+| `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
+| `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                                                                                            |
+| `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"`, `"sorters"` or `"groups"`                                                                 |
 
 **The rows.**
 
@@ -96,12 +97,13 @@ The [functions](#functions) of a table. It is the same object at every render, w
 
 **The table and its columns.**
 
-| State                                      | Holds                                                                            |
-| ------------------------------------------ | -------------------------------------------------------------------------------- |
-| `tableDef`                                 | The [definition](/api/ui-tables#tabledef), `null` until it is loaded             |
-| `loadingMetadata`, `metadataError`         | It is on its way; why it did not come                                            |
-| `allColumns`, `columns`, `sortableColumns` | All [columns](/api/ui-tables#columndef), the visible ones, those one can sort by |
-| `forceFilters`, `forceSorters`, `timeZone` | What your page has set                                                           |
+| State                                      | Holds                                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `tableDef`                                 | The [definition](/api/ui-tables#tabledef), `null` until it is loaded                     |
+| `loadingMetadata`, `metadataError`         | It is on its way; why it did not come                                                    |
+| `allColumns`, `columns`, `sortableColumns` | All [columns](/api/ui-tables#columndef), the visible ones, those one can sort by         |
+| `dimensions`, `measures`                   | The columns of a [table with totals](/tables/totals) to group by, and those with a total |
+| `forceFilters`, `forceSorters`, `timeZone` | What your page has set                                                                   |
 
 **Selection, actions, dialogs.**
 
@@ -135,7 +137,7 @@ Of the handle. After a change the table loads the rows by itself: **do not call 
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `set(models)`                                  | Writes parts of the state. What you leave out stays                                                                                                                             |
 | `getState()`                                   | The state at this moment, for an event                                                                                                                                          |
-| `query(options?)`                              | [Loads the rows again](/tables/refresh). `{ silent: true }`: without a sign of loading, for a timer                                                                             |
+| `query(options?)`                              | [Loads the rows again](/tables/refresh), and the totals. `{ silent: true }`: without a sign of loading, for a timer                                                             |
 | `queryImmediate(options?)`                     | The same, without waiting for other changes. The promise ends when the rows are there                                                                                           |
 | `queryNext()`                                  | Loads more rows below the loaded ones                                                                                                                                           |
 | `invalidate()`                                 | Forgets all loaded rows. An `<AsWindowTable>` then loads those in view. For an `<AsTable>` call `query()` too                                                                   |
@@ -167,7 +169,7 @@ Of the handle. After a change the table loads the rows by itself: **do not call 
 
 | Function                                                                      | What it does                                                                                                                                                                   |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `showConfigDialog(tab?)`                                                      | Opens the settings, at `"columns"`, `"filters"` or `"sorters"`                                                                                                                 |
+| `showConfigDialog(tab?)`                                                      | Opens the settings, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`                                                                                                     |
 | `openFilterDialog(column)`, `closeFilterDialog()`                             | The filter dialog of a column                                                                                                                                                  |
 | `prompt(message, options?)`                                                   | Asks the user in the dialog of the table: `Promise<boolean>`. `options`: `confirmButton`, `cancelButton`, and `scope` for the color, such as `"error"` (type `ConfirmOptions`) |
 | `actions`                                                                     | [Runs actions](#usetableactions)                                                                                                                                               |
@@ -499,6 +501,232 @@ What our filter bar and dialogs are made of. All members are in the types, such 
 | `useAsResidualFilter(expr, index)`                              | `text`, the condition in words, and `remove()`                                                                                                                                                                                                                                                                                                                                  |
 | `useAsDragScroll()`                                             | `ref` for a line of chips that the user can drag sideways, and `scrollToEnd()`                                                                                                                                                                                                                                                                                                  |
 
+## Groups and totals {#totals}
+
+For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guide: [Totals in Your Own Design](/tables/own-totals).
+
+### `useTableTotals()` {#usetabletotals}
+
+```typescript
+function useTableTotals(
+  options?: UseTableTotalsOptions,
+  table?: AsTableHandle,
+): UseTableTotalsReturn;
+```
+
+Totals over all rows, or with `by` one row for each group. They follow the filters and the search of the table.
+
+#### `UseTableTotalsOptions`
+
+| Option      | Default                 | Meaning                                                                                                                  |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `by`        | none                    | `"country"`, or `{ field: "soldAt", period: "week" }`                                                                    |
+| `totals`    | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`                                                                                      |
+| `limit`     | `50`                    | With `by`: how many groups. At most 100                                                                                  |
+| `sort`      | by the group            | With `by`: `{ total, direction }`                                                                                        |
+| `ownFilter` | `true`                  | `false`: the user's filter on the field `by` does not count, so that a [chart](/tables/own-totals#charts) keeps its bars |
+
+#### `UseTableTotalsReturn`
+
+| Member      | Holds                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `numbers`   | Without `by`: each total with its number, a `TotalNumber`                                                         |
+| `rows`      | With `by`: one `TotalsRow` for each group. Without it, one for all rows                                           |
+| `totals`    | The totals, a `TotalInfo` for each cell of a row                                                                  |
+| `loading`   | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh) |
+| `outdated`  | The same, and old numbers are there meanwhile                                                                     |
+| `error`     | Why there are no numbers, else `null`                                                                             |
+| `more`      | There are more groups than `limit`                                                                                |
+| `refresh()` | Asks again                                                                                                        |
+
+```typescript
+interface TotalInfo {
+  /** `"sum(revenue)"` */
+  key: string;
+  total: GroupingTotal;
+  /** `undefined` for the number of rows. */
+  column: ColumnDef | undefined;
+  /** The name of the column, or "Rows". */
+  label: string;
+  /** "Average". Empty for a sum, unless the field has two totals here. */
+  fn: string;
+  /** The function in any case. Empty for the number of rows. */
+  fnName: string;
+  /** `label` and `fn` together. */
+  text: string;
+}
+interface TotalNumber extends TotalInfo {
+  /** One for each currency or unit, "–" without any value. Empty before the first numbers. */
+  lines: TotalLine[];
+  loading: boolean;
+}
+interface TotalLine {
+  key: string;
+  /** `"€1,234.50"`. Empty: this group has nothing in the currency of this line. */
+  text: string;
+  /** `{ value: "1234.5", refs: { currency: "EUR" } }`, as the server gave it. */
+  entry: TotalEntry | undefined;
+}
+interface TotalsRow {
+  key: string;
+  path: readonly GroupStep[];
+  /** `"DE"`, `"2026-03-01"` for a month, `null` for the rows without a value. */
+  value: unknown;
+  /** `"March 2026"` */
+  text: string;
+  /** One for each total, in the order of `totals`. */
+  cells: TotalCell[];
+}
+interface TotalCell {
+  key: string;
+  lines: TotalLine[];
+}
+```
+
+### `useTableGroups()` {#usetablegroups}
+
+```typescript
+function useTableGroups(
+  options?: UseTableGroupsOptions,
+  table?: AsTableHandle,
+): UseTableGroupsReturn;
+```
+
+The groups that `<AsAnalyticalTable>` shows, for [a table of your own](/tables/own-totals#groups). The only option is `pageSize`: how many groups a level loads at once, 50 if you do not say it and 100 at most. What the groups are is `grouping` of the [state](#state-table).
+
+It returns:
+
+| Member                | Holds                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`. Empty while there is an `error`        |
+| `total`               | `{ cells, isTall }`: the line over all rows, or `null`. `isTall`: it has more than 4 lines             |
+| `totals`              | A `TotalHeader` for each column                                                                        |
+| `depth`               | How many levels there are                                                                              |
+| `groupDirection`      | `"asc"` or `"desc"` when the groups are sorted by their own value                                      |
+| `loading`, `outdated` | The first level or the line over all rows is on its way; the same, and old numbers are there meanwhile |
+| `error`               | Why the first level or the line did not load. A deeper level has a row `"failed"`                      |
+| `isEmpty`             | Nothing matches                                                                                        |
+| `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                         |
+| `note`                | `openAll()` has stopped at 100 groups, in words. Empty after the next change                           |
+
+and these functions:
+
+| Function         | What it does                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle(row)`    | Opens or closes a group                                                                                                               |
+| `openAll()`      | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
+| `closeAll()`     | Closes all                                                                                                                            |
+| `loadMore(row)`  | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
+| `refresh()`      | Loads all numbers again. Returns the key of the first group                                                                           |
+| `filterOf(row?)` | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
+| `canSort(total)` | Whether the groups can be sorted by this total                                                                                        |
+| `sortBy(what)`   | By a total, or by the `"group"` itself. A second call turns the order round                                                           |
+
+```typescript
+interface GroupRow {
+  kind: "group";
+  key: string;
+  /** From 0. */
+  level: number;
+  /** The groups around it, and itself at the end. */
+  path: readonly GroupStep[];
+  column: ColumnDef | undefined;
+  value: unknown;
+  text: string;
+  /** The rows without a value, or with an empty text. */
+  isEmpty: boolean;
+  /** The groups around it: `"DE / Web shop"`. */
+  parents: string;
+  /** The same with itself. */
+  pathText: string;
+  cells: TotalCell[];
+  /** There is a level below it. At the last level: `false`. */
+  canOpen: boolean;
+  open: boolean;
+  /** It is open, and its groups are on their way. */
+  loading: boolean;
+  /** Its numbers are old, and new ones are on their way. */
+  outdated: boolean;
+}
+/** There are more groups in this place. */
+interface MoreGroupsRow {
+  kind: "more";
+  key: string;
+  level: number;
+  path: readonly GroupStep[];
+  /** The group they are in; `undefined` at the top. */
+  parentKey: string | undefined;
+  parents: string;
+  loading: boolean;
+}
+/** The groups of this place did not load. */
+interface FailedGroupsRow {
+  kind: "failed";
+  key: string;
+  level: number;
+  path: readonly GroupStep[];
+  parentKey: string | undefined;
+  parents: string;
+  error: Error;
+}
+type TableGroupsRow = GroupRow | MoreGroupsRow | FailedGroupsRow;
+
+interface TotalHeader extends TotalInfo {
+  /** How the groups are sorted by it. */
+  direction: "asc" | "desc" | undefined;
+  /** Why they cannot be sorted by it, and the same in words. */
+  issue: TotalSortIssue | undefined;
+  reason: string | undefined;
+}
+```
+
+### `useAsGroupRowsTable()` {#useasgrouprowstable}
+
+```typescript
+function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle;
+```
+
+A table with the rows of a group, for `<AsTableRoot table={…}>`. `rows` comes from `filterOf(row)`. It has the address, the columns and the sorting of the table around it, and its search. It has no saved views and is not in the address of the page.
+
+### `useAsGroupingBar()` {#useasgroupingbar}
+
+```typescript
+function useAsGroupingBar(table?: AsTableHandle): UseAsGroupingBarReturn;
+```
+
+The bar above `<AsAnalyticalTable>`, without its elements. It writes `grouping` of the table.
+
+| Member                                                            | What it is                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chips`                                                           | The levels: `key`, `field`, `label`, `period`, `periodText`, `periods` (the `{ value, label }` to choose from, type `PeriodChoice`), `canMoveUp`, `canMoveDown`, `hasMenu`, and `dragging` and `drop` while one is dragged (types `GroupingChip`, `AsGroupingChipView`) |
+| `getChipProps(chip)`                                              | For the element of a chip: the mouse can drag it                                                                                                                                                                                                                        |
+| `setPeriod(key, period)`, `move(key, step)`                       | Changes a level. `step` is `-1` for one level up, `1` for down                                                                                                                                                                                                          |
+| `reorder(key, target, position)`                                  | Puts a level `"before"` or `"after"` another one                                                                                                                                                                                                                        |
+| `remove(key)`                                                     | Takes a level out. Returns the key of the chip for the focus, or `null`                                                                                                                                                                                                 |
+| `addable`, `add(field)`                                           | The columns that can be the next level                                                                                                                                                                                                                                  |
+| `totals`, `totalCount`, `toggleTotal(key)`, `setTotalsOpen(open)` | The menu of the totals: each is a `TotalInfo` with `checked` (type `TotalChoice`). Say when it is open, and its entries keep their places                                                                                                                               |
+
+### `useAsGroupingConfig()` {#useasgroupingconfig}
+
+```typescript
+function useAsGroupingConfig(
+  options: { value: TableGrouping | null; onChange: (grouping: TableGrouping) => void },
+  table?: AsTableHandle,
+): UseAsGroupingConfigReturn;
+```
+
+The two lists of the tab "Groups" in the settings, each for `useAsOrderableList()`. It changes only your `value`, not the table.
+
+| Member                                                            | What it is                                                                                                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `levels`, `selectedLevels`                                        | The fields to group by (type `LevelItem`), and the `value` of the chosen ones                                                                                |
+| `levelOf(value)`                                                  | The number of a chosen level, from 1, else `null`                                                                                                            |
+| `periodsOf(value)`, `periodOf(value)`, `setPeriod(value, period)` | The periods of a chosen level                                                                                                                                |
+| `totals`, `selectedTotals`                                        | All totals there can be (type `TotalItem`), and the `value` of the chosen ones. Pass `keepOrder` to the list, so that the usual total of each field is first |
+| `set({ selectedLevels, selectedTotals })`                         | Writes the choice                                                                                                                                            |
+
+`useAsGroupsStatus(groups)` says what to show in place of the groups, an error or that nothing matches, as `useAsTableStatus()` does for rows.
+
 ## Selection {#selection}
 
 ### `TableSelection` {#tableselection}
@@ -655,16 +883,16 @@ The options of `useAsActionItem()` are `action`, `href`, `onSelect(action, event
 
 A dialog of your own is on the page all the time. These hooks say when it is open, and what is in it. Guide: [Dialogs of Your Own](/tables/own-dialogs).
 
-| Hook                                                                           | What it has                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsConfirm()`                                                               | [The question before an action](/tables/own-dialogs#confirm): `request` with `message`, `confirmButton`, `cancelButton`, `scope`; `isOpen`, `accept()`, `dismiss()`, and `release()` once it has left the screen                                                                                                     |
-| `useAsActionForm()`                                                            | [The form of an action](#action-form): `form`, `isOpen`, `submit(input)`, `dismiss()`, `release()`                                                                                                                                                                                                                   |
-| `useAsConfigDialog()`                                                          | [The settings](/tables/own-dialogs#settings): copies of `columns`, `filters` and `sorters`, `set({ … })`, `filterableColumns`, `localPaths` of your extra columns, `summary`, `tab`, `setTab(tab)`, `apply()`, `cancel()`                                                                                            |
-| `useAsOrderableList({ items, getValue, getLabel, value, onChange, disabled })` | A list to choose from and to put in order: `search`, `shown`, `selected`, `set({ search, selected })`, `selectAll()`, `deselectAll()`, `moveTo(index, target)`, `moveBy(index, step)`, `commit()`, `isDisabled(value)`, `disabled`; [to drag](#drag-in-a-list): `onGripDown(index, event)`, `dragIndex`, `dropIndex` |
-| `useAsSorterList({ value, onChange, forceSorters })`                           | `sorters` with `field`, `direction`, `priority` and `forced`; `setFields(fields)`, `setDirection(field, direction)`                                                                                                                                                                                                  |
-| `useAsChipRow(texts)`                                                          | As many texts as fit in a line: `visible`, `hiddenCount`, `measured`, `rowRef`, `measureRef`                                                                                                                                                                                                                         |
+| Hook                                                                                      | What it has                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `useAsConfirm()`                                                                          | [The question before an action](/tables/own-dialogs#confirm): `request` with `message`, `confirmButton`, `cancelButton`, `scope`; `isOpen`, `accept()`, `dismiss()`, and `release()` once it has left the screen                                                                                                                                                               |
+| `useAsActionForm()`                                                                       | [The form of an action](#action-form): `form`, `isOpen`, `submit(input)`, `dismiss()`, `release()`                                                                                                                                                                                                                                                                             |
+| `useAsConfigDialog()`                                                                     | [The settings](/tables/own-dialogs#settings): copies of `columns`, `filters`, `sorters` and, on a table with totals, `grouping`; `groupingPart` (`"by"` or `"totals"`), `set({ … })`, `filterableColumns`, `localPaths` of your extra columns, `summary`, `tab`, `setTab(tab)`, `apply()`, `cancel()`                                                                          |
+| `useAsOrderableList({ items, getValue, getLabel, value, onChange, disabled, keepOrder })` | A list to choose from and to put in order: `search`, `shown`, `selected`, `set({ search, selected })`, `selectAll()`, `deselectAll()`, `moveTo(index, target)`, `moveBy(index, step)`, `commit()`, `isDisabled(value)`, `disabled`; with `keepOrder` the ones not chosen stand as in `items`; [to drag](#drag-in-a-list): `onGripDown(index, event)`, `dragIndex`, `dropIndex` |
+| `useAsSorterList({ value, onChange, forceSorters })`                                      | `sorters` with `field`, `direction`, `priority` and `forced`; `setFields(fields)`, `setDirection(field, direction)`                                                                                                                                                                                                                                                            |
+| `useAsChipRow(texts)`                                                                     | As many texts as fit in a line: `visible`, `hiddenCount`, `measured`, `rowRef`, `measureRef`                                                                                                                                                                                                                                                                                   |
 
-`CONFIG_TABS` are the tabs of the settings, in their order. `goToTab()` goes to the one whose number the user presses with Ctrl or Cmd:
+`CONFIG_TABS` are the tabs of the settings, in their order. `useAsConfigTabs()` gives those of this table: with a `grouping`, the first one is `"groups"`. `useAsNotLoaded()` returns a function for the error of a dialog that you load later: it tells [`onError`](/tables/refresh#dialog-code), as our dialogs do. `goToTab()` goes to the one whose number the user presses with Ctrl or Cmd:
 
 ```typescript
 function goToTab<T extends string>(
@@ -917,6 +1145,7 @@ This package exports the types that its props, hooks and state use, so you need 
 
 - **The table**: `TableDef`, `ColumnDef`, `SortControl`, `PaginationControl`, `RelationInfo`, `SearchIndexInfo`, `TableActionsModel` ([Table Definition](/api/ui-tables)); `DisplayColumnDef`, `ColumnWidthsMap`, `ColumnWidthEntry`, `CellTextOptions`, `ConfigTab`, `QueryOptions` ([`@atscript/ui-table`](/api/ui-table)); `ClientFactory`; `QueryFn`, the type of `queryFn`; `ApplyUrlQueryOptions`; `AsTableModels`; `UrlQuerySync`.
 - **Filters**: `FieldFilters`, `FilterCondition`, `FilterConditionType`, `ColumnFilterType`, `TemporalShortcut`, `UnsupportedFilter`, `UnsupportedFilterReason`, `FilterChip`, `FilterDialogChip`, `FilterDialogTab`, `AsConditionKeys`.
+- **Totals**: `TableGrouping`, `TableGroupingInput`, `GroupingField`, `GroupingTotal`, `GroupingSort`, `GroupStep`, `TotalEntry`, `TotalSortIssue`, `DroppedGrouping`, `PresetGrouping` ([Groups and totals](/api/ui-table#tablegrouping)); `TotalFn`, `PeriodUnit`, `TableTotalsSupport` ([Table Definition](/api/ui-tables#tabletotalssupport)).
 - **Rows**: `AsRowAttributes`, `RowSelectableHook`, `RowSelectableVerdict`, `SelectionMode`, `SelectAllState`, `SelectionQuery`, `SelectionResetEvent`, `AsMeasuredProps`.
 - **Actions**: `ActionsLevel`, `ActionQueryTarget`, `ActionFormRequest`, `ActionMenuItem`, `ActionBuckets`, `ActionGate`, `ActionVerdict`, `RowActionsView`, `ResolvedToolbar`, `ConfirmRequest`.
 - **Views**: `PresetSnapshot`, `PresetSnapshotWire`, `PresetColumnWidthEntry`, `PresetFilterOpEntry`, `PresetSorterEntry`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `SystemPreset`, `SystemPresetInput`, `AsPresetEntryData`, `UserConfData` ([Presets & Preferences](/api/ui-table-presets)); `ActivePresetView`, `AsPresetSaveAs`, `PresetPickerItem`, `PresetPickerSection`, `PresetManagerRow`, `PresetManagerSection`, `PresetRowKind`.

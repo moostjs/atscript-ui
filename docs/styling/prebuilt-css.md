@@ -64,10 +64,10 @@ The styles need a CSS reset. Without one, the lines between the sections of a fo
 
 | Import                          | For                                 | Size, gzipped |
 | ------------------------------- | ----------------------------------- | ------------- |
-| `@atscript/ui-styles/css/all`   | everything                          | 39 KB         |
+| `@atscript/ui-styles/css/all`   | everything                          | 42 KB         |
 | `@atscript/ui-styles/css/form`  | an app with forms only              | 12 KB         |
-| `@atscript/ui-styles/css/table` | an app with tables only             | 36 KB         |
-| `@atscript/ui-styles/css/wf`    | an app with workflows only          | 14 KB         |
+| `@atscript/ui-styles/css/table` | an app with tables only             | 39 KB         |
+| `@atscript/ui-styles/css/wf`    | an app with workflows only          | 13 KB         |
 | `@atscript/ui-styles/css/aooth` | an app with sign-in components only | 15 KB         |
 
 ::: warning Take one file, not two

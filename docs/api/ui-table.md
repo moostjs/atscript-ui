@@ -669,6 +669,166 @@ A table has them ready, in `textOptions` of its state.
 | `t`         | the language of the app | The texts for Yes and No                                                                                      |
 | `valueText` | none                    | `(column, value) => ValueText \| undefined`: the text for a code, from [its dictionary](/tables/value-labels) |
 
+## Groups and totals {#groups}
+
+The functions behind a [table with totals](/tables/totals). In a page, `useTableTotals()` and `useTableGroups()` do all of it: for [Vue](/api/vue-table-state#totals) and [React](/api/react-table-state#totals).
+
+### `TableGrouping` {#tablegrouping}
+
+```typescript
+interface TableGrouping {
+  /** The levels, from the outside to the inside. */
+  by: GroupingField[];
+  totals: GroupingTotal[];
+  /** Missing: by the value of the group, ascending. */
+  sort?: GroupingSort;
+}
+interface GroupingField {
+  field: string;
+  /** For a timestamp. */
+  period?: PeriodUnit;
+}
+/** The number of rows is `{ fn: "count", field: "*" }`, the constant `ROW_COUNT`. */
+interface GroupingTotal {
+  fn: TotalFn;
+  field: string;
+}
+interface GroupingSort {
+  /** Missing: by the value of the group. */
+  total?: GroupingTotal;
+  direction: "asc" | "desc";
+}
+
+/** What you write: a name alone is enough for a level, and what is missing comes from the columns. */
+interface TableGroupingInput {
+  by?: readonly (string | GroupingField)[];
+  totals?: readonly GroupingTotal[];
+  sort?: GroupingSort;
+}
+```
+
+`TotalFn` and `PeriodUnit` are in [`@atscript/ui`](/api/ui-tables#tabletotalssupport).
+
+### `resolveGrouping()` {#resolvegrouping}
+
+```typescript
+/** Fills in what is missing, and takes out what this table does not have. */
+function resolveGrouping(
+  input: TableGroupingInput,
+  source: GroupingSource,
+): { grouping: TableGrouping; dropped: DroppedGrouping | null };
+
+/** A `TableDef` fits. */
+type GroupingSource = Pick<TableDef, "columns" | "totals">;
+interface DroppedGrouping {
+  by: GroupingField[];
+  totals: GroupingTotal[];
+  sort?: GroupingSort;
+}
+
+function sameGrouping(a: TableGrouping, b: TableGrouping): boolean;
+
+/** The columns to group by, and those with a total. */
+function groupingDimensions(source: GroupingSource): ColumnDef[];
+function groupingMeasures(source: GroupingSource): ColumnDef[];
+/** The functions for one column. None if its currency or unit is no dimension. */
+function totalFnsOf(column: ColumnDef, source: GroupingSource): TotalFn[];
+/** The totals of a table that names none. */
+function defaultTotals(source: GroupingSource): GroupingTotal[];
+function defaultPeriod(column: ColumnDef): PeriodUnit | undefined;
+/** The fields with the currency and the unit of a column. */
+function measureRefs(column: ColumnDef): string[];
+/** `"sum(revenue)"` */
+function totalKey(total: GroupingTotal): string;
+```
+
+### `loadTotals()` {#loadtotals}
+
+```typescript
+function loadTotals(
+  source: TotalsSource,
+  input: TotalsInput,
+  run: (query: AggregateQuery) => Promise<readonly Record<string, unknown>[]>,
+): Promise<TotalsPage>;
+
+/** A `TableDef` fits. */
+type TotalsSource = Pick<TableDef, "columns" | "flatMap">;
+
+interface TotalsPlace {
+  /** Which rows: filter, search and search index. */
+  scope: SelectionQuery;
+  /** The groups around this level. */
+  parent?: readonly GroupStep[];
+  /** `settled` of the page with the totals over all rows. */
+  settled?: readonly string[];
+}
+interface TotalsInput extends TotalsPlace {
+  totals: readonly GroupingTotal[];
+  /** Without it, one result for all rows. */
+  by?: GroupingField;
+  sort?: GroupingSort;
+  limit?: number;
+  skip?: number;
+  clock?: PeriodClock;
+}
+interface TotalsPage {
+  groups: TotalsGroup[];
+  /** There are more groups. */
+  more: boolean;
+  /** The currency and unit fields with one value in all rows. */
+  settled?: string[];
+}
+interface TotalsGroup {
+  path: GroupStep[];
+  /** By `totalKey()`: one entry, or one for each currency or unit. */
+  totals: Record<string, TotalEntry[]>;
+}
+interface TotalEntry {
+  value: unknown;
+  /** `{ currency: "EUR" }` */
+  refs?: Record<string, unknown>;
+}
+```
+
+Loads one level of groups. `run` sends a query: `(query) => client.aggregate(query)` with the [client](https://db.atscript.dev/http/client) of Atscript DB. One level can be several queries, because each currency needs its own total.
+
+```typescript
+/** Why these groups cannot be sorted by a total. `undefined` when they can. */
+function totalSortIssue(
+  source: TotalsSource,
+  total: GroupingTotal,
+  place: TotalsPlace,
+): TotalSortIssue | undefined;
+type TotalSortIssue = "currencies" | "units";
+```
+
+### `groupFilter()`, `groupText()`, `totalText()` {#groupfilter}
+
+```typescript
+/** A group of one level and its value: `null` without one, `"2026-03-01"` for a month. */
+interface GroupStep extends GroupingField {
+  value: unknown;
+}
+/** `timeZone`, and `weekStart` from `1` (Monday) to `7`. */
+type PeriodClock = Pick<TemporalOptions, "timeZone" | "weekStart">;
+
+/** The filter for the rows of a group. `path` has the groups around it, and itself. */
+function groupFilter(path: readonly GroupStep[], clock?: PeriodClock): FilterExpr | undefined;
+/** One text for a path, as a key. */
+function groupKey(path: readonly GroupStep[]): string;
+/** `"March 2026"`, `"Web shop"`, `"empty"` */
+function groupText(step: GroupStep, column: ColumnDef | undefined, opts?: CellTextOptions): string;
+/** `"€1,234.50"`. `column` is that of the total, `undefined` for the number of rows. */
+function totalText(
+  total: GroupingTotal,
+  column: ColumnDef | undefined,
+  entry: TotalEntry,
+  opts?: CellTextOptions,
+): string;
+```
+
+What the address says about the groups is in [Table State in the URL](/api/ui-table-url#readgroupingurl).
+
 ## Small functions {#utilities}
 
 ```typescript

@@ -46,7 +46,7 @@ export function OrdersPage() {
 :::
 
 - **`<AsTableRoot>`** loads the columns and the rows, and holds what the user has chosen: filters, sorting, page, selection. It shows no table itself.
-- **What stands inside it** shows this state: `<AsTable>` page by page, or `<AsWindowTable>` for thousands of rows in one scrollbar, the filter bar, a search box of yours.
+- **What stands inside it** shows this state: `<AsTable>` page by page, `<AsWindowTable>` for thousands of rows in one scrollbar, `<AsAnalyticalTable>` for totals per group, the filter bar, a search box of yours.
 
 The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup), as in [A Server for Tables and Forms](/guide/server). Another one works too: [Rows from Your Own Server](./query-function).
 
@@ -78,6 +78,11 @@ The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup
 - [Built-in Cells](./cells) and [Cells of Your Own](./custom-cells)
 - [Fields a Cell Needs](./extra-fields)
 - [Columns the Server Does Not Know](./display-columns)
+
+## Totals
+
+- [Totals per Group](./totals): the revenue by country, channel and month, down to the single rows
+- [Totals in Your Own Design](./own-totals): the same numbers in your cards, charts and tables
 
 ## Actions and selection
 

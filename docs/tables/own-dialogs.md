@@ -9,7 +9,7 @@ and give them to the table in [`controls`](/tables/customization#controls-map-co
 dialog opens, and does the work after it.
 
 A dialog of a table is a component that stands on the page all the time and gets no props. It asks the table whether it is
-open. The examples use this small component around the `<dialog>` of the browser. Take yours in its place:
+open. (Only the dialog with the [rows of a group](/tables/own-totals#group-rows) is different.) The examples use this small component around the `<dialog>` of the browser. Take yours in its place:
 
 ::: vue
 
@@ -264,7 +264,7 @@ function apply() {
 </template>
 ```
 
-`state.filterFields` and `state.sorters` are the other two parts of the settings.
+`state.filterFields`, `state.sorters` and, on a [table with totals](/tables/totals), `state.grouping` are the other parts of the settings.
 
 :::
 
@@ -312,12 +312,12 @@ function Columns() {
 }
 ```
 
-`filters` and `sorters` of the hook are the other two parts of the settings. For a list that the user can also put in order, by dragging or with buttons, there is [`useAsOrderableList()`](/api/react-table-state#dialog-hooks).
+`filters`, `sorters` and, on a [table with totals](/tables/totals), `grouping` of the hook are the other parts of the settings. For a list that the user can also put in order, by dragging or with buttons, there is [`useAsOrderableList()`](/api/react-table-state#dialog-hooks).
 
 :::
 
 Write only the state. The table then loads the rows it needs, and marks a [saved view](/tables/presets) as changed.
-To replace only a list inside our dialog, there are `fieldsSelector` and `sortersConfig` in `controls`.
+To replace only a list inside our dialog, there are `fieldsSelector`, `sortersConfig` and [`groupingConfig`](/tables/own-totals#settings-tab) in `controls`.
 
 ## All dialogs {#all-dialogs}
 
@@ -328,7 +328,7 @@ To replace only a list inside our dialog, there are `fieldsSelector` and `sorter
 | `confirmDialog`    | `state.confirmRequest.value` is set       | `acceptPrompt()`, `dismissPrompt()`, `releaseConfirm()`                                       |
 | `actionFormDialog` | `state.actionFormRequest.value` is set    | `actionForm`, `acceptActionForm(input)`, `dismissActionForm()`                                |
 | `filterDialog`     | `state.filterDialogColumn.value` is set   | [`useTableFilter(column, state)`](/api/vue-table-state#usetablefilter), `closeFilterDialog()` |
-| `configDialog`     | `state.configDialogOpen.value` is `true`  | `columnNames`, `filterFields`, `sorters`                                                      |
+| `configDialog`     | `state.configDialogOpen.value` is `true`  | `columnNames`, `filterFields`, `sorters`, `grouping`                                          |
 | `presetDialog`     | `state.preset.dialogOpen.value` is `true` | the functions of [`state.preset`](/api/vue-table-state#presetsurface)                         |
 
 :::

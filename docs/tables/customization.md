@@ -15,6 +15,7 @@ working around it: selection, keyboard, sorting, actions.
 | the text for "no rows", errors, loading           | [around the rows](#around-the-rows), on this page                                                        |
 | the class of a row, or which rows can be selected | [functions for a row](#row-hooks), on this page                                                          |
 | a dialog, the column menu, the row actions        | [the `controls` map](#controls-map-controls), on this page                                               |
+| the parts of a table with totals                  | [Totals in Your Own Design](/tables/own-totals#parts)                                                    |
 | everything: cards, a list, a `<table>` of yours   | [Your Own Table UI](/tables/own-ui)                                                                      |
 
 ## A cell and a header of one column {#slots}
@@ -297,22 +298,24 @@ export const Orders = () => (
 
 :::
 
-| Key                | Replaces                                                               |
-| ------------------ | ---------------------------------------------------------------------- |
-| `confirmDialog`    | the question before an action                                          |
-| `actionFormDialog` | the form of an [action that needs input](/tables/actions)              |
-| `filterDialog`     | the dialog with the filter of one column                               |
-| `configDialog`     | the [settings](/tables/config-dialog): columns, filters, sorting       |
-| `presetDialog`     | the dialog that manages [saved views](/tables/presets)                 |
-| `rowActions`       | the cell with the actions of a row                                     |
-| `headerCell`       | the label of a column with its arrow and its menu                      |
-| `columnMenu`       | the menu of a column                                                   |
-| `filterField`      | one field of the [filter bar](/tables/filtering)                       |
-| `filterInput`      | the value of one condition in the filter dialog                        |
-| `filterValueHelp`  | the list of values in the filter dialog                                |
-| `residualFilter`   | the chip of a [condition no field can hold](/tables/custom-conditions) |
-| `fieldsSelector`   | the lists of columns and filters in the settings                       |
-| `sortersConfig`    | the list of the sorting in the settings                                |
+| Key                | Replaces                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `confirmDialog`    | the question before an action                                                        |
+| `actionFormDialog` | the form of an [action that needs input](/tables/actions)                            |
+| `filterDialog`     | the dialog with the filter of one column                                             |
+| `configDialog`     | the [settings](/tables/config-dialog): columns, filters, sorting                     |
+| `presetDialog`     | the dialog that manages [saved views](/tables/presets)                               |
+| `rowActions`       | the cell with the actions of a row                                                   |
+| `headerCell`       | the label of a column with its arrow and its menu                                    |
+| `columnMenu`       | the menu of a column                                                                 |
+| `filterField`      | one field of the [filter bar](/tables/filtering)                                     |
+| `filterInput`      | the value of one condition in the filter dialog                                      |
+| `filterValueHelp`  | the list of values in the filter dialog                                              |
+| `residualFilter`   | the chip of a [condition no field can hold](/tables/custom-conditions)               |
+| `fieldsSelector`   | the lists of columns and filters in the settings                                     |
+| `sortersConfig`    | the list of the sorting in the settings                                              |
+| `groupingConfig`   | the groups and totals in the settings: [an example](/tables/own-totals#settings-tab) |
+| `groupRowsDialog`  | the dialog with the [rows of a group](/tables/own-totals#group-rows)                 |
 
 How to write them is in [Dialogs of Your Own](/tables/own-dialogs). `null` for a dialog leaves it out.
 Without the first two, an action that asks or has a form does not run: after a second without a dialog it counts as

@@ -93,7 +93,7 @@ export function ExportButton() {
 
 Put the button inside `<AsTableRoot>`. Outside of it, give the function the table: in Vue `useTableExport(context)` with the result of `useTableContext()`, in React `useTableExport(table)` with the handle of [`useTable`](./state#from-outside).
 
-The filter, the search, the sorting and `forceFilters` of that moment count, [selected rows](./selection) do not. Rows that a user may not see are not in the file, as the server does not send them.
+The filter, the search, the sorting and `forceFilters` of that moment count, [selected rows](./selection) do not. Rows that a user may not see are not in the file, as the server does not send them. On a [table with totals](./totals) the file has the single rows too, not the groups.
 
 ## Options {#options}
 

@@ -9,8 +9,11 @@ description: When a saved view counts as changed, what happens to unsaved change
 
 ## A view changes only what it holds {#the-snapshot-model}
 
-A view can hold up to [five parts](/tables/presets#aspects), and a user chooses them in "Save as…". When it is applied,
+A view can hold several [parts](/tables/presets#aspects), and a user chooses them in "Save as…". When it is applied,
 the parts it does not hold stay as they are. So a view with only a sorting goes together with any columns.
+
+One name can serve two pages: with the same `tableKey`, a plain table leaves the groups of a view alone, and "Save" there keeps
+them in the view.
 
 An empty part is something else than a missing one:
 
@@ -90,7 +93,7 @@ export function Orders({ userId }: { userId: string }) {
 
 :::
 
-- Kept are the columns, the filter inputs and the sorting (and the page size, when `aspects` has it), in the
+- Kept are the columns, the filter inputs, the sorting and the groups (and the page size, when `aspects` has it), in the
   `localStorage` of the browser.
 - Not kept are the filters themselves, the search text, the page, and which view was selected. The filters are in the
   address, if you [connect the table with it](/tables/url-state).

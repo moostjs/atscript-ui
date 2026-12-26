@@ -55,6 +55,8 @@ interface TableDef {
   vectorSearchable: boolean;
   searchIndexes: SearchIndexInfo[];
   relations: RelationInfo[];
+  /** What the server can total. Missing when it says nothing about it. */
+  totals?: TableTotalsSupport;
 }
 ```
 
@@ -105,6 +107,14 @@ interface ColumnDef extends MeasurementInfo {
   fixed?: boolean;
   /** A display column: the server does not know it. */
   local?: boolean;
+  /** `@db.column.dimension`: the table can be grouped by it. */
+  dimension?: boolean;
+  /** `@db.column.measure`: it can be totaled. */
+  measure?: boolean;
+  /** `@ui.table.period`, else `"month"`: for a dimension that is a timestamp. */
+  period?: PeriodUnit;
+  /** `@ui.table.total`, else `"sum"` for a measure. */
+  total?: TotalFn;
 }
 ```
 
@@ -133,6 +143,20 @@ const NUMERIC_VALUE_KINDS: ReadonlySet<ColumnValueKind>;
 ```
 
 A union has a kind when all its values have the same one: `1 | 2` is a `"number"`. Lists, objects and mixed unions have none. A `"decimal"` and a `"long"` are texts: never put them through `Number()`, use the functions for [exact numbers](/api/ui-values#exact-numbers).
+
+### `TableTotalsSupport` {#tabletotalssupport}
+
+```typescript
+type TotalFn = "sum" | "avg" | "min" | "max" | "count" | "countDistinct";
+type PeriodUnit = "hour" | "day" | "week" | "month" | "quarter" | "year";
+
+interface TableTotalsSupport {
+  fns: readonly TotalFn[];
+  periods: readonly PeriodUnit[];
+}
+```
+
+What the database can do for a [table with totals](/tables/totals). `dimension` and `measure` of a column are only there if the server allows them for this user.
 
 ### `getColumn()`, `getSortableColumns()`, `getFilterableColumns()` {#getcolumn}
 
@@ -185,6 +209,10 @@ interface MetaResponse {
   searchable: boolean;
   vectorSearchable: boolean;
   searchIndexes: SearchIndexInfo[];
+  /** The functions for totals: `"sum"`, `"countDistinct"`, … Missing: it has no totals. */
+  aggregateFns?: string[];
+  /** The periods to group a timestamp by. */
+  bucketUnits?: string[];
 }
 
 interface FieldMeta {
@@ -199,8 +227,12 @@ interface FieldMeta {
   derived?: boolean;
   computed?: boolean;
   hostComputed?: boolean;
-  /** The server can list the different values. */
+  /** The server can list the different values, and group by the field. */
   groupable?: boolean;
+  /** A timestamp that can be grouped by a period. */
+  bucketable?: boolean;
+  /** The server can calculate with the field: a `number`, no `decimal` and no `long`. */
+  numeric?: boolean;
 }
 
 interface SearchIndexInfo {

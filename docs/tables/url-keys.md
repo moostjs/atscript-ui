@@ -10,13 +10,13 @@ on one page.
 
 ## Whose key is it {#host-owned-query-keys}
 
-| Key                                                    | Belongs to                                                              |
-| ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `$sort`, `$search`, `$relevance`, `$skip`, `$snapshot` | the table                                                               |
-| a filter with an operator: `total>'100'`, `(a=1^b=2)`  | the table                                                               |
-| any other key with a `$`, such as `$limit`             | the page. The table does not read it                                    |
-| `status=open`, and `status` is a column                | the table. It reads the key as a filter, and removes it with the filter |
-| `tab=history`, and there is no such column             | the page                                                                |
+| Key                                                                                       | Belongs to                                                              |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `$sort`, `$search`, `$relevance`, `$skip`, `$group`, `$totals`, `$groupSort`, `$snapshot` | the table                                                               |
+| a filter with an operator: `total>'100'`, `(a=1^b=2)`                                     | the table                                                               |
+| any other key with a `$`, such as `$limit`                                                | the page. The table does not read it                                    |
+| `status=open`, and `status` is a column                                                   | the table. It reads the key as a filter, and removes it with the filter |
+| `tab=history`, and there is no such column                                                | the page                                                                |
 
 ## A key of the page that is also a column {#a-host-key-that-is-also-a-column}
 

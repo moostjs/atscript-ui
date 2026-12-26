@@ -113,6 +113,8 @@ export function CustomerOrders({ customerId }: { customerId?: number }) {
 
 While `blockQuery` is `true`, the table sends no request for rows, whatever the user does. When it becomes `false`, one request has all that was changed meanwhile. The columns are loaded in any case.
 
+[Totals](./totals) are not held back: a page with totals uses `blockQuery` to have no rows at all. Render such a table only when the customer is known, with `v-if` in Vue or a condition in the JSX.
+
 ## A sorting that always comes first {#force-sorters}
 
 `forceSorters` puts your sorting before the one of the user: express orders on top, and among them the order that the user has chosen.
