@@ -1,9 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** The three tabs in the toolbar's `<AsConfigDialog>`. */
-export type ConfigTab = "columns" | "filters" | "sorters";
+/** The tabs in the toolbar's `<AsConfigDialog>`; "groups" on a table with totals. */
+export type ConfigTab = "groups" | "columns" | "filters" | "sorters";
 
 const TAB_TITLES: Record<ConfigTab, string> = {
+  groups: "Groups",
   columns: "Columns",
   filters: "Filters",
   sorters: "Sorters",
@@ -14,14 +15,9 @@ export function configDialog(page: Page): Locator {
   return page.locator(".as-config-dialog-content");
 }
 
-/**
- * Tab trigger for the named tab. The dialog renders triggers in canonical
- * order (`columns`, `filters`, `sorters`) — match by index for stability
- * against label-text drift.
- */
+/** Tab trigger for the named tab. */
 export function configTabTrigger(dialog: Locator, tab: ConfigTab): Locator {
-  const order: ConfigTab[] = ["columns", "filters", "sorters"];
-  return dialog.locator(".as-config-tab-trigger").nth(order.indexOf(tab));
+  return dialog.locator(".as-config-tab-trigger").filter({ hasText: TAB_TITLES[tab] });
 }
 
 /** Active tabpanel inside an open config dialog: a role query skips the hidden panels. */
@@ -57,7 +53,7 @@ export function configListLabels(dialog: Locator): Locator {
 
 /**
  * Open the toolbar config dialog at the named tab via its toolbar entry
- * button (`title="Columns" | "Filters" | "Sorters"`). Returns the dialog
+ * button (`title="Columns"`, …). Returns the dialog
  * locator with the tab pre-active.
  */
 export async function openConfigDialog(page: Page, tab: ConfigTab): Promise<Locator> {

@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { useRoute, useRouter } from "vue-router";
+import {
+  AsAnalyticalTable,
+  AsFilters,
+  AsNumbers,
+  AsPresetPicker,
+  AsTableRoot,
+  useTableUrlQuery,
+  type ConfigTab,
+  type SystemPresetInput,
+  type TableGroupingInput,
+} from "@atscript/vue-table";
+import { useMe } from "../api/use-me";
+import { createDemoTableComponents, createDemoTableTypes } from "../types/demo-table-types";
+
+// A table with totals: numbers on top, groups below, both over the filters of one table. No single
+// rows are shown, so `block-query` keeps the table from asking for them.
+const types = createDemoTableTypes();
+const components = createDemoTableComponents();
+const grouping: TableGroupingInput = {
+  by: ["country", "channel", "soldAt"],
+  totals: [
+    { fn: "sum", field: "revenue" },
+    { fn: "avg", field: "price" },
+    { fn: "sum", field: "quantity" },
+    { fn: "count", field: "*" },
+  ],
+};
+const systemPresets: SystemPresetInput[] = [
+  {
+    id: "standard",
+    label: "Standard",
+    content: { filters: ["soldAt", "country", "channel", "currency"] },
+  },
+];
+const preset = { url: "/api/db/_presets", tableKey: "sales", systemPresets };
+const tabs: { tab: ConfigTab; title: string; icon: string }[] = [
+  { tab: "groups", title: "Groups", icon: "i-as-grouping" },
+  { tab: "columns", title: "Columns", icon: "i-as-columns" },
+  { tab: "filters", title: "Filters", icon: "i-as-filter" },
+  { tab: "sorters", title: "Sorters", icon: "i-as-sorters" },
+];
+
+const urlQuery = useTableUrlQuery(useRoute(), useRouter());
+const { loaded } = useMe();
+</script>
+
+<template>
+  <div
+    class="flex flex-col flex-1 min-h-0 min-w-0 overflow-y-auto layer-0"
+    data-testid="sales-page"
+  >
+    <div v-if="!loaded" class="flex-1 grid place-items-center text-current/60" aria-busy="true">
+      Loading…
+    </div>
+    <AsTableRoot
+      v-else
+      v-model:url-query="urlQuery"
+      url="/api/db/tables/sales"
+      :grouping="grouping"
+      block-query
+      :types="types"
+      :components="components"
+      :preset="preset"
+    >
+      <template #default="{ state }">
+        <header class="as-page-header flex-wrap">
+          <div class="as-page-header-titles">
+            <div class="as-page-header-eyebrow">atscript-ui demo · Totals</div>
+            <h1 class="as-page-header-title">Sales</h1>
+          </div>
+          <div class="as-page-header-actions">
+            <AsPresetPicker />
+            <button type="button" class="as-page-toolbar-btn" @click="state.query()">
+              <span class="i-as-refresh" aria-hidden="true" />
+              <span>Refresh</span>
+            </button>
+            <div class="as-page-toolbar-island">
+              <button
+                v-for="{ tab, title, icon } of tabs"
+                :key="tab"
+                type="button"
+                class="as-page-toolbar-island-btn"
+                :title="title"
+                @click="state.showConfigDialog(tab)"
+              >
+                <span :class="icon" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </header>
+        <div class="flex flex-col flex-1 gap-$m px-$l pb-$l min-w-0">
+          <div class="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
+            <AsFilters />
+          </div>
+          <AsNumbers data-testid="sales-numbers" />
+          <div class="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
+            <AsAnalyticalTable label="Sales by group" />
+          </div>
+        </div>
+      </template>
+    </AsTableRoot>
+  </div>
+</template>

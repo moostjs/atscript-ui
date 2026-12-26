@@ -2,6 +2,7 @@
 import { computed, useId, useSlots } from "vue";
 import { DropdownMenuContent, DropdownMenuSeparator, injectDropdownMenuRootContext } from "reka-ui";
 import { actionMenuItems } from "@atscript/ui-core/table";
+import { focusMenuButton } from "../../composables/use-lazy-overlay";
 import { useTableContext } from "../../composables/use-table-state";
 import AsActionMenuItem from "./as-action-menu-item.vue";
 import type { TVueTableActionInfo } from "../../types";
@@ -34,15 +35,8 @@ const emit = defineEmits<{
   (e: "newtab", action: TVueTableActionInfo): void;
 }>();
 
-/** The menu goes away, so its button has the focus: what the action opens gives it back to that. */
-function focusButton() {
-  const menu = document.activeElement?.closest("[role=menu]");
-  const button = document.getElementById(menu?.getAttribute("aria-labelledby") ?? "");
-  button?.focus({ preventScroll: true });
-}
-
 function onSelect(action: TVueTableActionInfo, event: Event) {
-  focusButton();
+  focusMenuButton();
   emit("select", action, event as KeyboardEvent | MouseEvent);
 }
 

@@ -60,6 +60,7 @@ export {
   createTableState,
   createStaticTableState,
   type TableContext,
+  type TableSource,
   type BuildQueryOptions,
   type CreateTableStateOptions,
   type CreateStaticTableStateOptions,
@@ -80,6 +81,32 @@ export {
 export { useTableSelection, type SelectionPersistence } from "./composables/use-table-selection";
 export { useTableRenderer, type UseTableRendererOptions } from "./composables/use-table-renderer";
 export { useTableNavBridge } from "./composables/use-table-nav-bridge";
+// Totals over the rows of the table and its groups, for a number, a chart or a table of your own
+export { useTableTotals, type UseTableTotalsReturn } from "./composables/use-table-totals";
+export { useTableGroups, type UseTableGroupsReturn } from "./composables/use-table-groups";
+export type {
+  FailedGroupsRow,
+  GroupRow,
+  MoreGroupsRow,
+  TableGroupsOptions,
+  TableGroupsRow,
+  TableTotalsOptions,
+  TotalCell,
+  TotalHeader,
+  TotalInfo,
+  TotalLine,
+  TotalNumber,
+  TotalsRow,
+} from "@atscript/ui-core/table";
+export type {
+  GroupingField,
+  GroupingSort,
+  GroupingTotal,
+  GroupStep,
+  TableGrouping,
+  TableGroupingInput,
+  TotalEntry,
+} from "@atscript/ui-table";
 export { useTableFilter, type TableFilterModel } from "./composables/use-table-filter";
 // The words of filter chips; `draft` ones read only known texts
 export { useConditionFormat } from "./composables/use-condition-format";
@@ -160,6 +187,8 @@ export { resolveCellComponent } from "./composables/use-cell-components";
 export { default as AsTableRoot } from "./components/as-table-root.vue";
 export { default as AsTable } from "./components/as-table.vue";
 export { default as AsWindowTable } from "./components/as-window-table.vue";
+export { default as AsAnalyticalTable } from "./components/as-analytical-table.vue";
+export { default as AsNumbers } from "./components/as-numbers.vue";
 export { default as AsTableActions } from "./components/as-table-actions.vue";
 export { default as AsFilters } from "./components/as-filters.vue";
 export { default as AsPresetPicker } from "./components/as-preset-picker.vue";
@@ -179,6 +208,7 @@ export {
   AsFilterDialog,
   AsFilterField,
   AsFilterInput,
+  AsGroupRowsDialog,
   AsPresetDialog,
   AsRefPicker,
   AsResidualFilter,

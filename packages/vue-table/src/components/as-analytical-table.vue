@@ -1,0 +1,376 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, shallowRef, useTemplateRef, type VNode } from "vue";
+import type { ColumnDef } from "@atscript/ui";
+import type {
+  FailedGroupsRow,
+  GroupRow,
+  MoreGroupsRow,
+  TotalCell,
+  TotalHeader,
+} from "@atscript/ui-core/table";
+import { createColumnHandlers } from "@atscript/ui-core/table";
+import {
+  filledFilterCount,
+  type GroupingTotal,
+  type SelectionQuery,
+  type TotalEntry,
+} from "@atscript/ui-table";
+import { useAsTexts } from "@atscript/vue-form/locale";
+import { useHasEmitListener } from "../composables/use-has-emit-listener";
+import { useNotLoaded } from "../composables/use-not-loaded";
+import { useTableGroups } from "../composables/use-table-groups";
+import { useTableContext } from "../composables/use-table-state";
+import { shimmerDelay } from "../utils/shimmer";
+import AsGroupingBar from "./internal/as-grouping-bar.vue";
+import AsSortIcon from "./internal/as-sort-icon.vue";
+import AsTableStatus from "./internal/as-table-status.vue";
+import AsTotalHeader from "./internal/as-total-header.vue";
+import { lazyPart } from "./internal/lazy-part";
+
+const AsGroupRowsDialog = lazyPart(() => import("./defaults/as-group-rows-dialog.vue"));
+
+/**
+ * A table with totals: the groups of the table around it (`<AsTableRoot>` with a `grouping`), which
+ * open level by level, a number per total, and a line of totals over all rows. A group of the last
+ * level opens its rows in a dialog (`controls.groupRowsDialog`).
+ */
+const props = withDefaults(
+  defineProps<{
+    /** The name of the table for screen readers. Default: "Groups". */
+    label?: string;
+    /** The bar above it, to choose the groups and the totals. */
+    bar?: boolean;
+    /** Groups a level loads at once: 50 by default, 100 at most. */
+    pageSize?: number;
+  }>(),
+  { bar: true },
+);
+
+const emit = defineEmits<{
+  /** A group of the last level was pressed; `filter` finds its rows, as `filterOf` of `useTableGroups` gives it. */
+  (e: "open-rows", row: GroupRow, filter: SelectionQuery): void;
+}>();
+
+defineSlots<{
+  /** The text of a group. */
+  group?: (props: { row: GroupRow; text: string }) => unknown;
+  /** One number: a line of a cell. `row` is `null` in the line of totals. */
+  total?: (props: {
+    row: GroupRow | null;
+    total: GroupingTotal;
+    column: ColumnDef | undefined;
+    entry: TotalEntry | undefined;
+    text: string;
+  }) => unknown;
+  /** The first cell of a group at the last level. `open()` does what its button does. */
+  rows?: (props: {
+    row: GroupRow;
+    text: string;
+    filter: SelectionQuery;
+    open: () => void;
+  }) => unknown;
+  /** No rows match. */
+  empty?: (props: {
+    searchTerm?: string;
+    hasActiveFilters: boolean;
+    onClearFilters?: () => void;
+  }) => unknown;
+}>();
+
+const { state, controls } = useTableContext();
+const { t } = useAsTexts();
+const groups = useTableGroups(() => ({ pageSize: props.pageSize }));
+const { rows, total, totals, depth, groupDirection, loading, outdated, isEmpty, message } = groups;
+const { onClearFilters } = createColumnHandlers(state);
+
+const error = computed(() => groups.error.value ?? state.metadataError.value);
+const hasNothing = computed(
+  () => isEmpty.value && (depth.value > 0 || totals.value.length > 0) && !error.value,
+);
+const hasActiveFilters = computed(() => filledFilterCount(state.filters.value) > 0);
+
+const ariaSort = (direction: "asc" | "desc" | undefined) =>
+  direction && (direction === "asc" ? "ascending" : "descending");
+
+// ── The rows of a group ─────────────────────────────────────
+const hasDialog = controls.groupRowsDialog !== null;
+const hasListener = useHasEmitListener("onOpenRows");
+const opened = shallowRef<{ row: GroupRow; filter: SelectionQuery } | null>(null);
+const isOpen = ref(false);
+
+function openRows(row: GroupRow) {
+  const filter = groups.filterOf(row);
+  emit("open-rows", row, filter);
+  if (!hasDialog) return;
+  opened.value = { row, filter };
+  isOpen.value = true;
+}
+const dialogProps = computed(
+  () =>
+    opened.value && {
+      ...opened.value,
+      open: isOpen.value,
+      "onUpdate:open": (value: boolean) => (isOpen.value = value),
+      // Safari does not focus a button that is clicked, so the dialog does not know where from.
+      onCloseAutoFocus(event: Event) {
+        event.preventDefault();
+        focusRow(opened.value?.row.key);
+      },
+    },
+);
+const tellNotLoaded = useNotLoaded();
+function onNotLoaded(failure: Error) {
+  opened.value = null;
+  isOpen.value = false;
+  tellNotLoaded(failure);
+}
+
+/** The element in the first cell of a group: a button where there is something to open. */
+function openerOf(row: GroupRow) {
+  if (row.canOpen) {
+    return {
+      is: "button",
+      attrs: {
+        type: "button",
+        "aria-expanded": row.open,
+        "aria-busy": row.loading || undefined,
+        onClick: () => groups.toggle(row),
+      },
+      icon: row.loading ? "i-as-loading" : row.open ? "i-as-chevron-down" : "i-as-chevron-right",
+    };
+  }
+  if (!hasDialog && !hasListener.value) return { is: "div" };
+  return {
+    is: "button",
+    attrs: {
+      type: "button",
+      "aria-haspopup": hasDialog ? "dialog" : undefined,
+      onClick: () => openRows(row),
+    },
+    icon: "i-as-rows",
+  };
+}
+
+// ── Focus ───────────────────────────────────────────────────
+const body = useTemplateRef("body");
+function focusRow(key: string | undefined) {
+  const at = rows.value.findIndex((row) => row.key === key);
+  if (at >= 0) body.value?.children[at]?.querySelector("button")?.focus();
+}
+
+/** Waits for new groups and gives the first one the focus, unless the user has moved on. */
+async function focusFirst(loaded: Promise<string | undefined>, pressed: EventTarget | null) {
+  const key = await loaded;
+  await nextTick();
+  const { activeElement } = document;
+  if (activeElement === pressed || activeElement === document.body) focusRow(key);
+}
+
+function loadMore(row: MoreGroupsRow | FailedGroupsRow, { currentTarget }: Event) {
+  const loaded = groups.loadMore(row);
+  if (row.kind === "failed" && row.parentKey) focusRow(row.parentKey);
+  else void focusFirst(loaded, currentTarget);
+}
+const retry = () => void focusFirst(groups.refresh(), document.activeElement);
+
+// On mount, not in the template: a server would render another delay.
+function startShimmer({ el }: VNode) {
+  (el as HTMLElement).style.animationDelay = shimmerDelay();
+}
+
+const SKELETON_ROWS = 5;
+const lineProps = (
+  row: GroupRow | null,
+  { total: of, column }: TotalHeader,
+  { entry, text }: TotalCell["lines"][number],
+) => ({ row, total: of, column, entry, text });
+</script>
+
+<template>
+  <div class="as-analytical-table-wrap">
+    <AsGroupingBar v-if="bar" :groups="groups" />
+    <div class="as-table-outer-wrap">
+      <div class="as-table-scroll-container as-analytical-table-scroll">
+        <table
+          class="as-table as-table-stretch as-table-sticky as-analytical-table"
+          :aria-label="label ?? t('UI_TABLE_GROUPS')"
+          :aria-busy="loading || undefined"
+        >
+          <thead class="as-analytical-table-head">
+            <tr>
+              <th
+                scope="col"
+                class="as-analytical-table-group"
+                :aria-sort="ariaSort(groupDirection)"
+              >
+                <button type="button" class="as-th-btn" @click="groups.sortBy('group')">
+                  <span class="as-th-label">{{ t("UI_GROUP_COLUMN") }}</span>
+                  <AsSortIcon :direction="groupDirection" />
+                </button>
+              </th>
+              <th
+                v-for="header of totals"
+                :key="header.key"
+                scope="col"
+                class="as-analytical-table-head-number"
+                :aria-sort="ariaSort(header.direction)"
+              >
+                <AsTotalHeader :total="header" @sort="groups.sortBy(header.total)" />
+              </th>
+            </tr>
+          </thead>
+          <tbody ref="body">
+            <template v-if="loading && !outdated && !error">
+              <tr
+                v-for="n of SKELETON_ROWS"
+                :key="`skeleton ${n}`"
+                class="as-window-skeleton-row"
+                aria-hidden="true"
+                @vue:mounted="startShimmer"
+              >
+                <td
+                  v-for="column of totals.length + 1"
+                  :key="column"
+                  class="as-window-skeleton-cell"
+                >
+                  &nbsp;
+                </td>
+              </tr>
+            </template>
+            <template v-for="row of rows" :key="row.key">
+              <tr
+                v-if="row.kind === 'group'"
+                :class="{ 'as-analytical-table-row-top': row.level === 0 && depth > 1 }"
+                :style="{ '--as-group-level': row.level }"
+              >
+                <th scope="row" class="as-analytical-table-group">
+                  <slot
+                    v-if="!row.canOpen && $slots.rows"
+                    name="rows"
+                    :row="row"
+                    :text="row.text"
+                    :filter="groups.filterOf(row)"
+                    :open="() => openRows(row)"
+                  />
+                  <template v-else>
+                    <component
+                      :is="opener.is"
+                      v-for="opener of [openerOf(row)]"
+                      :key="opener.is"
+                      class="as-analytical-table-group-label"
+                      v-bind="opener.attrs"
+                    >
+                      <span
+                        class="as-analytical-table-toggle"
+                        :class="opener.icon"
+                        :aria-hidden="opener.icon ? true : undefined"
+                      />
+                      <span
+                        class="as-analytical-table-group-text"
+                        :class="{ 'as-analytical-table-group-empty': row.isEmpty }"
+                        ><span v-if="row.parents" class="as-sr-only">{{ `${row.parents} / ` }}</span
+                        ><slot name="group" :row="row" :text="row.text">{{ row.text }}</slot></span
+                      >
+                      <span v-if="!row.canOpen && opener.icon" class="as-sr-only"
+                        >, {{ t("UI_GROUP_SHOW_ROWS") }}</span
+                      >
+                    </component>
+                  </template>
+                </th>
+                <td v-for="(cell, i) of row.cells" :key="cell.key" class="as-cell-number">
+                  <span v-for="line of cell.lines" :key="line.key" class="as-analytical-table-line"
+                    ><slot name="total" v-bind="lineProps(row, totals[i]!, line)">{{
+                      line.text
+                    }}</slot></span
+                  >
+                </td>
+              </tr>
+              <tr v-else :style="{ '--as-group-level': row.level }">
+                <td :colspan="totals.length + 1" class="as-analytical-table-note-cell">
+                  <div v-if="row.kind === 'failed'" class="as-analytical-table-note" role="alert">
+                    <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
+                    <span class="as-analytical-table-note-text" :title="row.error.message">{{
+                      t("UI_GROUP_FAILED")
+                    }}</span>
+                    <button
+                      type="button"
+                      class="as-analytical-table-note-btn"
+                      @click="loadMore(row, $event)"
+                    >
+                      {{ t("UI_GROUP_TRY_AGAIN") }}
+                    </button>
+                  </div>
+                  <div v-else class="as-analytical-table-note">
+                    <button
+                      type="button"
+                      class="as-analytical-table-note-btn"
+                      :aria-label="
+                        row.level > 0 ? t('UI_GROUP_MORE_IN', { group: row.parents }) : undefined
+                      "
+                      :aria-busy="row.loading || undefined"
+                      @click="loadMore(row, $event)"
+                    >
+                      <span
+                        class="as-analytical-table-toggle"
+                        :class="row.loading ? 'i-as-loading' : 'i-as-chevron-down'"
+                        aria-hidden="true"
+                      />
+                      {{ t("UI_GROUP_MORE") }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+          <tfoot
+            v-if="total"
+            class="as-analytical-table-total"
+            :data-tall="total.isTall ? '' : undefined"
+          >
+            <tr>
+              <th scope="row" class="as-analytical-table-group">
+                <div class="as-analytical-table-group-label">
+                  <span class="as-analytical-table-toggle" />
+                  <span class="as-analytical-table-group-text">{{ t("UI_GROUP_TOTAL") }}</span>
+                </div>
+              </th>
+              <td v-for="(cell, i) of total.cells" :key="cell.key" class="as-cell-number">
+                <span v-for="line of cell.lines" :key="line.key" class="as-analytical-table-line"
+                  ><slot name="total" v-bind="lineProps(null, totals[i]!, line)">{{
+                    line.text
+                  }}</slot></span
+                >
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+        <AsTableStatus
+          :query-error="error"
+          :is-empty="hasNothing"
+          :querying="loading"
+          :columns="state.allColumns.value"
+          :search-term="state.searchTerm.value"
+          :has-active-filters="hasActiveFilters"
+          :on-clear-filters="onClearFilters"
+          :on-retry="state.metadataError.value ? undefined : retry"
+        >
+          <template v-if="$slots.empty" #empty="scope"
+            ><slot name="empty" v-bind="scope"
+          /></template>
+        </AsTableStatus>
+      </div>
+      <div v-if="loading && (outdated || error)" class="as-table-query-overlay">
+        <span class="as-table-query-overlay-icon" aria-hidden="true" />
+      </div>
+    </div>
+    <span class="as-sr-only" role="status">{{ message }}</span>
+    <template v-if="dialogProps">
+      <component
+        :is="controls.groupRowsDialog"
+        v-if="controls.groupRowsDialog"
+        v-bind="dialogProps"
+      />
+      <AsGroupRowsDialog v-else v-bind="dialogProps" @failed="onNotLoaded" />
+    </template>
+  </div>
+</template>

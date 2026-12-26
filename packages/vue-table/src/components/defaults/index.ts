@@ -14,6 +14,7 @@ export { default as AsConfirmDialog } from "./as-confirm-dialog.vue";
 export { default as AsFilterDialog } from "./as-filter-dialog.vue";
 export { default as AsFilterField } from "./as-filter-field.vue";
 export { default as AsFilterInput } from "./as-filter-input.vue";
+export { default as AsGroupRowsDialog } from "./as-group-rows-dialog.vue";
 export { default as AsPresetDialog } from "./as-preset-dialog.vue";
 export { default as AsRefPicker } from "./as-ref-picker.vue";
 export { default as AsResidualFilter } from "./as-residual-filter.vue";

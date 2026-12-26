@@ -56,6 +56,16 @@
         "default": "./dist/as-action-form-dialog.cjs"
       }
     },
+    "./as-analytical-table": {
+      "import": {
+        "types": "./dist/as-analytical-table.d.mts",
+        "default": "./dist/as-analytical-table.mjs"
+      },
+      "require": {
+        "types": "./dist/as-analytical-table.d.cts",
+        "default": "./dist/as-analytical-table.cjs"
+      }
+    },
     "./as-cell-array": {
       "import": {
         "types": "./dist/as-cell-array.d.mts",
@@ -174,6 +184,26 @@
       "require": {
         "types": "./dist/as-filters.d.cts",
         "default": "./dist/as-filters.cjs"
+      }
+    },
+    "./as-group-rows-dialog": {
+      "import": {
+        "types": "./dist/as-group-rows-dialog.d.mts",
+        "default": "./dist/as-group-rows-dialog.mjs"
+      },
+      "require": {
+        "types": "./dist/as-group-rows-dialog.d.cts",
+        "default": "./dist/as-group-rows-dialog.cjs"
+      }
+    },
+    "./as-numbers": {
+      "import": {
+        "types": "./dist/as-numbers.d.mts",
+        "default": "./dist/as-numbers.mjs"
+      },
+      "require": {
+        "types": "./dist/as-numbers.d.cts",
+        "default": "./dist/as-numbers.cjs"
       }
     },
     "./as-preset-dialog": {

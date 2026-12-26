@@ -462,6 +462,29 @@ describe("refreshes, while the rows are held back", () => {
   });
 });
 
+it("the totals land before the first groups: that is still the first load", async () => {
+  const { groups, state, aggregate } = await setup({ by: ["country"], totals: [COUNT] });
+  const answer = aggregate.getMockImplementation()!;
+  let open = () => {};
+  aggregate.mockImplementation(async (query, options) => {
+    if (JSON.stringify(query.controls).includes("currency")) {
+      await new Promise<void>((resolve) => (open = resolve));
+    }
+    return answer(query, options);
+  });
+  state.grouping.value = { by: [{ field: "currency" }], totals: [COUNT] };
+  await settle();
+  expect(groups.total.value).not.toBeNull();
+  expect([groups.loading.value, groups.outdated.value]).toEqual([true, false]);
+  open();
+  await settle();
+  expect(groups.rows.value).toHaveLength(3);
+  state.grouping.value = { by: [], totals: [COUNT] };
+  state.query();
+  await nextTick();
+  expect(groups.outdated.value).toBe(true);
+});
+
 describe("open all", () => {
   it("opens level by level, stops at 100, and goes on with the next call", async () => {
     const by = ["customerId", { field: "soldAt", period: "day" as const }, "channel"];
@@ -469,9 +492,15 @@ describe("open all", () => {
     const groupRows = () => groups.rows.value.filter((r) => r.kind === "group");
     const isOpen = () => groupRows().filter((r) => r.open).length;
     expect(await groups.openAll()).toEqual({ opened: 100, stopped: true });
-    expect([isOpen(), groups.message.value]).toEqual([100, ""]);
+    const told = "Opened the first 100 groups. Press Open all again for more.";
+    expect([isOpen(), groups.message.value, groups.note.value]).toEqual([100, told, told]);
+    // Gone with the next change.
+    groups.toggle(groupRows().find((r) => r.level === 0)!);
+    expect(groups.note.value).toBe("");
+    groups.toggle(groupRows().find((r) => r.level === 0)!);
     const next = await groups.openAll();
     expect(next.stopped).toBe(false);
+    expect([groups.message.value, groups.note.value]).toEqual(["", ""]);
     expect(next.opened).toBeGreaterThan(0);
     await settle();
     expect(groupRows().every((r) => r.open || !r.canOpen)).toBe(true);

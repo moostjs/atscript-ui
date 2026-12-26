@@ -19,11 +19,16 @@ import type { ConfigTab } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
 import { useTableComponent } from "../../composables/use-table-component";
 import { useDialogTabKeyboard } from "../../composables/use-dialog-tab-keyboard";
+import { useNotLoaded } from "../../composables/use-not-loaded";
 import AsFieldsSelector from "../internal/as-fields-selector.vue";
 import AsSortersConfig from "../internal/as-sorters-config.vue";
+import { lazyPart } from "../internal/lazy-part";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
-const { state } = useTableContext();
+// Only a table with a grouping needs it.
+const AsGroupingConfig = lazyPart(() => import("../internal/as-grouping-config.vue"));
+
+const { state, controls } = useTableContext();
 const { t } = useAsTexts();
 // Static skin-slot resolution — `controls.fieldsSelector` / `controls.sortersConfig`
 // replace the internal defaults without them ever being public exports.
@@ -36,11 +41,20 @@ const {
   columns: columnsModel,
   filters: filtersModel,
   sorters: sortersModel,
+  grouping: groupingModel,
+  groupingPart,
   filterableColumns,
   summary: tabSummary,
   apply,
   cancel,
 } = draft;
+
+const tellNotLoaded = useNotLoaded();
+/** The next opening asks for the code of the tab again. */
+function onNotLoaded(error: Error) {
+  cancel();
+  tellNotLoaded(error);
+}
 
 const isOpen = computed({
   get: () => state.configDialogOpen.value,
@@ -80,7 +94,12 @@ function focusActiveTabSearch() {
 
 const { onDialogKeydown, focusActiveTabAfterMount } = useDialogTabKeyboard<ConfigTab>({
   activeTab,
-  tabOrder: ["columns", "filters", "sorters"],
+  tabOrder: () => [
+    ...(groupingModel.value ? (["groups"] as const) : []),
+    "columns",
+    "filters",
+    "sorters",
+  ],
   focusActiveTab: focusActiveTabSearch,
 });
 
@@ -114,6 +133,16 @@ function onOpenAutoFocus(event: Event) {
         </div>
         <TabsRoot v-model="activeTab" class="as-config-dialog-tabs">
           <TabsList class="as-config-tabs-list">
+            <TabsTrigger v-if="groupingModel" value="groups" class="as-config-tab-trigger">
+              <span class="as-config-tab-icon i-as-grouping" aria-hidden="true" />
+              {{ t("UI_TABLE_GROUPS") }}
+              <span
+                class="as-config-tab-count"
+                :class="{ 'as-config-tab-count-active': activeTab === 'groups' }"
+              >
+                {{ groupingModel.by.length }}
+              </span>
+            </TabsTrigger>
             <TabsTrigger value="columns" class="as-config-tab-trigger">
               <span class="as-config-tab-icon i-as-columns" aria-hidden="true" />
               {{ t("UI_TABLE_COLUMNS") }}
@@ -145,6 +174,21 @@ function onOpenAutoFocus(event: Event) {
               </span>
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent v-if="groupingModel" value="groups" class="as-config-tab-content">
+            <component
+              :is="controls.groupingConfig"
+              v-if="controls.groupingConfig"
+              v-model="groupingModel"
+              v-model:part="groupingPart"
+            />
+            <AsGroupingConfig
+              v-else
+              v-model="groupingModel"
+              v-model:part="groupingPart"
+              @failed="onNotLoaded"
+            />
+          </TabsContent>
 
           <TabsContent value="columns" class="as-config-tab-content">
             <component

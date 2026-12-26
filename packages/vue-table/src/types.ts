@@ -82,6 +82,8 @@ export interface TAsTableControls {
   configDialog?: Component | null;
   fieldsSelector?: Component;
   sortersConfig?: Component;
+  /** The tab "Groups" of the settings, on a table with a `grouping`. */
+  groupingConfig?: Component;
 
   /**
    * Prompt dialog rendered in response to `state.prompt()`. Replaces
@@ -96,6 +98,12 @@ export interface TAsTableControls {
    * answers with `state.acceptActionForm(input)` / `dismissActionForm()`.
    */
   actionFormDialog?: Component | null;
+
+  /**
+   * The rows of a group of `<AsAnalyticalTable>`. `null` leaves it out: a group then only emits
+   * `open-rows`. Default `AsGroupRowsDialog`.
+   */
+  groupRowsDialog?: Component | null;
 
   /** Tier-2 management dialog (rename / delete / public-toggle / favorite / default). */
   presetDialog?: Component | null;

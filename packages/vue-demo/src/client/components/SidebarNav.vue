@@ -43,7 +43,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <nav class="flex flex-col gap-[0.2em] p-$s w-[16em] layer-0 border-r-1 shrink-0">
+  <nav class="max-sm:hidden flex flex-col gap-[0.2em] p-$s w-[16em] layer-0 border-r-1 shrink-0">
     <RouterLink to="/" class="nav-brand">
       <img src="/logo.svg" alt="" class="w-[1.5em] h-[1.5em]" />
       <span class="font-700 tracking-[-0.01em]">AtShop</span>

@@ -2,6 +2,7 @@
 import type { ColumnDef } from "@atscript/ui";
 import { computed } from "vue";
 import { ROW_POOL_CELL_STYLE } from "../../utils/row-pool";
+import { shimmerDelay } from "../../utils/shimmer";
 
 const props = defineProps<{
   columns: ColumnDef[];
@@ -19,15 +20,8 @@ const props = defineProps<{
   errored?: boolean;
 }>();
 
-// Phase-lock all skeleton rows to the same wall clock so their stripes move
-// in lockstep regardless of mount time. `(now % DURATION)` is the offset
-// from the most recent shared phase boundary; negating it as
-// `animation-delay` snaps the row's t=0 to that boundary. Re-evaluates when
-// `errored` flips so a retry (errored→ok) re-syncs against the current phase.
-const SHIMMER_DURATION_MS = 4200;
-const animationDelay = computed(() =>
-  props.errored ? undefined : `-${performance.now() % SHIMMER_DURATION_MS}ms`,
-);
+// Re-evaluates when `errored` flips so a retry (errored→ok) moves with the others again.
+const animationDelay = computed(() => (props.errored ? undefined : shimmerDelay()));
 </script>
 
 <template>
