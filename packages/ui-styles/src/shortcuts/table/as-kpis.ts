@@ -15,11 +15,14 @@ const PHONE = 40;
  * it loads, after an error and without a comparison.
  */
 export const asKpisShortcuts = defineShortcuts({
-  "as-kpis": "[container-type:inline-size] flex flex-col gap-$xs min-w-0",
-  // What is compared, and the currency.
+  "as-kpis": "[container-type:inline-size] flex flex-col min-w-0",
+  // What is compared, and the currency. Where the currency can stand in a line of its own, the room below
+  // is that between the tiles.
   "as-kpis-head": {
-    "": "flex flex-wrap items-center justify-between gap-x-$m gap-y-$xs min-h-fingertip-m",
+    "": "flex flex-wrap items-center justify-between gap-x-$m gap-y-$xs min-h-fingertip-m mb-$xs",
     [whenCoarse]: "min-h-fingertip-l",
+    [narrower(TILES_WIDE)]: "mb-$m",
+    [narrower(PHONE)]: "mb-$s",
   },
   "as-kpis-period": {
     "": "m-0 min-w-0 text-callout text-current/70 [&>b]:font-600 [&>b]:text-current",
