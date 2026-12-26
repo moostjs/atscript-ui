@@ -142,3 +142,20 @@ for (const path of ["orders-selection", "orders-window"]) {
     await expect.poll(shown).toBe("");
   });
 }
+
+test("56.6 a tap on a column and on a bar of a chart filters, a second one takes it back", async ({
+  page,
+}) => {
+  await page.goto("/sales");
+  for (const [chart, name] of [
+    ["sales-chart-month", /^March 2026:/u],
+    ["sales-chart-country", /^FR:/u],
+  ] as const) {
+    const point = page.getByTestId(chart).getByRole("option", { name });
+    await point.tap();
+    await isSelected(point, true);
+    await expect(page.locator("[aria-busy=true], .as-chart-busy")).toHaveCount(0);
+    await point.tap();
+    await isSelected(point, false);
+  }
+});
