@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithRef, ComponentPropsWithoutRef, SVGAttributes } from "react";
 import type { PeriodUnit } from "@atscript/ui";
 import { saysSame, useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
@@ -9,23 +9,29 @@ import {
   type ChartPoint,
   type ChartRef,
   type ChartTick,
+  type ChartTrend,
   type ChartType,
+  type ChartWhole,
   type TableChartOptions,
 } from "@atscript/ui-core/table";
 import { computed } from "@atscript/ui-core/reactivity";
 import { asCoreEvent } from "../events";
 import { useCoreState } from "./context";
-import { createKeepSame } from "./keep-same";
+import { createKeepSame, keptRef } from "./keep-same";
 import { useView } from "./plain";
 import type { AsTableHandle } from "./table-types";
 import { useElement } from "./use-element";
 
 export interface UseTableChartReturn {
-  /** How it is drawn. */
+  /** What is drawn, which can be another one than asked for. It changes together with the points. */
   type: ChartType;
   /** In the order to draw them. Each is the same object while it says the same. */
   points: ChartPoint[];
-  /** Round numbers, zero among them. Bars have none: their axis ends at the longest bar. */
+  /** The straight line nearest to the periods; missing without `trend`, and for fewer than three. */
+  trend: ChartTrend | undefined;
+  /** All points together. Missing where they are no parts of a whole: averages, amounts below zero. */
+  whole: ChartWhole | undefined;
+  /** Round numbers, zero among them, for columns and a line. The axis of bars ends at the longest. */
   ticks: ChartTick[];
   /** The place of zero in percent of the axis, from the left or from below. */
   zero: number;
@@ -90,6 +96,8 @@ export function useTableChart(
         points: computed(() => keepPoints(unit.points.value)),
         ticks: computed(() => keepTicks(unit.ticks.value)),
         refs: computed(() => keepRefs(unit.refs.value)),
+        trend: keptRef(unit.trend),
+        whole: keptRef(unit.whole),
       };
     },
     { options: useSame(options) },
@@ -119,8 +127,8 @@ export function useAsChartShown(points: readonly ChartPoint[]): UseAsChartShownR
 
 export interface UseAsChartListOptions {
   /**
-   * Arrow keys go up and down in bars, to the sides in columns; a finger slides over columns. With
-   * another `ref`, a currency, the Tab key starts anew.
+   * Arrow keys go to the sides in columns and a line, else up and down; a finger slides over columns
+   * and a line. With another `ref`, a currency, the Tab key starts anew.
    */
   chart: Pick<UseTableChartReturn, "points" | "type" | "ref" | "choose">;
   /** That of `useAsChartShown`, when the chart names the point under the pointer. */
@@ -130,13 +138,18 @@ export interface UseAsChartListOptions {
 export interface UseAsChartListReturn {
   /** For the element with the points. It has no name: give it `aria-labelledby`. */
   listProps: ComponentPropsWithRef<"div">;
+  /**
+   * For the `<svg>` of a ring: its slices act as the points. Each needs the key of its point in
+   * `data-key`.
+   */
+  slicesProps: Pick<SVGAttributes<SVGSVGElement>, "onClick" | "onPointerMove" | "onPointerLeave">;
   /** For the `<button>` of a point. They stand in the order of `points`, with `key` as their key. */
   getOptionProps: (point: ChartPoint) => ComponentPropsWithoutRef<"button">;
 }
 
 /**
  * The points of a chart as a list box: one stop of the Tab key, arrow keys inside, and a finger
- * that slides over narrow columns and chooses where it lifts.
+ * that slides over narrow columns and chooses where it lifts. In a donut or a pie the legend is the list.
  */
 export function useAsChartList(options: UseAsChartListOptions): UseAsChartListReturn {
   const { points, type } = options.chart;
@@ -155,11 +168,13 @@ export function useAsChartList(options: UseAsChartListOptions): UseAsChartListRe
     [el],
   );
   const tabStop = useTracked(list.tabStop);
+  const isAcross = type === "columns" || type === "line";
+  const isRing = type === "donut" || type === "pie";
   return {
     listProps: {
       ref,
       role: "listbox",
-      "aria-orientation": type === "columns" ? "horizontal" : "vertical",
+      "aria-orientation": isAcross ? "horizontal" : "vertical",
       "aria-multiselectable": points.filter((point) => point.isChosen).length > 1 || undefined,
       onClick: (event) => list.onClick(asCoreEvent(event)),
       onKeyDown: (event) => list.onKeydown(asCoreEvent(event)),
@@ -172,11 +187,16 @@ export function useAsChartList(options: UseAsChartListOptions): UseAsChartListRe
       onPointerCancel: list.onPointercancel,
       onPointerLeave: list.onPointerleave,
     },
-    getOptionProps: ({ key, text, label, isChosen, canChoose }) => ({
+    slicesProps: {
+      onClick: (event) => list.onSliceClick(asCoreEvent(event)),
+      onPointerMove: (event) => list.onSlicePointermove(asCoreEvent(event)),
+      onPointerLeave: list.onSlicePointerleave,
+    },
+    getOptionProps: ({ key, text, label, partText, isChosen, canChoose }) => ({
       type: "button",
       role: "option",
       "aria-selected": isChosen,
-      "aria-label": `${text}: ${label}`,
+      "aria-label": `${text}: ${label}${isRing && partText ? `, ${partText}` : ""}`,
       "aria-disabled": canChoose ? undefined : true,
       tabIndex: key === tabStop ? 0 : -1,
     }),
