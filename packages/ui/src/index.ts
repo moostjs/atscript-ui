@@ -334,6 +334,8 @@ export type {
 
 // ── Table definition builder ────────────────────────────────
 export { createTableDef } from "./table/create-table-def";
+/** @internal Shared with `@atscript/ui-table`. */
+export { fieldColumn } from "./table/field-column";
 export {
   NUMERIC_VALUE_KINDS,
   coerceNumericText,
