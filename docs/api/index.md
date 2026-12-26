@@ -516,6 +516,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`formatCellText`](/api/ui-table#cell-text) ·
 [`formatDecimalForDisplay`](/api/ui-values#formatdecimalfordisplay) ·
 [`FormatDecimalOptions`](/api/ui-values) ·
+[`formatFieldValue`](/api/ui-table#formatfieldvalue) ·
 [`formatFilterCondition`](/api/ui-table#parsecolumnfilterinput) ·
 [`formatFilterExpr`](/api/ui-table#formatfilterexpr) ·
 [`formatIndexedLabelParts`](/api/ui-forms#formatindexedlabelparts) ·

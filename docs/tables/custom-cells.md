@@ -244,6 +244,8 @@ export function ExtrasCell({ row, column, cellProps }: AsCellComponentProps) {
 
 In a column that refers to another table, the cell shows the code first and the name when it has arrived. The names are only asked for if your cell uses this text.
 
+Outside of a table, and on a server, [`formatFieldValue()`](./cells#without-a-table) gives the same text.
+
 ## A button in a cell {#buttons}
 
 A click on a row can select it, and Enter can open it. A button in the cell has to keep both for itself:

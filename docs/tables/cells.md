@@ -158,6 +158,67 @@ export function App() {
 - The words "Yes" and "No" and the texts of menus follow the [language of your app](/guide/i18n), not this setting.
 - To store the choice for each user, see [Settings of the User](./app-prefs).
 
+## The same text in a mail {#without-a-table}
+
+A mail, a list of changes, a PDF or an answer to an AI model shows the same values as the table. `formatFieldValue()` gives the text of a field from the type alone, also on a server:
+
+```atscript
+// src/invoice.as
+@db.table 'invoices'
+export interface Invoice {
+    @meta.id
+    id: number
+
+    @ui.literalLabel 'open', 'To be paid'
+    @ui.literalLabel 'paid', 'Paid'
+    status: 'open' | 'paid'
+
+    currency: db.currencyCode
+
+    @db.amount.currency.ref 'currency'
+    amount: decimal
+
+    dueOn: string.date
+}
+```
+
+```ts
+// src/server/invoice-mail.ts
+import { formatFieldValue, type CellTextOptions } from "@atscript/ui-table";
+import { Invoice } from "../invoice.as";
+
+export function reminder(invoice: Invoice, reader: CellTextOptions): string {
+  const text = (path: string) => formatFieldValue(Invoice, path, invoice, reader);
+  return `Please pay ${text("amount")} by ${text("dueOn")}.`;
+}
+
+/** `["status: To be paid → Paid"]` */
+export function changes(before: Invoice, after: Invoice, reader: CellTextOptions): string[] {
+  return ["status", "amount", "dueOn"]
+    .map((path) => [
+      path,
+      ...[before, after].map((r) => formatFieldValue(Invoice, path, r, reader)),
+    ])
+    .filter(([, old, now]) => old !== now)
+    .map(([path, old, now]) => `${path}: ${old} → ${now}`);
+}
+```
+
+```ts
+import { useTranslate } from "moost";
+import { reminder } from "./invoice-mail";
+
+// "Please pay € 1.234,56 by 05 okt 2026."
+reminder(invoice, { locale: "nl-NL", timeZone: "Europe/Amsterdam", t: useTranslate() });
+```
+
+- **On a server, pass all three.** Without `locale` and `timeZone` the text follows the machine, without `t` it has the labels as you wrote them, and Yes and No in English.
+- `t` gets a label by its own text, `t("To be paid")`, and Yes and No as `t("UI_YES")` and `t("UI_NO")`. In a request, that is `useTranslate()` of Moost [with our texts registered](/guide/i18n-server#give-the-server-its-translations). In a job, pass a function for the language of the reader.
+- **Give it the row, not only the field**: the currency, the unit and [the text of a code](./value-labels) are in other fields of it.
+- A path leads into objects, `address.city`, related rows, and lists, `lines.0.amount`.
+- A missing value is `""`. A path that the type does not have throws.
+- It writes every field you ask for, also one that no table shows. Who may read it is for you to check.
+
 ## Only some of them
 
 Each cell can be imported alone, for a small map of your own:

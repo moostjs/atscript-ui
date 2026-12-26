@@ -35,6 +35,47 @@ provideCellLocale({ language: "de-DE", timezone: "Europe/Berlin" });
 
 React: `<AsCellLocaleProvider locale="de-DE" timeZone="Europe/Berlin">`. Mind the names: `language` / `timezone` in Vue, `locale` / `timeZone` in React. Date filters use the same zone; `timeZone` of the root sets it for one table. "Yes", "No" and the menus follow the language of the app ([i18n.md](../../atscript-ui/references/i18n.md)), not this.
 
+## The same text without a table
+
+In a mail, a list of changes, a PDF, an answer to a model; on a server too. Never format a value by hand there.
+
+```atscript
+// src/invoice.as
+export interface Invoice {
+    @ui.literalLabel 'open', 'To be paid'
+    status: 'open' | 'paid'
+
+    currency: db.currencyCode
+
+    @db.amount.currency.ref 'currency'
+    amount: decimal
+
+    dueOn: string.date
+}
+```
+
+```ts
+// src/server/invoice-mail.ts
+import { formatFieldValue, type CellTextOptions } from "@atscript/ui-table";
+import { Invoice } from "../invoice.as";
+
+// reader: { locale: "nl-NL", timeZone: "Europe/Amsterdam", t }
+export function reminder(invoice: Invoice, reader: CellTextOptions): string {
+  const text = (path: string) => formatFieldValue(Invoice, path, invoice, reader);
+  return `Please pay ${text("amount")} by ${text("dueOn")}.`; // € 1.234,56 by 05 okt 2026
+}
+
+export function change(path: string, before: Invoice, after: Invoice, reader: CellTextOptions) {
+  const [old, now] = [before, after].map((row) => formatFieldValue(Invoice, path, row, reader));
+  return `${path}: ${old} → ${now}`; // status: To be paid → paid
+}
+```
+
+- **On a server pass `locale`, `timeZone` and `t`**, else the machine decides, and labels stay as written. `t("To be paid")` words a label, `t("UI_YES")` and `t("UI_NO")` a boolean: `useTranslate()` of Moost in a request, a function of your own in a job. Never `setUiLocale` on a server.
+- Pass the whole row: currency, unit and `@ui.valueLabel` text are in other fields. The name behind any other reference needs `valueText: (column, value) => ({ text, arrangement })`.
+- Paths: `address.city`, `lines.0.amount`, `tags.0`. Missing value: `""`. Unknown path: throws.
+- It writes hidden and secret fields too, when asked. Check who reads it.
+
 ## A cell for one column of one table
 
 It goes **into** the `<td>` the table makes. Never write a `<td>` here.
