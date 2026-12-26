@@ -288,6 +288,8 @@ The codes stand in two columns where there is room. The button copies all of the
 Here the submit button does it. Let the codes count only after it, and keep only their hashes on the server.
 :::
 
+The sign-in flows of Aooth do all this for you when you switch the codes on: see [Recovery codes](https://aooth.moost.org/moost/recovery-codes) in its docs.
+
 ### Show a value without storing it {#phantom-vs-data-bound}
 
 `ui.paragraph` is a field without data: it shows the value and sends nothing. To send the value too, take a field with data:

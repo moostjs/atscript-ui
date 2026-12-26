@@ -133,8 +133,6 @@ So €25.00 cannot turn into ¥25.00 because somebody else has changed the curre
 - `changes` does not list the currency or unit, as the user has not changed it.
 - It is not sent when the user has emptied the number, when the row has no currency or unit, or when the server does not take it in an update, as with `@db.writable.create`.
 
-If the currency or unit is a reference to a table, and your roles in Aooth [check references](https://aooth.moost.org/moost/db-relations#check-refs), a user who changes such numbers must be allowed to read that table. Otherwise the save is refused with `403`.
-
 ::: warning Several numbers with one currency or unit need a version
 Somebody else has changed the row from euros to yen, and you save one amount in euros. This puts the currency back to euros, but the other amounts are yen by now: ¥1,999 becomes €1,999.00, or €19.99 if it is stored in cents. With [a version](./saving-edits#optimistic-concurrency-cas) the server refuses such a save.
 :::
