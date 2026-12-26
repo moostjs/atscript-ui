@@ -119,7 +119,10 @@ const { loaded } = useMe();
                 <ChartKinds
                   v-model="monthKind"
                   label="Chart by month"
-                  :kinds="{ columns: 'Columns', line: 'Line' }"
+                  :kinds="[
+                    ['columns', 'Columns'],
+                    ['line', 'Line'],
+                  ]"
                 />
                 <label class="inline-flex items-center gap-$xs cursor-pointer">
                   <input v-model="hasTrend" type="checkbox" />
@@ -140,7 +143,11 @@ const { loaded } = useMe();
                 <ChartKinds
                   v-model="countryKind"
                   label="Chart by country"
-                  :kinds="{ bars: 'Bars', donut: 'Donut', pie: 'Pie' }"
+                  :kinds="[
+                    ['bars', 'Bars'],
+                    ['donut', 'Donut'],
+                    ['pie', 'Pie'],
+                  ]"
                 />
                 <select
                   v-model="countryTotal"
