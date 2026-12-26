@@ -230,7 +230,7 @@ The totals over all rows, as [large numbers](/tables/totals#numbers).
 | -------- | ----------------------- | ------------------------------------------------- |
 | `totals` | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`: other totals |
 
-The default slot replaces the content of one number. It gets `label`, `fn`, `lines`, `lineCount`, `loading`, `total` and `column` of a [`TotalNumber`](/api/vue-table-state#usetabletotals).
+The default slot replaces the content of one number. It gets `label`, `fn`, `lines`, `lineCount`, `roomLines`, `loading`, `total` and `column` of a [`TotalNumber`](/api/vue-table-state#usetabletotals).
 
 ### `<AsChart>` {#aschart}
 

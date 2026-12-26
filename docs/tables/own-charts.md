@@ -654,7 +654,7 @@ export function SmallLine() {
 :::
 
 - **`chartLine(points)`** also has `dots`, the place of each point. Draw them as HTML elements over the SVG: in one that is stretched like this, circles become ovals. `isSingle` marks a point between two gaps, which no line shows.
-- **`chartSlices(points)`** gives the slices of a pie, `chartSlices(points, 0.6)` those of a ring whose hole has 60% of the radius. Each has a `path` and the `key` of its point.
+- **`chartSlices(points)`** gives the slices of a pie, `chartSlices(points, 0.6)` those of a ring whose hole has 60% of the radius. A third number leaves room between them: `chartSlices(points, 0.6, 1.2)`. Each has a `path` and the `key` of its point.
 - **To click slices**, put this `key` on each path as `data-key`, and the three handlers for slices of `useAsChartList()` on the `<svg>`: see the reference for [Vue](/api/vue-table-state#useaschartlist) and [React](/api/react-table-state#useaschartlist). The list with the names stays: it is the legend.
 - This card shows one currency too, the one that most rows have. Show a switch with `refs`, or name the currency.
 

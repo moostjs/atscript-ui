@@ -912,10 +912,13 @@ interface ChartNode {
   y: number;
 }
 
-/** The slices of a pie, or of a ring: a `hole` of `0.6` has 60% of the radius. */
+/** The slices of a pie, or of a ring. */
 function chartSlices(
   points: readonly { key: string; part: number | null }[],
+  /** `0.6`: 60% of the radius. */
   hole?: number,
+  /** The room between two slices. The radius is 50, so `1.2` is a thin line. */
+  gap?: number,
 ): ChartSlice[];
 interface ChartSlice {
   /** Of the point. */
