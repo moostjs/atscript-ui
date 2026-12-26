@@ -41,7 +41,7 @@ export interface RoundsOptions {
 /**
  * Tells a part of a table with totals when to load: once the table is ready, then with each change
  * of the scope, of the clock and of what the part shows, and with each refresh. A filter or a search
- * being typed waits, as it does for the rows.
+ * being typed waits, as it does for the rows, until it is said to be finished.
  */
 export interface Rounds extends Unit {
   /** Starts a round now, with a change that still waits. */
@@ -63,6 +63,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
       ? {
           scope: selectionSignature(scopeOf()),
           typed: grouped.typed(),
+          settled: grouped.settled.value,
           clock: clockKeyOf(grouped.clock.value),
           refreshes: grouped.refreshes.value,
           also: opts.also(),
@@ -120,10 +121,12 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
           const isSame = next.clock === known.clock && next.also === known.also;
           const { all, loud } = next.refreshes;
           if (isSame && all === known.refreshes.all) {
-            if (next.scope === known.scope) return;
+            const isSettled = next.settled !== known.settled;
+            // Settled, a change of before may still wait here.
+            if (next.scope === (isSettled ? last : known.scope)) return;
             // A filter of the app does not wait.
             const isTyped = next.typed.some((model, i) => model !== known.typed[i]);
-            if (isTyped && !grouped.isRestoring()) return later();
+            if (isTyped && !isSettled && !grouped.isRestoring()) return later();
           }
           go(isSame && all !== known.refreshes.all && loud === known.refreshes.loud);
         },

@@ -624,6 +624,14 @@ export interface GroupedSource {
   clock: ComputedRef<PeriodClock>;
   /** The models a user changes by typing: such a change waits for the next one. */
   typed: () => readonly unknown[];
+  /**
+   * Says that the change of a filter just made is a finished decision, such as a click: the rows and
+   * all parts load for it at once, with a change that still waits. Writes nothing and, without a
+   * change, asks for nothing.
+   */
+  settleFilters: () => void;
+  /** Counts the calls of {@link settleFilters}. */
+  settled: ShallowRef<number>;
   /** A URL is being restored: its changes do not wait. */
   isRestoring: () => boolean;
   /** Counts the refreshes, and those that show it. */

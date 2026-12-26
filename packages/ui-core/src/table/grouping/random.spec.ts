@@ -368,7 +368,8 @@ async function play(seed: number): Promise<void> {
     const now = state.filters.value;
     act(pick(charts));
     if (state.filters.value === now) return;
-    isTyping = true;
+    // A change that still waits goes along.
+    isTyping = false;
     before = now;
   };
   const click = (one: TableChart): void => {

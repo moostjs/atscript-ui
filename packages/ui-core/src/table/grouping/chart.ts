@@ -515,10 +515,11 @@ export function createTableChart(
 
   // ── Choosing ────────────────────────────────────────────────
 
-  /** Writes the filter of the field, and nothing else. */
+  /** Writes the filter of the field, and nothing else. A click is no typing: nobody waits for more. */
   function write(field: string, conditions: readonly FilterCondition[], choice?: Choice): void {
     chosen.value = withEntry(chosen.value, field, choice);
     state.setFieldFilter(field, [...conditions]);
+    grouped.settleFilters();
   }
 
   function clear(): void {
@@ -549,7 +550,12 @@ export function createTableChart(
     const period = page.value?.period ?? what.by.period;
     if (period) return texts.t(PERIOD_TITLES[period], { total });
     const field = texts.label(what.by.field);
-    return texts.t("UI_CHART_BY_FIELD", { total, field: inSentence(field), label: field });
+    const { locale } = state.textOptions.value;
+    return texts.t("UI_CHART_BY_FIELD", {
+      total,
+      field: inSentence(field, what.by.field, locale),
+      label: field,
+    });
   });
 
   return {
@@ -621,6 +627,18 @@ const PERIOD_TITLES: Record<PeriodUnit, string> = {
   year: "UI_CHART_BY_YEAR",
 };
 
-/** `Sold at` is `sold at` in the middle of a sentence; `VAT rate` stays. */
-const inSentence = (label: string): string =>
-  /^\p{Lu}\p{Ll}/u.test(label) ? label[0]!.toLowerCase() + label.slice(1) : label;
+/**
+ * A label in the middle of an English sentence: `Sold at` is `sold at`. The name of the field has to
+ * show that its first word is no name and no abbreviation; `VAT code`, `iPhone model` and labels in
+ * another language stay as they are.
+ */
+export function inSentence(label: string, path: string, locale?: string): string {
+  const [first = ""] = label.split(" ");
+  const words = path
+    .replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
+    .toLowerCase()
+    .split(/[^\p{L}\d]+/u);
+  const isPlain = /^\p{Lu}\p{Ll}+$/u.test(first) && words.includes(first.toLowerCase());
+  const isEnglish = locale === undefined || /^en\b/i.test(locale);
+  return isPlain && isEnglish ? label[0]!.toLowerCase() + label.slice(1) : label;
+}
