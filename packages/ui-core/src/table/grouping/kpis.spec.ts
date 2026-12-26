@@ -318,6 +318,53 @@ describe("nothing to compare with", () => {
     expect(kpis.period.value!.why).toBeUndefined();
   });
 
+  it.each([
+    ["with first and last", true],
+    ["without them", false],
+  ])("other rows of the app begin at another time: %s", async (_, hasFirst) => {
+    const isYoung = (row: Row) => row.soldAt >= at("2025-03-14T12:00:00Z");
+    const own = await openSales([
+      ...rows.map((row) => ({ ...row, branch: "Old" })),
+      ...rows.filter(isYoung).map((row) => ({ ...row, id: Number(row.id) + 1000, branch: "New" })),
+    ]);
+    const { totals } = own.def;
+    const def = hasFirst ? own.def : { ...own.def, totals: { ...totals!, firstLast: undefined } };
+    const forceFilters = shallowRef<FilterExpr | undefined>({ branch: "Old" });
+    const { kpis, load, filter, tile } = await setup(
+      {},
+      { from: own, def, query: { forceFilters } },
+    );
+    const now = () => [kpis.period.value!.why, tile(0).change !== undefined];
+    await load();
+    expect(now()).toEqual([undefined, true]);
+    forceFilters.value = { branch: "New" };
+    await settle();
+    expect(now()).toEqual(["begins", false]);
+    // The same rows, but now the user has chosen them from all: what came later is growth.
+    forceFilters.value = undefined;
+    await filter({ branch: is("eq", "New"), ...YEAR });
+    expect(now()).toEqual([undefined, true]);
+    forceFilters.value = { branch: "New" };
+    await filter(YEAR);
+    expect(now()).toEqual(["begins", false]);
+    forceFilters.value = { branch: "Old" };
+    await settle();
+    expect(now()).toEqual([undefined, true]);
+  });
+
+  it("the first day is that of the zone, also of another one", async () => {
+    const own = await openSales(rows.filter((row) => row.soldAt >= at("2025-03-15T10:00:00Z")));
+    const timeZone = shallowRef("Europe/Berlin");
+    const { kpis, load } = await setup({}, { from: own, query: { timeZone } });
+    await load();
+    const note = (day: string) =>
+      `The data begin only on Mar ${day}, 2025, so nothing is compared.`;
+    expect(kpis.period.value!.note).toBe(note("15"));
+    timeZone.value = "Pacific/Kiritimati";
+    await settle();
+    expect(kpis.period.value!.note).toBe(note("16"));
+  });
+
   it.each([true, false])("a server without first and last, with count: %s", async (hasCount) => {
     const without = ({ def }: Sales): TableDef => ({
       ...def,

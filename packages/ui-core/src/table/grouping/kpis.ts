@@ -20,6 +20,7 @@ import {
   rangesOfConditions,
   rangesOfFilter,
   ROW_COUNT,
+  selectionSignature,
   sparkLine,
   targetPercent,
   totalKey,
@@ -367,7 +368,12 @@ export function createTableKpis(
       compare,
       hasLine: !!byMonth && byMonth.by[0]?.period === "month",
       hasPeriods: true,
-      key: JSON.stringify([[...totals.keys()].toSorted(), date]),
+      // The same filter may be one of the user or of the app: the first day and the switch go by that.
+      key: JSON.stringify([
+        [...totals.keys()].toSorted(),
+        date,
+        selectionSignature(grouped.base()),
+      ]),
     };
   });
 
@@ -493,13 +499,14 @@ export function createTableKpis(
   async function beginOf(
     { totals, date }: AskedKpis,
     latest: number,
-    { clock, epoch }: Round,
+    { clock, clockKey, epoch }: Round,
     ask: Ask,
   ): Promise<Pick<BeforePage, "isLate" | "firstDay">> {
     const source = state.tableDef.value!;
-    const key = `${epoch} ${date}`;
-    const known = begin?.key === key ? begin : undefined;
     const base = grouped.base();
+    // Of these rows, and the day in this zone.
+    const key = [roundOf(base, epoch).signature, clockKey, date].join(" ");
+    const known = begin?.key === key ? begin : undefined;
     if (source.totals?.firstLast) {
       const by = { field: date! };
       const day = known ? known.day : await loadFirstDay(source, { scope: base, by, clock }, ask);
