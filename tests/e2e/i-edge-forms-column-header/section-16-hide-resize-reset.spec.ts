@@ -4,7 +4,7 @@
 // but no server roundtrip for hide/resize/reorder beyond the `/pages` re-
 // query that hide triggers via `$select` change — Scenario 5.3).
 //
-//   - 16.4 Hide hotkey (`h`): /users Username column → press `h` → column
+//   - 16.4 Hide hotkey (`h`): /users Email column → press `h` → column
 //     hides, single /pages with new $select. Settings dialog Columns tab
 //     shows the column unchecked. Restore via toolbar Settings.
 //   - 16.5 Reset width hotkey (`w`): pre-resize a column manually first
@@ -79,13 +79,14 @@ async function dragResize(page: Page, columnPath: string, dx: number): Promise<v
 }
 
 test.describe("Section 16.4 — Hide hotkey (`h`)", () => {
-  test("/users press `h` on Username header → column hides + single /pages with new $select", async ({
+  // Not Username: the label of a user stays selected while its column is hidden.
+  test("/users press `h` on Email header → column hides + single /pages with new $select", async ({
     page,
   }) => {
     await gotoTable(page, "users");
     const table = page.locator("table[data-as-main-table]");
-    const usernameTh = table.locator(`thead th[data-column-path="username"]`);
-    await expect(usernameTh).toHaveCount(1);
+    const emailTh = table.locator(`thead th[data-column-path="email"]`);
+    await expect(emailTh).toHaveCount(1);
 
     // Open menu, press `h`. Hide drops the column from `state.columnNames`,
     // which triggers the root watcher's re-query because the visible-column
@@ -93,39 +94,39 @@ test.describe("Section 16.4 — Hide hotkey (`h`)", () => {
     const captured = await expectSinglePages(
       page,
       async () => {
-        await clickColumnHeader(page, "username");
+        await clickColumnHeader(page, "email");
         await expect(page.locator(".as-column-menu-content")).toBeVisible();
         await page.keyboard.press("h");
       },
       { table: "users" },
     );
 
-    // Wire shape: $select carries the remaining columns, no `username`.
+    // Wire shape: $select carries the remaining columns, no `email`.
     const decoded = decodeURIComponent(captured.url);
-    expect(decoded).not.toMatch(/\$select=[^&]*\busername\b/u);
+    expect(decoded).not.toMatch(/\$select=[^&]*\bemail\b/u);
 
     // Column gone from header.
-    await expect(usernameTh).toHaveCount(0);
+    await expect(emailTh).toHaveCount(0);
 
-    // Settings dialog → Columns tab shows Username unchecked.
+    // Settings dialog → Columns tab shows Email unchecked.
     const dialog = await openConfigDialog(page, "columns");
-    const usernameRow = configListRow(dialog, "Username");
-    await expect(usernameRow).toHaveCount(1);
+    const emailRow = configListRow(dialog, "Email");
+    await expect(emailRow).toHaveCount(1);
     // The unchecked state is reflected via the absence of `data-state="checked"`
     // (or the checkbox `aria-checked="false"`) — concretely, the row's
     // `.as-orderable-list-item-checkbox` shouldn't carry the checked tick.
-    await expect(usernameRow.locator(".as-table-checkbox-checked")).toHaveCount(0);
+    await expect(emailRow.locator(".as-table-checkbox-checked")).toHaveCount(0);
 
     // Restore via the dialog so subsequent tests in the file start clean.
     await expectSinglePages(
       page,
       async () => {
-        await toggleConfigListRow(dialog, "Username");
+        await toggleConfigListRow(dialog, "Email");
         await applyConfig(dialog);
       },
       { table: "users" },
     );
-    await expect(usernameTh).toHaveCount(1);
+    await expect(emailTh).toHaveCount(1);
   });
 });
 
