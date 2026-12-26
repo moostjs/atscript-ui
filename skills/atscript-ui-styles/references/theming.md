@@ -46,6 +46,20 @@ asPresetVunor({
 
 Everything inside an element with the class `dark` is dark: `document.documentElement.classList.toggle("dark")`. The system setting is not followed by itself: set the class from `matchMedia("(prefers-color-scheme: dark)")` in a script in the `<head>`, before the page paints. Icons for the button: `i-as-sun`, `i-as-moon`. There is no second palette to write.
 
+The class darkens the components, **not the page**: set its background, its text and `color-scheme` (scrollbars, plain inputs) too, in a stylesheet of the app:
+
+```css
+.dark {
+  color-scheme: dark;
+}
+
+/* with the pre-built stylesheet; with UnoCSS write <body class="layer-0"> in index.html instead */
+.dark body {
+  background: #1a1b1c;
+  color: white;
+}
+```
+
 ## Tap targets on touch screens
 
 One rule makes the controls 44 px high on touch screens and leaves the others:

@@ -54,6 +54,8 @@ export default defineConfig({ plugins: [atscript(), vue()] });
 
 Vue only, tags without imports: `npm i -D unplugin-vue-components`, then `Components({ resolvers: [AsResolver()] })` with `AsResolver` from `@atscript/ui-styles/vite`. It finds `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`, `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsStatusBadge`, `AsWfForm`, `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`. Everything else, such as `AsInput` or `useAsForm`, needs an import.
 
+The plugin writes `components.d.ts` next to `package.json`: the types of these tags. **Add it to `include` of `tsconfig.app.json`** (the Vite template only has `src`) and commit it. `npm run build` of the template checks the types before Vite writes the file, so run `npx vite build` once before.
+
 ## Styles and start
 
 ```ts
@@ -96,5 +98,6 @@ Translations: [i18n.md](i18n.md).
 | Inputs without styles                                                | with UnoCSS: `content.pipeline.include` misses the `.ts` file that calls `createDefaultTypes()`. Else: the stylesheet or the reset is not imported |
 | Hidden fields show, computed values stay empty, own rules do not run | `installDynamicResolver()` was not called before the first form                                                                                    |
 | A field for a reference is a plain input                             | the other type has no `@db.http.path`                                                                                                              |
+| TS7006 in a template, such as `:row-status="(row) => …"`             | `components.d.ts` is missing, or not in `include`: [Vite](#vite)                                                                                   |
 | TypeScript does not know a new field                                 | run `npx asc`                                                                                                                                      |
 | A native database driver breaks a server build                       | `ssr: { external: ["better-sqlite3"] }` in the Vite config                                                                                         |

@@ -122,6 +122,148 @@ export const SalesPage = () => (
 - **Take four tiles at most.** So many fit in one line, and when everything is important, nothing is. On a phone two stand in a line.
 - `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too.
 
+## Filters, tiles, charts and table together {#whole-page}
+
+One page that answers most questions about sales: how much, better or worse, when, and where. All parts stand in one `<AsTableRoot>`, so they follow the same filters:
+
+::: vue
+
+```vue
+<!-- src/SalesOverview.vue -->
+<script setup lang="ts">
+import {
+  AsAnalyticalTable,
+  AsChart,
+  AsFilters,
+  AsKpis,
+  AsTableRoot,
+  type GroupingTotal,
+  type KpiTile,
+  type TableGroupingInput,
+} from "@atscript/vue-table";
+import { ref } from "vue";
+import "./sales-overview.css";
+
+const tiles: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: "shippingCost", better: "less" },
+  { total: { fn: "count", field: "*" }, label: "Sales", better: "more" },
+];
+const grouping: TableGroupingInput = { by: ["country", "soldAt"] };
+const total = ref<string | GroupingTotal>("revenue"); // the tile that the user has chosen
+</script>
+
+<template>
+  <AsTableRoot
+    url="/api/sales"
+    :grouping="grouping"
+    :filters="{ soldAt: [{ type: 'eq', value: ['year'] }] }"
+    :filter-fields="['soldAt', 'country', 'currency']"
+    :query-rows="false"
+  >
+    <div class="sales-page">
+      <div class="sales-filters">
+        <AsFilters />
+      </div>
+      <AsKpis v-model:total="total" compare="year" :tiles="tiles" />
+      <div class="sales-charts">
+        <AsChart by="soldAt" :total="total" />
+        <AsChart by="country" :total="total" />
+      </div>
+      <AsAnalyticalTable label="Sales by country and month" />
+    </div>
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/sales-overview.tsx
+import {
+  AsAnalyticalTable,
+  AsChart,
+  AsFilters,
+  AsKpis,
+  AsTableRoot,
+  type GroupingTotal,
+  type KpiTile,
+  type TableGroupingInput,
+} from "@atscript/react-table";
+import { useState } from "react";
+import "./sales-overview.css";
+
+const TILES: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: "shippingCost", better: "less" },
+  { total: { fn: "count", field: "*" }, label: "Sales", better: "more" },
+];
+const GROUPING: TableGroupingInput = { by: ["country", "soldAt"] };
+
+export function SalesOverview() {
+  const [total, setTotal] = useState<string | GroupingTotal>("revenue"); // the chosen tile
+  return (
+    <AsTableRoot
+      url="/api/sales"
+      defaultGrouping={GROUPING}
+      defaultFilters={{ soldAt: [{ type: "eq", value: ["year"] }] }}
+      defaultFilterFields={["soldAt", "country", "currency"]}
+      queryRows={false}
+    >
+      <div className="sales-page">
+        <div className="sales-filters">
+          <AsFilters />
+        </div>
+        <AsKpis compare="year" tiles={TILES} total={total} onTotalChange={setTotal} />
+        <div className="sales-charts">
+          <AsChart by="soldAt" total={total} />
+          <AsChart by="country" total={total} />
+        </div>
+        <AsAnalyticalTable label="Sales by country and month" />
+      </div>
+    </AsTableRoot>
+  );
+}
+```
+
+:::
+
+**No part has a margin of its own**, and `<AsFilters>` has no element around it. Without CSS of yours they touch each other. These lines give them room:
+
+```css
+/* src/sales-overview.css */
+.sales-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sales-filters {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 24rem));
+}
+
+/* Side by side, and below each other where there is no room */
+.sales-charts {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+```
+
+The page needs nothing else: its server is one [controller](/guide/server), and its type the one [above](#page).
+
+### Choose a tile for the charts {#choose}
+
+Both charts show the number of the tile that the user clicks. The page holds it in `total`, and gives it to the tiles and to the charts.
+
+The tiles are buttons then, and the chosen one is marked. Without `total` they are no buttons. A click sets no filter, so it is not in the [address](./url-state).
+
+It works the other way too: a [click in a chart](./charts#click) filters the page, and the tiles follow. A click on March compares March.
+
 ## What to compare with {#compare}
 
 `compare` has no default, because only you know what is fair for your numbers:
@@ -270,64 +412,6 @@ It is a function, as a target belongs to a period, a currency and a choice of ro
 **When the period is not known, a target has no color.** The tile says "31% of the target", but in grey: 31% of a year can be a good month. Only a [`status`](#better) of yours gives it a color then.
 
 `isPeriodKnown` is `true` without any filter on the date, and `start` and `end` are missing: the number is that of all time.
-
-## Choose a tile for the charts {#choose}
-
-The charts below can show the number of the tile that the user clicks. Hold it in your page, and give it to both:
-
-::: vue
-
-```vue
-<!-- src/SalesOverview.vue -->
-<script setup lang="ts">
-import { AsChart, AsKpis, type GroupingTotal, type KpiTile } from "@atscript/vue-table";
-import { ref } from "vue";
-
-const tiles: KpiTile[] = [
-  { total: "revenue", better: "more" },
-  { total: "shippingCost", better: "less" },
-];
-const total = ref<string | GroupingTotal>("revenue");
-</script>
-
-<template>
-  <AsKpis v-model:total="total" compare="year" :tiles="tiles" />
-  <AsChart by="soldAt" :total="total" />
-  <AsChart by="country" :total="total" />
-</template>
-```
-
-:::
-
-::: react
-
-```tsx
-// src/sales-overview.tsx
-import { AsChart, AsKpis, type GroupingTotal, type KpiTile } from "@atscript/react-table";
-import { useState } from "react";
-
-const TILES: KpiTile[] = [
-  { total: "revenue", better: "more" },
-  { total: "shippingCost", better: "less" },
-];
-
-export function SalesOverview() {
-  const [total, setTotal] = useState<string | GroupingTotal>("revenue");
-  return (
-    <>
-      <AsKpis compare="year" tiles={TILES} total={total} onTotalChange={setTotal} />
-      <AsChart by="soldAt" total={total} />
-      <AsChart by="country" total={total} />
-    </>
-  );
-}
-```
-
-:::
-
-The tiles are buttons then, and the chosen one is marked. Without `total` they are no buttons. A click sets no filter, so it is not in the [address](./url-state).
-
-It works the other way too: a [click in a chart](./charts#click) filters the page, and the tiles follow. A click on March compares March.
 
 ## Several currencies {#currencies}
 

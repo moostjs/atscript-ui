@@ -38,6 +38,7 @@ export interface Sale {
 ```
 
 - Totals: `sum` `avg` (numbers only) `min` `max` `count` `countDistinct` (the last one also at a dimension). Periods: `hour` `day` `week` `month` `quarter` `year`.
+- The type is a form too: `@ui.form.hidden` at `id` and `soldAt`, and `@db.default.now` with `?` at `soldAt`. The database fills them.
 - **No level:** a `string.isoDate`, and a `number.timestamp` where the server has no periods (most OData services): each moment would be a group. It is left out, with a warning in the console. Take a `string.day` or a field with the month.
 - A group or a chart shows a code with today's text of its dictionary, arranged as the field's `@ui.valueLabel` says; the text in the row is not used.
 - **The first mark counts for the whole table**: the server then groups only by dimensions. Mark each field with `@ui.valueHelp.distinct` as well, or it has no list of values.
