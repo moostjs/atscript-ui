@@ -311,6 +311,50 @@ describe("nothing to compare with", () => {
     expect(kpis.period.value!.why).toBeUndefined();
   });
 
+  it.each([true, false])("a server without first and last, with count: %s", async (hasCount) => {
+    const without = ({ def }: Sales): TableDef => ({
+      ...def,
+      totals: {
+        periods: def.totals!.periods,
+        fns: def.totals!.fns.filter((fn) => hasCount || fn !== "count"),
+      },
+    });
+    const functionsOf = ({ controls }: AggregateQuery) =>
+      (controls.$select as unknown[]).map((one) => (one as { $fn?: string }).$fn);
+    const old = await setup({}, { def: without(sales) });
+    await old.load();
+    const shown = hasCount ? TILES.length : TILES.length - 1;
+    expect([old.kpis.tiles.value.length, old.kpis.error.value]).toEqual([shown, null]);
+    expect([old.kpis.period.value!.why, old.tile(0).change !== undefined]).toEqual([
+      undefined,
+      true,
+    ]);
+    // Rows as early as this are known by now: a later period asks for no more.
+    const askedFor = (table: typeof old) =>
+      table.sent.filter(({ query }) => JSON.stringify(query.filter).includes("$lte")).length;
+    expect(askedFor(old)).toBe(1);
+    await old.filter({ soldAt: is("eq", "2026-08") });
+    expect([askedFor(old), old.tile(0).change !== undefined]).toEqual([1, true]);
+
+    // The day is not known, but that it is too late.
+    const young = await openSales(rows.filter((row) => row.soldAt >= at("2025-03-14T12:00:00Z")));
+    const { kpis, load, filter, sent, tile } = await setup(
+      {},
+      { from: young, def: without(young) },
+    );
+    await load();
+    expect([kpis.period.value!.why, kpis.period.value!.note, tile(0).change]).toEqual([
+      "begins",
+      "The data begin too late for a comparison.",
+      undefined,
+    ]);
+    await filter({ soldAt: is("bw", "2026-03-14", "2026-05-31") });
+    expect([kpis.period.value!.why, tile(0).change !== undefined]).toEqual([undefined, true]);
+    const fns = [...old.sent, ...sent].flatMap(({ query }) => functionsOf(query));
+    expect(fns).not.toContain("first");
+    if (!hasCount) expect(fns).not.toContain("count");
+  });
+
   it("a filter on the date that stands elsewhere limits both periods", async () => {
     const query = { forceFilters: { soldAt: { $gte: at("2025-06-01T00:00:00Z") } } };
     const { kpis, load, filter, tile } = await setup({}, { query });
@@ -505,6 +549,43 @@ describe("the line", () => {
       "2026-09-01",
     ]);
     expect(kpis.period.value!.lines).toMatch(/Feb.*Sep 2026/);
+  });
+
+  it("none where the server has no periods at all: no request, no place, all else as ever", async () => {
+    // As an OData service does: it totals, and does not group by a month.
+    const columns = sales.def.columns.map((column) =>
+      column.path === "soldAt" ? { ...column, period: undefined } : column,
+    );
+    const plain: TableDef = {
+      ...sales.def,
+      columns,
+      totals: { ...sales.def.totals!, periods: [] },
+    };
+    const ungrouped = columns.map((c) =>
+      c.path === "soldAt" ? { ...c, dimension: undefined } : c,
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const whole = await setup();
+    await whole.load();
+    for (const def of [plain, { ...plain, columns: ungrouped }]) {
+      for (const date of [undefined, "soldAt"]) {
+        const { kpis, load, sent } = await setup({ date }, { def });
+        await load();
+        expect([kpis.hasLines.value, kpis.error.value, kpis.period.value!.lines]).toEqual([
+          false,
+          null,
+          "",
+        ]);
+        expect(sent.some(({ query }) => groupsOf(query).includes("by_"))).toBe(false);
+        for (const [i, { line, loading, ...rest }] of kpis.tiles.value.entries()) {
+          expect([line, loading.line]).toEqual([undefined, false]);
+          const { text, change, before } = whole.tile(i);
+          expect(rest).toMatchObject({ text, change, before });
+        }
+      }
+    }
+    expect(warn).not.toHaveBeenCalled();
+    expect(whole.kpis.hasLines.value).toBe(true);
   });
 
   it("none where the database has no months", async () => {

@@ -7,6 +7,7 @@ import {
   dayText,
   DEV,
   filterExprFields,
+  isColumnFilterable,
   largeText,
   lastMonths,
   loadFirstDay,
@@ -16,6 +17,7 @@ import {
   periodRange,
   periodText,
   rangesOfConditions,
+  ROW_COUNT,
   sparkLine,
   targetPercent,
   totalKey,
@@ -39,7 +41,7 @@ import { infoOf, statusWords, type UiStatusAnswer, type UiStatusInfo } from "../
 import type { ReactiveTableState } from "../types";
 import { filterOn } from "./choices";
 import { createLoader, createLoads, type Asked } from "./loader";
-import { tableRefOf, type ChartRef, type RefChoice, type TableRef } from "./refs";
+import { tableRefOf, type Ask, type ChartRef, type RefChoice, type TableRef } from "./refs";
 import { roundOf, type Round } from "./rounds";
 import { createGroupingTexts, totalOf } from "./texts";
 
@@ -197,6 +199,11 @@ export interface TableKpis extends Unit {
   period: ComputedRef<KpiPeriod | undefined>;
   /** One per field with more than one currency or unit: as a rule one or none. */
   switches: ComputedRef<KpiSwitch[]>;
+  /**
+   * The tiles have a line, or a place for it. `false` where the server has no groups by month, or
+   * there is no timestamp: it never comes then.
+   */
+  hasLines: ComputedRef<boolean>;
   /** Also before the first numbers. Not during a silent refresh. */
   loading: ComputedRef<boolean>;
   /** The numbers there are will be replaced: newer ones are on their way. */
@@ -245,6 +252,8 @@ interface Plan {
 
 interface BeforePage {
   totals: TotalsPage;
+  /** The data begin when a good part of this period is over already. */
+  isLate: boolean;
   /** The day of the first row of all, where the database can tell. */
   firstDay?: string;
 }
@@ -287,21 +296,24 @@ export function createTableKpis(
     return fields.length > 0 ? tableRefOf(state, fields) : undefined;
   };
 
-  const timestamps = () => state.dimensions.value.filter((c) => c.valueKind === "timestamp");
+  /** What a period can be read from and asked for: it needs a filter, but no groups by month. */
+  const timestamps = () =>
+    (state.tableDef.value?.columns ?? []).filter(
+      (c) => c.valueKind === "timestamp" && isColumnFilterable(c),
+    );
   const dateNow = (): ColumnDef | undefined => {
     const { date } = options();
     const all = timestamps();
-    const column = date === undefined ? (all.length === 1 ? all[0] : undefined) : columnOf(date);
-    return column?.valueKind === "timestamp" ? column : undefined;
+    if (date !== undefined) return all.find((c) => c.path === date);
+    const marked = all.filter((c) => c.dimension);
+    const from = marked.length > 0 ? marked : all;
+    return from.length === 1 ? from[0] : undefined;
   };
 
-  const input = computed<TableGroupingInput>(() => {
-    const { tiles, date } = options();
-    return {
-      by: date === undefined ? [] : [date],
-      totals: tiles.map(({ total }) => totalOf(state, total)),
-    };
-  });
+  const input = computed<TableGroupingInput>(() => ({
+    by: [],
+    totals: options().tiles.map(({ total }) => totalOf(state, total)),
+  }));
 
   const asked = computed<AskedKpis | null>(() => {
     if (!state.grouping.value || tilesAsked.value.length === 0) return null;
@@ -333,8 +345,8 @@ export function createTableKpis(
     const { date } = options();
     const why =
       date === undefined
-        ? `the table has ${timestamps().length} timestamps to group by: name one as \`date\``
-        : `"${date}" is no \`number.timestamp\` of the table`;
+        ? `the table has ${timestamps().length} timestamps to filter by: name one as \`date\``
+        : `"${date}" is no \`number.timestamp\` of the table, or has no filter`;
     console.warn(`[atscript-ui] The key figures are compared with nothing: ${why}.`);
   }
 
@@ -397,15 +409,13 @@ export function createTableKpis(
   });
   const beforePart = createLoader<AskedKpis, BeforePage>(state, {
     asked: () => (plan.value?.before ? asked.value : null),
-    async load({ totals, date }, { scope, clock, epoch }, ask) {
-      const source = state.tableDef.value!;
-      const [page, firstDay] = await Promise.all([
-        loadTotals(source, { scope, totals, clock }, ask),
-        firstDayOf(`${epoch} ${date}`, () =>
-          loadFirstDay(source, { scope: grouped.base(), by: { field: date! }, clock }, ask),
-        ),
+    async load(what, round, ask) {
+      const { start, end } = plan.value!.compared.before!;
+      const [totals, begin] = await Promise.all([
+        loadTotals(state.tableDef.value!, { ...round, totals: what.totals }, ask),
+        beginOf(what, start + (end - start) * MISSING, round, ask),
       ]);
-      return { totals: page, firstDay };
+      return { totals, ...begin };
     },
     onLanded: publish,
   });
@@ -421,11 +431,37 @@ export function createTableKpis(
   });
   const parts = [nowPart, beforePart, linePart];
 
-  /** Where the data begin does not depend on the filters of the user: it is asked for once. */
-  let first: { key: string; day: string | undefined } | undefined;
-  async function firstDayOf(key: string, load: () => Promise<string | undefined>) {
-    if (first?.key !== key) first = { key, day: await load() };
-    return first.day;
+  /**
+   * What is known of the first row, for all filters of the user: its day, or without `first` and
+   * `last` a time by which there were rows.
+   */
+  let begin: { key: string; day?: string; before?: number } | undefined;
+
+  /** Whether the data of the table, whatever the user filters, begin after `latest`. */
+  async function beginOf(
+    { totals, date }: AskedKpis,
+    latest: number,
+    { clock, epoch }: Round,
+    ask: Ask,
+  ): Promise<Pick<BeforePage, "isLate" | "firstDay">> {
+    const source = state.tableDef.value!;
+    const key = `${epoch} ${date}`;
+    const known = begin?.key === key ? begin : undefined;
+    const base = grouped.base();
+    if (source.totals?.firstLast) {
+      const by = { field: date! };
+      const day = known ? known.day : await loadFirstDay(source, { scope: base, by, clock }, ask);
+      begin = { key, day };
+      return { isLate: !!day && periodRange(day, "day", clock).start > latest, firstDay: day };
+    }
+    if (known?.before !== undefined && known.before <= latest) return { isLate: false };
+    const until = { [date!]: { $lte: Math.floor(latest) } } as FilterExpr;
+    const scope = { ...base, filter: mergeFilters(base.filter, until) };
+    const count = grouped.resolve({ by: [], totals: [ROW_COUNT] }).totals;
+    const asked = count.length > 0 ? count : totals;
+    const isLate = !hasNumbers(await loadTotals(source, { scope, totals: asked, clock }, ask));
+    if (!isLate) begin = { key, before: latest };
+    return { isLate };
   }
 
   const error = computed(() => parts.find((part) => part.error.value)?.error.value ?? null);
@@ -577,18 +613,12 @@ export function createTableKpis(
   const comparison = computed<{ isKnown: boolean; why?: KpiWhyNot; begins?: string }>(() => {
     const now = view.value;
     if (!now) return { isKnown: false };
-    const { why, before, compared, clock } = now.plan;
+    const { why, before } = now.plan;
     if (why || !before) return { isKnown: true, why };
     if (!now.before) return { isKnown: false };
-    const { totals, firstDay } = now.before;
+    const { totals, isLate, firstDay } = now.before;
     if (!hasNumbers(totals)) return { isKnown: true, why: "nothing" };
-    if (firstDay) {
-      const { start, end } = compared.before!;
-      const missing = periodRange(firstDay, "day", clock).start - start;
-      if (missing > (end - start) * MISSING) {
-        return { isKnown: true, why: "begins", begins: firstDay };
-      }
-    }
+    if (isLate) return { isKnown: true, why: "begins", begins: firstDay };
     return { isKnown: true };
   });
 
@@ -698,7 +728,7 @@ export function createTableKpis(
     let note = "";
     if (isCompared) note = t("UI_KPI_COMPARED", { period: inWords(compared.before!) });
     else if (why && what.compare !== false) {
-      note = t(WHY_TEXTS[why], {
+      note = t(why === "begins" && !begins ? "UI_KPI_WHY_BEGINS_LATE" : WHY_TEXTS[why], {
         field: texts.label(what.date!),
         period: compared.before ? inWords(compared.before) : "",
         date: begins ? dayText(periodRange(begins, "day", clock).start, clock, locale) : "",
@@ -742,6 +772,7 @@ export function createTableKpis(
     tiles,
     period,
     switches,
+    hasLines: computed(() => asked.value?.hasLine ?? false),
     loading,
     outdated: computed(() => loading.value && view.value !== null),
     error,

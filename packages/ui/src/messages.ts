@@ -283,6 +283,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_KPI_WHY_OTHER: "Another filter limits the time, so nothing is compared.",
   UI_KPI_WHY_NOTHING: "There is nothing in {period} to compare with.",
   UI_KPI_WHY_BEGINS: "The data begin only on {date}, so nothing is compared.",
+  /** Where the server cannot tell the day. */
+  UI_KPI_WHY_BEGINS_LATE: "The data begin too late for a comparison.",
   /** The months of the small lines in the tiles. */
   UI_KPI_LINES: "Lines: {period}.",
   /** A month of a line: "Oct 2025: €24,310". */
