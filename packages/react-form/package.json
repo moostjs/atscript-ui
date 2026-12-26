@@ -1,6 +1,6 @@
 {
   "name": "@atscript/react-form",
-  "version": "0.1.250",
+  "version": "0.1.251",
   "description": "Type-driven form rendering for Atscript with React 19",
   "keywords": [
     "atscript",
