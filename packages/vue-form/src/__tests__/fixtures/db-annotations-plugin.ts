@@ -38,6 +38,10 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
               nodeType: ["interface"],
               argument: { name: "name", type: "string" },
             }),
+            writeOnly: new AnnotationSpec({
+              description: "A secret: the server never sends it.",
+              nodeType: ["prop"],
+            }),
             // Fields the database fills on insert (`db-defaults.spec.ts`).
             default: {
               $self: new AnnotationSpec({
