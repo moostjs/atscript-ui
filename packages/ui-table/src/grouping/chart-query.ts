@@ -1,15 +1,11 @@
 import { mergeFilters, PERIOD_UNITS, type PeriodUnit, type TableDef } from "@atscript/ui";
-import {
-  BUCKET_MAX_INSTANT,
-  BUCKET_MIN_INSTANT,
-  bucketLabel,
-  type AggregateQuery,
-} from "@uniqu/core";
+import { BUCKET_MAX_INSTANT, BUCKET_MIN_INSTANT, type AggregateQuery } from "@uniqu/core";
 import { getCellValue } from "../cells/cell-text";
 import type { SelectionQuery } from "../selection/selection-fns";
 import { periodSeries } from "./chart-scale";
-import { periodZone, withoutGroupsFilter } from "./group-filter";
+import { withoutGroupsFilter } from "./group-filter";
 import { ROW_COUNT } from "./normalize";
+import { dayOfValue, timeFilter, timeKindOf } from "./time-column";
 import {
   addressParts,
   createNames,
@@ -137,7 +133,7 @@ function inOrder(groups: readonly TotalsGroup[]) {
   return { labels, groups: [...labels.map((label) => byLabel.get(label)!), ...empty] };
 }
 
-/** The day of the first timestamp in `scope`; `undefined` when there is none, or nobody can tell. */
+/** The day of the first time in `scope`; `undefined` when there is none, or nobody can tell. */
 export async function loadFirstDay(
   source: ChartSource,
   input: Pick<ChartInput, "scope" | "by" | "clock">,
@@ -154,7 +150,12 @@ async function loadRange(
 ): Promise<[string, string] | undefined> {
   const nameOf = createNames(source);
   const names = [nameOf("first", field), nameOf("last", field)] as const;
-  const range = { [field]: { $gte: BUCKET_MIN_INSTANT, $lt: BUCKET_MAX_INSTANT } };
+  const column = source.columns.find((one) => one.path === field);
+  const kind = (column && timeKindOf(column)) ?? "timestamp";
+  const range = timeFilter(
+    { path: field, valueKind: kind },
+    { start: BUCKET_MIN_INSTANT, end: BUCKET_MAX_INSTANT },
+  );
   const [row] = await run({
     filter: mergeFilters(scope.filter, range)!,
     controls: {
@@ -168,8 +169,7 @@ async function loadRange(
     },
   });
   const [first, last] = names.map((name) => {
-    const at = row?.[name] ?? null;
-    return at === null ? null : bucketLabel(Number(at), "day", periodZone(clock));
+    return dayOfValue(kind, row?.[name], clock);
   });
   return first && last ? [first, last] : undefined;
 }

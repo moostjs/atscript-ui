@@ -20,6 +20,12 @@ export interface SaleRow {
     @db.column.dimension
     soldAt?: number.timestamp
 
+    // The same as texts: a day, and an instant.
+    @db.column.dimension
+    soldOn?: string.day
+
+    soldIso?: string.isoDate
+
     @db.column.dimension
     @db.column.precision 10, 2
     rate: decimal

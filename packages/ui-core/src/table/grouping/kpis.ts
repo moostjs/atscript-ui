@@ -20,13 +20,17 @@ import {
   periodText,
   rangesOfConditions,
   rangesOfFilter,
+  reckoningOf,
   ROW_COUNT,
   selectionSignature,
   sparkLine,
   targetPercent,
+  timeFilter,
+  timeKindOf,
   totalKey,
   totalMeasure,
   totalText,
+  untilFilter,
   type ComparedPeriods,
   type FieldFilters,
   type GroupingTotal,
@@ -39,7 +43,6 @@ import {
   type TotalEntry,
   type TotalsPage,
 } from "@atscript/ui-table";
-import type { FilterExpr } from "@uniqu/core";
 import { computed, shallowRef, watch, type ComputedRef, type Unit } from "../../reactivity";
 import { startUnits } from "../../units";
 import { infoOf, statusWords, type UiStatusAnswer, type UiStatusInfo } from "../status";
@@ -76,13 +79,13 @@ export interface KpiTargetFor {
   unit: string | undefined;
   /**
    * The period of the number in milliseconds, `end` being the first moment after it: a running period
-   * ends now. `undefined` without a single period: `isPeriodKnown` says whether that is all time.
+   * ends now, one of days with today. `undefined` without a single period: `isPeriodKnown` says whether that is all time.
    */
   start: number | undefined;
   end: number | undefined;
   /**
    * The tiles know which time the number covers: from `start` to `end`, or without them all of it.
-   * `false` for several periods or one that is open or cut, and without a timestamp as soon as
+   * `false` for several periods or one that is open or cut, and without a date as soon as
    * anything is filtered, as that may be a month. A target has no verdict by `better` then.
    */
   isPeriodKnown: boolean;
@@ -92,7 +95,7 @@ export interface KpiTargetFor {
   search: string;
   /**
    * Conditions of an address limit the rows that are no filter of one field, so that they are not in
-   * `filters`. The `forceFilters` of the page itself do not count.
+   * `filters`; a second bound on the date is none, as it is in `start` and `end`. The `forceFilters` of the page itself do not count.
    */
   hasOtherConditions: boolean;
 }
@@ -118,7 +121,11 @@ export interface KpiTile {
 
 export interface TableKpisOptions {
   tiles: readonly KpiTile[];
-  /** The timestamp to compare by. Default: the only one the table can be grouped by. */
+  /**
+   * The date to compare by: a timestamp, or a date as text (`string.day`, `string.isoDate`). Default:
+   * the only timestamp, of several the only one the table can be grouped by; without any the same of
+   * the dates as text.
+   */
   date?: string | undefined;
   /** `"year"`: the same days last year, `"before"`: the period before, `false`: nothing. */
   compare: PeriodCompare;
@@ -228,13 +235,13 @@ export interface KpiSwitch {
 export interface TableKpis extends Unit {
   /** Without those whose field this user may not see, once the table knows its fields. */
   tiles: ComputedRef<Kpi[]>;
-  /** `undefined` before the first numbers, and without a timestamp. */
+  /** `undefined` before the first numbers, and without a date to compare by. */
   period: ComputedRef<KpiPeriod | undefined>;
   /** One per field with more than one currency or unit: as a rule one or none. */
   switches: ComputedRef<KpiSwitch[]>;
   /**
    * The tiles have a line, or a place for it. `false` where the server has no groups by month, or
-   * there is no timestamp: it never comes then.
+   * the date is no timestamp: it never comes then.
    */
   hasLines: ComputedRef<boolean>;
   /** Also before the first numbers. Not during a silent refresh. */
@@ -276,7 +283,10 @@ interface Plan {
   clock: PeriodClock;
   chosen: Pick<KpiTargetFor, "filters" | "search" | "hasOtherConditions">;
   isPeriodKnown: boolean;
+  /** On the clock of the column: see `reckoningOf`. */
   compared: ComparedPeriods;
+  /** The present one of them for the page, in moments. */
+  period?: TemporalPeriod;
   why: KpiWhyNot | undefined;
   /** For "until": the end of a filter without a beginning. */
   until?: number;
@@ -355,16 +365,20 @@ export function createTableKpis(
   };
 
   /** What a period can be read from and asked for: it needs a filter, but no groups by month. */
-  const timestamps = () =>
-    (state.tableDef.value?.columns ?? []).filter(
-      (c) => c.valueKind === "timestamp" && isColumnFilterable(c),
-    );
+  const times = () =>
+    (state.tableDef.value?.columns ?? []).filter((c) => timeKindOf(c) && isColumnFilterable(c));
+  /** The fields to choose from: timestamps, and only without any of them dates as text. */
+  const candidates = (): ColumnDef[] => {
+    const all = times();
+    const timestamps = all.filter((c) => c.valueKind === "timestamp");
+    const from = timestamps.length > 0 ? timestamps : all;
+    const marked = from.filter((c) => c.dimension);
+    return marked.length > 0 ? marked : from;
+  };
   const dateNow = (): ColumnDef | undefined => {
     const { date } = options();
-    const all = timestamps();
-    if (date !== undefined) return all.find((c) => c.path === date);
-    const marked = all.filter((c) => c.dimension);
-    const from = marked.length > 0 ? marked : all;
+    if (date !== undefined) return times().find((c) => c.path === date);
+    const from = candidates();
     return from.length === 1 ? from[0] : undefined;
   };
 
@@ -408,8 +422,10 @@ export function createTableKpis(
     const { date } = options();
     const why =
       date === undefined
-        ? `the table has ${timestamps().length} timestamps to filter by: name one as \`date\``
-        : `"${date}" is no \`number.timestamp\` of the table, or has no filter`;
+        ? candidates().length > 1
+          ? `the table has ${candidates().length} dates to filter by: name one as \`date\``
+          : "the table has no date to filter by"
+        : `"${date}" is no date or timestamp of the table, or has no filter`;
     console.warn(`[atscript-ui] The key figures are compared with nothing: ${why}.`);
   }
 
@@ -442,25 +458,41 @@ export function createTableKpis(
       search: round.scope.search ?? "",
       hasOtherConditions: state.residualFilters.value.length > 0,
     };
-    const own = { what, clock: round.clock, chosen, now: round };
     const column = date === undefined ? undefined : columnOf(date);
     if (!column) {
       const isAll =
         filledFilterCount(chosen.filters) === 0 && !chosen.search && !chosen.hasOtherConditions;
-      return { ...own, compared: {}, why: undefined, isPeriodKnown: isAll };
+      const { clock } = round;
+      return {
+        what,
+        clock,
+        chosen,
+        now: round,
+        compared: {},
+        why: undefined,
+        isPeriodKnown: isAll,
+      };
     }
 
-    const clock = { ...round.clock, now: readClock(round) };
-    /** The rows of all times: the filter of the user on the date is taken out. */
-    const always = grouped.scope(column.path, []);
-    /** What other filters let through: `forceFilters`, and one from the address. */
-    const allowed = rangesOfFilter(always.filter, column.path);
-    const isInside = (period: TemporalPeriod) => !!allowed && hasRanges(allowed, [period]);
+    const wall = { ...round.clock, now: readClock(round) };
+    const { clock, end, momentOf } = reckoningOf(column, wall);
     const { conditions } = filterOn(state, column.path);
-    const ranges = rangesOfConditions(column, conditions, clock);
-    const compared = comparePeriods(ranges, compare, clock);
-    const roundFor = ({ start, end }: TemporalPeriod): Round => {
-      const time = { [column.path]: { $gte: start, $lt: end } } as FilterExpr;
+    /** Of an address: a second bound on the date is one, as no filter of a field can hold both. */
+    const residual = state.residualFilters.value;
+    const onDate = residual.filter((expr) =>
+      filterExprFields(expr).every((field) => field === column.path),
+    );
+    const both = onDate.length > 0 && rangesOfConditions(column, conditions, wall, onDate);
+    const ranges = both || rangesOfConditions(column, conditions, wall);
+    /** The rows of all times: what the user has chosen of the date is taken out. */
+    const always = both ? grouped.scope(column.path) : grouped.scope(column.path, []);
+    const others = both ? residual.filter((expr) => !onDate.includes(expr)) : residual;
+    /** What other filters let through: `forceFilters`, and those of the address. */
+    const allowed = rangesOfFilter(always.filter, column.path, timeKindOf(column));
+    const isInside = (period: TemporalPeriod) => !!allowed && hasRanges(allowed, [period]);
+    const compared = comparePeriods(ranges, compare, { ...clock, now: end });
+    const roundFor = (period: TemporalPeriod): Round => {
+      const time = timeFilter(column, period);
       const scope: SelectionQuery = { ...always, filter: mergeFilters(always.filter, time) };
       return { ...round, ...roundOf(scope, round.epoch) };
     };
@@ -471,10 +503,15 @@ export function createTableKpis(
     const isCut = !!before && !(isInside(compared.now!) && isInside(before));
     // "All time" is all that the app has on this page, but not all that the user has left.
     const isOwnLimit =
-      compared.why === "all" &&
-      state.residualFilters.value.some((expr) => filterExprFields(expr).includes(column.path));
+      compared.why === "all" && others.some((expr) => filterExprFields(expr).includes(column.path));
     return {
-      ...own,
+      what,
+      clock,
+      chosen: { ...chosen, hasOtherConditions: others.length > 0 },
+      period: compared.now && {
+        start: momentOf(compared.now.start),
+        end: momentOf(compared.now.end),
+      },
       compared,
       why: isCut || isOwnLimit ? "other" : compared.why,
       isPeriodKnown: compared.now ? isInside(compared.now) : compared.why === "all" && !isOwnLimit,
@@ -532,22 +569,25 @@ export function createTableKpis(
   async function beginOf(
     { totals, date }: AskedKpis,
     latest: number,
-    { clock, clockKey, epoch }: Round,
+    { clockKey, epoch }: Round,
     ask: Ask,
   ): Promise<Pick<BeforePage, "isLate" | "firstDay">> {
     const source = state.tableDef.value!;
+    const { clock } = plan.value!;
     const base = grouped.base();
     // Of these rows, and the day in this zone.
     const key = [roundOf(base, epoch).signature, clockKey, date].join(" ");
     const known = begin?.key === key ? begin : undefined;
-    if (source.totals?.firstLast) {
+    const column = columnOf(date!)!;
+    // The server reads the first one only of a field that has a mark.
+    if (source.totals?.firstLast && (column.dimension || column.measure)) {
       const by = { field: date! };
       const day = known ? known.day : await loadFirstDay(source, { scope: base, by, clock }, ask);
       begin = { key, day };
       return { isLate: !!day && periodRange(day, "day", clock).start > latest, firstDay: day };
     }
     if (known?.before !== undefined && known.before <= latest) return { isLate: false };
-    const until = { [date!]: { $lte: Math.floor(latest) } } as FilterExpr;
+    const until = untilFilter(column, latest);
     const scope = { ...base, filter: mergeFilters(base.filter, until) };
     const count = grouped.resolve({ by: [], totals: [ROW_COUNT] }).totals;
     const asked = count.length > 0 ? count : totals;
@@ -794,11 +834,11 @@ export function createTableKpis(
   function targetOf(
     { target }: KpiTile,
     key: string,
-    { compared, chosen, isPeriodKnown }: Plan,
+    { period, chosen, isPeriodKnown }: Plan,
     measure: ReturnType<typeof totalMeasure>,
   ): number | undefined {
     if (!target) return undefined;
-    const { start, end } = compared.now ?? {};
+    const { start, end } = period ?? {};
     const of = {
       currency: measure?.currency,
       unit: measure?.unit,
