@@ -3,7 +3,6 @@ import type { ColumnDef, PeriodUnit } from "@atscript/ui";
 import { useSame } from "@atscript/react-form/internal";
 import { useUnit } from "@atscript/react-form/reactivity";
 import {
-  createColumnDrag,
   createGroupingBar,
   createGroupingLists,
   type GroupingChip,
@@ -20,19 +19,11 @@ import { useView } from "./plain";
 import type { AsTableHandle } from "./table-types";
 import { modelOf } from "./use-as-dialogs";
 
-/** A level of the groups as a chip. */
-export interface AsGroupingChipView extends GroupingChip {
-  /** It is being dragged to another place. */
-  dragging: boolean;
-  /** Where the dragged chip goes when it is dropped here. */
-  drop: ColumnReorderPosition | undefined;
-}
-
 export interface UseAsGroupingBarReturn {
   /** The levels, from the top. */
-  chips: AsGroupingChipView[];
+  chips: GroupingChip[];
   /** For the element of a chip: the mouse drags it to another place. */
-  getChipProps: (chip: AsGroupingChipView) => ComponentPropsWithoutRef<"li">;
+  getChipProps: (chip: GroupingChip) => ComponentPropsWithoutRef<"li">;
   setPeriod: (key: string, period: PeriodUnit) => void;
   /** One level up (`-1`) or down (`1`). */
   move: (key: string, step: -1 | 1) => void;
@@ -56,27 +47,10 @@ export interface UseAsGroupingBarReturn {
 export function useAsGroupingBar(table?: AsTableHandle): UseAsGroupingBarReturn {
   const state = useCoreState("useAsGroupingBar", table);
   const bar = useMemo(() => {
-    const unit = createGroupingBar(state);
-    const drag = createColumnDrag({
-      reorderable: () => true,
-      resizable: () => false,
-      columnMinWidth: () => 0,
-      columnWidths: () => ({}),
-      onReorder: unit.reorder,
-      onResize: () => {},
-    });
+    const { drag, ...unit } = createGroupingBar(state);
     return {
       ...unit,
-      chips: computed(() => {
-        const target = drag.dropTarget.value;
-        const source = drag.dragSourcePath.value;
-        return unit.chips.value.map((chip) => ({
-          ...chip,
-          dragging: source === chip.key,
-          drop: target?.path === chip.key ? target.position : undefined,
-        }));
-      }),
-      getChipProps: ({ key }: AsGroupingChipView) => ({
+      getChipProps: ({ key }: GroupingChip) => ({
         draggable: true,
         "data-column-path": key,
         onDragStart: (event: DragEvent) => drag.onHeaderDragStart(asCoreEvent(event)),

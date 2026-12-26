@@ -36,7 +36,7 @@ async function page(api: Api, { table: options, controls, ...props }: PageOption
       url: api.url,
       clientFactory: api.clientFactory,
       defaultGrouping: { by: ["country", "channel"], totals: [SUM, COUNT] },
-      blockQuery: true,
+      queryRows: false,
       ...options,
     });
     table = own;
@@ -331,6 +331,43 @@ describe("what could not be loaded", () => {
     expect(document.activeElement).toBe(group(container, "empty"));
   });
 
+  it.each(["the table", "each level"])(
+    "is asked for again with 100 open groups, without a warning of a loop: %s",
+    async (what) => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      const rows = Array.from({ length: 100 }, (_, i) => ({
+        ...saleRows()[0]!,
+        id: i + 1,
+        country: `C${i}`,
+      }));
+      const api = await salesServer(rows);
+      const { container, table } = await page(api, {
+        pageSize: 100,
+        table: { defaultGrouping: { by: ["country", "channel"], totals: [COUNT] } },
+      });
+      if (what === "each level") api.gate.fail(new Error("Too slow"));
+      await click(button(container, "Open all"));
+      await typed();
+      if (what === "the table") {
+        expect(rowsOf(container)).toHaveLength(200);
+        api.gate.fail(new Error("Too slow"));
+        table.query();
+        await typed();
+        api.gate.fail(null);
+        await click(button(container, "Retry"));
+      } else {
+        expect(container.querySelectorAll("tbody [role=alert]")).toHaveLength(100);
+        api.gate.fail(null);
+        table.query();
+      }
+      await typed();
+      await typed();
+      expect(rowsOf(container)).toHaveLength(200);
+      expect(container.querySelector("[role=alert]")).toBeNull();
+      expect(logged).not.toHaveBeenCalled();
+    },
+  );
+
   it("says why there is no table at all, which no button helps", async () => {
     const api = await salesServer();
     api.meta.mockRejectedValue(new Error("No such table"));
@@ -466,7 +503,12 @@ describe("the rows of a group", () => {
       <AsTableRoot table={useAsGroupRowsTable({ search: "bolt", index: "names" })} />
     );
     await render(
-      <AsTableRoot url={api.url} clientFactory={api.clientFactory} defaultGrouping={{}} blockQuery>
+      <AsTableRoot
+        url={api.url}
+        clientFactory={api.clientFactory}
+        defaultGrouping={{}}
+        queryRows={false}
+      >
         {(state) => state.tableDef && <Rows />}
       </AsTableRoot>,
     );
@@ -759,7 +801,7 @@ describe("the settings", () => {
     unmount();
 
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const plain = await page(api, { table: { defaultGrouping: undefined, blockQuery: false } });
+    const plain = await page(api, { table: { defaultGrouping: undefined, queryRows: true } });
     plain.table.showConfigDialog("columns");
     expect((await dialog()).querySelectorAll("[role=tab]")).toHaveLength(3);
   });

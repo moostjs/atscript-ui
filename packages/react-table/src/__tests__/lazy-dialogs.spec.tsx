@@ -97,7 +97,7 @@ describe("a dialog that cannot be loaded", () => {
         url={api.url}
         clientFactory={api.clientFactory}
         defaultGrouping={{ by: ["country"] }}
-        blockQuery
+        queryRows={false}
         onError={onError}
       >
         <AsAnalyticalTable />

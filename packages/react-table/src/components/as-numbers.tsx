@@ -4,6 +4,7 @@ import type { TotalNumber } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
 import { useTableTotals, type UseTableTotalsOptions } from "../hooks";
 import { FailedText, TotalLabel } from "./internal/analytical-parts";
+import { Custom } from "./internal/custom";
 
 export interface AsNumbersProps
   extends Pick<UseTableTotalsOptions, "totals">, Omit<HTMLAttributes<HTMLElement>, "children"> {
@@ -34,16 +35,12 @@ export function AsNumbers({ totals, children, className, ...attributes }: AsNumb
     >
       {numbers.map((number) => (
         <div key={number.key} className="as-numbers-item">
-          {children ? <Custom render={children} number={number} /> : <Item number={number} />}
+          {children ? <Custom render={children} state={number} /> : <Item number={number} />}
         </div>
       ))}
     </dl>
   );
 }
-
-/** A component around the app's function, so that it may use hooks. */
-const Custom = (props: { render: (number: TotalNumber) => ReactNode; number: TotalNumber }) =>
-  props.render(props.number);
 
 const Item = ({ number: { label, fn, lines, loading } }: { number: TotalNumber }) => (
   <>

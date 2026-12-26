@@ -2,13 +2,9 @@ import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import type { ColumnDef, PeriodUnit } from "@atscript/ui";
 import { useAsLocale } from "@atscript/react-form/locale";
+import type { GroupingChip } from "@atscript/ui-core/table";
 import { cx } from "../../class-names";
-import {
-  useAsGroupingBar,
-  useTableContext,
-  type AsGroupingChipView,
-  type UseAsGroupingBarReturn,
-} from "../../hooks";
+import { useAsGroupingBar, useTableContext, type UseAsGroupingBarReturn } from "../../hooks";
 import { TotalLabel } from "./analytical-parts";
 import { AsMenu } from "./as-menu";
 
@@ -113,7 +109,7 @@ const All = ({ icon, text, onPress }: { icon: string; text: string; onPress: () 
 );
 
 interface ChipProps extends Pick<UseAsGroupingBarReturn, "setPeriod" | "move"> {
-  chip: AsGroupingChipView;
+  chip: GroupingChip;
 }
 
 function Chip({ chip, setPeriod, move }: ChipProps) {

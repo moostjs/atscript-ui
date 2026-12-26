@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useLatest } from "@atscript/react-form/internal";
 import { useAsLocale } from "@atscript/react-form/locale";
-import type { GroupRow, TableGroupsRow } from "@atscript/ui-core/table";
+import { nearestGroup, type GroupRow, type TableGroupsRow } from "@atscript/ui-core/table";
 import type { SelectionQuery } from "@atscript/ui-table";
 import { cx } from "../class-names";
 import {
@@ -58,12 +58,12 @@ export interface AsAnalyticalTableProps extends UseTableGroupsOptions {
  * `<AsTableRoot>` with a `grouping`:
  *
  * ```tsx
- * <AsTableRoot url="/db/tables/sales" defaultGrouping={{ by: ["country", "channel"] }} blockQuery>
+ * <AsTableRoot url="/db/tables/sales" defaultGrouping={{ by: ["country", "channel"] }} queryRows={false}>
  *   <AsAnalyticalTable />
  * </AsTableRoot>
  * ```
  *
- * `blockQuery` is for a page that shows no rows beside it.
+ * `queryRows={false}` is for a page that shows no rows beside it.
  */
 export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   const { label, bar = true, pageSize, className } = props;
@@ -106,10 +106,9 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
     onOpenChange: (open) => setOpened({ ...opened, open }),
     // Safari does not focus a button that is clicked, so the dialog does not know where from.
     onCloseAutoFocus(event) {
-      const button = focus.buttonOf(opened.row.key);
-      if (!button) return;
-      event.preventDefault();
-      button.focus();
+      // What the app renders in place of our button has the focus back from the dialog.
+      const key = nearestGroup(rows, opened.row);
+      if (focus.giveBack(key, key !== opened.row.key)) event.preventDefault();
     },
   };
   return (
@@ -128,6 +127,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
               totals={totals}
               groupDirection={groups.groupDirection}
               sortBy={groups.sortBy}
+              focus={focus}
             />
             <tbody>
               {isFirstLoad && <GroupsSkeleton span={span} />}

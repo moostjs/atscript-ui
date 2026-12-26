@@ -4,8 +4,7 @@ import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createTableGroups,
   createTableTotals,
-  type QueryFn,
-  type ReactiveTableState,
+  queryFnOfGroup,
   type TableGroupsOptions,
   type TableGroupsRow,
   type TableTotalsOptions,
@@ -17,7 +16,6 @@ import {
 } from "@atscript/ui-core/table";
 import { computed } from "@atscript/ui-core/reactivity";
 import type { GroupingTotal, SelectionQuery } from "@atscript/ui-table";
-import type { Uniquery } from "@uniqu/core";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { useView } from "./plain";
@@ -116,7 +114,7 @@ export interface UseTableGroupsReturn {
   outdated: boolean;
   /** Why these could not be loaded; `refresh` asks again. Deeper levels have a row that says so. */
   error: Error | null;
-  /** Everything is loaded, and there is no group (with levels) or no total to show. */
+  /** Everything is loaded, and no row matches. Not where neither levels nor totals are chosen. */
   isEmpty: boolean;
   /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has, or the `note`. */
   message: string;
@@ -189,15 +187,14 @@ export function useTableGroups(
 
 /** What a table with totals says in place of its groups: that loading failed, or that nothing matches. */
 export function useAsGroupsStatus(
-  groups: Pick<UseTableGroupsReturn, "error" | "isEmpty" | "depth" | "totals" | "refresh">,
+  groups: Pick<UseTableGroupsReturn, "error" | "isEmpty" | "refresh">,
   table?: AsTableHandle,
 ): UseAsTableStatusReturn {
   const state = useCoreState("useAsGroupsStatus", table);
   const metadataError = useTracked(state.metadataError);
   return useStatusOf(state, {
     error: metadataError ?? groups.error,
-    // Without groups and totals there is nothing that could be missing.
-    isEmpty: groups.isEmpty && (groups.depth > 0 || groups.totals.length > 0),
+    isEmpty: groups.isEmpty,
     retry: metadataError ? undefined : () => void groups.refresh(),
   });
 }
@@ -210,24 +207,10 @@ export function useAsGroupsStatus(
  */
 export function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle {
   const core = useCore("useAsGroupRowsTable", table);
-  const { filter, search, index } = rows;
-  const latest = useLatest({ search, index });
+  const latest = useLatest(rows);
   const [options] = useState((): UseTableOptions => ({
     ...core.rowsTable?.(),
-    queryFn: search ? searching(core.state, () => latest.current) : undefined,
+    queryFn: queryFnOfGroup(core.state, () => latest.current),
   }));
-  return useTable({ ...options, forceFilters: filter });
-}
-
-/** Requests of `state` that look for a text too. */
-function searching(
-  state: ReactiveTableState,
-  what: () => Pick<SelectionQuery, "search" | "index">,
-): QueryFn {
-  return (query, page, size) => {
-    const { search, index } = what();
-    const name = index ? `$search:${index}` : "$search";
-    const asked = { ...query, controls: { ...query.controls, [name]: search } };
-    return state.fetchPage(asked as Uniquery, page, size) as ReturnType<QueryFn>;
-  };
+  return useTable({ ...options, forceFilters: rows.filter });
 }

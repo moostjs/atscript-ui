@@ -9,11 +9,12 @@ import {
   type AsRow,
   type AsRowView,
 } from "../../hooks";
+import { Custom } from "./custom";
 import { markOurs } from "./own-cells";
 import { AsCellDate } from "../defaults/as-cell-date";
 import { AsCellNumber } from "../defaults/as-cell-number";
 import { AsTableCellValue } from "../defaults/as-table-cell-value";
-import type { AsCellState, AsCellComponent, AsCells, AsSelectCellState } from "../types";
+import type { AsCellComponent, AsCells, AsSelectCellState } from "../types";
 import { SelectCell } from "./select-cell";
 
 /** How the cells of each column are rendered; the same object until that changes. */
@@ -105,7 +106,7 @@ function Cell({ row, column, cell, custom, component: Component, style }: CellPr
   if (custom) {
     return (
       <td {...cellProps}>
-        <Custom render={custom} row={row} value={getCellValue(row, column.path)} column={column} />
+        <Custom render={custom} state={{ row, value: getCellValue(row, column.path), column }} />
       </td>
     );
   }
@@ -131,7 +132,3 @@ function Cell({ row, column, cell, custom, component: Component, style }: CellPr
     </td>
   );
 }
-
-/** A component around the app's function, so that it may use hooks. */
-const Custom = ({ render, ...cell }: AsCellState & { render: (cell: AsCellState) => ReactNode }) =>
-  render(cell);

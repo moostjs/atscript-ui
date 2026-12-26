@@ -192,8 +192,13 @@ export interface UseTableOptions<TRow extends Record<string, any> = AsRow>
   timeZone?: string | undefined;
   /** The first day of a week for `week` filters, 1 for Monday to 7. Default: the locale's. */
   weekStart?: number | undefined;
-  /** Holds back every request while it is `true`. */
+  /** Holds back every request, for rows and for totals, while it is `true`. */
   blockQuery?: boolean | undefined;
+  /**
+   * `false`: the rows are never asked for, for a page that shows totals alone. These load as ever,
+   * also on a refresh and after an action. Default `true`.
+   */
+  queryRows?: boolean | undefined;
   /** Asks for the rows again after an action. Default `true`. */
   refreshOnAction?: boolean | undefined;
   /** Which actions the rows of this screen offer: left out, renamed, or added. */
@@ -407,6 +412,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
           alwaysSelected: () => live.alwaysSelected,
           weekStart: () => live.weekStart,
           blockQuery: () => live.blockQuery === true,
+          queryRows: () => live.queryRows !== false,
           refreshOnAction: () => live.refreshOnAction !== false,
           onActionResolved,
           onSelectionReset: (event) => handlers.current.onSelectionReset?.(event),
@@ -595,6 +601,7 @@ const NEEDS_SERVER = [
   "alwaysSelected",
   "weekStart",
   "blockQuery",
+  "queryRows",
   "refreshOnAction",
   "ignoreSortersWhenSearched",
   "defaultIgnoreSortersWhenSearched",

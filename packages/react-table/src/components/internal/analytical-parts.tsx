@@ -1,20 +1,21 @@
 import { memo, useState, type CSSProperties, type ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
-import type {
-  FailedGroupsRow,
-  GroupRow,
-  MoreGroupsRow,
-  TotalCell,
-  TotalHeader,
-  TotalLine,
+import {
+  shimmerDelay,
+  type FailedGroupsRow,
+  type GroupRow,
+  type MoreGroupsRow,
+  type TotalCell,
+  type TotalHeader,
+  type TotalLine,
 } from "@atscript/ui-core/table";
 import type { SelectionQuery, TTableActionInfo } from "@atscript/ui-table";
 import { cx } from "../../class-names";
 import type { UseTableGroupsReturn } from "../../hooks";
 import { ActionItems, ROW_ACTION_CLASSES, type ActionItemsProps } from "./action-items";
 import { AsMenu } from "./as-menu";
-import type { GroupFocus } from "./group-focus";
-import { useShimmerDelay } from "./shimmer";
+import { Custom } from "./custom";
+import { HEADER, type GroupFocus } from "./group-focus";
 
 /** What `renderGroup` gets. */
 export interface AsGroupState {
@@ -39,20 +40,17 @@ export interface AsGroupRowsState extends AsGroupState {
   open: () => void;
 }
 
-/** A component around a function of the app, so that it may use hooks. */
-function Custom<T>({ render, state }: { render: (state: T) => ReactNode; state: T }) {
-  return render(state);
-}
-
 const levelStyle = (level: number) => ({ "--as-group-level": level }) as CSSProperties;
 
 export interface GroupsHeadProps extends Pick<
   UseTableGroupsReturn,
   "totals" | "groupDirection" | "sortBy"
-> {}
+> {
+  focus: GroupFocus;
+}
 
 export const GroupsHead = memo(function GroupsHead(props: GroupsHeadProps) {
-  const { totals, groupDirection, sortBy } = props;
+  const { totals, groupDirection, sortBy, focus } = props;
   const { t } = useAsLocale();
   return (
     <thead className="as-analytical-table-head">
@@ -62,7 +60,12 @@ export const GroupsHead = memo(function GroupsHead(props: GroupsHeadProps) {
           className="as-analytical-table-group"
           aria-sort={ariaSortOf(groupDirection)}
         >
-          <button type="button" className="as-th-btn" onClick={() => sortBy("group")}>
+          <button
+            ref={(button) => focus.register(HEADER, button)}
+            type="button"
+            className="as-th-btn"
+            onClick={() => sortBy("group")}
+          >
             <span className="as-th-label">{t("UI_GROUP_COLUMN")}</span>
             <SortIcon direction={groupDirection} />
           </button>
@@ -357,7 +360,7 @@ const SKELETON_ROWS = [0, 1, 2, 3, 4];
 
 /** Before the first groups. */
 export function GroupsSkeleton({ span }: { span: number }) {
-  const animationDelay = useShimmerDelay();
+  const [animationDelay] = useState(shimmerDelay);
   return SKELETON_ROWS.map((row) => (
     // The page of a server has a delay of its own, which may stay.
     <tr
