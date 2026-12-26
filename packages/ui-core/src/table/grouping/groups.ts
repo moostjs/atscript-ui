@@ -116,8 +116,10 @@ export interface TableGroups extends Unit {
   error: ComputedRef<Error | null>;
   /** Everything is loaded, and there is no group (with levels) or no total to show. */
   isEmpty: ComputedRef<boolean>;
-  /** For a screen reader: how many groups the one opened last has. */
+  /** For a screen reader: how many groups the one opened last has, or the `note`. */
   message: ComputedRef<string>;
+  /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
+  note: ComputedRef<string>;
 
   /** Opens or closes a group. */
   toggle: (row: TableGroupsRow) => void;
@@ -202,6 +204,8 @@ export function createTableGroups(
   let isRunning = false;
   /** The group `message` is about. */
   let openedLast: string | undefined;
+  /** How many groups were open when `openAll` stopped at its limit; `0`: it has not. */
+  let stoppedAt = 0;
   let openings = 0;
   let waiting: (() => void)[] = [];
 
@@ -210,6 +214,11 @@ export function createTableGroups(
     const hearers = waiting;
     waiting = [];
     for (const tell of hearers) tell();
+  }
+  /** Something has changed: `message` is about `group` now, or about nothing. */
+  function told(group?: string): void {
+    openedLast = group;
+    stoppedAt = 0;
   }
   const nextChange = () => new Promise<void>((resolve) => waiting.push(resolve));
 
@@ -260,7 +269,7 @@ export function createTableGroups(
 
   function run(next: Round | null): void {
     round = next;
-    openedLast = undefined;
+    told();
     sync();
     // Closed levels are kept for the numbers they were loaded for.
     const visible = new Set(next ? visibleLevels() : []);
@@ -442,8 +451,13 @@ export function createTableGroups(
     return out;
   });
 
+  const note = computed(() => {
+    void version.value;
+    return stoppedAt > 0 ? texts.t("UI_GROUP_OPEN_ALL_STOPPED", { count: stoppedAt }) : "";
+  });
   const message = computed(() => {
     void version.value;
+    if (note.value) return note.value;
     const level = openedLast === undefined ? undefined : levels.get(openedLast);
     if (!level || level.error || isOutdated(level)) return "";
     const count = level.groups.length;
@@ -489,22 +503,26 @@ export function createTableGroups(
     groupDirection: computed(() => directionOf()),
     loading,
     outdated: computed(
-      () => loading.value && (rows.value.length > 0 || line.rows.value.length > 0),
+      () =>
+        loading.value &&
+        // The totals alone, which come first, are no groups to look at.
+        (rows.value.length > 0 || (!plan.value?.by.length && line.rows.value.length > 0)),
     ),
     error,
     isEmpty,
     message,
+    note,
 
     toggle(row) {
       if (row.kind !== "group" || !row.canOpen) return;
       const isOpen = !open.delete(row.key);
       if (isOpen) open.add(row.key);
-      openedLast = isOpen ? row.key : undefined;
+      told(isOpen ? row.key : undefined);
       sync();
     },
     async openAll() {
       const mine = ++openings;
-      openedLast = undefined;
+      told();
       let opened = 0;
       for (let depth = 0; depth < (plan.value?.by.length ?? 0) - 1; depth++) {
         const here = () => visibleLevels().filter((level) => level.path.length === depth);
@@ -516,14 +534,20 @@ export function createTableGroups(
         const now = closed.slice(0, MAX_OPENED - opened);
         for (const { key } of now) open.add(key);
         opened += now.length;
+        const isStopped = now.length < closed.length;
+        if (isStopped) {
+          stoppedAt = visibleLevels()
+            .flatMap((level) => level.groups)
+            .filter(({ key }) => open.has(key)).length;
+        }
         sync();
-        if (now.length < closed.length) return { opened, stopped: true };
+        if (isStopped) return { opened, stopped: true };
       }
       return { opened, stopped: false };
     },
     closeAll() {
       openings++;
-      openedLast = undefined;
+      told();
       open.clear();
       changed();
     },
