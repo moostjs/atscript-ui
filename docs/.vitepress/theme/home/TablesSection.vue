@@ -18,7 +18,7 @@ const open = ORDERS.filter((order) => order.status !== "shipped").slice(0, 6);
 </script>
 
 <template>
-  <section>
+  <section class="slant">
     <div class="inner">
       <div class="split">
         <SectionHead
