@@ -62,6 +62,8 @@ export interface ChartPeriods {
   groups: TotalsGroup[];
   /** Every period from the first to the last one, also those without rows. */
   labels: string[];
+  /** Even by the longest period they are too many: `labels` has only those with rows. */
+  hasGaps: boolean;
   /** There are older ones: even the longest period of the database gives too many. */
   more: boolean;
 }
@@ -97,11 +99,13 @@ export async function loadPeriods(
     );
     const { more } = page;
     const { labels, groups } = inOrder(page.groups);
-    if (labels.length === 0) return { period, groups, labels, more };
+    if (labels.length === 0) return { period, groups, labels, more, hasGaps: false };
     let first = labels[0]!;
     let last = labels.at(-1)!;
-    const all = more ? undefined : periodSeries(first, last, period, clock, max);
-    if (all || longer.length === 0) return { period, groups, labels: all ?? labels, more };
+    const all = periodSeries(first, last, period, clock, max);
+    if ((all && !more) || longer.length === 0) {
+      return { period, groups, labels: all ?? labels, more, hasGaps: !all };
+    }
 
     if (more && source.totals?.firstLast) {
       [first, last] = (await loadRange(source, input, run)) ?? [first, last];

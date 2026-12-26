@@ -1,7 +1,7 @@
 import type { ColumnDef, PeriodUnit, TotalFn } from "@atscript/ui";
 import { describe, expect, it } from "vitest";
 import { mockColumn } from "../__tests__/helpers";
-import { groupText, totalText } from "./group-text";
+import { changeText, groupText, totalText } from "./group-text";
 
 const TEXTS: Record<string, string> = {
   UI_FILTER_EMPTY: "empty",
@@ -95,4 +95,23 @@ describe("totalText", () => {
     const at = { type: "date", valueKind: "timestamp" } as const;
     expect(text("max", Date.UTC(2026, 2, 5, 12), at)).toBe("Mar 05, 2026");
   });
+});
+
+it("a change has its sign, and none when it is nothing in the digits shown", () => {
+  const change = (value: number, over?: Partial<ColumnDef>, refs?: Record<string, unknown>) => {
+    const column = over && mockColumn("amount", { type: "number", valueKind: "number", ...over });
+    const total = { fn: column ? ("sum" as const) : ("count" as const), field: "amount" };
+    return changeText(total, column, { value, refs }, opts);
+  };
+  const money = { currencyRefField: "currency" };
+  expect(change(1234, money, { currency: "EUR" })).toBe("+€1,234.00");
+  expect(change(-1234.567, money, { currency: "EUR" })).toBe("-€1,234.57");
+  expect(change(0.001, money, { currency: "EUR" })).toBe("€0.00");
+  expect(change(-0.001, money, { currency: "EUR" })).toBe("€0.00");
+  expect(change(199.6, { ...money, minor: true }, { currency: "EUR" })).toBe("+€2.00");
+  expect(change(1.5, { unitRefField: "unit" }, { unit: "kg" })).toBe("+1.5 kg");
+  expect(change(10 / 3)).toBe("+3.33");
+  expect(change(-2)).toBe("-2");
+  expect(change(0)).toBe("0");
+  expect(change(1e-9)).toBe("+0.000000001");
 });
