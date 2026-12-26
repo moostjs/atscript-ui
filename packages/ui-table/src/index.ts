@@ -275,8 +275,20 @@ export type {
   ChartShapePoint,
   ChartSlice,
   ChartTrendLine,
+  SparkLine,
 } from "./grouping/chart-shapes";
-export { chartLine, chartSlices, chartTrend } from "./grouping/chart-shapes";
+export { chartLine, chartSlices, chartTrend, sparkLine } from "./grouping/chart-shapes";
+export type { ComparedPeriods, NoPeriodBefore, PeriodCompare } from "./grouping/period-before";
+/** @internal Shared with `@atscript/ui-core`. */
+export {
+  comparePeriods,
+  dayText,
+  lastMonths,
+  monthText,
+  periodText,
+} from "./grouping/period-before";
+/** @internal Shared with `@atscript/ui-core`. */
+export { changePercent, largeText, targetPercent } from "./grouping/kpi-text";
 /** @internal Shared with `@atscript/ui-core`. */
 export { partText, sumOfValues } from "./grouping/chart-shapes";
 /** @internal Shared with `@atscript/ui-core`. */
@@ -288,7 +300,7 @@ export { chartNumber } from "./grouping/chart-scale";
 /** @internal Shared with `@atscript/ui-core`. */
 export type { ChartInput, ChartPeriods } from "./grouping/chart-query";
 /** @internal Shared with `@atscript/ui-core`. */
-export { loadPeriods, loadRefs, loadTopGroups } from "./grouping/chart-query";
+export { loadFirstDay, loadPeriods, loadRefs, loadTopGroups } from "./grouping/chart-query";
 /** @internal Shared with `@atscript/ui-core`. */
 export type { TimeRanges } from "./grouping/chart-filter";
 /** @internal Shared with `@atscript/ui-core`. */

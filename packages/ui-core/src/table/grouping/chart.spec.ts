@@ -12,7 +12,8 @@ import {
   type Sales,
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
-import { createTableChart, inSentence, type TableChartOptions } from "./chart";
+import { createTableChart, type TableChartOptions } from "./chart";
+import { inSentence } from "./texts";
 import { createTableTotals } from "./totals";
 
 const TZ = "Europe/Berlin";
@@ -562,7 +563,8 @@ describe("currencies", () => {
     sent.length = 0;
     other.refresh();
     await settle();
-    expect([other.ref.value, sent.length]).toEqual(["JPY", 2]);
+    // One choice for the whole table.
+    expect([other.ref.value, sent.length]).toEqual(["USD", 2]);
 
     const nothing = await setup(options);
     nothing.state.filters.value = { branch: is("eq", "nowhere") };

@@ -1549,6 +1549,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         isGroupedAsked(),
     ),
     scope: currentSelectionQuery,
+    base: () => selectionQueryOf({ filter: forceFilters.value ?? {}, controls: {} }),
     clock: computed(() => ({ timeZone: timeZone.value, weekStart: weekStart.value })),
     typed: () => [filters.value, residualFilters.value, searchTerm.value],
     settled: settledChanges,

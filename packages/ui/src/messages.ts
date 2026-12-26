@@ -263,6 +263,42 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_CHART_NO_VALUE: "no value",
   UI_CHART_FAILED: "The chart could not be loaded.",
 
+  // ── Key figures ───────────────────────────────────────────
+  /** The name of all tiles together. */
+  UI_KPI_TITLE: "Key figures",
+  /** After the period: "1 Jan – 9 Oct 2026 compared with 1 Jan – 9 Oct 2025." */
+  UI_KPI_COMPARED: "compared with {period}.",
+  /** The period where a sentence of its own follows, or nothing. */
+  UI_KPI_PERIOD: "{period}.",
+  UI_KPI_PERIOD_ALL: "All time.",
+  UI_KPI_PERIOD_SEVERAL: "Several periods.",
+  UI_KPI_PERIOD_UNTIL: "Until {date}.",
+  UI_KPI_PERIOD_FROM: "From {date}.",
+  /** Why nothing is compared, behind the period. */
+  UI_KPI_WHY_ALL: "Choose a period to compare it with an earlier one.",
+  UI_KPI_WHY_OPEN: "Choose its first day as well to compare it.",
+  UI_KPI_WHY_SEVERAL: "Choose one to compare it.",
+  UI_KPI_WHY_UNCLEAR: "This filter on {field} cannot be compared.",
+  UI_KPI_WHY_AHEAD: "There is nothing to compare yet.",
+  UI_KPI_WHY_OTHER: "Another filter limits the time, so nothing is compared.",
+  UI_KPI_WHY_NOTHING: "There is nothing in {period} to compare with.",
+  UI_KPI_WHY_BEGINS: "The data begin only on {date}, so nothing is compared.",
+  /** The months of the small lines in the tiles. */
+  UI_KPI_LINES: "Lines: {period}.",
+  /** A month of a line: "Oct 2025: €24,310". */
+  UI_KPI_LINE_POINT: "{period}: {total}",
+  /** Behind the change: "+3.2% from €293,051". */
+  UI_KPI_FROM: "from {total}",
+  /** Behind the part: "96% of the target €313,000". */
+  UI_KPI_OF_TARGET: "of the target {total}",
+  UI_KPI_NOTHING_BEFORE: "nothing before",
+  /** A status in words, as "Good" and "Error": less than half a percent. */
+  UI_KPI_NO_CHANGE: "No change",
+  /** In place of the currency, for a number of rows. */
+  UI_KPI_ALL_CURRENCIES: "all currencies",
+  UI_KPI_ALL_UNITS: "all units",
+  UI_KPI_FAILED: "The key figures could not be loaded.",
+
   // ── Filters ───────────────────────────────────────────────
   UI_FILTER_TITLE: "Filter",
   UI_FILTER_DESCRIPTION: "Build the filter conditions applied to this column.",

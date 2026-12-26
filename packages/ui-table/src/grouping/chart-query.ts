@@ -137,10 +137,19 @@ function inOrder(groups: readonly TotalsGroup[]) {
   return { labels, groups: [...labels.map((label) => byLabel.get(label)!), ...empty] };
 }
 
+/** The day of the first timestamp in `scope`; `undefined` when there is none, or nobody can tell. */
+export async function loadFirstDay(
+  source: ChartSource,
+  input: Pick<ChartInput, "scope" | "by" | "clock">,
+  run: Run,
+): Promise<string | undefined> {
+  return source.totals?.firstLast ? (await loadRange(source, input, run))?.[0] : undefined;
+}
+
 /** The days of the first and the last timestamp with a period. */
 async function loadRange(
   source: TotalsSource,
-  { scope, by: { field }, clock = {} }: ChartInput,
+  { scope, by: { field }, clock = {} }: Pick<ChartInput, "scope" | "by" | "clock">,
   run: Run,
 ): Promise<[string, string] | undefined> {
   const nameOf = createNames(source);

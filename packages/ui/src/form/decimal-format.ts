@@ -65,7 +65,7 @@ export function getNumberFormat(
   locale: string | undefined,
   opts: Intl.NumberFormatOptions,
 ): Intl.NumberFormat {
-  const key = `${locale ?? ""}|${opts.style ?? ""}|${opts.currency ?? ""}|${opts.currencyDisplay ?? ""}|${opts.useGrouping ?? ""}|${opts.minimumFractionDigits ?? ""}|${opts.maximumFractionDigits ?? ""}|${opts.notation ?? ""}|${opts.maximumSignificantDigits ?? ""}`;
+  const key = `${locale ?? ""}|${opts.style ?? ""}|${opts.currency ?? ""}|${opts.currencyDisplay ?? ""}|${opts.useGrouping ?? ""}|${opts.minimumFractionDigits ?? ""}|${opts.maximumFractionDigits ?? ""}|${opts.notation ?? ""}|${opts.maximumSignificantDigits ?? ""}|${opts.signDisplay ?? ""}`;
   let f = numberFormatCache.get(key);
   if (!f) {
     f = new Intl.NumberFormat(locale, opts);

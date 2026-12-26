@@ -41,7 +41,8 @@ const PLAIN: Readonly<Record<string, UiStatusInfo | undefined>> = Object.freeze(
   neutral: { status: "neutral" },
 } as Record<UiStatus, UiStatusInfo>);
 
-function infoOf(answer: UiStatusAnswer): UiStatusInfo | undefined {
+/** What a function has said, as an object; nothing for a word that is no status. */
+export function infoOf(answer: UiStatusAnswer): UiStatusInfo | undefined {
   if (!answer) return undefined;
   if (typeof answer === "string") return PLAIN[answer];
   const plain = PLAIN[answer.status];

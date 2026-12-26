@@ -622,6 +622,8 @@ export interface GroupedSource {
    * `instead` in its place. What the address has on the field and no condition can say counts then.
    */
   scope: (without?: string, instead?: readonly FilterCondition[]) => SelectionQuery;
+  /** All rows of the page: those of `forceFilters`, without anything the user has chosen. */
+  base: () => SelectionQuery;
   clock: ComputedRef<PeriodClock>;
   /** The models a user changes by typing: such a change waits for the next one. */
   typed: () => readonly unknown[];

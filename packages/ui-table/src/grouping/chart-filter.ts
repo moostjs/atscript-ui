@@ -112,15 +112,18 @@ export const hasRanges = (ranges: TimeRanges, inner: TimeRanges): boolean =>
   inner.length > 0 &&
   inner.every(({ start, end }) => ranges.some((one) => one.start <= start && end <= one.end));
 
-/** The times `conditions` let through on a timestamp; `undefined` when that is not certain. */
+/**
+ * The times `conditions` let through on a timestamp; `undefined` when that is not certain. `now` of
+ * the clock is what "today" goes by.
+ */
 export function rangesOfConditions(
   column: ColumnDef,
   conditions: Conditions,
-  clock: PeriodClock,
+  clock: PeriodClock & { now?: number },
 ): TimeRanges | undefined {
   const encode = createColumnValueEncoder([column], clock);
   const filters = { [column.path]: [...conditions] };
-  return rangesOfExpr(filtersToUniqueryFilter(filters, { encode }), column.path);
+  return rangesOfExpr(filtersToUniqueryFilter(filters, { encode, now: clock.now }), column.path);
 }
 
 function rangesOfExpr(expr: FilterExpr | undefined, field: string): TimeRanges | undefined {
