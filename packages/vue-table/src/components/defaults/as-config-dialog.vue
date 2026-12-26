@@ -105,6 +105,8 @@ const { onDialogKeydown, focusActiveTabAfterMount } = useDialogTabKeyboard<Confi
 
 function onOpenAutoFocus(event: Event) {
   event.preventDefault();
+  // It has the focus until the list is there, whose code may still be loading.
+  (event.currentTarget as HTMLElement).focus({ preventScroll: true });
   focusActiveTabAfterMount();
 }
 </script>

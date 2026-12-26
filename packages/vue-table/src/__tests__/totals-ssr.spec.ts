@@ -19,7 +19,7 @@ it("a server renders the table loading, and asks for nothing", async () => {
           {
             url: "/sales",
             clientFactory: () => client,
-            blockQuery: true,
+            queryRows: false,
             grouping: { by: ["country"] },
           } as never,
           { default: () => [h(AsNumbers), h(AsAnalyticalTable)] } as never,

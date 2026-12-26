@@ -8,30 +8,21 @@ import {
   DropdownMenuSeparator,
 } from "reka-ui";
 import type { PeriodUnit } from "@atscript/ui";
-import { createGroupingBar } from "@atscript/ui-core/table";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { useColumnHeaderDragResize } from "../../composables/use-column-header-drag-resize";
+import { useAsGroupingBar } from "../../composables/use-as-grouping-bar";
 import { focusMenuButton } from "../../composables/use-lazy-overlay";
 import type { UseTableGroupsReturn } from "../../composables/use-table-groups";
 import { useTableContext } from "../../composables/use-table-state";
 import AsGroupingMenu from "./as-grouping-menu.vue";
+import AsTotalLabel from "./as-total-label.vue";
 
 /** The bar above `<AsAnalyticalTable>`: it writes `state.grouping`, and opens and closes all groups. */
 defineProps<{ groups: UseTableGroupsReturn }>();
 
 const { state } = useTableContext();
 const { t } = useAsTexts();
-const { chips, addable, totals, totalCount, ...bar } = createGroupingBar(state);
+const { chips, addable, totals, totalCount, ...bar } = useAsGroupingBar();
 const labelId = useId();
-
-const drag = useColumnHeaderDragResize({
-  reorderable: () => true,
-  resizable: () => false,
-  columnMinWidth: () => 0,
-  columnWidths: () => ({}),
-  onReorder: bar.reorder,
-  onResize: () => {},
-});
 
 const list = useTemplateRef("list");
 /** The button of a chip, without one that of "Add group". */
@@ -66,14 +57,13 @@ function openSettings() {
         <li
           v-for="chip of chips"
           :key="chip.key"
-          class="as-grouping-chip"
-          :class="drag.thClasses(chip.key)"
-          :data-column-path="chip.key"
-          draggable="true"
-          @dragstart="drag.onHeaderDragStart"
-          @dragover="drag.onHeaderDragOver"
-          @drop="drag.onHeaderDrop"
-          @dragend="drag.onHeaderDragEnd"
+          class="as-grouping-chip as-th-reorderable"
+          :class="{
+            'as-th-dragging': chip.dragging,
+            'as-th-drop-indicator-before': chip.drop === 'before',
+            'as-th-drop-indicator-after': chip.drop === 'after',
+          }"
+          v-bind="bar.getChipProps(chip)"
         >
           <AsGroupingMenu v-if="chip.hasMenu">
             <template #button>
@@ -177,10 +167,7 @@ function openSettings() {
         @select="onTotal($event, total.key)"
       >
         <span class="as-column-menu-item-check i-as-check" aria-hidden="true" />
-        <span class="as-column-menu-item-label"
-          >{{ total.label }}
-          <span v-if="total.fn" class="as-th-label-fn">{{ total.fn }}</span></span
-        >
+        <span class="as-column-menu-item-label"><AsTotalLabel :total="total" /></span>
       </DropdownMenuCheckboxItem>
       <DropdownMenuSeparator v-if="totals.length > 0" class="as-column-menu-separator" />
       <DropdownMenuItem class="as-column-menu-item" @select="openSettings">

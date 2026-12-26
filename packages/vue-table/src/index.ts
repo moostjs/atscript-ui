@@ -84,14 +84,22 @@ export { useTableNavBridge } from "./composables/use-table-nav-bridge";
 // Totals over the rows of the table and its groups, for a number, a chart or a table of your own
 export { useTableTotals, type UseTableTotalsReturn } from "./composables/use-table-totals";
 export { useTableGroups, type UseTableGroupsReturn } from "./composables/use-table-groups";
+export { useAsGroupingBar, type UseAsGroupingBarReturn } from "./composables/use-as-grouping-bar";
+export {
+  useAsGroupRowsTable,
+  type GroupRowsTableProps,
+} from "./composables/use-as-group-rows-table";
 export type {
   FailedGroupsRow,
+  GroupingChip,
   GroupRow,
   MoreGroupsRow,
+  PeriodChoice,
   TableGroupsOptions,
   TableGroupsRow,
   TableTotalsOptions,
   TotalCell,
+  TotalChoice,
   TotalHeader,
   TotalInfo,
   TotalLine,

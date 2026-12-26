@@ -5,6 +5,7 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 import type { TVueTableActionInfo } from "../../types";
 import AsActionReason from "./as-action-reason.vue";
 import AsSortIcon from "./as-sort-icon.vue";
+import AsTotalLabel from "./as-total-label.vue";
 
 /**
  * The header of a total. Where the groups cannot be sorted by it, its button stays and a click tells
@@ -51,9 +52,7 @@ function onClick(event: MouseEvent) {
     v-bind="reasonAttrs"
     @click="onClick"
   >
-    <span class="as-th-label"
-      >{{ total.label }} <span v-if="total.fn" class="as-th-label-fn">{{ total.fn }}</span></span
-    >
+    <span class="as-th-label"><AsTotalLabel :total="total" /></span>
     <AsSortIcon :direction="total.direction" />
   </button>
   <AsActionReason v-if="why" ref="reason" :action="why" prefix="as-row-actions" />

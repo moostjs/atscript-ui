@@ -3,6 +3,7 @@ import type { TotalNumber } from "@atscript/ui-core/table";
 import type { GroupingTotal } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableTotals } from "../composables/use-table-totals";
+import AsTotalLabel from "./internal/as-total-label.vue";
 
 /**
  * Totals over all rows of the table around it, as large numbers with their label: those of its
@@ -51,9 +52,7 @@ const { t } = useAsTexts();
         :lines="number.lines"
         :loading="number.loading"
       >
-        <dt class="as-numbers-label">
-          {{ number.label }} <span v-if="number.fn" class="as-th-label-fn">{{ number.fn }}</span>
-        </dt>
+        <dt class="as-numbers-label"><AsTotalLabel :total="number" /></dt>
         <dd class="as-numbers-value">
           <span
             v-if="number.loading"
