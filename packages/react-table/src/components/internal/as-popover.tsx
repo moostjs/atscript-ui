@@ -16,6 +16,8 @@ export interface AsPopoverProps {
   align: "start" | "end";
   /** It stays open whatever is pressed or focused: something it opened lies above it. */
   held?: boolean;
+  /** What is pressed belongs to it, though it stands elsewhere: a menu of one of its buttons. */
+  isOwn?: (target: Element) => boolean;
   /** It opens and focuses its first control; `event.preventDefault()` keeps the focus. */
   onOpenAutoFocus?: (event: Event) => void;
   /** It gives the focus back; `event.preventDefault()` keeps it from that. */
@@ -28,12 +30,13 @@ export interface AsPopoverProps {
  * it and nothing around it.
  */
 export function AsPopover(props: AsPopoverProps) {
-  const { open, onClose, button, id, className, align, held, children } = props;
+  const { open, onClose, button, id, className, align, held, isOwn, children } = props;
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
   const content = useRef<HTMLDivElement>(null);
   const isInside = (target: EventTarget | null) =>
-    [button, content].some((part) => part.current?.contains(target as Node));
+    [button, content].some((part) => part.current?.contains(target as Node)) ||
+    (!!isOwn && target instanceof Element && isOwn(target));
   useAsOutsidePress(open && !held, isInside, onClose);
   if (!mounted) return null;
   return (

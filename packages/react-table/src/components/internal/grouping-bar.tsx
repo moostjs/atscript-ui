@@ -1,290 +1,314 @@
-import { memo, useId, useLayoutEffect, useRef, useState } from "react";
-import { DropdownMenu } from "radix-ui";
-import type { PeriodUnit } from "@atscript/ui";
+import { Fragment, memo, useId, useRef, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useAsLocale } from "@atscript/react-form/locale";
-import type { AddableField, LevelRow } from "@atscript/ui-core/table";
+import type { LevelRow } from "@atscript/ui-core/table";
 import { cx } from "../../class-names";
 import {
   useAsGroupingBar,
+  useAsTableMaps,
   useTableContext,
   type AsGroupingLists,
   type AsLevelList,
 } from "../../hooks";
-import { TotalLabel } from "./analytical-parts";
-import { AsMenu } from "./as-menu";
+import { AddList } from "./add-list";
+import { ChosenList } from "./chosen-list";
+import {
+  ChoiceItems,
+  GroupingMenu,
+  GroupingMenuItem,
+  GroupingMenuSeparator,
+} from "./grouping-menu";
+import { GroupingPanel } from "./grouping-panel";
 
 export interface GroupingBarProps {
+  /** How many levels the groups on the page have. */
+  depth: number;
   onOpenAll: () => unknown;
   onCloseAll: () => void;
   /** "Open all" has stopped at its limit. */
   note: string;
 }
 
-/** What the table is grouped by, and its totals, to change. */
+/**
+ * What the table is grouped by, and its totals, to change. On a phone it is a line of three buttons;
+ * the page has both, and its CSS shows one.
+ */
 export const GroupingBar = memo(function GroupingBar(props: GroupingBarProps) {
-  const { onOpenAll, onCloseAll, note } = props;
+  const { depth, onOpenAll, onCloseAll, note } = props;
   const { t } = useAsLocale();
-  const id = useId();
-  const { levels, totals } = useAsGroupingBar();
-  const { rows: chips, addable } = levels;
-  const list = useRef<HTMLUListElement>(null);
-  /** The place in the list that takes the focus: the button that had it goes away. */
-  const next = useRef<number>(undefined);
-  useLayoutEffect(() => {
-    if (next.current === undefined) return;
-    list.current?.children[next.current]?.querySelector("button")?.focus();
-    next.current = undefined;
-  }, [chips]);
-  function add(field: string) {
-    levels.add(field);
-    if (addable.length === 1) next.current = chips.length;
-  }
-  function remove(id: string) {
-    const kept = chips.filter((chip) => chip.id !== id);
-    const taker = levels.remove(id);
-    // "Add group" stands behind the chips.
-    next.current = taker === null ? kept.length : kept.findIndex((chip) => chip.id === taker);
-  }
+  const lists = useAsGroupingBar();
+  const { levels, pathText } = lists;
+  const { configDialog } = useAsTableMaps().controls ?? {};
+  const settings = configDialog !== null && <Settings />;
   return (
-    <div className="as-grouping-bar" role="group" aria-label={t("UI_TABLE_GROUPS")}>
-      <div className="as-grouping-bar-part">
-        <span className="as-grouping-bar-label" id={id}>
-          {t("UI_GROUP_BY")}
-        </span>
-        {/* Safari takes the role from a list without bullets. */}
-        {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
-        <ul ref={list} className="as-grouping-chips" role="list" aria-labelledby={id}>
-          {chips.map((chip) => (
-            <li
-              key={chip.id}
-              {...levels.getDragProps(chip)}
-              className={cx(
-                "as-grouping-chip as-th-reorderable",
-                chip.dragging && "as-th-dragging",
-                chip.drop === "before" && "as-th-drop-indicator-before",
-                chip.drop === "after" && "as-th-drop-indicator-after",
-              )}
-            >
-              <Chip
-                chip={chip}
-                count={chips.length}
-                setPeriod={levels.setPeriod}
-                move={levels.move}
-              />
+    <>
+      <div
+        className="as-grouping-bar as-grouping-bar-wide"
+        role="group"
+        aria-label={t("UI_GROUP_SETTINGS")}
+      >
+        <Chips levels={levels} />
+        <Totals lists={lists} />
+        <div className="as-grouping-bar-end">
+          {depth > 1 && (
+            <>
+              <Tool icon="i-as-expand-all" text={t("UI_GROUP_OPEN_ALL")} onPress={onOpenAll} />
+              <Tool icon="i-as-collapse-all" text={t("UI_GROUP_CLOSE_ALL")} onPress={onCloseAll} />
+            </>
+          )}
+          {settings}
+        </div>
+      </div>
+      <div className="as-grouping-bar-phone" role="group" aria-label={t("UI_GROUP_SETTINGS")}>
+        {(levels.rows.length > 0 || levels.canAdd) && (
+          <GroupingPanel
+            label={t("UI_GROUP_BY")}
+            list={levels}
+            button={
               <button
                 type="button"
-                className="as-grouping-chip-remove"
-                aria-label={`${t("UI_REMOVE")} ${chip.label}`}
-                onClick={() => remove(chip.id)}
+                className="as-grouping-btn as-grouping-btn-path"
+                aria-label={pathText ? `${t("UI_GROUP_BY")}: ${pathText}` : undefined}
               >
-                <span className="i-as-close" aria-hidden="true" />
+                <span className="as-grouping-btn-icon i-as-grouping" aria-hidden="true" />
+                <span className="as-grouping-btn-label">
+                  {pathText || t("UI_GROUP_ADD_GROUPS")}
+                </span>
+                <Chevron />
               </button>
-            </li>
-          ))}
-          {addable.length > 0 && (
-            <li>
-              <AddGroup addable={addable} onAdd={add} />
-            </li>
-          )}
-        </ul>
+            }
+          >
+            <ChosenList lists={lists} of="levels" />
+          </GroupingPanel>
+        )}
+        <Totals lists={lists} />
+        {settings}
       </div>
-      <Totals list={totals} />
-      {chips.length > 1 && (
-        <div className="as-grouping-bar-end">
-          <All icon="i-as-expand-all" text={t("UI_GROUP_OPEN_ALL")} onPress={onOpenAll} />
-          <All icon="i-as-collapse-all" text={t("UI_GROUP_CLOSE_ALL")} onPress={onCloseAll} />
-        </div>
-      )}
       {/* A screen reader hears it from the status of the table. */}
       {note && (
         <p className="as-grouping-bar-note" aria-hidden="true">
           {note}
         </p>
       )}
-    </div>
+    </>
   );
 });
 
-const All = ({ icon, text, onPress }: { icon: string; text: string; onPress: () => unknown }) => (
+const Chevron = () => (
+  <span className="as-grouping-chip-chevron i-as-chevron-down" aria-hidden="true" />
+);
+
+interface ToolProps {
+  icon: string;
+  text: string;
+  onPress: (button: HTMLElement) => unknown;
+}
+
+const Tool = ({ icon, text, onPress }: ToolProps) => (
   <button
     type="button"
     className="as-grouping-btn"
     aria-label={text}
     title={text}
-    onClick={() => void onPress()}
+    onClick={(event) => void onPress(event.currentTarget)}
   >
     <span className={cx("as-grouping-btn-icon", icon)} aria-hidden="true" />
-    <span className="as-grouping-btn-label as-grouping-btn-label-wide">{text}</span>
   </button>
 );
 
-interface ChipProps extends Pick<AsLevelList, "setPeriod" | "move"> {
-  chip: LevelRow;
-  count: number;
+function Settings() {
+  const { t } = useAsLocale();
+  const table = useTableContext();
+  return (
+    <Tool
+      icon="i-as-settings"
+      text={t("UI_TABLE_SETTINGS")}
+      onPress={(button) => {
+        // Safari does not focus a button that is clicked, and the dialog gives the focus back.
+        button.focus({ preventScroll: true });
+        table.showConfigDialog("groups");
+      }}
+    />
+  );
 }
 
-function Chip({ chip, count, setPeriod, move }: ChipProps) {
+/** The levels as chips, and "Add group" behind them. */
+function Chips({ levels }: { levels: AsLevelList }) {
   const { t } = useAsLocale();
-  const [isOpen, setOpen] = useState(false);
-  const { id, label, period, periodText, periods, canMoveUp, canMoveDown } = chip;
-  const text = (
-    <>
-      <span className="as-grouping-chip-text">{label}</span>
-      {periodText && <span className="as-grouping-chip-period">{periodText}</span>}
-    </>
-  );
-  if (!period && count < 2) return <span className="as-grouping-chip-btn">{text}</span>;
+  const id = useId();
+  const list = useRef<HTMLUListElement>(null);
+  const { rows } = levels;
+  /** The button of a chip, without one that of "Add group". */
+  function focusChip(chip: string | null) {
+    const items = [...list.current!.querySelectorAll<HTMLElement>("li")];
+    const item = items.find((one) => one.dataset.asRow === chip) ?? items.at(-1);
+    item?.querySelector("button")?.focus();
+  }
+  function add(field: string, close: () => void) {
+    let chip: string | null = null;
+    flushSync(() => {
+      chip = levels.add(field);
+      close();
+    });
+    // With nothing left to add, the button is gone that would have the focus again.
+    if (list.current!.lastElementChild?.hasAttribute("data-as-row")) focusChip(chip);
+  }
+  function remove(chip: string) {
+    let next: string | null = null;
+    flushSync(() => {
+      next = levels.remove(chip);
+    });
+    focusChip(next);
+  }
+  const text = rows.length > 0 ? t("UI_GROUP_ADD") : undefined;
   return (
-    <AsMenu
-      open={isOpen}
-      onOpenChange={setOpen}
-      className="as-grouping-menu"
-      align="start"
-      trigger={
+    <div className="as-grouping-bar-part">
+      <span className="as-grouping-bar-label" id={id}>
+        {t("UI_GROUP_BY")}
+      </span>
+      {/* Safari takes the role from a list without bullets. */}
+      {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+      <ul ref={list} className="as-grouping-chips" role="list" aria-labelledby={id}>
+        {rows.map((row, i) => (
+          <Fragment key={row.id}>
+            {i > 0 && (
+              <li className="as-grouping-chip-into i-as-chevron-right" aria-hidden="true" />
+            )}
+            <li
+              {...levels.getDragProps(row)}
+              className={cx(
+                "as-grouping-chip as-th-reorderable",
+                row.dragging && "as-th-dragging",
+                row.drop === "before" && "as-th-drop-indicator-before",
+                row.drop === "after" && "as-th-drop-indicator-after",
+              )}
+              data-as-name-box=""
+            >
+              <Chip row={row} levels={levels} onRemove={() => remove(row.id)} />
+              <button
+                type="button"
+                className="as-grouping-chip-remove"
+                aria-label={`${t("UI_REMOVE")} ${row.label}`}
+                onClick={() => remove(row.id)}
+              >
+                <span className="i-as-close" aria-hidden="true" />
+              </button>
+            </li>
+          </Fragment>
+        ))}
+        {levels.canAdd && (
+          <li>
+            <GroupingPanel
+              label={t("UI_GROUP_ADD")}
+              list={levels}
+              isAdd
+              button={
+                <button type="button" className="as-grouping-btn" aria-label={text} title={text}>
+                  <span className="as-grouping-btn-icon i-as-plus" aria-hidden="true" />
+                  {!text && (
+                    <span className="as-grouping-btn-label">{t("UI_GROUP_ADD_GROUPS")}</span>
+                  )}
+                </button>
+              }
+            >
+              {(close) => (
+                <AddList
+                  list={levels}
+                  label={t("UI_GROUP_ADD")}
+                  onAdd={(field) => add(field, close)}
+                />
+              )}
+            </GroupingPanel>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+interface ChipProps {
+  row: LevelRow;
+  levels: AsLevelList;
+  onRemove: () => void;
+}
+
+/** The button of a chip, and its menu: the period, the order, "Remove". */
+function Chip({ row, levels, onRemove }: ChipProps) {
+  const { t } = useAsLocale();
+  const { id, label, period, canMoveUp, canMoveDown } = row;
+  return (
+    <GroupingMenu
+      label={label}
+      button={
         <button type="button" className="as-grouping-chip-btn">
-          {text}
+          <span className="as-grouping-chip-text" data-as-name="">
+            {label}
+          </span>
+          {period && <span className="as-grouping-chip-period">{row.periodText}</span>}
           <Chevron />
         </button>
       }
     >
-      {periods.length > 0 && (
+      {period && (
         <>
           <div className="as-column-menu-label">{t("UI_GROUP_PERIOD")}</div>
-          <DropdownMenu.RadioGroup
-            aria-label={t("UI_GROUP_PERIOD")}
-            value={period}
-            onValueChange={(value) => setPeriod(id, value as PeriodUnit)}
-          >
-            {periods.map((one) => (
-              <DropdownMenu.RadioItem
-                key={one.value}
-                value={one.value}
-                className="as-column-menu-item"
-              >
-                <Check />
-                <span className="as-column-menu-item-label">{one.label}</span>
-              </DropdownMenu.RadioItem>
-            ))}
-          </DropdownMenu.RadioGroup>
-          {(canMoveUp || canMoveDown) && <Separator />}
+          <ChoiceItems
+            choices={row.periods}
+            chosen={period}
+            onSelect={(next) => levels.setPeriod(id, next)}
+          />
+          <GroupingMenuSeparator />
         </>
       )}
       {canMoveUp && (
-        <Item icon="i-as-chevron-up" label={t("UI_GROUP_LEVEL_UP")} onSelect={() => move(id, -1)} />
-      )}
-      {canMoveDown && (
-        <Item
-          icon="i-as-chevron-down"
-          label={t("UI_GROUP_LEVEL_DOWN")}
-          onSelect={() => move(id, 1)}
+        <GroupingMenuItem
+          label={t("UI_GROUP_LEVEL_UP")}
+          icon="i-as-chevron-up"
+          onSelect={() => levels.move(id, -1)}
         />
       )}
-    </AsMenu>
+      {canMoveDown && (
+        <GroupingMenuItem
+          label={t("UI_GROUP_LEVEL_DOWN")}
+          icon="i-as-chevron-down"
+          onSelect={() => levels.move(id, 1)}
+        />
+      )}
+      {(canMoveUp || canMoveDown) && <GroupingMenuSeparator />}
+      <GroupingMenuItem label={t("UI_REMOVE")} icon="i-as-close" when="later" onSelect={onRemove} />
+    </GroupingMenu>
   );
 }
 
-function AddGroup({ addable, onAdd }: { addable: AddableField[]; onAdd: (field: string) => void }) {
+/** The button "Totals", and its panel. */
+function Totals({ lists }: { lists: AsGroupingLists }) {
   const { t } = useAsLocale();
-  const [isOpen, setOpen] = useState(false);
+  const { rows, canAdd } = lists.totals;
+  if (rows.length === 0 && !canAdd) return null;
+  const content: ReactNode =
+    rows.length > 0 ? (
+      <>
+        <span className="as-grouping-btn-label">{t("UI_GROUP_TOTALS")}</span>
+        <span className="as-config-tab-count">{rows.length}</span>
+        <Chevron />
+      </>
+    ) : (
+      <>
+        <span className="as-grouping-btn-icon i-as-plus" aria-hidden="true" />
+        <span className="as-grouping-btn-label">{t("UI_GROUP_ADD_TOTALS")}</span>
+      </>
+    );
   return (
-    <AsMenu
-      open={isOpen}
-      onOpenChange={setOpen}
-      className="as-grouping-menu"
-      align="start"
-      trigger={
-        <button
-          type="button"
-          className="as-grouping-btn"
-          aria-label={t("UI_GROUP_ADD")}
-          title={t("UI_GROUP_ADD")}
-        >
-          <span className="as-grouping-btn-icon i-as-plus" aria-hidden="true" />
-        </button>
-      }
-    >
-      {addable.map(({ field, label }) => (
-        <Item key={field} label={label} onSelect={() => onAdd(field)} />
-      ))}
-    </AsMenu>
-  );
-}
-
-function Totals({ list }: { list: AsGroupingLists["totals"] }) {
-  const { t } = useAsLocale();
-  const table = useTableContext();
-  const [isOpen, setOpen] = useState(false);
-  return (
-    <AsMenu
-      open={isOpen}
-      onOpenChange={setOpen}
-      className="as-grouping-menu"
-      align="start"
-      trigger={
+    <GroupingPanel
+      label={t("UI_GROUP_TOTALS")}
+      list={lists.totals}
+      button={
         <button type="button" className="as-grouping-btn">
-          <span className="as-grouping-btn-label">{t("UI_GROUP_TOTALS")}</span>
-          <span className="as-config-tab-count">{list.rows.length}</span>
-          <Chevron />
+          {content}
         </button>
       }
     >
-      {list.rows.map(({ id, label, fn }) => (
-        <DropdownMenu.CheckboxItem
-          key={id}
-          className="as-column-menu-item"
-          checked
-          // The menu stays open for the next one.
-          onSelect={(event) => {
-            event.preventDefault();
-            list.remove(id);
-          }}
-        >
-          <Check />
-          <span className="as-column-menu-item-label">
-            <TotalLabel label={label} fn={fn} />
-          </span>
-        </DropdownMenu.CheckboxItem>
-      ))}
-      {list.addable.map(({ field, label, again }) => (
-        <DropdownMenu.Item
-          key={field}
-          className="as-column-menu-item"
-          onSelect={(event) => {
-            event.preventDefault();
-            list.add(field);
-          }}
-        >
-          <span className="as-column-menu-item-icon i-as-plus" aria-hidden="true" />
-          <span className="as-column-menu-item-label">
-            {again ? `${label} ${t("UI_GROUP_AGAIN")}` : label}
-          </span>
-        </DropdownMenu.Item>
-      ))}
-      <Separator />
-      <Item
-        icon="i-as-settings"
-        label={t("UI_TABLE_SETTINGS")}
-        onSelect={() => table.showConfigDialog("groups")}
-      />
-    </AsMenu>
+      <ChosenList lists={lists} of="totals" />
+    </GroupingPanel>
   );
 }
-
-const Chevron = () => (
-  <span className="as-grouping-chip-chevron i-as-chevron-down" aria-hidden="true" />
-);
-const Check = () => <span className="as-column-menu-item-check i-as-check" aria-hidden="true" />;
-const Separator = () => <DropdownMenu.Separator className="as-column-menu-separator" />;
-
-interface ItemProps {
-  icon?: string;
-  label: string;
-  onSelect: () => void;
-}
-
-const Item = ({ icon, label, onSelect }: ItemProps) => (
-  <DropdownMenu.Item className="as-column-menu-item" onSelect={onSelect}>
-    {icon && <span className={cx("as-column-menu-item-icon", icon)} aria-hidden="true" />}
-    <span className="as-column-menu-item-label">{label}</span>
-  </DropdownMenu.Item>
-);
