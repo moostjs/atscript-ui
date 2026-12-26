@@ -24,6 +24,7 @@ const { AttributeValuesTable } = await import("./schemas/attribute-values.as");
 const { CitiesTable } = await import("./schemas/cities.as");
 const { OfficesTable } = await import("./schemas/offices.as");
 const { PaymentsTable } = await import("./schemas/payments.as");
+const { SalesTable } = await import("./schemas/sales.as");
 const { AsPresetEntry } = await import("@atscript/moost-ui-presets");
 const { atscriptModels } = await import("./atscript.models.gen");
 const {
@@ -39,6 +40,7 @@ const {
   seedCities,
   seedOffices,
   seedPayments,
+  seedSales,
 } = await import("./seed");
 
 const result = await syncSchema(db, [...atscriptModels, AsPresetEntry], {
@@ -58,6 +60,7 @@ const attributeValuesT = db.getTable(AttributeValuesTable);
 const citiesT = db.getTable(CitiesTable);
 const officesT = db.getTable(OfficesTable);
 const paymentsT = db.getTable(PaymentsTable);
+const salesT = db.getTable(SalesTable);
 
 await rolesT.insertMany(seedRoles() as Record<string, unknown>[]);
 await usersT.insertMany((await seedUsers()) as Record<string, unknown>[]);
@@ -71,4 +74,5 @@ await attributeValuesT.insertMany(seedAttributeValues() as Record<string, unknow
 await citiesT.insertMany(seedCities() as Record<string, unknown>[]);
 await officesT.insertMany(seedOffices() as Record<string, unknown>[]);
 await paymentsT.insertMany(seedPayments() as Record<string, unknown>[]);
+await salesT.insertMany(seedSales() as Record<string, unknown>[]);
 console.log(`✅ Demo DB ready at ${DB_PATH}`);

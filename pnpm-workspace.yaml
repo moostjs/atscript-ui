@@ -3,14 +3,14 @@ packages:
   - docs
 
 catalog:
-  "@aooth/arbac": ^0.2.87
-  "@aooth/arbac-moost": ^0.2.87
+  "@aooth/arbac": ^0.2.90
+  "@aooth/arbac-moost": ^0.2.90
   "@atscript/core": ^0.2.61
-  "@atscript/db": ^0.1.254
-  "@atscript/db-client": ^0.1.254
-  "@atscript/db-sql-tools": ^0.1.254
-  "@atscript/db-sqlite": ^0.1.254
-  "@atscript/moost-db": ^0.1.254
+  "@atscript/db": ^0.1.257
+  "@atscript/db-client": ^0.1.257
+  "@atscript/db-sql-tools": ^0.1.257
+  "@atscript/db-sqlite": ^0.1.257
+  "@atscript/moost-db": ^0.1.257
   "@atscript/moost-validator": ^0.2.61
   "@atscript/typescript": ^0.2.61
   "@babel/core": ^7.28.5
@@ -27,8 +27,8 @@ catalog:
   "@types/babel__core": ^7.20.5
   "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
-  "@uniqu/core": ^0.6.1
-  "@uniqu/url": ^0.6.1
+  "@uniqu/core": ^0.6.2
+  "@uniqu/url": ^0.6.2
   "@unocss/cli": ^66.7.0
   "@unocss/preset-icons": ^66.7.0
   "@unocss/reset": ^66.7.0

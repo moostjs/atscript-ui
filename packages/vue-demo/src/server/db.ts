@@ -15,6 +15,7 @@ import { AttributeValuesTable } from "./schemas/attribute-values.as";
 import { CitiesTable } from "./schemas/cities.as";
 import { OfficesTable } from "./schemas/offices.as";
 import { PaymentsTable } from "./schemas/payments.as";
+import { SalesTable } from "./schemas/sales.as";
 import { WfStateRow } from "./schemas/wf-state.as";
 
 const DB_PATH = process.env.DEMO_DB_PATH ?? ".data/demo.db";
@@ -35,5 +36,6 @@ export const attributeValuesTable = db.getTable(AttributeValuesTable);
 export const citiesTable = db.getTable(CitiesTable);
 export const officesTable = db.getTable(OfficesTable);
 export const paymentsTable = db.getTable(PaymentsTable);
+export const salesTable = db.getTable(SalesTable);
 export const presetsTable = db.getTable(AsPresetEntry);
 export const wfStateTable = db.getTable(WfStateRow);

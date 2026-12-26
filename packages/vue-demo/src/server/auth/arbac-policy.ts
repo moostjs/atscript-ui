@@ -60,6 +60,25 @@ const VIEWER_ORDERS_COLS = [
   "createdAt",
 ];
 
+/** Columns the viewer role may read on `sales` (no price). */
+const VIEWER_SALES_COLS = [
+  "id",
+  "soldAt",
+  "country",
+  "channel",
+  "productLine",
+  "sellerId",
+  "customerId",
+  "currency",
+  "revenue",
+  "unit",
+  "quantity",
+  "parcels",
+];
+
+/** The countries whose sales the viewer role may read. */
+const VIEWER_SALES_COUNTRIES = ["DE", "FR"];
+
 /** Column whitelist → inclusion-mode `TProjection` (`{ col: 1, ... }`). */
 function proj(columns: readonly string[]): TProjection {
   const p: TProjection = {};
@@ -115,6 +134,7 @@ const managerRole = defineRole<DemoUserAttrs, ArbacDbScope>()
     allowTableWrite("cities"),
     allowTableWrite("offices"),
     allowTableWrite("payments"),
+    allowTableWrite("sales"),
     // tasks: read + write — the task actions (`@ArbacAction("update")`) too,
     // also when the task board runs them by delegation.
     allowTableWrite("tasks"),
@@ -143,6 +163,13 @@ const viewerBuilder = defineRole<DemoUserAttrs, ArbacDbScope>()
       scope: () => ({ projection: proj(VIEWER_CUSTOMERS_COLS), controls: { $groupBy: false } }),
     }),
     allowTableRead("orders", { scope: () => ({ projection: proj(VIEWER_ORDERS_COLS) }) }),
+    // sales: only some countries, and no price — totals count the same rows
+    allowTableRead("sales", {
+      scope: () => ({
+        filter: { country: { $in: VIEWER_SALES_COUNTRIES } },
+        projection: proj(VIEWER_SALES_COLS),
+      }),
+    }),
     // tasks: plain read — no task action, on /tasks or delegated on the board.
     allowTableRead("tasks"),
     // audit_log: no rule → implicit 403.
