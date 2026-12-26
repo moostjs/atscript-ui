@@ -1245,7 +1245,6 @@ What only an adapter for another framework needs is not in this list: it stands 
 `useTable` ([Vue](/api/vue-table-state#usetable), [React](/api/react-table-state#usetable)) ·
 `useTableActions` ([Vue](/api/vue-table-state#usetableactions), [React](/api/react-table-state#usetableactions)) ·
 `useTableChart` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
-[`UseTableChartOptions`](/api/react-table-state#usetablechart) (React) ·
 [`useTableComponent`](/api/vue-table#usetablecomponent) (Vue) ·
 `useTableContext` ([Vue](/api/vue-table-state#usetablecontext), [React](/api/react-table-state#usetablecontext)) ·
 [`useTableContextOptional`](/api/vue-table-state#usetablecontext) (Vue) ·

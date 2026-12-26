@@ -588,10 +588,10 @@ interface TotalCell {
 ### `useTableChart()` {#usetablechart}
 
 ```typescript
-function useTableChart(options: UseTableChartOptions, table?: AsTableHandle): UseTableChartReturn;
+function useTableChart(options: TableChartOptions, table?: AsTableHandle): UseTableChartReturn;
 ```
 
-All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `limit` and `label`, as the props of [`<AsChart>`](/api/react-table#aschart) (types `UseTableChartOptions`, `TableChartOptions`). The points follow the filters and the search of the table. A point is the same object as long as it says the same.
+All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `limit` and `label`, as the props of [`<AsChart>`](/api/react-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. A point is the same object as long as it says the same.
 
 | Member                         | What it is                                                                                                        |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |

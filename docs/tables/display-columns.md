@@ -1,5 +1,5 @@
 ---
-description: Add a column that is no field on the server - a profit, a link, a small chart - calculated in the browser, sorted in the loaded page, or filled by your server.
+description: Add a column that is no field on the server - such as a profit - calculated in the browser, sorted in the loaded page, or filled by your server.
 ---
 
 # Columns the Server Does Not Know

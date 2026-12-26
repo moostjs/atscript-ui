@@ -15,9 +15,9 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 ## What it provides
 
 - `<AsWfForm>` — single component that drives the full workflow: posts current state, renders the next step's form, validates with the schema returned by the server, and resumes after pauses
-- Hooks for custom transport, error display, and per-step UI overrides
-- Built on [`@atscript/vue-form`](../vue-form), so all form-rendering primitives (field types, default renderers, layout grid) carry over
-- Default `AsWfFinish` screen + `wf.finish.*` scoped slots + `navigate` prop + `@dismiss` / `@action` events for the unified `WfFinished` terminal envelope. See [Finish Screens](https://ui.atscript.dev/workflows/finish-screens).
+- Props for the requests (`fetch`, `fetchOptions`, how the token travels), slots for the parts around the form and for errors, and `useWfForm()` for markup of your own
+- Built on [`@atscript/vue-form`](../vue-form): the same fields, types map and grid
+- The finish screen `<AsWfFinish>`, with `wf.finish.*` slots, the prop `navigate`, and the events `@dismiss` and `@action`. See [Finish Screens](https://ui.atscript.dev/workflows/finish-screens).
 
 ## Install
 

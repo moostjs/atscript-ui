@@ -74,6 +74,6 @@ A [workflow](/workflows/) is a form of several steps that the server leads. One 
 
 ## Next steps
 
-- [Quick Start](./quick-start): a form on the page in five minutes
+- [Quick Start](./quick-start): a form on the page, step by step
 - [Forms](/forms/), [Tables](/tables/) and [Workflows](/workflows/)
 - [Styling](/styling/): colors, icons and the look of single parts

@@ -14,7 +14,7 @@ With Atscript UI the [type](./the-as-file) is the list. A field that you add the
 - **The browser and the server check the same rules.** `@expect.min 1` counts in the form and [on your server](https://atscript.dev/packages/typescript/validation).
 - **Tables work with many rows.** Sorting, filtering and paging happen on the server, and a [scrolling table](/tables/window-table) loads more rows as the user scrolls.
 - **You can leave the defaults one step at a time.** Change the [colors](/styling/theme), then [one part](/styling/shortcuts), then [one field](/forms/custom-components), up to [markup that is all yours](/forms/own-ui).
-- **Vue and React get the same features** from the same types.
+- **Vue and React have the same components**, for the same types. For [markup of your own](/tables/own-ui) there is a difference: React has a hook for nearly every part of a table, such as the filter bar or the menu of a column. With Vue, your component reads and changes [the state of the table](/tables/state) itself, and has ready composables for single jobs, such as the search or a filter.
 
 ## Compared with other libraries
 
@@ -46,6 +46,6 @@ With Atscript UI the [type](./the-as-file) is the list. A field that you add the
 
 ## Next steps
 
-- [Quick Start](./quick-start): a form on the page in five minutes
+- [Quick Start](./quick-start): a form on the page, step by step
 - [Core Concepts](./): the words that this documentation uses
 - [Styling](/styling/): what you can change about the look

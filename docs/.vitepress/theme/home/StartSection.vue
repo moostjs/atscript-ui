@@ -5,7 +5,7 @@ import FrameworkLogo from "../FrameworkLogo.vue";
 <template>
   <section class="slant night">
     <div class="inner">
-      <h2>Your first form in ten minutes.</h2>
+      <h2>Your first form, step by step.</h2>
       <div>
         <a href="/guide/quick-start?framework=vue"><FrameworkLogo of="vue" />Start with Vue</a>
         <a href="/guide/quick-start?framework=react"

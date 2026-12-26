@@ -115,5 +115,5 @@ To try it, follow the [Quick Start](./quick-start).
 ## Next steps
 
 - [Why Atscript UI](./why): when to choose it, and when not to
-- [Quick Start](./quick-start): a form on the page in five minutes
+- [Quick Start](./quick-start): a form on the page, step by step
 - [Core Concepts](./): the words that this documentation uses

@@ -4,7 +4,7 @@ description: Show thousands of rows in one scrollbar - the height of the table, 
 
 # Scroll Thousands of Rows
 
-`<AsWindowTable>` has no pages. The scrollbar goes over all rows, and the table loads those that come into view. It draws only the rows that fit, so 100,000 orders are as fast as 100.
+`<AsWindowTable>` has no pages. The scrollbar goes over all rows, and the table loads those that come into view. Only the rows that fit are drawn, however many there are.
 
 ::: vue
 

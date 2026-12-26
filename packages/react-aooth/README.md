@@ -20,7 +20,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. The 
 - `AsQrCode`: a text as a QR code (install `qrcode` for it)
 - `AsCopy`: a value with a button that copies it
 - `AsSsoProviders`: a button for each sign-in provider
-- A hook behind each for markup of your own (`useAsConsentArray`, `useAsCopy`, `useAsPasskey`, `useAsQrCode`, `useAsSsoProviders`), and the rules themselves: `consentRule`, `evaluatePasswordPolicies`
+- Hooks for markup of your own (`useAsConsentArray`, `useAsCopy`, `useAsPasskey`, `useAsQrCode`, `useAsSsoProviders`), and the rules themselves: `consentRule`, `evaluatePasswordPolicies`
 
 ## Install
 
