@@ -11,6 +11,7 @@ import { useTableChart } from "../composables/use-table-chart";
 import type { AsChartDrawingProps } from "../types";
 import {
   cleanUp,
+  hideField,
   mountSales,
   openSalesClient,
   saleRowsOfTest,
@@ -251,6 +252,28 @@ describe("<AsChart>", () => {
     expect(sales.aggregate).not.toHaveBeenCalled();
     expect(wrapper.get(".as-chart-body").text()).toBe("");
     expect(wrapper.find(".as-chart-note").exists()).toBe(false);
+  });
+
+  it("a user who may not see the field or the total gets no chart at all, once that is known", async () => {
+    for (const field of ["country", "revenue"]) {
+      hideField(sales, field);
+      let answer = () => {};
+      const read = sales.meta.getMockImplementation()!;
+      sales.meta.mockImplementation(async () => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        return read();
+      });
+      const { wrapper } = await open({ by: "country", total: "revenue" }, { empty: () => "none" });
+      expect(wrapper.get("figure").attributes("aria-busy")).toBe("true");
+      answer();
+      await settle();
+      expect(wrapper.find("figure").exists()).toBe(false);
+      expect(wrapper.text()).toBe("");
+      expect(sales.aggregate).not.toHaveBeenCalled();
+      wrapper.unmount();
+      cleanUp();
+      sales = await openSalesClient();
+    }
   });
 
   it("no rows: a note, or the slot `empty`", async () => {

@@ -158,6 +158,26 @@ describe("bars", () => {
     expect(chart.points.value.map((p) => p.size)).toEqual([89, 29]);
   });
 
+  it("nothing to draw for a user who may not see the field or the total; before /meta it loads", async () => {
+    const without = (path: string) =>
+      withPeriods({ ...sales.def, columns: sales.def.columns.filter((c) => c.path !== path) });
+    const seen = async (path: string) => {
+      const { chart, load, sent, stop } = await setup(
+        { by: "country", total: "score" },
+        { def: without(path) },
+      );
+      const says = () => [chart.hasNothing.value, chart.loading.value, chart.isEmpty.value];
+      const first = says();
+      await load();
+      stop();
+      return [first, says(), sent.length > 0];
+    };
+    const before = [false, true, false];
+    expect(await seen("country")).toEqual([before, [true, false, false], false]);
+    expect(await seen("score")).toEqual([before, [true, false, false], false]);
+    expect(await seen("channel")).toEqual([before, [false, false, false], true]);
+  });
+
   it("the title, the texts and the axis", async () => {
     const { chart, load, live } = await setup({ by: "country", total: "revenue" });
     expect([chart.loading.value, chart.title.value, chart.points.value]).toEqual([true, "", []]);
@@ -623,12 +643,9 @@ describe("answers that come late or fail", () => {
       { query: { onFieldsDropped } },
     );
     await load();
-    expect([chart.points.value, chart.loading.value, chart.isEmpty.value, sent]).toEqual([
-      [],
-      false,
-      true,
-      [],
-    ]);
+    expect([chart.points.value, chart.loading.value, sent]).toEqual([[], false, []]);
+    // No row is missing: there is no chart for this user.
+    expect([chart.isEmpty.value, chart.hasNothing.value]).toEqual([false, true]);
     expect(onFieldsDropped).toHaveBeenCalledTimes(1);
   });
 });

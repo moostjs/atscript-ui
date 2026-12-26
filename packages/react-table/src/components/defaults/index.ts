@@ -4,6 +4,8 @@ export { AsCellDate } from "./as-cell-date";
 export { AsCellJson } from "./as-cell-json";
 export { AsCellNumber } from "./as-cell-number";
 export { AsCellUnion } from "./as-cell-union";
+export { AsChartBars } from "./as-chart-bars";
+export { AsChartColumns } from "./as-chart-columns";
 export { AsColumnMenu } from "./as-column-menu";
 export { AsConfigDialog } from "./as-config-dialog";
 export { AsConfirmDialog } from "./as-confirm-dialog";

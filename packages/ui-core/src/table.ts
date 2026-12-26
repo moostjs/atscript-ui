@@ -139,6 +139,7 @@ export {
   type ChartName,
   type ChartShown,
 } from "./table/grouping/chart-list";
+export { giveFocusBack } from "./table/kept-focus";
 export { queryFnOfGroup } from "./table/grouping/group-rows";
 export {
   createGroupingBar,

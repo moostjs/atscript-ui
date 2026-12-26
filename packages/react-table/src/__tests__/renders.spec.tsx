@@ -3,6 +3,7 @@ import type { ColumnDef, ValueHelpInfo } from "@atscript/ui";
 import * as table from "../index";
 import {
   AsAnalyticalTable,
+  AsChart,
   AsFilters,
   AsNumbers,
   AsPresetsAppProvider,
@@ -12,6 +13,7 @@ import {
   AsWindowTable,
   createDefaultCellTypes,
   type AsRow,
+  type ChartPoint,
   type AsTableHandle,
   type AsTableRootProps,
   type AsTableControls,
@@ -89,6 +91,21 @@ const grouped = (): UseTableOptions => ({
   filters: { channel: [{ type: "eq", value: ["web"] }] },
 });
 const TOTALS = () => [{ fn: "sum" as const, field: "revenue" }];
+
+const POINT = (): ChartPoint => ({
+  key: "a",
+  value: "a",
+  text: "A",
+  label: "1",
+  size: 1,
+  start: 0,
+  share: 100,
+  isChosen: false,
+  isRest: false,
+  isEmptyGroup: false,
+  canChoose: true,
+  entry: { value: 1 },
+});
 
 const gridOptions = (): UseAsTableGridOptions => ({
   select: "multi",
@@ -405,6 +422,26 @@ sweep(
     ),
     "useTableTotals: below": below(() => table.useTableTotals({ totals: TOTALS() }), grouped, null),
     "useTableTotals: without a grouping": beside((t) => table.useTableTotals({}, t), remote),
+    useTableChart: beside((t) => {
+      const chart = table.useTableChart(
+        { by: { field: "country" }, total: { fn: "sum", field: "revenue" } },
+        t,
+      );
+      const { show } = table.useAsChartShown(chart.points);
+      table.useAsChartList({ chart, show });
+    }, grouped),
+    "useTableChart: below": below(
+      () => table.useTableChart({ by: { field: "soldAt", period: "month" } }),
+      grouped,
+      null,
+    ),
+    useAsChartShown: beside(() => table.useAsChartShown([POINT()])),
+    useAsChartList: beside(() =>
+      table.useAsChartList({
+        chart: { points: [POINT()], type: "bars", ref: undefined, choose: () => {} },
+        show: () => {},
+      }),
+    ),
     useTableGroups: beside((t) => {
       const groups = table.useTableGroups({ pageSize: 2 }, t);
       table.useAsGroupsStatus(groups, t);
@@ -495,6 +532,14 @@ sweep(
         <AsAnalyticalTable renderGroup={({ text }) => text} onOpenRows={() => {}} />
       </>,
     ),
+    ...component("AsChart", () => (
+      <>
+        <AsChart by={{ field: "country" }} total={{ fn: "count", field: "*" }} />
+        <AsChart by="soldAt" total="revenue" renderHead={({ title, id }) => <b id={id}>{title}</b>}>
+          {(drawing) => <table.AsChartColumns {...drawing} />}
+        </AsChart>
+      </>
+    )),
     ...component("AsFilters", () => <AsFilters maxVisible={1} />),
     ...component("AsTableActions", () => <AsTableActions />),
   },
