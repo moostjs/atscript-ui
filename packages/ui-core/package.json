@@ -117,6 +117,7 @@
     "@atscript/typescript": "catalog:",
     "@moostjs/event-wf": "catalog:",
     "@uniqu/core": "catalog:",
+    "@uniqu/url": "catalog:",
     "@wooksjs/event-http": "catalog:",
     "@wooksjs/event-wf": "catalog:",
     "happy-dom": "catalog:",
