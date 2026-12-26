@@ -27,6 +27,8 @@ export const movedHeadings: Record<string, string> = {
   "/api/moost-wf#shadow-column-mechanism": "/workflows/store#find-a-run",
   "/api/moost-wf#store-subpath": "/api/moost-wf#the-store",
   "/api/moost-wf#wfinput-opts": "/api/moost-wf#wfinput",
+  "/tables/own-totals#chart-library": "/tables/own-charts#drawing",
+  "/tables/own-totals#charts": "/tables/own-charts",
   "/api/react-aooth#example": "/forms/aooth-components",
   "/api/react-form#component-maps": "/api/react-form#astypecomponents",
   "/api/react-form#fieldof-def-path": "/api/react-form#fieldof",

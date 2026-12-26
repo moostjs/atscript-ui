@@ -98,6 +98,29 @@ function exportsOf(name) {
 }
 const exported = new Map(documented.map((name) => [name, exportsOf(name)]));
 
+/** The names after `/** @internal … *\/ export { … }` in the source: the built types have no comments there. */
+function internalExportsOf(name) {
+  const file = join(packagesDir, name, "src/index.ts");
+  if (!ts.sys.fileExists(file)) return new Set();
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  return new Set(
+    source.statements
+      .filter(
+        (statement) =>
+          ts.isExportDeclaration(statement) &&
+          statement.exportClause &&
+          ts.isNamedExports(statement.exportClause) &&
+          ts.getJSDocTags(statement).some(({ tagName }) => tagName.text === "internal"),
+      )
+      .flatMap(({ exportClause }) => exportClause.elements.map((element) => element.name.text)),
+  );
+}
+
 const tagged = (symbol, tag) => symbol.getJsDocTags(checker).some(({ name }) => name === tag);
 const isOurs = (declaration) => declaration.getSourceFile().fileName.startsWith(packagesDir);
 
@@ -149,10 +172,14 @@ function checkNames(name) {
   const lines = own.flatMap((page) => page.lines);
   const words = new Set(lines.flatMap((line) => line.match(/[A-Za-z_$][\w$]*/g) ?? []));
   const rules = rulesOf(lines);
+  const internal = internalExportsOf(name);
   const missing = [...exported.get(name)]
     .filter(([item, { symbol }]) => {
       return (
-        !words.has(item) && !rules.some((rule) => rule.test(item)) && !tagged(symbol, "internal")
+        !words.has(item) &&
+        !rules.some((rule) => rule.test(item)) &&
+        !internal.has(item) &&
+        !tagged(symbol, "internal")
       );
     })
     .map(([item]) => item);

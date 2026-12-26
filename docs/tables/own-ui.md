@@ -12,7 +12,8 @@ both.
 | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | other cells, another dialog      | stay with `<AsTable>`: [Replace Parts of a Table](/tables/customization)                   |
 | cards, a list, a map             | the state of the table, on this page                                                       |
-| totals, a chart                  | [Totals in Your Own Design](/tables/own-totals)                                            |
+| a chart                          | [Your Own Chart](/tables/own-charts)                                                       |
+| totals in cards or groups        | [Totals in Your Own Design](/tables/own-totals)                                            |
 | a `<table>` with your own markup | [with Vue](/tables/own-table-vue), [with React](/tables/own-table-react)                   |
 | the same model without a table   | nothing of this: read the rows with the [HTTP client](https://db.atscript.dev/http/client) |
 

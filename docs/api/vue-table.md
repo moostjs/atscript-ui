@@ -230,7 +230,27 @@ The totals over all rows, as [large numbers](/tables/totals#numbers).
 | -------- | ----------------------- | ------------------------------------------------- |
 | `totals` | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`: other totals |
 
-The default slot replaces the content of one number. It gets `label`, `fn`, `lines`, `loading`, `total` and `column` of a [`TotalNumber`](/api/vue-table-state#usetabletotals).
+The default slot replaces the content of one number. It gets `label`, `fn`, `lines`, `lineCount`, `loading`, `total` and `column` of a [`TotalNumber`](/api/vue-table-state#usetabletotals).
+
+### `<AsChart>` {#aschart}
+
+A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
+
+| Prop    | Default                     | Meaning                                                                   |
+| ------- | --------------------------- | ------------------------------------------------------------------------- |
+| `by`    | required                    | `"country"`, or `{ field: "soldAt", period: "week" }`                     |
+| `total` | the first of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`      |
+| `type`  | by the field                | `"columns"` for periods, `"bars"` for all else                            |
+| `limit` | `10`                        | How many values before "Others". At most 100. It does nothing for periods |
+| `label` | `"Revenue by country"`      | Another title                                                             |
+
+| Slot      | Gets                                                                                                                  | Replaces                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()` | The [drawing](/tables/own-charts#drawing)               |
+| `head`    | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`                                                                     | The content of the head. The title in it needs the `id` |
+| `empty`   | —                                                                                                                     | The text when nothing matches                           |
+
+A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing.
 
 ### `<AsFilters>` {#asfilters}
 
@@ -358,6 +378,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `sortersConfig`                                                                     | `columns`, `forceSorters`, `modelValue`                                                                                                                                          | `update:modelValue(sorters)`                                                                                                                   |
 | `groupingConfig`                                                                    | `modelValue` (a [`TableGrouping`](/api/ui-table#tablegrouping)), `part` (`"by"` or `"totals"`)                                                                                   | `update:modelValue(grouping)`, `update:part(part)`                                                                                             |
 | `groupRowsDialog`                                                                   | `row`, `filter`, `open`, and `onCloseAutoFocus(event)`, a function that puts the focus back on the group                                                                         | `update:open(open)`                                                                                                                            |
+| `chart`                                                                             | `chart`, `type`, `labelledby`, `shown`, and `show(point)`, a function (type `AsChartDrawingProps`): see [Another drawing](/tables/own-charts#drawing)                            |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/vue-table-state#dialog-hooks)                                                                 | —                                                                                                                                              |
 
 Guides: [Dialogs, menus and controls](/tables/customization#controls-map-controls), [Dialogs of Your Own](/tables/own-dialogs).
@@ -376,6 +397,7 @@ They work inside a table, on their own or around yours:
 | `AsResidualFilter`                                                      | The chip of a condition no field can hold                                                                                |
 | `AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, `AsConfirmDialog` | The dialogs. A table loads them when they are needed. One given in `controls` is there from the start                    |
 | `AsGroupRowsDialog`                                                     | The [rows of a group](/tables/totals#rows). It takes the props of `groupRowsDialog` above                                |
+| `AsChartBars`, `AsChartColumns`                                         | The drawings of a [chart](/tables/charts). They take the props of `chart` above                                          |
 
 The form of an action, `AsActionFormDialog`, is only in `@atscript/vue-table/as-action-form-dialog`.
 

@@ -153,6 +153,8 @@ type PeriodUnit = "hour" | "day" | "week" | "month" | "quarter" | "year";
 interface TableTotalsSupport {
   fns: readonly TotalFn[];
   periods: readonly PeriodUnit[];
+  /** It can also read the first and the last row of a group. For our charts; there is nothing to choose. */
+  firstLast?: boolean;
 }
 ```
 
