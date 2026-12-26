@@ -3,6 +3,7 @@ import { UI_FORM_FN_OPTIONS, UI_FORM_OPTIONS } from "../shared/annotation-keys";
 import { hasFieldMeta } from "../shared/field-resolver";
 import { codeOf } from "../shared/value-label";
 import { extractFieldLiteralOptions } from "./extract-literals";
+import { takesOp } from "./field-search";
 import type { ColumnDef } from "../table/types";
 import { valueHelpKey } from "./extract-ref";
 import type { ResolvedValueHelp } from "./resolve";
@@ -91,6 +92,26 @@ export function listsDictionary(holder: {
   );
 }
 
+/**
+ * Whether a day on the column is a range of what it stores (`$gte` and `$lt`), so that no single
+ * value says it: a timestamp, an ISO instant, and a plain number or text shown as a date. Not a
+ * `string.day` / `string.date`, which stores the day itself.
+ */
+function storesMoments({ type, valueKind }: Partial<Pick<ColumnDef, "type" | "valueKind">>) {
+  switch (valueKind) {
+    case "isoDate":
+      return true;
+    case "timestamp":
+      return type !== "number";
+    case "string":
+    case "number":
+    case "integer":
+      return type === "date" || type === "datetime";
+    default:
+      return false;
+  }
+}
+
 /** The picker a column's value filter offers — see {@link valuePickerMode}. */
 export type ValuePickerMode = "dictionary" | "options" | "distinct";
 
@@ -106,13 +127,16 @@ export type ValuePickerMode = "dictionary" | "options" | "distinct";
  * an `$or` of them) has one: an existence-only (JSON-stored) column takes the
  * empty / not-empty conditions instead, and so does one of amounts in the
  * smallest unit (`minor`) without the digits to read them with (`minorDigits`).
+ * A column of moments (a timestamp, an ISO instant) needs `$gte` and `$lt` as
+ * well: a day picked there is a range.
  */
 export function valuePickerMode(
   column: Pick<ColumnDef, "filterable" | "filterOps" | "valueHelpInfo" | "options" | "distinct"> &
-    Partial<Pick<ColumnDef, "minor" | "minorDigits">>,
+    Partial<Pick<ColumnDef, "minor" | "minorDigits" | "type" | "valueKind">>,
   declined?: ReadonlySet<string>,
 ): ValuePickerMode | undefined {
-  if (!column.filterable || (column.filterOps && !column.filterOps.includes("$eq"))) return;
+  const needed = storesMoments(column) ? ["$eq", "$gte", "$lt"] : ["$eq"];
+  if (!column.filterable || !needed.every((op) => takesOp(column.filterOps, op))) return;
   // Amounts whose currency, and so their digits, may differ from row to row.
   if (column.minor && column.minorDigits === undefined) return;
   const info = column.valueHelpInfo;

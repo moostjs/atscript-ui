@@ -1,5 +1,6 @@
 import { startTransition, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import type { ColumnDef } from "@atscript/ui";
 import type { ColumnFilterType, FilterCondition } from "@atscript/ui-table";
 import {
@@ -19,6 +20,7 @@ import {
 import { coreOf } from "../hooks/table-handle";
 import { button, click, press, render, settle, type } from "./helpers";
 import { products, server } from "./server";
+import { Delivery } from "./fixtures/deliveries.as";
 
 afterEach(() => vi.restoreAllMocks());
 const types = createDefaultCellTypes();
@@ -249,6 +251,27 @@ describe("a filter field", () => {
     await settle();
     expect(table.getState().filters.name).toEqual([{ type: "contains", value: ["bolt"] }]);
     expect(document.activeElement).toBe(input);
+  });
+
+  it("a day on a server without ranges: 'on' alone, and the shortcuts of one day", async () => {
+    const api = server([], [], Delivery as unknown as TAtscriptAnnotatedType);
+    const meta = await api.meta();
+    Object.assign(meta.fields.due!, { filterOps: ["$eq", "$in"] });
+    api.meta.mockResolvedValue(meta);
+    const { table } = await page(api, <AsFilters />, { defaultFilterFields: ["due"] });
+    table.openFilterDialog(table.getState().allColumns.find((c) => c.path === "due")!);
+    const filter = await dialog();
+    await settle();
+    const texts = (selector: string) =>
+      [...filter.querySelectorAll(selector)].map((el) => el.textContent!.trim());
+    expect(texts(".as-filter-condition-select option")).toEqual(["on"]);
+    expect(texts(".as-filter-shortcut-btn")).toEqual(["Today", "Yesterday"]);
+    await click(button(filter, "Today"));
+    await click(button(filter, "Apply"));
+    await settle();
+    expect(table.buildQuery().filter).toEqual({
+      due: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
   });
 
   // The next key replaces a number: typed into 403, 405 gave 403405.

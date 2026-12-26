@@ -130,7 +130,7 @@ type FilterableColumn = Pick<
 
 - A column that is never empty has no `null` and `notNull`.
 - A column that stores no text, such as a list of numbers with names, or an ObjectId, has none of the four for texts.
-- What the server does not accept is left out, if its `/meta` says so.
+- What the server does not accept is left out, if its `/meta` says so. A date needs ranges (`$gte`, `$lt`); only a [column of days](/tables/date-filters#no-ranges) keeps `eq` and `ne` without them.
 
 For a kind without a column: `conditionsForType()`, `defaultCondition()`, and `columnFilterType()`, which makes a kind from the `type` of a column.
 
@@ -217,7 +217,8 @@ function filtersToUniqueryFilter(
 
 ```typescript
 function createColumnValueEncoder(
-  columns: readonly Pick<ColumnDef, "path" | "type" | "valueKind" | "distinct">[],
+  columns: readonly (Pick<ColumnDef, "path" | "type" | "valueKind" | "distinct"> &
+    Partial<Pick<ColumnDef, "filterOps">>)[],
   opts?: TemporalOptions,
 ): ConditionEncoder;
 
@@ -244,7 +245,7 @@ A filter keeps `"today-6"` or `"5"`, the database has milliseconds and numbers. 
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `timestamp`         | milliseconds. A day is a range: from its midnight in `timeZone` to the next                                                   |
 | `isoDate`           | the same as ISO texts. A value picked from [the values in the column](/tables/filter-pickers#distinct-values) is sent exactly |
-| `date`              | `"2026-10-05"`                                                                                                                |
+| `date`              | `"2026-10-05"`, as a range. For a server that [takes none](/tables/date-filters#no-ranges), the day itself                    |
 | `number`, `integer` | a number                                                                                                                      |
 | `decimal`, `long`   | a text with all digits                                                                                                        |
 | `boolean`           | `true` or `false`                                                                                                             |

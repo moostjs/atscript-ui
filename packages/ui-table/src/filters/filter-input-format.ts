@@ -139,7 +139,7 @@ function parseInput(
   for (const [sym, op] of PREFIX_OPS) {
     if (trimmed.startsWith(sym) && trimmed.length > sym.length) {
       const val = trimmed.slice(sym.length).trim();
-      if (val !== "") return build(op, [coerce(val)]);
+      if (val !== "") return build(op, [coerce(val, op)]);
     }
   }
 

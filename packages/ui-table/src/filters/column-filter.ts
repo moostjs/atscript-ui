@@ -1,4 +1,4 @@
-import { NUMERIC_VALUE_KINDS, optionValue, type ColumnDef } from "@atscript/ui";
+import { NUMERIC_VALUE_KINDS, optionValue, type ColumnDef, type UiT } from "@atscript/ui";
 import {
   conditionsForType,
   isTemporalKind,
@@ -9,7 +9,7 @@ import {
 } from "./filter-conditions-map";
 import type { FilterConditionType } from "./filter-types";
 import { coerceAmount, isAmountLocked } from "./amount-filter";
-import { parseTemporal } from "./temporal";
+import { isOneDay, parseTemporal, temporalShortcuts, type TemporalShortcut } from "./temporal";
 import { coerceBoolean, coerceNumericText } from "./value-coerce";
 
 /**
@@ -40,6 +40,11 @@ export interface ColumnFilter {
   defaultCondition: FilterConditionType;
   /** How the column's values are typed at query time; `undefined`: as they are. */
   encoding: ValueEncoding | undefined;
+  /**
+   * The conditions sent with the day itself (`$eq` / `$ne`) in place of its bounds: `eq` and `ne`
+   * of a column of days whose server takes no ranges. They take one day, no month.
+   */
+  dayItself: readonly FilterConditionType[];
   /**
    * The typed model value of typed-in text, or `undefined` when it is not a
    * value for this column (nothing should be sent). An empty string stays `""`
@@ -128,7 +133,25 @@ function encodingOf(
   }
 }
 
-function conditionsOf(column: FilterColumnInput, kind: ColumnFilterType) {
+const takesAll = (reported: readonly string[], ops: readonly string[] | undefined): boolean =>
+  !!ops?.every((op) => reported.includes(op));
+
+/** See {@link ColumnFilter.dayItself}. Where ranges work they stay: they also find a longer text. */
+function dayItselfOf(
+  { filterOps }: FilterColumnInput,
+  encoding: ValueEncoding | undefined,
+): readonly FilterConditionType[] {
+  if (encoding !== "date" || !filterOps) return NO_CONDITIONS;
+  return (["eq", "ne"] as const).filter(
+    (c) => !takesAll(filterOps, TEMPORAL_OPS[c]) && takesAll(filterOps, OPS[c]),
+  );
+}
+
+function conditionsOf(
+  column: FilterColumnInput,
+  kind: ColumnFilterType,
+  dayItself: readonly FilterConditionType[],
+) {
   if (column.filterable) {
     let offered = conditionsForType(kind, column.nullable, column.valueKind);
     if (column.format?.noPatterns) offered = offered.filter((c) => !PATTERN_CONDITIONS.has(c));
@@ -137,7 +160,7 @@ function conditionsOf(column: FilterColumnInput, kind: ColumnFilterType) {
     // the storage-kind rules above are the fallback.
     if (!reported) return offered;
     const ops = isTemporalKind(kind) ? TEMPORAL_OPS : {};
-    return offered.filter((c) => (ops[c] ?? OPS[c]).every((op) => reported.includes(op)));
+    return offered.filter((c) => dayItself.includes(c) || takesAll(reported, ops[c] ?? OPS[c]));
   }
   // Existence-only (a JSON-stored column): whether a value is present, never what it is.
   if (column.nullable && column.filterOps?.includes("$exists")) return EXISTENCE_CONDITIONS;
@@ -237,7 +260,9 @@ export function columnFilter(column: FilterColumnInput): ColumnFilter {
   if (!spec) {
     const kind = resolveFilterKind(column);
     const locked = isAmountLocked(column);
-    const offered = conditionsOf(column, kind);
+    const encoding = encodingOf(kind, column.valueKind);
+    const dayItself = dayItselfOf(column, encoding);
+    const offered = conditionsOf(column, kind, dayItself);
     const conditions = locked ? offered.filter((c) => EXISTENCE_CONDITIONS.includes(c)) : offered;
     const base = defaultConditionOf(kind);
     const coerce = column.minor
@@ -249,10 +274,14 @@ export function columnFilter(column: FilterColumnInput): ColumnFilter {
       conditions,
       // The type's own default when the column offers it, else the first it does offer.
       defaultCondition: conditions.length === 0 || conditions.includes(base) ? base : conditions[0],
-      encoding: encodingOf(kind, column.valueKind),
-      // An option's label (`Active`) is its value (`true`); other text is typed as the column's.
-      coerce: (raw, condition) =>
-        condition && PATTERN_CONDITIONS.has(condition) ? raw : (matchOption?.(raw) ?? coerce(raw)),
+      encoding,
+      dayItself,
+      coerce: (raw, condition) => {
+        if (condition && PATTERN_CONDITIONS.has(condition)) return raw;
+        // An option's label (`Active`) is its value (`true`); other text is typed as the column's.
+        const value = matchOption?.(raw) ?? coerce(raw);
+        return condition && dayItself.includes(condition) && !isOneDay(value) ? undefined : value;
+      },
       locked: locked && offered.length > 0,
     };
     cache.set(column, spec);
@@ -294,6 +323,23 @@ export function columnFilterConditions(column: FilterableColumn): readonly Filte
  */
 export function columnDefaultCondition(column: FilterableColumn): FilterConditionType {
   return columnFilter(column).defaultCondition;
+}
+
+/**
+ * The {@link temporalShortcuts} a column takes: all of them on a date or date-time column, on one
+ * whose server takes no ranges those of a single day ("Today"); none on any other column.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function columnTemporalShortcuts(column: FilterableColumn, t?: UiT): TemporalShortcut[] {
+  const { kind, conditions, coerce } = columnFilter(column);
+  if (!isTemporalKind(kind)) return [];
+  return temporalShortcuts(t).filter((shortcut) =>
+    shortcut.conditions.every(
+      ({ type, value }) =>
+        conditions.includes(type) && value.every((v) => coerce(String(v), type) !== undefined),
+    ),
+  );
 }
 
 /**

@@ -76,6 +76,8 @@ state.addFilterField("total"); // shows its input, too
 
 A day becomes two moments in the time zone of the table: `timeZone` of the root, else that of the cells ([cells.md](cells.md#language-and-time-zone)), else the browser. "This week" begins by the language of the cells; `weekStart` (`1` Monday to `7` Sunday) says it for sure. A `string.day` is the same day everywhere. `string.isoDate` is compared as a text: store UTC (`…Z`), a value with an offset is found on the wrong day.
 
+A day is sent as a range. If `filterOps` of the field has no `$gte` and `$lt` (some SAP services), a `string.day` / `string.date` keeps "on" (and "not on" with `$ne`), Today, Yesterday and its list of values, sent as the day itself; a month is refused. A timestamp and a `string.isoDate` then have no filter for a day and no list.
+
 ## Conditions no field can hold
 
 "Large and paid, **or** small and open" is a residual filter: a filter of Atscript DB in the list `residualFilters`. The bar shows it as a chip in words, which the user can remove but not edit.

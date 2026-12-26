@@ -43,13 +43,13 @@ function chosenValue(column: ColumnDef, condition: FilterCondition): unknown {
   if (type === "regex") return given === EMPTY_TEXT || given === `/${EMPTY_TEXT}/` ? "" : undefined;
   if (type !== "eq") return undefined;
   const { path } = column;
-  const encoded = createColumnValueEncoder([column])(path, condition);
-  const plain = valuesOfExpr(encoded ?? conditionToExpr(path, condition), path);
-  if (plain) return plain[0];
   // For the server a day or an instant is a range; it is one value where it is stored in this form.
   const { encoding } = columnFilter(column);
   const time = parseTemporal(given);
-  if (time?.kind === "day" && encoding === "date") return given;
+  if (encoding === "date" && time) return time.kind === "day" ? given : undefined;
+  const encoded = createColumnValueEncoder([column])(path, condition);
+  const plain = valuesOfExpr(encoded ?? conditionToExpr(path, condition), path);
+  if (plain) return plain[0];
   const isStored =
     time?.kind === "instant" && encoding === "iso" && new Date(time.ms).toISOString() === given;
   return isStored ? given : undefined;

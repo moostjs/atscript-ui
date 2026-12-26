@@ -66,6 +66,7 @@ export type { TemporalOptions, TemporalShortcut } from "./filters/temporal";
 export { isTemporalValue, temporalShortcuts } from "./filters/temporal";
 // Internal: shared with `@atscript/vue-table`.
 export { temporalInputValue, temporalKind } from "./filters/temporal";
+export { columnTemporalShortcuts } from "./filters/column-filter";
 export type { ConditionEncoder } from "./filters/value-encoder";
 export { createColumnValueEncoder } from "./filters/value-encoder";
 // Internal: shared with `@atscript/vue-table`.

@@ -2,10 +2,9 @@ import { computed, ref, toValue, type MaybeRefOrGetter } from "../reactivity";
 import type { ColumnDef } from "@atscript/ui";
 import {
   columnFilter,
+  columnTemporalShortcuts,
   isFilled,
   isSimpleEq,
-  isTemporalKind,
-  temporalShortcuts,
   type FilterCondition,
   type FilterConditionType,
   type TemporalShortcut,
@@ -67,9 +66,7 @@ export function createTableFilter(
   );
   /** Quick temporal filters (relative: a saved filter keeps its meaning), worded in the table's texts. */
   const shortcuts = computed<TemporalShortcut[]>(() =>
-    filterType.value && isTemporalKind(filterType.value)
-      ? temporalShortcuts(state.textOptions.value.t)
-      : [],
+    current.value ? columnTemporalShortcuts(current.value, state.textOptions.value.t) : [],
   );
   /** The column's value picker (`state.valuePickers.mode`), `undefined` without one. */
   const pickerMode = computed(() =>

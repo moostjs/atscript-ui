@@ -41,6 +41,13 @@ In the [filter bar](./filtering) a user can type it. Enter makes a condition of 
 
 The order is always year, month, day: `5.10.2026` and `10/05/2026` are no dates here.
 
+### A server that takes no ranges {#no-ranges}
+
+A day is asked for as a range: from its start to the start of the next one. Some services take only single values for a date, SAP services for example, and say so in the [`filterOps`](./query-function) of the field. What is left then depends on the type:
+
+- **`string.day` and `string.date`**: "on", and "not on" if the service takes it. The table sends the day itself. There are the buttons Today and Yesterday, and a [list of values](./filter-pickers) if the field has one. A month does nothing.
+- **`number.timestamp` and `string.isoDate`**: no filter for a day, and no list of values. A day has many moments there.
+
 ## Set one from your code
 
 The values are the same as the typed ones:

@@ -75,6 +75,12 @@ export function parseTemporal(v: unknown): ParsedTemporal | undefined {
   return undefined;
 }
 
+/** Whether `v` names one day, or a moment in it: no month, week or year. @internal */
+export function isOneDay(v: unknown): boolean {
+  const p = parseTemporal(v);
+  return !!p && p.kind !== "month" && !(p.kind === "relative" && p.unit !== "today");
+}
+
 /** The grammar kind of a temporal value (`"day"`, `"minute"`, …); `undefined` when it is not one. */
 export function temporalKind(v: unknown): ParsedTemporal["kind"] | undefined {
   return parseTemporal(v)?.kind;

@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@atscript/ui";
 import type { FilterExpr } from "@uniqu/core";
-import { columnFilter, type ValueEncoding } from "./column-filter";
+import { columnFilter, type ColumnFilter, type ValueEncoding } from "./column-filter";
 import { conditionToExpr } from "./condition-to-expr";
 import type { FilterCondition } from "./filter-types";
 import {
@@ -8,6 +8,7 @@ import {
   type CalendarPeriod,
   calendarPeriodOf,
   formatDay,
+  isOneDay,
   parseTemporal,
   type ParsedTemporal,
   type PeriodContext,
@@ -15,7 +16,6 @@ import {
   periodOf,
   wallTimeOf,
   type TemporalOptions,
-  type TemporalPeriod,
 } from "./temporal";
 import { coerceBoolean, coerceNumericText } from "./value-coerce";
 
@@ -67,7 +67,7 @@ function encodePeriod(
   ctx: PeriodContext,
 ): Bounds {
   if (encoding === "date" || encoding === "dateText") {
-    return dayBounds(calendarPeriodOf(value, ctx) ?? daysOf(periodOf(value, ctx), ctx.tz));
+    return dayBounds(daysOf(value, ctx));
   }
   const { start, end } = periodOf(value, ctx);
   return encoding === "epoch"
@@ -75,11 +75,13 @@ function encodePeriod(
     : boundsOf(new Date(start).toISOString(), new Date(end).toISOString());
 }
 
-/** The days a moment touches on the zone's clock. */
-const daysOf = ({ start, end }: TemporalPeriod, tz: string | undefined): CalendarPeriod => ({
-  first: wallTimeOf(start, tz),
-  next: addDays(wallTimeOf(end - 1, tz), 1),
-});
+/** The days a value names; those a moment touches on the zone's clock. */
+function daysOf(value: ParsedTemporal, ctx: PeriodContext): CalendarPeriod {
+  const named = calendarPeriodOf(value, ctx);
+  if (named) return named;
+  const { start, end } = periodOf(value, ctx);
+  return { first: wallTimeOf(start, ctx.tz), next: addDays(wallTimeOf(end - 1, ctx.tz), 1) };
+}
 
 function dayBounds({ first, next }: CalendarPeriod): Bounds {
   const bounds = boundsOf(formatDay(first), formatDay(next));
@@ -96,7 +98,7 @@ const hasTimeOfDay = (p: ParsedTemporal) =>
 function encodeTemporalCondition(
   field: string,
   cond: FilterCondition,
-  encoding: TemporalEncoding,
+  { encoding, dayItself }: { encoding: TemporalEncoding; dayItself: ColumnFilter["dayItself"] },
   opts: TemporalOptions,
   now: number,
 ): FilterExpr | undefined {
@@ -117,6 +119,10 @@ function encodeTemporalCondition(
   // A plain string column may hold date-times: a time of day is not cut to its day.
   const keepsTime = encoding === "dateText";
   if (keepsTime && hasTimeOfDay(first)) return undefined;
+  // A server without ranges gets the day itself. A month stays a range: it answers that it takes none.
+  if (dayItself.includes(cond.type) && isOneDay(a)) {
+    return conditionToExpr(field, { ...cond, value: [formatDay(daysOf(first, ctx).first)] });
+  }
   const A = encodePeriod(encoding, first, ctx);
 
   switch (cond.type) {
@@ -197,7 +203,8 @@ function encodeScalarCondition(
  *   period it denotes in the viewer's zone, as epoch ms (`timestamp`, numeric
  *   columns), ISO strings (`isoDate`) or `YYYY-MM-DD` (`date`). `eq` is "on",
  *   `lt` / `gte` compare against the period start, `lte` / `gt` against its
- *   end, `bw` runs from the first period's start to the second's end.
+ *   end, `bw` runs from the first period's start to the second's end. A `date` column whose
+ *   server takes no ranges (`filterOps`) gets the day itself for `eq` / `ne`.
  * - **Boolean columns**: `"true"` / `"false"` text becomes a boolean.
  * - **Number / integer columns**: numeric text becomes a number, so a value
  *   from a URL or a preset reaches the server typed like one typed in.
@@ -213,22 +220,24 @@ function encodeScalarCondition(
  * `now` the caller passes per query, else the clock.
  */
 export function createColumnValueEncoder(
-  columns: readonly Pick<ColumnDef, "path" | "type" | "valueKind" | "distinct">[],
+  columns: readonly (Pick<ColumnDef, "path" | "type" | "valueKind" | "distinct"> &
+    Partial<Pick<ColumnDef, "filterOps">>)[],
   opts: TemporalOptions = {},
 ): ConditionEncoder {
-  const plan = new Map<string, ValueEncoding>();
+  const plan = new Map<string, { encoding: ValueEncoding; dayItself: ColumnFilter["dayItself"] }>();
   /** Columns whose picker lists the server's own stored values (`@ui.valueHelp.distinct`). */
   const stored = new Set<string>();
   for (const column of columns) {
-    const { encoding } = columnFilter(column);
-    if (encoding) plan.set(column.path, encoding);
+    const { encoding, dayItself } = columnFilter(column);
+    if (encoding) plan.set(column.path, { encoding, dayItself });
     if (column.distinct) stored.add(column.path);
   }
   if (plan.size === 0) return () => undefined;
 
   return (field, cond, now) => {
-    const encoding = plan.get(field);
-    if (!encoding) return undefined;
+    const planned = plan.get(field);
+    if (!planned) return undefined;
+    const { encoding, dayItself } = planned;
     // A full instant picked from the column's own distinct list IS a stored string (maybe
     // without milliseconds, maybe with an offset): sent as is, an exact `$eq`, never widened
     // to a one-millisecond range that the stored string would fall outside of.
@@ -245,7 +254,13 @@ export function createColumnValueEncoder(
       encoding === "iso" ||
       encoding === "date" ||
       encoding === "dateText"
-      ? encodeTemporalCondition(field, cond, encoding, opts, opts.now ?? now ?? Date.now())
+      ? encodeTemporalCondition(
+          field,
+          cond,
+          { encoding, dayItself },
+          opts,
+          opts.now ?? now ?? Date.now(),
+        )
       : encodeScalarCondition(field, cond, encoding);
   };
 }

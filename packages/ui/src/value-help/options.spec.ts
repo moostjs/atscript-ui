@@ -10,6 +10,7 @@ import {
 } from "./options";
 import { valueHelpKey } from "./extract-ref";
 import type { ResolvedValueHelp } from "./resolve";
+import type { ColumnDef } from "../table/types";
 
 const resolved = (over: Partial<ResolvedValueHelp> = {}): ResolvedValueHelp => ({
   url: "/cities",
@@ -123,6 +124,27 @@ describe("valuePickerMode (since 0.1.208)", () => {
     expect(valuePickerMode(col({ valueHelpInfo: { ...info, targetField: "id" } }), declined)).toBe(
       "dictionary",
     );
+  });
+
+  // WHY: a day picked on a column of moments goes out as `$gte` and `$lt`, and the service refuses it.
+  it("a column of moments needs ranges as well, a column of days does not", () => {
+    const distinct = { url: "/t", field: "f" };
+    const mode = (over: Partial<ColumnDef>, ...filterOps: string[]) =>
+      valuePickerMode(col({ distinct, filterOps, ...over }));
+    const moments: Partial<ColumnDef>[] = [
+      { type: "text", valueKind: "isoDate" },
+      { type: "datetime", valueKind: "timestamp" },
+      { type: "date", valueKind: "string" },
+      { type: "date", valueKind: "number" },
+    ];
+    for (const column of moments) {
+      expect(mode(column, "$eq", "$in")).toBeUndefined();
+      expect(mode(column, "$eq", "$gte", "$lt")).toBe("distinct");
+      expect(valuePickerMode(col({ distinct, ...column }))).toBe("distinct");
+    }
+    expect(mode({ type: "date", valueKind: "date" }, "$eq")).toBe("distinct");
+    // Shown as a plain number, it is one.
+    expect(mode({ type: "number", valueKind: "timestamp" }, "$eq")).toBe("distinct");
   });
 
   it("only on a column the server filters by value with $eq (what a pick sends)", () => {

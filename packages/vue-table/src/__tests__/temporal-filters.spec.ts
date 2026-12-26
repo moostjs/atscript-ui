@@ -362,6 +362,14 @@ describe("<AsFilterConditions> on a date-time column", () => {
     await buttons.find((b) => b.text() === "Last month")!.trigger("click");
     expect(model.value).toEqual([{ type: "eq", value: ["month-1"] }]);
   });
+
+  it("a day on a server without ranges: 'on' alone, and the shortcuts of one day", () => {
+    const day = mockColumn("day", { valueKind: "date", filterOps: ["$eq", "$in"] });
+    const { wrapper } = mountConditions(day);
+    const texts = (selector: string) => wrapper.findAll(selector).map((el) => el.text());
+    expect(texts(".as-filter-condition-select option")).toEqual(["on"]);
+    expect(texts(".as-filter-shortcut-btn")).toEqual(["Today", "Yesterday"]);
+  });
 });
 
 describe("<AsFilterField> chips on a date-time column", () => {
