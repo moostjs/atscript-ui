@@ -42,10 +42,10 @@ function OwnNumber({ field }: { field: FormFieldDef }) {
 
 function Shown({ field, children }: { field: FormFieldDef; children: typeof ownInput }) {
   const { position } = useAsField(field);
-  const { isSet, editing, innerField, currentIndex, changeVariant, ...union } = useAsUnion(field, {
+  const { isSet, innerField, currentIndex, changeVariant, ...union } = useAsUnion(field, {
     position,
   });
-  if ((!isSet && !editing) || !innerField) {
+  if (!isSet || !innerField) {
     return (
       <button type="button" onClick={() => changeVariant(1)}>
         Add
@@ -63,8 +63,8 @@ const ownInput = (field: FormFieldDef): ReactNode =>
 
 /** A union of the app in the `types` map, with our `<AsField>` for the input. */
 function OwnUnion({ field }: AsComponentProps) {
-  const { isSet, editing, innerField, currentIndex, position, changeVariant } = useAsUnion(field);
-  return (isSet || editing) && innerField ? (
+  const { isSet, innerField, currentIndex, position, changeVariant } = useAsUnion(field);
+  return isSet && innerField ? (
     <AsFieldScope key={currentIndex} position={position}>
       <AsField field={innerField} />
     </AsFieldScope>
@@ -75,6 +75,14 @@ function OwnUnion({ field }: AsComponentProps) {
   );
 }
 OwnUnion.readsValue = false;
+
+/** An input of the app in the `types` map, with nothing around it. */
+function Plain({ field, value, onChange, onBlur, emptiedValue }: AsComponentProps<any>) {
+  const write = (typed: string | undefined) => {
+    onChange(typed ? (field.type === "number" ? Number(typed) : typed) : emptiedValue);
+  };
+  return <input {...useAsTextInput(value?.toString(), write).inputProps} onBlur={onBlur} />;
+}
 
 type Made = ReturnType<typeof make>;
 
@@ -91,6 +99,9 @@ const forms: Record<string, (made: Made) => ReactNode> = {
   "with hooks alone": (made) => <HooksAlone {...made} />,
   "with a union of the app and our inputs": (made) => (
     <AsForm {...made} types={{ ...types, union: OwnUnion }} />
+  ),
+  "with our union and inputs of the app without our shell": (made) => (
+    <AsForm {...made} types={{ ...types, text: Plain, number: Plain }} />
   ),
   "with our components": (made) => <AsForm {...made} types={types} />,
 };

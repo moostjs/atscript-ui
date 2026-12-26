@@ -12,7 +12,6 @@ import {
 import {
   createField,
   createFieldModel,
-  createTypingHold,
   type FieldModel,
   type TFormRule,
 } from "@atscript/ui-core/form";
@@ -105,7 +104,7 @@ export function useAsField<V = unknown>(
       },
       before && isSamePlace(before.at, at) ? before.state() : undefined,
     );
-    return createFieldUnit(context, model, at, followValue !== "component");
+    return createFieldUnit(context, model, at);
   };
   // What an emptied input writes depends on the mode of the form, and is read once.
   const isEdit = useTracked(context.form.handle.optional.edit);
@@ -194,22 +193,11 @@ function createFieldUnit(
   { form, types, components }: FormContextValue,
   model: FieldModel,
   at: FieldPlace,
-  /** Drawn by the app, not by `<AsField>`, whose components tell of the focus in their shell. */
-  isOwnMarkup: boolean,
 ): FieldUnit {
   const { model: value, ...fixed } = model.fixed;
   const { field } = fixed;
-  const { editing } = at.around;
-  const holdsFields =
-    isObjectField(field) || isArrayField(field) || isTupleField(field) || isUnionField(field);
-  const hold = isOwnMarkup ? createTypingHold(editing) : undefined;
   const onChange = (next: unknown) => {
     value.value = next;
-    hold?.onEdit();
-  };
-  const onBlur = () => {
-    fixed.onBlur();
-    hold?.onLeave();
   };
   const isSet = computed(() => value.value != null);
   const props = () => {
@@ -218,11 +206,8 @@ function createFieldUnit(
       ...fixed,
       value: shownValue,
       onChange,
-      onBlur,
       onAction: form.invokeAction,
       ...shown,
-      // Emptied, an optional field is unset. Its input stays while the user is in it.
-      ...(hold?.editing.value && !isSet.value && { switchedOn: true }),
       style: styleOf(shown.style),
       path: model.path.value,
       error: model.error.value,
@@ -235,7 +220,8 @@ function createFieldUnit(
   return {
     at,
     state: model.state,
-    holdsFields,
+    holdsFields:
+      isObjectField(field) || isArrayField(field) || isTupleField(field) || isUnionField(field),
     component: computed(
       () =>
         findComponent(model.renderedAs(), {
@@ -245,21 +231,8 @@ function createFieldUnit(
     ),
     props,
     value: computed(() => (field.phantom ? NOT_FOLLOWED : plainOf(value.value))),
-    position: toOpaque({
-      scope: model.scope,
-      level: fixed.level ?? at.around.level,
-      model: value,
-      // For the shell of a single value: a union around it keeps the input while it is emptied.
-      ...(!holdsFields && editing && { editing }),
-    }),
-    start() {
-      const stop = model.start();
-      const letGo = hold?.start();
-      return () => {
-        letGo?.();
-        stop();
-      };
-    },
+    position: toOpaque({ scope: model.scope, level: fixed.level ?? at.around.level, model: value }),
+    start: () => model.start(),
   };
 }
 

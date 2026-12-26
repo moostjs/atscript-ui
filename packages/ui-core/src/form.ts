@@ -75,7 +75,6 @@ export { createFieldData, fieldDisplayText, type UseAsDataReturn } from "./form/
 export {
   createEditingHold,
   createFieldShell,
-  createTypingHold,
   fieldShellView,
   type EditingHold,
   type FieldShell,
@@ -83,7 +82,6 @@ export {
   type FieldShellState,
   type FieldShellView,
   type FocusLeave,
-  type TypingHold,
 } from "./form/field-shell";
 export {
   clearKeepingFocus,

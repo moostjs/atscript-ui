@@ -87,7 +87,7 @@ import { computedValueOf, isComputedField } from "./derived-values";
 import { createField, type FieldState } from "./field";
 import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
-import { createOptionalField, isUnloadedRow, noteSwitch } from "./optional-field";
+import { createOptionalField, isInInput, isUnloadedRow, noteSwitch } from "./optional-field";
 import { afterPress } from "./press";
 import { isUnchangedField } from "./same-form";
 import { noteOwnWrite, noteStored, unionOf } from "./union-field";
@@ -526,6 +526,10 @@ export function createFieldModel(
     const path = absolutePath.value;
     const before = getByPath(path);
     union?.noteWrite(value);
+    if (value == null && isInInput()) {
+      optional.stay();
+      union?.stay();
+    }
     setByPath(path, value);
     // Controls write here, so this is an edit of the user. What the app, the server or a function
     // writes into the data does not pass here, and keeps the server's error. A container's edits:

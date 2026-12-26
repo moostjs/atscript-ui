@@ -31,6 +31,8 @@ export interface OptionalField extends UseAsOptionalFieldReturn {
   given: boolean;
   /** The field is switched on and has no value yet: its empty input shows. */
   switchedOn: Ref<boolean>;
+  /** Emptied, an optional field is unset. Its input stays while the user is in it. */
+  stay: () => void;
 }
 
 /** {@link OptionalField.switchedOn} by the `model` of a rendered field, for the union it may hold. */
@@ -79,5 +81,16 @@ export function createOptionalField(
     form.change("update", path, getByPath(path));
   }
 
-  return { optional, given, enabled, switchedOn, toggle };
+  function stay() {
+    if (optional) switchedOn.value = true;
+  }
+
+  return { optional, given, enabled, switchedOn, stay, toggle };
+}
+
+/** Whether the focus is in an input, also in one of a custom element: not in a button such as "×". */
+export function isInInput(): boolean {
+  let element = document.activeElement;
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  return !!element?.matches("input, select, textarea, [contenteditable]");
 }

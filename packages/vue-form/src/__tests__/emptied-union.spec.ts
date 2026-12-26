@@ -27,9 +27,9 @@ const Choice = defineComponent({
   setup(props) {
     const { position } = useAsField(() => props.field);
     const union = useAsUnion(() => props.field, { position });
-    const { innerField, optionalEnabled, editing } = union;
+    const { innerField, optionalEnabled } = union;
     return () =>
-      (optionalEnabled.value || editing.value) && innerField.value
+      optionalEnabled.value && innerField.value
         ? h(AsFieldScope, { position }, () =>
             h(inputOf(innerField.value!), { field: innerField.value! }),
           )
@@ -46,15 +46,30 @@ const OwnUnion = defineComponent({
   inheritAttrs: false,
   setup(_, { attrs }) {
     const union = useAsUnion(attrs as unknown as TAsComponentProps);
-    const { innerField, optionalEnabled, editing } = union;
+    const { innerField, optionalEnabled } = union;
     return () =>
-      (optionalEnabled.value || editing.value) && innerField.value
+      optionalEnabled.value && innerField.value
         ? h(AsField, { field: innerField.value })
         : h(
             "button",
             { class: "add", type: "button", onClick: () => union.changeVariant(1) },
             "Add",
           );
+  },
+});
+
+/** An input of the app in the `types` map, with nothing around it. */
+const Plain = defineComponent({
+  inheritAttrs: false,
+  setup(_, { attrs }) {
+    const props = attrs as unknown as TAsComponentProps;
+    const write = (event: Event) => {
+      const typed = (event.target as HTMLInputElement).value;
+      const value = props.type === "number" ? Number(typed) : typed;
+      props.model.value = typed ? value : props.emptiedValue;
+    };
+    return () =>
+      h("input", { value: props.model.value ?? "", onInput: write, onBlur: props.onBlur });
   },
 });
 
@@ -76,6 +91,15 @@ const forms: Record<string, (made: ReturnType<typeof make>) => Component> = {
           def,
           formData,
           types: { ...createDefaultTypes(), union: OwnUnion },
+        }),
+    }),
+  "with our union and inputs of the app without our shell": ({ def, formData }) =>
+    defineComponent({
+      setup: () => () =>
+        h(AsForm as Component, {
+          def,
+          formData,
+          types: { ...createDefaultTypes(), text: Plain, number: Plain },
         }),
     }),
   "with our components": ({ def, formData }) =>
