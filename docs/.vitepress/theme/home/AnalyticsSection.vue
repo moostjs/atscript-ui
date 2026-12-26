@@ -436,10 +436,7 @@ const month = computed(() => page.value.months[shownMonth.value ?? choice.month 
   }
 }
 
-/* The table. Its first height stays when a click leaves one country: the page below does not move. */
-.place {
-  min-height: 20.2em;
-}
+/* The table */
 .groups {
   padding: 0;
   overflow: hidden;
@@ -537,6 +534,10 @@ const month = computed(() => page.value.months[shownMonth.value ?? choice.month 
   .board {
     grid-row: 1 / 3;
     grid-column: 2;
+  }
+  /* The height with one open group stays when a click leaves one country: the page does not move. */
+  .place {
+    min-height: 20.2em;
   }
 }
 @media (max-width: 1079px) {
