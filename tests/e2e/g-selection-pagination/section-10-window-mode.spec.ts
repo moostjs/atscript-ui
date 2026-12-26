@@ -158,11 +158,16 @@ test.describe("Section 10.4 — Window rows fill the box (peek row)", () => {
       const size = page.viewportSize()!;
       await page.setViewportSize({ width: size.width, height: size.height + 20 });
       await expect.poll(async () => (await poolLayout(page)).band).toBeGreaterThanOrEqual(10);
-      layout = await poolLayout(page);
     }
 
     // The last row starts above the wrapper's bottom edge and is cut by it;
-    // the row before it is whole.
+    // the row before it is whole. It is rendered a moment after the box has its size.
+    await expect
+      .poll(async () => {
+        layout = await poolLayout(page);
+        return layout.rows.at(-1)!.bottom - layout.bottom;
+      })
+      .toBeGreaterThan(0);
     const peek = layout.rows.at(-1)!;
     const whole = layout.rows.at(-2)!;
     expect(peek.top).toBeLessThan(layout.bottom);
