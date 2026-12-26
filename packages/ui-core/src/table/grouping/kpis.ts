@@ -129,8 +129,8 @@ export interface KpiLine {
 /** A tile as finished texts. */
 export interface Kpi {
   key: string;
-  /** What the page has asked for. */
-  tile: KpiTile;
+  /** The `total` of the tile as the page has written it: what a click on it gives back. */
+  asked: string | GroupingTotal;
   total: GroupingTotal;
   /** `undefined` for the number of rows. */
   column: ColumnDef | undefined;
@@ -522,12 +522,13 @@ export function createTableKpis(
   }
 
   function changeOf(
-    kpi: Pick<Kpi, "key" | "tile" | "value" | "before" | "target">,
+    tile: KpiTile,
+    kpi: Pick<Kpi, "key" | "value" | "before" | "target">,
     total: GroupingTotal,
     ref: RefChoice | undefined,
     minorDigits: number | undefined,
   ): KpiChange | undefined {
-    const { tile, value, before, target } = kpi;
+    const { value, before, target } = kpi;
     const options = state.textOptions.value;
     const column = columnOf(total.field);
     /** As the server would give it: cents where it stores cents. */
@@ -622,7 +623,7 @@ export function createTableKpis(
       const isCompared = isThere && then !== undefined && isKnown && !why;
       const before = isCompared && then ? numberOf(then) : null;
       const target = isThere ? targetOf(tile, key, now!.plan, measure) : undefined;
-      const kpi = { key, tile, value, before, target };
+      const kpi = { key, value, before, target };
       const hasChange =
         isThere && (target !== undefined ? value !== null : isCompared && !!measure);
 
@@ -636,13 +637,14 @@ export function createTableKpis(
           : "";
       return {
         ...kpi,
+        asked: tile.total,
         total,
         column,
         label: tile.label ?? texts.phrase(total),
         refText,
         text: isThere ? (entry && largeOf(entry)) || "–" : "",
         exact: isThere ? (entry && totalText(total, column, entry, textOptions)) || "–" : "",
-        change: hasChange ? changeOf(kpi, total, ref, measure?.minorDigits) : undefined,
+        change: hasChange ? changeOf(tile, kpi, total, ref, measure?.minorDigits) : undefined,
         line: isThere && measure ? lineOf(total, ref, largeOf, numberOf) : undefined,
         isChosen: id === chosen,
         loading: {

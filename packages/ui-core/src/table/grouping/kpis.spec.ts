@@ -222,7 +222,8 @@ describe("numbers and what they are compared with", () => {
     ]);
     expect([kpis.period.value!.note, kpis.period.value!.why]).toEqual(["", undefined]);
     expect(kpis.tiles.value.some((one) => one.loading.change)).toBe(false);
-    // Another comparison loads that alone.
+    // Another comparison loads that alone, up to the now of the numbers there are.
+    vi.setSystemTime(NOW + 3_600_000);
     live.value = { ...live.value, compare: "year" };
     await nextTick();
     expect([tile(1).text !== "", tile(1).loading.change, kpis.loading.value]).toEqual([
@@ -647,34 +648,37 @@ describe("answers that come late or fail", () => {
     expect([!!tile(0).change, !!tile(0).line]).toEqual([true, true]);
   });
 
-  it("an old answer never stands beside a new one", async () => {
-    const { kpis, load, gate, state, tile } = await setup();
-    await load();
-    const old = tile(1);
-    gate.close();
-    state.filters.value = { ...YEAR, country: is("eq", "FR") };
-    state.grouped.settle();
-    await settle();
-    expect([kpis.outdated.value, tile(1).text, tile(1).change]).toEqual([
-      true,
-      old.text,
-      old.change,
-    ]);
-    // And on to the next filter, before anything has come.
-    state.filters.value = { ...YEAR, country: is("eq", "US") };
-    state.grouped.settle();
-    await settle();
-    while (gate.held() > 0) {
-      gate.answer(gate.held() - 1);
+  it.each(["first", "last"])(
+    "an old answer never stands beside a new one: %s one first",
+    async (which) => {
+      const { kpis, load, gate, state, tile } = await setup();
+      await load();
+      const old = tile(1);
+      gate.close();
+      state.filters.value = { ...YEAR, country: is("eq", "FR") };
+      state.grouped.settle();
       await settle();
-      const { value, before } = tile(1);
-      const country = value === old.value ? undefined : "US";
-      const own = rows.filter((row) => !country || row.country === country);
-      expect(value).toBe(own.filter(inRange(THIS)).length);
-      expect([null, own.filter(inRange(LAST)).length]).toContain(before);
-    }
-    expect([kpis.outdated.value, tile(1).change !== undefined]).toEqual([false, true]);
-  });
+      expect([kpis.outdated.value, tile(1).text, tile(1).change]).toEqual([
+        true,
+        old.text,
+        old.change,
+      ]);
+      // And on to the next filter, before anything has come.
+      state.filters.value = { ...YEAR, country: is("eq", "US") };
+      state.grouped.settle();
+      await settle();
+      while (gate.held() > 0) {
+        gate.answer(which === "first" ? 0 : gate.held() - 1);
+        await settle();
+        const { value, before } = tile(1);
+        const country = value === old.value ? undefined : "US";
+        const own = rows.filter((row) => !country || row.country === country);
+        expect(value).toBe(own.filter(inRange(THIS)).length);
+        expect([null, own.filter(inRange(LAST)).length]).toContain(before);
+      }
+      expect([kpis.outdated.value, tile(1).change !== undefined]).toEqual([false, true]);
+    },
+  );
 
   it("a silent refresh changes all at once, and one that fails nothing", async () => {
     const { kpis, load, gate, state, tile } = await setup();
