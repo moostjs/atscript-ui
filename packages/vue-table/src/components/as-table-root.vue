@@ -319,7 +319,7 @@ const paginationModel = defineModel<PaginationControl>("pagination", {
   }),
 });
 /**
- * The groups and totals of `<AsAnalyticalTable>` and `<AsNumbers>`: `{ by: ["country"] }`, the rest
+ * The groups and totals of `<AsAnalyticalTable>`, `<AsKpis>` and `<AsChart>`: `{ by: ["country"] }`, the rest
  * comes from the annotations. Give it from the start, `{}` for a table that starts without groups:
  * without one the table has no totals. Only with `url`.
  */

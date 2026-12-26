@@ -5,12 +5,13 @@ import {
   AsAnalyticalTable,
   AsChart,
   AsFilters,
-  AsNumbers,
+  AsKpis,
   AsPresetPicker,
   AsTableRoot,
   useTableUrlQuery,
   type ConfigTab,
   type GroupingTotal,
+  type KpiTile,
   type SystemPresetInput,
   type TableGroupingInput,
 } from "@atscript/vue-table";
@@ -18,7 +19,7 @@ import { useMe } from "../api/use-me";
 import ChartKinds from "../components/ChartKinds.vue";
 import { createDemoTableComponents, createDemoTableTypes } from "../types/demo-table-types";
 
-// A table with totals: numbers on top, then charts, then groups, all over the filters of one table.
+// A table with totals: key figures on top, then charts, then groups, all over the filters of one table.
 // A click in a chart sets such a filter. Only a group shows single rows, in a table of their own:
 // `:query-rows="false"`.
 const types = createDemoTableTypes();
@@ -36,7 +37,11 @@ const systemPresets: SystemPresetInput[] = [
   {
     id: "standard",
     label: "Standard",
-    content: { filters: ["soldAt", "country", "channel", "currency"] },
+    content: {
+      filters: ["soldAt", "country", "channel", "currency"],
+      // Key figures need a period to compare. The user can take it away.
+      filterOps: { soldAt: [{ type: "eq", value: ["year"] }] },
+    },
   },
 ];
 const preset = { url: "/api/db/_presets", tableKey: "sales", systemPresets };
@@ -45,17 +50,19 @@ const tabs: { tab: ConfigTab; title: string; icon: string }[] = [
   { tab: "filters", title: "Filters", icon: "i-as-filter" },
 ];
 
+// A click on a tile shows its number in the charts.
+const tiles: KpiTile[] = [
+  { total: "revenue", better: "more" },
+  { total: { fn: "count", field: "*" }, label: "Sales", better: "more" },
+  { total: "price" }, // neither more nor less is better
+  { total: "shippingCost", better: "less" },
+];
+const total = ref<string | GroupingTotal>("revenue");
+
 // All kinds of charts, to try them out.
 const monthKind = ref<"columns" | "line">("columns");
 const hasTrend = ref(false);
 const countryKind = ref<"bars" | "donut" | "pie">("bars");
-// An average has no parts: its donut is drawn as bars.
-const countryTotals: { text: string; total: GroupingTotal }[] = [
-  { text: "Revenue", total: { fn: "sum", field: "revenue" } },
-  { text: "Average price", total: { fn: "avg", field: "price" } },
-  { text: "Rows", total: { fn: "count", field: "*" } },
-];
-const countryTotal = ref(countryTotals[0]!.total);
 
 // Back undoes a step: another level, another order.
 const urlQuery = useTableUrlQuery(useRoute(), useRouter(), { mode: "push" });
@@ -110,11 +117,11 @@ const { loaded } = useMe();
           <div class="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
             <AsFilters />
           </div>
-          <AsNumbers data-testid="sales-numbers" />
+          <AsKpis v-model:total="total" compare="year" :tiles="tiles" data-testid="sales-kpis" />
           <div class="as-page-charts shrink-0" data-testid="sales-charts">
             <AsChart
               :by="{ field: 'soldAt', period: 'month' }"
-              total="revenue"
+              :total="total"
               :type="monthKind"
               :trend="hasTrend"
               data-testid="sales-chart-month"
@@ -142,17 +149,12 @@ const { loaded } = useMe();
             </AsChart>
             <AsChart
               by="country"
-              :total="countryTotal"
+              :total="total"
               :type="countryKind"
               :limit="5"
               data-testid="sales-chart-country"
             >
               <template #tools>
-                <select v-model="countryTotal" aria-label="Total by country" class="as-page-select">
-                  <option v-for="{ text, total } of countryTotals" :key="text" :value="total">
-                    {{ text }}
-                  </option>
-                </select>
                 <ChartKinds
                   v-model="countryKind"
                   label="Chart by country"
