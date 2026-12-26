@@ -400,18 +400,20 @@ test("57.15 on a phone nothing sticks out, and all four tabs of the settings are
   await context.close();
 });
 
-test("57.16 with the keyboard alone", async ({ page }) => {
+test("57.16 with the keyboard alone", async ({ page, browserName }) => {
+  // Safari goes to a button with Option and Tab, unless its settings say otherwise.
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await gotoSales(page, "?$group=country,channel");
   await totalHeader(page, "Rows").getByRole("button").focus();
   // From the last header to the first group.
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await expect(group(page, "empty")).toBeFocused();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await expect(group(page, "CH")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(group(page, "CH")).toHaveAttribute("aria-expanded", "true");
   await settled(page);
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await expect(group(page, "CH / Partner")).toBeFocused();
   await page.keyboard.press("Space");
   const dialog = page.locator(".as-group-rows-dialog-content");
@@ -428,8 +430,217 @@ test("57.16 with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(chips(page).first()).toContainText("Channel");
   await expect(chip(page, "Country").getByRole("button").first()).toBeFocused();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await page.keyboard.press("Enter");
   await expect(chips(page)).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Remove Channel" })).toBeFocused();
+});
+
+test("57.17 Back and Forward: a level, an order, a period, step by step", async ({ page }) => {
+  await gotoSales(page, "?$group=country,soldAt:month&$totals=count(*)");
+  const soldAt = chip(page, "Sold at");
+  const rows = totalHeader(page, "Rows");
+  let menu = await openMenu(page, page.getByRole("button", { name: "Add group" }));
+  await menu.getByRole("menuitem", { name: "Channel" }).click();
+  await expect(chips(page)).toHaveCount(3);
+  await rows.getByRole("button").click();
+  await expect(rows).toHaveAttribute("aria-sort", "descending");
+  await settled(page);
+  const sorted = await groupsAt(page, 0);
+  expect(sorted[0]).toBe("DE");
+  menu = await openMenu(page, soldAt.getByRole("button").first());
+  await menu.getByRole("menuitemradio", { name: "Year" }).click();
+  await expect(soldAt).toContainText("Year");
+  await settled(page);
+
+  await page.goBack();
+  await expect(soldAt).toContainText("Month");
+  await expect(rows).toHaveAttribute("aria-sort", "descending");
+  await page.goBack();
+  await expect(rows).not.toHaveAttribute("aria-sort", /.*/u);
+  await expect(chips(page)).toHaveCount(3);
+  await settled(page);
+  expect(await groupsAt(page, 0)).toEqual(COUNTRIES);
+  await page.goForward();
+  await expect(rows).toHaveAttribute("aria-sort", "descending");
+  await settled(page);
+  expect(await groupsAt(page, 0)).toEqual(sorted);
+  await expect(soldAt).toContainText("Month");
+  await toggle(page, "DE");
+  expect((await groupsAt(page, 1)).length).toBeGreaterThan(12);
+});
+
+const rowsDialog = (page: Page) => page.locator(".as-group-rows-dialog-content");
+
+test("57.18 the rows of a group have the focus; is the group gone meanwhile, the nearest one gets it", async ({
+  page,
+}) => {
+  await gotoSales(page, "?$group=country,channel&$totals=count(*)");
+  /** Opens the rows of "DE / Store", goes to the next address, closes. */
+  const closeAfterForward = async (now: string[]) => {
+    await page.goBack();
+    await expect.poll(async () => (await groupsAt(page, 0)).length).toBe(COUNTRIES.length);
+    await expect(chips(page)).toHaveCount(2);
+    if ((await group(page, "DE").getAttribute("aria-expanded")) === "false") {
+      await toggle(page, "DE");
+    }
+    await group(page, "DE / Store").click();
+    await expect(rowsDialog(page).locator("tbody[tabindex='0']")).toBeFocused();
+    await page.goForward();
+    await expect.poll(() => groupsAt(page, 0)).toEqual(now);
+    await expect(group(page, "DE / Store")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(rowsDialog(page)).toHaveCount(0);
+  };
+  // The level it is in is gone: to the group around it.
+  await page.getByRole("button", { name: "Remove Channel" }).click();
+  await expect(chips(page)).toHaveCount(1);
+  await closeAfterForward(COUNTRIES);
+  await expect(group(page, "DE")).toBeFocused();
+  // That one too: to the first group.
+  await page.goBack();
+  await expect(chips(page)).toHaveCount(2);
+  await commitPillInput(pillByLabel(page, "Country"), "FR");
+  await expect.poll(() => groupsAt(page, 0)).toEqual(["FR"]);
+  await closeAfterForward(["FR"]);
+  await expect(group(page, "FR")).toBeFocused();
+});
+
+test("57.19 a search text: the numbers, the rows of a group and their count agree", async ({
+  page,
+}) => {
+  await gotoSales(page, "?$group=country,productLine&$totals=count(*)&$search=Tea");
+  await toggle(page, "DE");
+  expect(await groupsAt(page, 1)).toEqual(["Tea"]);
+  const count = await cellLines(page, "DE / Tea", 0).innerText();
+  expect(await cellLines(page, "DE", 0).innerText()).toBe(count);
+  expect(amount(count)).toBeLessThan(900);
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/tables/sales/pages")) asked.push(decodeURIComponent(r.url()));
+  });
+  await group(page, "DE / Tea").click();
+  await expect(rowsDialog(page).locator(".as-group-rows-dialog-sub")).toHaveText(`${count} rows`);
+  await expect(rowsDialog(page).locator("tbody tr").first()).toContainText("Tea");
+  expect(asked.length).toBeGreaterThan(0);
+  for (const url of asked) expect(url).toContain("$search=Tea");
+});
+
+test("57.20 a user who may see nothing to group by or to total has a page without groups", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  // The definition as a server without the marks has it.
+  await page.route(/\/api\/db\/tables\/sales\/meta/u, async (route) => {
+    const response = await route.fetch();
+    const text = await response.text();
+    const body = text.replaceAll(/"db\.column\.(dimension|measure)":true,?/gu, "");
+    await route.fulfill({ response, body: body.replaceAll(",}", "}") });
+  });
+  await page.goto("/sales");
+  const bar = page.locator(".as-grouping-bar");
+  await expect(bar).toBeVisible();
+  await settled(page);
+  await expect(chips(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add group" })).toHaveCount(0);
+  await expect(table(page).locator("tbody tr, tfoot")).toHaveCount(0);
+  await expect(page.locator(".as-table-error, .as-table-empty, .as-numbers-item")).toHaveCount(0);
+  const menu = await openMenu(page, page.locator(".as-grouping-btn", { hasText: "Totals" }));
+  await expect(menu.getByRole("menuitemcheckbox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const dialog = await openConfigDialog(page, "groups");
+  await expect(dialog.locator(".as-config-tab-summary")).toContainText("0 of 0");
+  expect(errors).toEqual([]);
+});
+
+test("57.21 the settings of the groups come late: the focus goes to the search, or stays where the user is", async ({
+  page,
+}) => {
+  await gotoSales(page);
+  let release = () => {};
+  const isHeld = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/grouping-config/u, async (route) => {
+    await isHeld;
+    await route.continue();
+  });
+  const dialog = await openConfigDialog(page, "groups");
+  await expect(dialog).toBeFocused();
+  // By its number to another tab and back: still nothing to focus.
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  await page.keyboard.press(`${mod}+2`);
+  await expect(dialog.locator(".as-orderable-list-search")).toBeFocused();
+  await page.keyboard.press(`${mod}+1`);
+  await expect(dialog.locator(".as-orderable-list-search")).toHaveCount(0);
+  release();
+  await expect(dialog.locator(".as-orderable-list-search")).toBeFocused();
+  await expect(dialog.getByRole("tab", { name: /^Groups/u })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("57.22 the settings of the groups come late: a user who has moved on keeps the focus", async ({
+  page,
+}) => {
+  await gotoSales(page);
+  let release = () => {};
+  const isHeld = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/grouping-config/u, async (route) => {
+    await isHeld;
+    await route.continue();
+  });
+  const dialog = await openConfigDialog(page, "groups");
+  await dialog.getByRole("button", { name: "Cancel" }).focus();
+  release();
+  await expect(dialog.locator(".as-orderable-list-search")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+});
+
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+] as const) {
+  test(`57.23 it fits into a box with a height, and is as high as its groups without one: ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await gotoSales(page, "?$group=soldAt:day&$totals=count(*)");
+    /** Whether the groups scroll in it, and whether it is exactly as high as its box. */
+    const inBox = (style: string) =>
+      page.getByTestId("sales-groups").evaluate((box, css) => {
+        box.style.cssText = css;
+        const scroll = box.querySelector(".as-analytical-table-scroll")!;
+        const wrap = box.querySelector(".as-analytical-table-wrap")!;
+        return {
+          scrolls: scroll.scrollHeight > scroll.clientHeight + 1,
+          fits: Math.abs(wrap.getBoundingClientRect().height - box.clientHeight) < 1,
+        };
+      }, style);
+    const plain = "display: block; flex: none;";
+    expect(await inBox(`${plain} height: 300px`)).toEqual({ scrolls: true, fits: true });
+    expect(await inBox("")).toEqual({ scrolls: true, fits: true });
+    expect(await inBox(`${plain} height: auto`)).toEqual({ scrolls: false, fits: true });
+  });
+}
+
+test("57.24 Back right after a change, before the page has the new address", async ({ page }) => {
+  await gotoSales(page, "?$group=country,channel&$totals=count(*)");
+  await page.evaluate(() => {
+    const push = history.pushState.bind(history);
+    history.pushState = (...entry) => {
+      push(...entry);
+      setTimeout(() => history.back());
+    };
+  });
+  const back = page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        window.addEventListener("popstate", () => done(), { once: true }),
+      ),
+  );
+  await page.getByRole("button", { name: "Remove Channel" }).click();
+  await back;
+  await expect(chips(page)).toHaveCount(2);
+  await expect(page).toHaveURL(/channel/u);
 });
