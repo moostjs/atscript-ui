@@ -16,6 +16,7 @@ import {
   type UseTableOptions,
 } from "../index";
 import { button, click, render, settle } from "./helpers";
+import { pick } from "./sales-page";
 import { salesServer } from "./sales";
 
 afterEach(() => vi.restoreAllMocks());
@@ -394,7 +395,7 @@ describe("the grouping of the app", () => {
     await settle();
     expect(onGroupingChange).not.toHaveBeenCalled();
     await click(button(container, "Rows"));
-    await settle();
+    await pick("Largest first");
     const sort = { total: COUNT, direction: "desc" as const };
     const whole = { by: [{ field: "country" }], totals: [COUNT], sort };
     expect(onGroupingChange.mock.calls).toEqual([[whole]]);
@@ -415,7 +416,7 @@ describe("the grouping of the app", () => {
     });
     expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
     await click(button(container, "Rows"));
-    await settle();
+    await pick("Largest first");
     const query = new URLSearchParams(onUrlQueryChange.mock.calls.at(-1)![0] as string);
     expect(Object.fromEntries(query)).toMatchObject({
       $group: "channel",

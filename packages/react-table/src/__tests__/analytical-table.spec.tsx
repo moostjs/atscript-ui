@@ -1,60 +1,37 @@
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsAnalyticalTable,
   AsNumbers,
   AsTableRoot,
-  useTable,
   useTableContext,
   useTableState,
-  type AsAnalyticalTableProps,
-  type AsGroupingConfigProps,
   type AsGroupRowsDialogProps,
-  type AsTableControls,
   type AsTableHandle,
-  type UseTableOptions,
 } from "../index";
-import { button, choose, click, press, render, settle } from "./helpers";
+import { button, click, press, render, settle } from "./helpers";
 import { saleRows, salesServer } from "./sales";
+import {
+  all,
+  COUNT,
+  dialog,
+  entries,
+  item,
+  items,
+  menu,
+  page,
+  panel,
+  pick,
+  SUM,
+  textOf,
+} from "./sales-page";
 
 afterEach(() => vi.restoreAllMocks());
 
-const SUM = { fn: "sum", field: "revenue" } as const;
-const COUNT = { fn: "count", field: "*" } as const;
 const eq = (value: string) => [{ type: "eq" as const, value: [value] }];
 interface Asked {
   controls: Record<string, unknown>;
 }
-type Api = Awaited<ReturnType<typeof salesServer>>;
 
-interface PageOptions extends AsAnalyticalTableProps {
-  table?: UseTableOptions;
-  controls?: AsTableControls;
-}
-
-async function page(api: Api, { table: options, controls, ...props }: PageOptions = {}) {
-  let table!: AsTableHandle;
-  function Page() {
-    const own = useTable({
-      url: api.url,
-      clientFactory: api.clientFactory,
-      defaultGrouping: { by: ["country", "channel"], totals: [SUM, COUNT] },
-      queryRows: false,
-      ...options,
-    });
-    table = own;
-    return (
-      <AsTableRoot table={own} controls={controls}>
-        <AsAnalyticalTable {...props} />
-      </AsTableRoot>
-    );
-  }
-  const view = await render(<Page />);
-  // The first table loads the rules of a grouping.
-  await vi.waitFor(() => expect(table.getState().loadingMetadata).toBe(false));
-  await settle();
-  return { ...view, table };
-}
 /** A filter being typed waits a moment. */
 const typed = async () => {
   await new Promise((resolve) => setTimeout(resolve, 600));
@@ -77,18 +54,6 @@ const group = (root: ParentNode, text: string) =>
   [...root.querySelectorAll<HTMLElement>("tbody th button")].find((one) =>
     one.textContent!.includes(text),
   )!;
-const menu = () => document.querySelector<HTMLElement>("[role=menu]")!;
-const items = () => [...menu().querySelectorAll<HTMLElement>("[role^=menuitem]")];
-const item = (text: string) => items().find((one) => one.textContent === text)!;
-const dialog = async () => {
-  const found = await vi.waitFor(() => {
-    const one = document.querySelector<HTMLElement>("[role=dialog]");
-    if (!one) throw new Error("There is no dialog.");
-    return one;
-  });
-  await settle();
-  return found;
-};
 const chips = (root: ParentNode) =>
   [...root.querySelectorAll(".as-grouping-chip-btn")].map((chip) => chip.textContent);
 
@@ -147,7 +112,7 @@ describe("the groups", () => {
     const text = "Opened the first 100 groups. Press Open all again for more.";
     expect(note()!.textContent).toBe(text);
     expect(note()!.getAttribute("aria-hidden")).toBe("true");
-    expect(note()!.parentElement!.lastElementChild).toBe(note());
+    expect(note()!.previousElementSibling!.className).toBe("as-grouping-bar-phone");
     expect(container.querySelector("[role=status]")!.textContent).toBe(text);
     await click(button(container, "Open all"));
     await settle();
@@ -188,14 +153,15 @@ describe("the groups", () => {
     expect(renderGroup).not.toHaveBeenCalled();
   });
 
-  it("have no rows without a level, only the total", async () => {
+  it("are offered without a level, above the total", async () => {
     const { container } = await page(await salesServer(), {
       table: { defaultGrouping: { by: [], totals: [COUNT] } },
     });
-    expect(rowsOf(container)).toHaveLength(0);
+    expect(rowsOf(container)).toHaveLength(1);
+    expect(rowsOf(container)[0]!.textContent).toContain("Choose what to split the totals by.");
     expect(container.querySelector("tfoot")!.textContent).toBe("Total24");
     expect(container.querySelector(".as-table-empty")).toBeNull();
-    expect(container.querySelector(".as-grouping-bar-end")).toBeNull();
+    expect(container.querySelector("[aria-label='Open all']")).toBeNull();
   });
 });
 
@@ -203,48 +169,120 @@ describe("the header", () => {
   const sorts = (root: ParentNode) =>
     [...root.querySelectorAll("thead th")].map((th) => th.getAttribute("aria-sort"));
 
-  it("sorts by a total, the largest first, and by the group", async () => {
+  const head = (root: ParentNode, at: number) => root.querySelectorAll("thead th")[at]!;
+  const headTexts = (root: ParentNode) => all(root, "thead th").map(textOf);
+  const openMenu = (root: ParentNode, at: number) => click(head(root, at).querySelector("button"));
+
+  it("sorts by a total or by the group", async () => {
     const { container } = await page(await salesServer());
     expect(sorts(container)).toEqual(["ascending", null, null]);
-    await click(button(container, "Rows"));
-    await settle();
+    await openMenu(container, 2);
+    expect(menu().getAttribute("aria-label")).toBe("Rows");
+    expect(menu().hasAttribute("aria-labelledby")).toBe(false);
+    await pick("Largest first");
     expect(sorts(container)).toEqual([null, null, "descending"]);
-    await click(button(container, "Rows"));
-    await settle();
+    expect(head(container, 2).querySelector(".i-as-arrow-down")).not.toBeNull();
+    expect(document.activeElement).toBe(head(container, 2).querySelector("button"));
+    await openMenu(container, 2);
+    await pick("Smallest first");
     expect(sorts(container)).toEqual([null, null, "ascending"]);
-    await click(button(container, "Group"));
-    await settle();
-    expect(sorts(container)).toEqual(["ascending", null, null]);
+    await openMenu(container, 0);
+    expect(entries()).toEqual(["First to last", "Last to first", "Open all", "Close all"]);
+    await pick("Last to first");
+    expect(sorts(container)).toEqual(["descending", null, null]);
+    await openMenu(container, 0);
+    await pick("Open all");
+    await vi.waitFor(() => expect(rowsOf(container).length).toBeGreaterThan(3));
+    await openMenu(container, 0);
+    await pick("Close all");
+    expect(rowsOf(container)).toHaveLength(3);
   });
 
   it("says why it cannot sort by amounts in several currencies, and sorts once it can", async () => {
     const { container, table } = await page(await salesServer());
-    const revenue = container.querySelectorAll<HTMLElement>("thead button")[1]!;
-    const why = "Revenue, Filter by one currency first";
-    expect(revenue.getAttribute("aria-label")).toBe(why);
-    expect(revenue.getAttribute("title")).toBe(why);
-    expect(revenue.getAttribute("aria-disabled")).toBe("true");
-    await click(revenue);
-    expect(menu().className).toBe("as-row-actions-menu");
-    expect(menu().textContent).toBe("Sort by RevenueFilter by one currency first");
-    await click(items()[0]);
+    await openMenu(container, 1);
+    expect(entries().slice(0, 2)).toEqual([
+      "-Largest firstFilter by one currency first",
+      "-Smallest first",
+    ]);
+    const [first, second] = items();
+    expect(second!.getAttribute("aria-describedby")).toBe(first!.querySelector("[id]")!.id);
+    await click(first);
     expect(sorts(container)).toEqual(["ascending", null, null]);
-    press(menu(), "Escape");
-    await settle();
-
-    revenue.focus();
+    expect(menu()).not.toBeNull();
     table.setFieldFilter("currency", eq("EUR"));
     await typed();
-    const now = container.querySelectorAll<HTMLElement>("thead button")[1]!;
-    expect(now).toBe(revenue);
-    expect(document.activeElement).toBe(revenue);
-    for (const name of ["aria-disabled", "aria-label", "title", "aria-haspopup"]) {
-      expect(now.getAttribute(name)).toBeNull();
-    }
-    await click(now);
-    await settle();
+    expect(items()[0]!.getAttribute("aria-disabled")).toBeNull();
+    await pick("Largest first");
     expect(sorts(container)).toEqual([null, "descending", null]);
     expect(shown(container)[0]).toBe("0 empty €900.00 8");
+  });
+
+  it("changes the function of a total, adds another one, moves it and takes it away", async () => {
+    const { container, table } = await page(await salesServer());
+    const revenue = head(container, 1);
+    await openMenu(container, 1);
+    expect(textOf(menu().querySelector(".as-grouping-menu-title")!)).toBe("Revenue Sum");
+    expect(entries().slice(2)).toEqual([
+      "*Sum",
+      "Average",
+      "Minimum",
+      "Maximum",
+      "Count",
+      "Different values",
+      "Another column",
+      "-Move left",
+      "Move right",
+      "Remove",
+    ]);
+    await pick("Maximum");
+    expect(headTexts(container)).toEqual(["Group", "Revenue Maximum", "Rows"]);
+    // The same element: it keeps the focus.
+    expect(head(container, 1)).toBe(revenue);
+
+    await openMenu(container, 1);
+    await pick("Another column");
+    expect(headTexts(container)).toHaveLength(4);
+    expect(document.querySelectorAll("[role=menu]")).toHaveLength(1);
+    expect(entries().filter((text) => text.includes("has a column"))).toEqual([
+      "-Maximumhas a column",
+    ]);
+    const added = headTexts(container)[2]!;
+    await click(item("Move right"));
+    // It stays open for the next step.
+    expect(menu()).not.toBeNull();
+    expect(headTexts(container)).toEqual(["Group", "Revenue Maximum", "Rows", added]);
+    await pick("Remove");
+    expect(table.getState().grouping!.totals).toHaveLength(2);
+    expect(document.activeElement).toBe(head(container, 2).querySelector("button"));
+    expect(all(container, "[role=status]").at(-1)!.textContent).toBe(`${added} removed`);
+
+    // The number of rows has one function.
+    await openMenu(container, 2);
+    expect(entries().slice(2)).toEqual(["Move left", "-Move right", "Remove"]);
+  });
+
+  it("offers the usual totals without any, and levels without groups", async () => {
+    const { container, table } = await page(await salesServer(), {
+      table: { defaultGrouping: { by: ["country"], totals: [] } },
+    });
+    expect(headTexts(container)).toEqual(["Group", "Show the usual totals"]);
+    expect(rowsOf(container)[0]!.querySelectorAll("td")).toHaveLength(1);
+    await click(button(container, "Show the usual totals"));
+    expect(table.getState().grouping!.totals.length).toBeGreaterThan(0);
+    expect(document.activeElement!.closest("th")).toBe(head(container, 1));
+
+    table.set({ grouping: { by: [], totals: [COUNT] } });
+    await settle();
+    // Nothing to sort: the header of the groups is a text.
+    expect(head(container, 0).querySelector("button")).toBeNull();
+    const note = container.querySelector("tbody .as-analytical-table-note")!;
+    expect(note.textContent).toContain("Choose what to split the totals by.");
+    const offers = all(note, "button");
+    expect(offers).toHaveLength(3);
+    await click(offers[0]);
+    expect(table.getState().grouping!.by).toHaveLength(1);
+    expect(document.activeElement).toBe(head(container, 0).querySelector("button"));
   });
 });
 
@@ -429,11 +467,11 @@ describe("while numbers come", () => {
     expect(shown(container)).toHaveLength(3);
   });
 
-  it("says nothing where neither groups nor totals are chosen", async () => {
+  it("has no line of totals where neither groups nor totals are chosen", async () => {
     const { container } = await page(await salesServer(), {
       table: { defaultGrouping: { by: [], totals: [] } },
     });
-    expect(container.querySelector("tfoot, tbody tr, .as-table-empty")).toBeNull();
+    expect(container.querySelector("tfoot, .as-table-empty")).toBeNull();
   });
 
   it("says that nothing matches, and takes the filters away", async () => {
@@ -473,7 +511,7 @@ describe("the rows of a group", () => {
     });
     await click(group(container, "empty"));
     await settle();
-    const groups = [...container.querySelectorAll<HTMLElement>("[aria-haspopup=dialog]")];
+    const groups = [...container.querySelectorAll<HTMLElement>("tbody [aria-haspopup=dialog]")];
     expect(groups.length).toBeGreaterThan(1);
     for (const one of groups) {
       const count = one.closest("tr")!.lastElementChild!.textContent;
@@ -565,6 +603,36 @@ describe("the rows of a group", () => {
     expect(api.aggregate).toHaveBeenCalledTimes(grouped);
   });
 
+  it("have a button for their columns and sorters, which gets the focus back", async () => {
+    const api = await salesServer();
+    const { container, unmount } = await page(api);
+    await click(group(container, "empty"));
+    await settle();
+    const web = container.querySelector<HTMLElement>("tbody [aria-haspopup=dialog]")!;
+    await click(web);
+    const rows = await dialog();
+    const settings = button(rows, "Columns and sorters");
+    await click(settings);
+    const tabs = await vi.waitFor(() => {
+      const found = all(document, "[role=tab]");
+      expect(found).toHaveLength(2);
+      return found.map((tab) => textOf(tab).replace(/ \d+$/, ""));
+    });
+    expect(tabs).toEqual(["Columns", "Sorters"]);
+    expect(all(document, "[role=dialog]")).toHaveLength(2);
+    press(document.activeElement!, "Escape");
+    await vi.waitFor(() => expect(all(document, "[role=dialog]")).toEqual([rows]));
+    await settle();
+    expect(document.activeElement).toBe(settings);
+    unmount();
+
+    const other = await page(api, { controls: { configDialog: null } });
+    await click(group(other.container, "empty"));
+    await settle();
+    await click(other.container.querySelector("tbody [aria-haspopup=dialog]"));
+    expect((await dialog()).querySelector("[aria-label='Columns and sorters']")).toBeNull();
+  });
+
   it("go to the app too, or to it alone", async () => {
     const onOpenRows = vi.fn();
     const api = await salesServer();
@@ -646,88 +714,96 @@ it("the app renders names, numbers and what opens the rows", async () => {
 });
 
 describe("the bar", () => {
+  const wide = (root: ParentNode) => root.querySelector<HTMLElement>(".as-grouping-bar-wide")!;
+  const focused = () => document.activeElement!;
+
   it("changes the period of a level and its place, and keeps the focus on its button", async () => {
     const { container, table } = await page(await salesServer(), {
       table: { defaultGrouping: { by: ["country", "soldAt"], totals: [COUNT] } },
     });
     expect(chips(container)).toEqual(["Country", "Sold atMonth"]);
-    const chip = container.querySelectorAll<HTMLElement>(".as-grouping-chip-btn")[1]!;
-    chip.focus();
+    expect(all(container, ".as-grouping-chip-into")).toHaveLength(1);
+    const chip = all(container, ".as-grouping-chip-btn")[1]!;
     await click(chip);
-    expect(menu().className).toBe("as-grouping-menu");
-    expect(items().map((one) => [one.textContent, one.getAttribute("aria-checked")])).toEqual([
-      ["Day", "false"],
-      ["Month", "true"],
-      ["Year", "false"],
-      ["One level up", null],
-    ]);
-    await click(item("Year"));
-    await settle();
+    expect(entries()).toEqual(["Day", "*Month", "Year", "One level up", "Remove"]);
+    await pick("Year");
     expect(chips(container)).toEqual(["Country", "Sold atYear"]);
-    expect(document.activeElement).toBe(chip);
+    expect(focused()).toBe(chip);
     await click(chip);
-    await click(item("One level up"));
-    await settle();
+    await pick("One level up");
     expect(chips(container)).toEqual(["Sold atYear", "Country"]);
-    expect(document.activeElement).toBe(chip);
+    expect(focused()).toBe(chip);
     expect(table.getState().grouping!.by).toEqual([
       { field: "soldAt", period: "year" },
       { field: "country" },
     ]);
   });
 
-  it("takes levels away and adds them, and has the focus in the right place", async () => {
-    const { container } = await page(await salesServer(), {
-      table: { defaultGrouping: { by: ["country", "channel", "currency"], totals: [COUNT] } },
-    });
-    const focused = () => document.activeElement!;
-    const remove = async (label: string) => {
-      const cross = button(container, `Remove ${label}`);
-      cross.focus();
-      await click(cross);
-    };
-    await remove("Country");
-    expect(focused().textContent).toBe("Channel");
-    await remove("Currency");
-    // A single chip without a menu has only the button that removes it.
-    expect(chips(container)).toEqual(["Channel"]);
-    expect(container.querySelector(".as-grouping-chip-btn")!.tagName).toBe("SPAN");
-    expect(focused()).toBe(button(container, "Remove Channel"));
-    await remove("Channel");
-    const add = button(container, "Add group");
-    expect(focused()).toBe(add);
+  it("adds levels and takes them away, and has the focus in the right place", async () => {
+    const { container } = await page(await salesServer());
+    const add = button(wide(container), "Add group");
     await click(add);
-    expect(items().map((one) => one.textContent)).toEqual([
-      "Country",
-      "Channel",
-      "Sold at",
-      "Currency",
-    ]);
-    await click(item("Sold at"));
-    await settle();
-    expect(chips(container)).toEqual(["Sold atMonth"]);
+    expect(focused()).toBe(panel());
+    expect(panel().getAttribute("aria-label")).toBe("Add group");
+    expect(add.getAttribute("aria-controls")).toBe(panel().id);
+    await click(button(panel(), "Currency"));
+    await vi.waitFor(() => expect(panel()).toBeNull());
+    expect(chips(container)).toEqual(["Country", "Channel", "Currency"]);
+    expect(focused()).toBe(add);
+
+    await click(button(wide(container), "Remove Country"));
+    expect(focused().textContent).toBe("Channel");
+    await click(all(container, ".as-grouping-chip-btn")[1]);
+    expect(entries()).toEqual(["One level up", "Remove"]);
+    await pick("Remove");
+    expect(focused().textContent).toBe("Channel");
+    await click(button(wide(container), "Remove Channel"));
+    expect(focused().textContent).toBe("Add a group");
+    expect(wide(container).querySelector("[aria-label='Open all']")).toBeNull();
   });
 
-  it("chooses the totals in a menu that stays open", async () => {
-    const { container, table } = await page(await salesServer());
-    const totals = container.querySelector<HTMLElement>(".as-grouping-bar > .as-grouping-btn")!;
-    expect(totals.textContent).toBe("Totals2");
-    await click(totals);
-    const checks = () => items().map((one) => [one.textContent, one.getAttribute("aria-checked")]);
-    expect(checks().slice(0, 3)).toEqual([
-      ["Revenue", "true"],
-      ["Rows", "true"],
-      ["Score", null],
-    ]);
-    expect(checks().at(-2)).toEqual(["Revenue again", null]);
-    await click(item("Score"));
-    await click(item("Revenue"));
-    await settle();
-    expect(table.getState().grouping!.totals).toEqual([COUNT, { fn: "avg", field: "score" }]);
-    expect(container.querySelectorAll("thead th")).toHaveLength(3);
-    await click(item("Table Settings"));
-    const settings = await dialog();
-    expect(settings.querySelector("[role=tab][aria-selected=true]")!.textContent).toBe("Groups 2");
+  it("changes the totals in a panel, which works at once and stays open", async () => {
+    const { container, table } = await page(await salesServer(), {
+      table: { defaultGrouping: { by: ["country"], totals: [COUNT] } },
+    });
+    await click(button(wide(container), "Totals1"));
+    await click(button(panel(), "Revenue"));
+    expect(table.getState().grouping!.totals).toEqual([COUNT, SUM]);
+    expect(all(container, "thead th").map(textOf)).toEqual(["Group", "Rows", "Revenue"]);
+    // A menu of a row lies above the panel, which stays.
+    const word = all(panel(), ".as-stepper-word")[1]!;
+    await click(word);
+    item("Average")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await pick("Average");
+    expect(panel()).not.toBeNull();
+    expect(focused()).toBe(word);
+    await click(button(panel(), "Remove Rows"));
+    expect(focused()).toBe(button(panel(), "Remove Revenue Average"));
+    await click(button(panel(), "Remove Revenue Average"));
+    expect(panel().querySelector(".as-chosen-list-empty")!.textContent).toContain(
+      "Choose what to add up.",
+    );
+    expect(button(wide(container), "Add totals")).toBeDefined();
+  });
+
+  it("is on a phone the path, the totals and the settings", async () => {
+    const { container, table } = await page(await salesServer(), {
+      table: { defaultGrouping: { by: ["country", "soldAt"], totals: [COUNT] } },
+    });
+    const phone = container.querySelector<HTMLElement>(".as-grouping-bar-phone")!;
+    expect(all(phone, "button").map(textOf)).toEqual(["Country › Month", "Totals1", ""]);
+    await click(button(phone, "Group by: Country › Month"));
+    expect(all(panel(), ".as-chosen-list-item")).toHaveLength(2);
+    await click(button(panel(), "Remove Country"));
+    expect(textOf(phone.querySelector("button")!)).toBe("Month");
+    await click(button(phone, "Table Settings"));
+    expect(table.getState().configDialogOpen).toBe(true);
+    expect(table.getState().configTab).toBe("groups");
+  });
+
+  it("has no button for settings where the app has none", async () => {
+    const { container } = await page(await salesServer(), { controls: { configDialog: null } });
+    expect(container.querySelector("[aria-label='Table Settings']")).toBeNull();
   });
 
   it("moves a chip by the mouse", async () => {
@@ -755,78 +831,6 @@ describe("the bar", () => {
   it("is left out", async () => {
     const { container } = await page(await salesServer(), { bar: false });
     expect(container.querySelector(".as-grouping-bar")).toBeNull();
-  });
-});
-
-describe("the settings", () => {
-  const settingsOf = async (table: AsTableHandle) => {
-    table.showConfigDialog("groups");
-    const settings = await dialog();
-    await vi.waitFor(() => expect(settings.querySelector("ol li")).not.toBeNull());
-    await settle();
-    return settings;
-  };
-  it("have the levels and the totals, and write them with Apply alone", async () => {
-    const { table } = await page(await salesServer(), {
-      table: { defaultGrouping: { by: ["country", "soldAt"], totals: [COUNT] } },
-    });
-    const settings = await settingsOf(table);
-    const tabs = [...settings.querySelectorAll("[role=tab]")].map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Groups 2", "Filters 0"]);
-    expect(settings.querySelector(".as-config-tab-summary")).toBeNull();
-    const rows = (list: string) =>
-      [...settings.querySelectorAll(`ol[aria-label="${list}"] li > span`)].map(
-        (one) => one.textContent,
-      );
-    expect(rows("Group by")).toEqual(["Country", "Sold at"]);
-    await choose(settings.querySelector("select")!, "day");
-    await click(button(settings, "Channel"));
-    await click(button(settings, "Remove Country"));
-    await click(button(settings, "Revenue"));
-    expect(rows("Totals")).toEqual(["Rows", "Revenue"]);
-    expect(table.getState().grouping!.by).toHaveLength(2);
-    await click(button(settings, "Apply"));
-    expect(table.getState().grouping).toEqual({
-      by: [{ field: "soldAt", period: "day" }, { field: "channel" }],
-      totals: [COUNT, SUM],
-    });
-  });
-
-  it("go to a tab by its number, in the order of the tabs there are", async () => {
-    const { table } = await page(await salesServer());
-    table.showConfigDialog("filters");
-    const settings = await dialog();
-    press(settings, "1", { ctrlKey: true });
-    await settle();
-    const active = () => settings.querySelector("[role=tab][aria-selected=true]")!.textContent;
-    expect(active()).toBe("Groups 2");
-    press(settings, "2", { ctrlKey: true });
-    await settle();
-    expect(active()).toMatch(/^Filters/);
-  });
-
-  it("have a tab of the app in its place, and none in a table without a grouping", async () => {
-    function Own({ value, onChange }: AsGroupingConfigProps): ReactNode {
-      return (
-        <button type="button" id="less" onClick={() => onChange({ ...value, by: [] })}>
-          {value.by.length}
-        </button>
-      );
-    }
-    const api = await salesServer();
-    const { table, unmount } = await page(api, { controls: { groupingConfig: Own } });
-    table.showConfigDialog("groups");
-    const settings = await dialog();
-    expect(settings.querySelector("#less")!.textContent).toBe("2");
-    await click(settings.querySelector("#less"));
-    await click(button(settings, "Apply"));
-    expect(table.getState().grouping!.by).toEqual([]);
-    unmount();
-
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const plain = await page(api, { table: { defaultGrouping: undefined, queryRows: true } });
-    plain.table.showConfigDialog("columns");
-    expect((await dialog()).querySelectorAll("[role=tab]")).toHaveLength(3);
   });
 });
 

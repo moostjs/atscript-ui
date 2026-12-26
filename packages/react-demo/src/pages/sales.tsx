@@ -37,9 +37,7 @@ const SYSTEM_PRESETS: SystemPresetInput[] = [
 const PRESET = { url: "/api/db/_presets", tableKey: "sales", systemPresets: SYSTEM_PRESETS };
 const TABS: [ConfigTab, string, string][] = [
   ["groups", "Groups", "i-as-grouping"],
-  ["columns", "Columns", "i-as-columns"],
   ["filters", "Filters", "i-as-filter"],
-  ["sorters", "Sorters", "i-as-sorters"],
 ];
 
 /** A table with totals: numbers on top, then charts, then groups, all over the filters of one table. */

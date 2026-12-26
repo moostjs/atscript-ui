@@ -1,99 +1,70 @@
-import type { PeriodUnit, TotalFn } from "@atscript/ui";
+import { useId } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
-import { useAsGroupingConfig, type AsLevelList, type AsTotalList } from "../../hooks";
+import { useAsFullNames, useAsGroupingConfig, type AsGroupingSort } from "../../hooks";
 import type { AsGroupingConfigProps } from "../types";
+import { ChosenList } from "./chosen-list";
 
-/** The levels of the groups and the totals, to choose. */
+/** The tab "Groups and totals" of the settings: both lists over a copy of the grouping. */
 export function GroupingConfig({ value, onChange }: AsGroupingConfigProps) {
   const { t } = useAsLocale();
-  const { levels, totals, message } = useAsGroupingConfig({ value, onChange });
+  const lists = useAsGroupingConfig({ value, onChange });
+  const id = useId();
+  useAsFullNames();
   return (
     <div className="as-grouping-config">
-      <section aria-label={t("UI_GROUP_BY")}>
-        <ol aria-label={t("UI_GROUP_BY")}>
-          {levels.rows.map(({ id, label, period, periods }) => (
-            <li key={id} data-as-row={id}>
-              <span>{label}</span>
-              {period && (
-                <select
-                  className="as-grouping-config-period"
-                  aria-label={`${t("UI_GROUP_PERIOD")}: ${label}`}
-                  value={period}
-                  onChange={(event) => levels.setPeriod(id, event.target.value as PeriodUnit)}
-                >
-                  {periods.map((one) => (
-                    <option key={one.value} value={one.value}>
-                      {one.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <Remove label={label} onRemove={() => levels.remove(id)} />
-            </li>
-          ))}
-        </ol>
-        <Add label={t("UI_GROUP_ADD_LEVEL")} list={levels} />
+      <section className="as-grouping-config-half" aria-labelledby={`${id}-levels`}>
+        <h3 id={`${id}-levels`} className="as-grouping-config-title">
+          {t("UI_GROUP_BY")}
+        </h3>
+        <ChosenList lists={lists} of="levels" />
+        {lists.levels.rows.length > 0 && <Sort id={`${id}-sort`} sort={lists.sort} />}
       </section>
-      <section aria-label={t("UI_GROUP_TOTALS")}>
-        <ol aria-label={t("UI_GROUP_TOTALS")}>
-          {totals.rows.map(({ id, label, total, fns, next }) => (
-            <li key={id} data-as-row={id}>
-              <span>{label}</span>
-              {next && (
-                <select
-                  className="as-grouping-config-period"
-                  aria-label={label}
-                  value={total.fn}
-                  onChange={(event) => totals.setFn(id, event.target.value as TotalFn)}
-                >
-                  {fns.map((fn) => (
-                    <option key={fn.value} value={fn.value} disabled={fn.taken}>
-                      {fn.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <Remove label={label} onRemove={() => totals.remove(id)} />
-            </li>
-          ))}
-        </ol>
-        <Add label={t("UI_GROUP_ADD_TOTAL")} list={totals} />
+      <section className="as-grouping-config-half" aria-labelledby={`${id}-totals`}>
+        <h3 id={`${id}-totals`} className="as-grouping-config-title">
+          {t("UI_GROUP_TOTALS")}
+        </h3>
+        <ChosenList lists={lists} of="totals" />
       </section>
-      <span className="as-sr-only" role="status">
-        {message}
-      </span>
+      <div className="as-sr-only" role="status">
+        {lists.message}
+      </div>
     </div>
   );
 }
 
-function Remove({ label, onRemove }: { label: string; onRemove: () => void }) {
+/** The order of the groups. */
+function Sort({ id, sort }: { id: string; sort: AsGroupingSort }) {
   const { t } = useAsLocale();
+  const isUp = sort.direction === "asc";
+  const direction = t(isUp ? "UI_TABLE_ASCENDING" : "UI_TABLE_DESCENDING");
   return (
-    <button
-      type="button"
-      className="as-grouping-btn"
-      aria-label={`${t("UI_REMOVE")} ${label}`}
-      onClick={onRemove}
-    >
-      <span className="i-as-close" aria-hidden="true" />
-    </button>
-  );
-}
-
-function Add({ label: name, list }: { label: string; list: AsLevelList | AsTotalList }) {
-  const { t } = useAsLocale();
-  return (
-    <div role="group" aria-label={name}>
-      {list.addable.map(({ field, label, again }) => (
-        <button
-          key={field}
-          type="button"
-          className="as-grouping-btn"
-          onClick={() => list.add(field)}
+    <div className="as-grouping-config-sort">
+      <label className="as-grouping-config-sort-label" htmlFor={id}>
+        {t("UI_GROUP_SORT_GROUPS_BY")}
+      </label>
+      <span className="as-grouping-config-sort-choice">
+        <select
+          id={id}
+          className="as-grouping-config-sort-select"
+          value={sort.by}
+          onChange={(event) => sort.set(event.target.value)}
         >
-          {again ? `${label} ${t("UI_GROUP_AGAIN")}` : label}
+          {sort.choices.map(({ value, label, reason }) => (
+            <option key={value} value={value} disabled={!!reason} title={reason}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="as-chosen-list-btn"
+          aria-label={direction}
+          title={direction}
+          onClick={() => sort.set(sort.by, isUp ? "desc" : "asc")}
+        >
+          <span className={isUp ? "i-as-arrow-up" : "i-as-arrow-down"} aria-hidden="true" />
         </button>
-      ))}
+      </span>
     </div>
   );
 }

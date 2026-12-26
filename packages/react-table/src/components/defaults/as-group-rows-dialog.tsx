@@ -32,6 +32,7 @@ export function AsGroupRowsDialog(props: AsGroupRowsDialogProps) {
 function Rows({ row, filter }: Pick<AsGroupRowsDialogProps, "row" | "filter">) {
   const maps = useAsTableMaps();
   const table = useAsGroupRowsTable(filter);
+  const { t } = useAsLocale();
   return (
     <>
       <div className="as-group-rows-dialog-header">
@@ -41,7 +42,27 @@ function Rows({ row, filter }: Pick<AsGroupRowsDialogProps, "row" | "filter">) {
             <Count table={table} />
           </Dialog.Description>
         </div>
-        <CloseButton className="as-group-rows-dialog-close" />
+        <div className="as-group-rows-dialog-actions">
+          {maps.controls?.configDialog !== null && (
+            <button
+              type="button"
+              className="as-grouping-btn"
+              aria-label={t("UI_GROUP_ROWS_COLUMNS")}
+              title={t("UI_GROUP_ROWS_COLUMNS")}
+              onClick={(event) => {
+                // Safari does not focus a button that is clicked, and the dialog gives the focus back.
+                event.currentTarget.focus({ preventScroll: true });
+                table.showConfigDialog("columns", ["columns", "sorters"]);
+              }}
+            >
+              <span className="as-grouping-btn-icon i-as-columns" aria-hidden="true" />
+              <span className="as-grouping-btn-label as-grouping-btn-label-wide">
+                {t("UI_TABLE_COLUMNS")}
+              </span>
+            </button>
+          )}
+          <CloseButton className="as-group-rows-dialog-close" />
+        </div>
       </div>
       <div className="as-group-rows-dialog-body">
         <AsTableRoot table={table} {...maps}>
