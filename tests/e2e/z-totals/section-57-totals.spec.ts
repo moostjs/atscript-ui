@@ -526,7 +526,7 @@ test("57.19 a search text: the numbers, the rows of a group and their count agre
   for (const url of asked) expect(url).toContain("$search=Tea");
 });
 
-test("57.20 a user who may see nothing to group by or to total has a page without groups", async ({
+test("57.20 a user who may see nothing to group by or to total reads so, without a bar and a header", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -539,16 +539,11 @@ test("57.20 a user who may see nothing to group by or to total has a page withou
     await route.fulfill({ response, body: body.replaceAll(",}", "}") });
   });
   await page.goto("/sales");
-  const bar = page.locator(".as-grouping-bar");
-  await expect(bar).toBeVisible();
+  await expect(page.getByTestId("sales-groups")).toHaveText(
+    "There are no totals to show for you here.",
+  );
   await settled(page);
-  await expect(chips(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add group" })).toHaveCount(0);
-  await expect(table(page).locator("tbody tr, tfoot")).toHaveCount(0);
-  await expect(page.locator(".as-table-error, .as-table-empty, .as-numbers-item")).toHaveCount(0);
-  const menu = await openMenu(page, page.locator(".as-grouping-btn", { hasText: "Totals" }));
-  await expect(menu.getByRole("menuitemcheckbox")).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await expect(page.locator(".as-grouping-bar, .as-numbers, .as-analytical-table")).toHaveCount(0);
   const dialog = await openConfigDialog(page, "groups");
   await expect(dialog.locator(".as-config-tab-summary")).toContainText("0 of 0");
   expect(errors).toEqual([]);
@@ -643,4 +638,37 @@ test("57.24 Back right after a change, before the page has the new address", asy
   await back;
   await expect(chips(page)).toHaveCount(2);
   await expect(page).toHaveURL(/channel/u);
+});
+
+test("57.25 the numbers stay where they are when groups open on three levels", async ({ page }) => {
+  await gotoSales(page);
+  const places = () =>
+    table(page)
+      .locator("thead th")
+      .evaluateAll((all) => all.map((th) => Math.round(th.getBoundingClientRect().left)));
+  const before = await places();
+  await toggle(page, "DE");
+  expect(await places()).toEqual(before);
+  await toggle(page, "DE / Web shop");
+  expect((await groupsAt(page, 2)).length).toBeGreaterThan(3);
+  expect(await places()).toEqual(before);
+});
+
+test("57.26 a code has its name in the groups and in their rows, a currency comes from a list", async ({
+  page,
+}) => {
+  await gotoSales(page, "?$group=sellerId,customerId&$totals=count(*)");
+  await expect.poll(() => groupsAt(page, 0)).toContain("alice (4)");
+  await toggle(page, "alice \\(4\\)");
+  await expect.poll(() => groupsAt(page, 1)).toContain("Customer 1 (1)");
+  await group(page, "alice \\(4\\) / Customer 1 \\(1\\)").click();
+  await expect(rowsDialog(page).locator("tbody tr").first()).toContainText("alice (4)");
+  await page.keyboard.press("Escape");
+  await pillByLabel(page, "Currency").locator("input").click();
+  await expect(page.locator(".as-filter-field-dropdown tbody tr")).toHaveText([
+    /CHF/u,
+    /EUR/u,
+    /GBP/u,
+    /USD/u,
+  ]);
 });
