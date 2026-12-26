@@ -764,6 +764,19 @@ describe("a server that can do less", () => {
   });
 });
 
+describe("the line above the tiles", () => {
+  it("goes when it never has anything to say", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const api = await salesServer(rowsOf().filter(({ currency }) => currency === "EUR"));
+    const { container, table } = await page(api, <Tiles date="nothing" />);
+    const has = () => !!container.querySelector(".as-kpis-head");
+    expect([has(), tilesOf(container).length > 0]).toEqual([false, true]);
+    table.set({ filters: { channel: eq("web") } });
+    await filtered();
+    expect(has()).toBe(false);
+  });
+});
+
 describe("a search, where the server has no totals for it", () => {
   const SENTENCE = "There are no totals while you search.";
   const noSearch = () => changed((meta) => void (meta.aggregateSearch = false));

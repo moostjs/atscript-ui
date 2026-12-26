@@ -1199,6 +1199,39 @@ describe("one currency for the whole page", () => {
     expect([tile(1).text, tile(1).refText]).toEqual(["4", ""]);
   });
 
+  it("the line above the tiles goes once it is known that it has nothing to say", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const own = await openSales(rows.filter((row) => row.currency === "EUR"));
+    const { kpis, load, gate, filter } = await setup(
+      { date: "nothing" },
+      { from: own, filters: {} },
+    );
+    expect(kpis.hasHead.value).toBe(true);
+    gate.close();
+    await load();
+    // There may be more currencies yet.
+    expect(kpis.hasHead.value).toBe(true);
+    gate.open();
+    await settle();
+    expect(kpis.hasHead.value).toBe(false);
+    await filter({ country: is("eq", "nowhere") });
+    expect(kpis.hasHead.value).toBe(false);
+
+    // A filter that leaves one of several currencies moves nothing.
+    const several = await setup({ date: "nothing" }, { filters: { currency: is("eq", "EUR") } });
+    await several.load();
+    expect(several.kpis.hasHead.value).toBe(true);
+    // A date always has something to say.
+    const dated = await setup({ compare: false }, { from: own, filters: {} });
+    await dated.load();
+    expect([dated.kpis.hasHead.value, dated.kpis.period.value!.text]).toEqual([true, "All time."]);
+    // Numbers of rows alone have no currency, which is known without any answer.
+    const counts = await setup({ date: "nothing", tiles: [{ total: COUNT }] });
+    counts.gate.close();
+    await counts.load();
+    expect(counts.kpis.hasHead.value).toBe(false);
+  });
+
   it("one currency: no switch and no name for it", async () => {
     const own = await openSales(rows.filter((row) => row.currency === "EUR"));
     const { kpis, load } = await setup({}, { from: own });

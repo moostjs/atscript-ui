@@ -46,7 +46,7 @@ const kpis = useTableKpis(() => ({
   date: props.date,
   total: chosen.value,
 }));
-const { tiles, period, switches, hasLines, loading, outdated, error, hasNothing } = kpis;
+const { tiles, period, switches, hasLines, hasHead, loading, outdated, error, hasNothing } = kpis;
 const { searchNote } = kpis;
 const { state } = useTableContext();
 const { t } = useAsTexts();
@@ -74,7 +74,7 @@ const attrsOf = (kpi: Kpi) =>
     :aria-label="t('UI_KPI_TITLE')"
     :aria-busy="(loading && !outdated) || undefined"
   >
-    <div class="as-kpis-head">
+    <div v-if="hasHead" class="as-kpis-head">
       <p class="as-kpis-period" role="status">
         <template v-if="period"> <b>{{ period.text }}</b> {{ said }} </template>
       </p>

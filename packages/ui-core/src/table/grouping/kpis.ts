@@ -245,6 +245,11 @@ export interface TableKpis extends Unit, SearchNotePart {
    * the date is no timestamp: it never comes then.
    */
   hasLines: ComputedRef<boolean>;
+  /**
+   * The line above the tiles has something to say, or may have: a period or a switch. `false` as soon
+   * as it is known that it never will, whatever the user filters.
+   */
+  hasHead: ComputedRef<boolean>;
   /** Also before the first numbers. Not during a silent refresh. */
   loading: ComputedRef<boolean>;
   /** The numbers there are will be replaced: newer ones are on their way. */
@@ -961,6 +966,12 @@ export function createTableKpis(
     tiles,
     period,
     switches,
+    hasHead: computed(() => {
+      const what = asked.value;
+      if (!what || what.date) return true;
+      // Those of all rows of the page: no filter brings another one.
+      return what.choices.some((choice) => !known.value.has(choice) || hasSeveral(choice));
+    }),
     hasLines: computed(() => asked.value?.hasLine ?? isUnknown.value),
     loading,
     outdated: computed(() => loading.value && view.value !== null),

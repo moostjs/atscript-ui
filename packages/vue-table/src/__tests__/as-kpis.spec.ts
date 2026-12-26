@@ -640,6 +640,17 @@ it("the HTML of a server comes to life without a warning", async () => {
   app.unmount();
 });
 
+describe("the line above the tiles", () => {
+  it("goes when it never has anything to say", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sales = await openSalesClient(ROWS.filter(({ currency }) => currency === "EUR"));
+    const { wrapper, filter, tiles } = await open({ date: "nothing" });
+    expect([wrapper.find(".as-kpis-head").exists(), tiles().length]).toEqual([false, 4]);
+    await filter({ country: eq("DE") });
+    expect(wrapper.find(".as-kpis-head").exists()).toBe(false);
+  });
+});
+
 describe("a search, where the server has no totals for it", () => {
   const SENTENCE = "There are no totals while you search.";
 

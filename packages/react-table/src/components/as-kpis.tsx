@@ -64,20 +64,22 @@ export function AsKpis(props: AsKpisProps) {
       className={cx("as-kpis", className)}
       aria-busy={(loading && !outdated) || undefined}
     >
-      <div className="as-kpis-head">
-        {/* Always there: a screen reader hears only of what changes in it. */}
-        <p className="as-kpis-period" role="status">
-          {period && (
-            <>
-              <b>{period.text}</b>
-              {` ${[period.note, period.lines].filter(Boolean).join(" ")}`}
-            </>
-          )}
-        </p>
-        {kpis.switches.map((one) => (
-          <Switch key={one.key} of={one} />
-        ))}
-      </div>
+      {kpis.hasHead && (
+        <div className="as-kpis-head">
+          {/* Always there: a screen reader hears only of what changes in it. */}
+          <p className="as-kpis-period" role="status">
+            {period && (
+              <>
+                <b>{period.text}</b>
+                {` ${[period.note, period.lines].filter(Boolean).join(" ")}`}
+              </>
+            )}
+          </p>
+          {kpis.switches.map((one) => (
+            <Switch key={one.key} of={one} />
+          ))}
+        </div>
+      )}
       <div className="as-kpis-body">
         <div className={cx("as-kpis-tiles", outdated && "as-kpis-busy")}>
           {kpis.tiles.map((kpi) => {

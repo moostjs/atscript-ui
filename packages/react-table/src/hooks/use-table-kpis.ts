@@ -33,6 +33,11 @@ export interface UseTableKpisReturn {
   switches: KpiSwitch[];
   /** The tiles have a line, or a place for it. `false`: the server has no groups by month. */
   hasLines: boolean;
+  /**
+   * The line above the tiles has something to say, or may have: `period` or `switches`. `false` as
+   * soon as it is known that it never will, whatever the user filters.
+   */
+  hasHead: boolean;
   /** Also before the first numbers. Not during a silent refresh. */
   loading: boolean;
   /** The numbers there are will be replaced: newer ones are on their way. */
