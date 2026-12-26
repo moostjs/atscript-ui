@@ -5,7 +5,11 @@ import type { GroupingField, GroupingTotal, TableGrouping } from "./types";
 /** A total as text: `sum(revenue)`, `count(*)`. */
 export const totalKey = (total: GroupingTotal): string => `${total.fn}(${total.field})`;
 
-/** A level as text: `country`, `soldAt:month`. */
+/**
+ * A level as text: `country`, `soldAt:month`.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
 export const levelKey = ({ field, period }: GroupingField): string =>
   period ? `${field}:${period}` : field;
 

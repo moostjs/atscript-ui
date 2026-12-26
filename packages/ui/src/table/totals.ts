@@ -11,10 +11,18 @@ import type { PeriodUnit, TableTotalsSupport, TotalFn } from "./totals-types";
 import type { ColumnDef, ColumnValueKind, FieldMeta, MetaResponse } from "./types";
 import { NUMERIC_VALUE_KINDS } from "./value-kind";
 
-/** Every {@link TotalFn}, in the order a choice lists them. */
+/**
+ * Every {@link TotalFn}, in the order a choice lists them.
+ *
+ * @internal Shared with `@atscript/ui-table`.
+ */
 export const TOTAL_FNS: readonly TotalFn[] = ["sum", "avg", "min", "max", "count", "countDistinct"];
 
-/** Every {@link PeriodUnit}, the shortest first. */
+/**
+ * Every {@link PeriodUnit}, the shortest first.
+ *
+ * @internal Shared with `@atscript/ui-table`.
+ */
 export const PERIOD_UNITS: readonly PeriodUnit[] = [
   "hour",
   "day",
