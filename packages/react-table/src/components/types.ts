@@ -16,6 +16,7 @@ import type { FilterExpr } from "@uniqu/core";
 import type { AsRow } from "../hooks/table-types";
 import type { UseAsExportButtonReturn } from "../hooks/use-as-export-button";
 import type { UseAsExportDialogOptions } from "../hooks/use-as-export-dialog";
+import type { AsQuickViewProps } from "./as-quick-view";
 import type { UseAsChartShownReturn, UseTableChartReturn } from "../hooks/use-table-chart";
 
 /** One cell, for a function of `cells`. */
@@ -211,6 +212,8 @@ export interface AsTableControls {
   groupRowsDialog?: ComponentType<AsGroupRowsDialogProps> | null | undefined;
   /** The settings before an export of `<AsExportButton>`. `null`: the button exports at once. */
   exportDialog?: ComponentType<AsExportDialogProps> | null | undefined;
+  /** The window of the quick view (`quickView` of the table), for one with `useAsQuickView()`. */
+  quickView?: ComponentType<AsQuickViewProps> | null | undefined;
   /**
    * The drawing of each `<AsChart>`, not its head. Default: `AsChartBars`, `AsChartColumns`,
    * `AsChartLine` or `AsChartPie`, by the type of the chart.

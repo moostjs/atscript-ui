@@ -25,6 +25,12 @@ export type {
   PresetSurface,
   QueryErrorKind,
   QuerySelection,
+  OpenQuickViewOptions,
+  QuickViewContent,
+  QuickViewEntry,
+  QuickViewLink,
+  QuickViewMap,
+  QuickViewSettings,
   ReactiveTableState,
   ResolvedRowActions,
   RowActionsColumnPlacement,
@@ -118,6 +124,12 @@ export interface TAsTableControls {
    * `AsExportDialog`.
    */
   exportDialog?: Component | null;
+
+  /**
+   * The window of the quick view (`quick-view` of the table): one of yours takes what it shows from
+   * `useAsQuickView()`. `null` leaves it out. Default `AsQuickView`.
+   */
+  quickView?: Component | null;
 
   /**
    * The drawing of every `<AsChart>`, with the props {@link AsChartDrawingProps}. Default:

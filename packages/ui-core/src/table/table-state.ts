@@ -113,6 +113,7 @@ import { collectIdentifiers, type PromptCtx } from "./trigger-action";
 import type { CellLocaleRefs } from "../locale/cell-locale";
 import { createAskApp, type AskApp } from "../ask-app";
 import { createCellBindings } from "./cell-bindings";
+import type { QuickViewMap } from "./quick-view";
 import { createCellStatus, type CellStatusMap } from "./status";
 import { createValuePickers } from "./value-pickers";
 import { writeAs } from "./url-query-owner";
@@ -651,6 +652,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   // Renderer-owned: pushed in by `<AsTable>` / `<AsWindowTable>` watchers.
   const cellStatusMap = shallowRef<CellStatusMap>();
+  const quickViewMap = shallowRef<QuickViewMap>();
   const cellStatus = createCellStatus(() => cellStatusMap.value, askApp);
   const rowDelete = ref<boolean | RowDeleteOpt>(false);
   const includeActions = ref(false);
@@ -1939,6 +1941,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     cellBindings,
     cellStatusMap,
     cellStatus,
+    quickViewMap,
     valuePickers,
     resolveHref: (url) => (resolveHref && linkKindOf(url) === "path" ? resolveHref(url) : url),
     isPkSelected,

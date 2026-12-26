@@ -20,6 +20,7 @@ import {
   TableOverlay,
   TableStatus,
 } from "./internal/table-parts";
+import { TableQuickView } from "./internal/table-quick-view";
 import { TableRow } from "./internal/table-row";
 import { WindowScrollbar } from "./internal/window-scrollbar";
 
@@ -42,6 +43,8 @@ export function AsWindowTable<TRow extends Record<string, any> = AsRow>(
     renderError,
     renderEmpty,
     renderSelectionBanner,
+    renderQuickViewContent,
+    renderQuickViewFooter,
     loadingIndicator,
     headless,
     className,
@@ -73,6 +76,12 @@ export function AsWindowTable<TRow extends Record<string, any> = AsRow>(
         <WindowScrollbar />
       </div>
       <TableOverlay>{loadingIndicator}</TableOverlay>
+      {options.quickView && (
+        <TableQuickView
+          renderContent={renderQuickViewContent}
+          renderFooter={renderQuickViewFooter}
+        />
+      )}
     </div>
   );
 }

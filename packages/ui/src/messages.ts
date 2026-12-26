@@ -122,6 +122,12 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_TABLE_VIEW_OBJECT: "View object",
   UI_TABLE_ROWS_ONE: "{count} row",
   UI_TABLE_ROWS: "{count} rows",
+  // The quick view of a record a cell names
+  UI_TABLE_QUICK_VIEW_OF: "Quick view of {name}",
+  UI_TABLE_QUICK_VIEW_OPEN: "Open {record}",
+  UI_TABLE_QUICK_VIEW_LOADING: "Loading…",
+  UI_TABLE_QUICK_VIEW_NONE: "There is nothing to show here.",
+  UI_TABLE_QUICK_VIEW_FAILED: "This could not be loaded.",
   // Column menu
   UI_TABLE_SORT: "Sort",
   UI_TABLE_ASCENDING: "Ascending",

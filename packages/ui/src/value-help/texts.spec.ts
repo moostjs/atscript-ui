@@ -705,3 +705,50 @@ describe("reads that ask nothing or ask again", () => {
     expect(valueHelpText(regions, "N", { texts })?.text).toBe("North");
   });
 });
+
+describe("the one record of a code", () => {
+  const options = { url: "/attribute-options", targetField: "value" };
+  const sizes: ValueHelpInfo = { ...options, filter: { attribute: "size" } };
+
+  it("is read by its key, with the fields the user may read, and shared with an equal read", async () => {
+    const source = valueHelpSource(authors);
+    const both = [source.record(1, ["name", "bio", "secret"]), source.record(1, ["name", "bio"])];
+    expect(await Promise.all(both)).toEqual([ROWS["/authors"][0], ROWS["/authors"][0]]);
+    await source.record(1, ["name", "bio"]);
+    expect(queries).toHaveLength(1);
+    expect(queries[0].request).toEqual({
+      filter: { id: 1 },
+      controls: { $select: ["id", "name", "bio"], $limit: 2 },
+    });
+    invalidateValueHelpCache();
+    await source.record(1, ["name", "bio"]);
+    expect(queries).toHaveLength(2);
+  });
+
+  it("keeps to the scope of the binding", async () => {
+    expect(await valueHelpSource(sizes).record("M", ["label"])).toMatchObject({ label: "Medium" });
+    expect(queries[0].request.filter).toEqual({ $and: [{ attribute: "size" }, { value: "M" }] });
+  });
+
+  // WHY: a code that is no key names several rows; the first would be a wrong record.
+  it("is null for an unknown code and for one of several rows", async () => {
+    expect(await valueHelpSource(authors).record(99)).toBeNull();
+    expect(await valueHelpSource(options).record("M", ["label"])).toBeNull();
+  });
+
+  it("gives the text of the code to the tables", async () => {
+    await loadValueHelpTexts(authors, [2]);
+    ROWS["/authors"][1].name = "Rob";
+    try {
+      await valueHelpSource(authors).record(2, ["name"]);
+      expect(valueHelpText(authors, 2)?.text).toBe("Rob");
+    } finally {
+      ROWS["/authors"][1].name = "Bob";
+    }
+  });
+
+  it("rejects with the error of the server", async () => {
+    failing.add("/authors");
+    await expect(valueHelpSource(authors).record(1)).rejects.toThrow("403");
+  });
+});

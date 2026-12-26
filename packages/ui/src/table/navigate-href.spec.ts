@@ -1,6 +1,6 @@
 import type { TDbActionInfo } from "@atscript/db-client";
 import { describe, expect, it } from "vitest";
-import { navigateHrefFor } from "./navigate-href";
+import { fillHref, navigateHrefFor } from "./navigate-href";
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -74,5 +74,13 @@ describe("navigateHrefFor — delegated actions (idMap, since 0.1.147)", () => {
   it("has no link when the row lacks a mapped path", () => {
     const a = action({ idMap: { id: "issueId" } });
     expect(navigateHrefFor(a, { taskId: 7 }, [])).toBeUndefined();
+  });
+});
+
+describe("fillHref", () => {
+  it("fills in the encoded key as the address of an action does", () => {
+    expect(fillHref("/customers/$1?back=$1", { id: "a/b $&" }, ["id"])).toBe(
+      "/customers/a%2Fb%20%24%26?back=a%2Fb%20%24%26",
+    );
   });
 });

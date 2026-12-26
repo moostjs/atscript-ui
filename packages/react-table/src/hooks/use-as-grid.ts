@@ -39,6 +39,7 @@ import {
   type EnterAction,
   type LocalRows,
   type QuerySelection,
+  type QuickViewMap,
   type ReactiveTableState,
   type RowActionsColumnPlacement,
   type RowDeleteOpt,
@@ -139,6 +140,12 @@ export interface AsGridOptions<TRow extends Record<string, any> = AsRow> {
    * colour and icon; one of yours asks `useCellStatus(row, column)`.
    */
   cellStatus?: CellStatusMap<TRow> | undefined;
+  /**
+   * The columns whose cells open a quick view of the record they name, by column path: `true` for the
+   * facts that its model marks (`@ui.dict.*`), a list of fields, or `{ fields, href, name, hover }`:
+   * `quickView={{ customerId: { href: "/customers/$1" }, productId: ["price", "stock"] }}`.
+   */
+  quickView?: QuickViewMap | undefined;
   /**
    * The status of a row: a mark at its side. A screen reader does not say it: show the column it
    * comes from, too.
@@ -344,6 +351,8 @@ export interface GridCore extends Unit {
   cellStatus: (row: AsRow, column: ColumnDef) => UiStatusInfo | undefined;
   /** The columns with a function in `cellStatus`. */
   statusPaths: ComputedRef<readonly string[]>;
+  /** The columns with an entry in `quickView`. */
+  quickViewPaths: ComputedRef<readonly string[]>;
   /** The `rows` of its options. */
   givenRows?: OwnRows | undefined;
   /** Heights of the rows left out above and below, in px. */
@@ -388,6 +397,14 @@ export interface GridRows extends Unit {
   press?: (index: number) => void;
 }
 
+/** The columns with an entry in `map`: the same list while they are the same. */
+const pathsOf = (map: () => Readonly<Record<string, unknown>> | undefined) =>
+  computed((before: readonly string[] | undefined) => {
+    const now = map() ?? {};
+    const paths = Object.keys(now).filter((path) => now[path]);
+    return before && arraysEqual(before, paths) ? before : paths;
+  });
+
 const rowAt = (view: AsRowView) => ({ row: view.row!, index: view.index });
 
 /** The grid around the rows `makeRows` gives. */
@@ -406,6 +423,7 @@ export function createGrid(
     rowDelete: () => options.rowDelete,
     rowSelectable: () => followSelectable(functions, options, state),
     cellStatus: () => cellStatusMap.value,
+    quickView: () => options.quickView,
     columns: () => options.columns,
     window,
   });
@@ -491,10 +509,8 @@ export function createGrid(
     own,
     functions: ofTable,
     cellStatus: createCellStatus(() => cellStatusMap.value, state.askApp),
-    statusPaths: computed((before) => {
-      const paths = Object.keys(cellStatusMap.value ?? {});
-      return before && arraysEqual(before, paths) ? before : paths;
-    }),
+    statusPaths: pathsOf(() => cellStatusMap.value),
+    quickViewPaths: pathsOf(() => options.quickView),
     givenRows: rows.givenRows,
     spacers: rows.spacers ?? computed(() => NO_SPACERS),
     activeRowId: rows.activeRowId,

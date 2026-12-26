@@ -387,6 +387,8 @@ export {
   isPickerDeclined,
   resolveValueHelp,
   resetValueHelpCache,
+  /** @internal Shared with `@atscript/ui-core`. */
+  readsField,
   // Texts of codes bound to a dictionary and the words a value shows as
   valueHelpText,
   loadValueHelpTexts,
@@ -459,7 +461,7 @@ export type { DateValue } from "./shared/to-date";
 export { getSortableColumns, getFilterableColumns, getColumn } from "./table/column-resolver";
 
 // ── Navigate-action href (render-time `$1` interpolation) ───
-export { navigateHrefFor } from "./table/navigate-href";
+export { fillHref, navigateHrefFor } from "./table/navigate-href";
 
 // ── Model nav routes (metadata-driven app navigation) ───────
 export { buildModelRoutes } from "./nav/model-routes";

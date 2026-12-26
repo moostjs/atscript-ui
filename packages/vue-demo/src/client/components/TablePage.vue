@@ -377,6 +377,7 @@ watch(
             :row-delete="canDeleteRows"
             :cell-status="tableMeta?.cellStatus"
             :row-status="tableMeta?.rowStatus"
+            :quick-view="tableMeta?.quickView"
             :column-menu="columnMenu"
           />
           <AsTable
@@ -387,6 +388,7 @@ watch(
             :row-delete="canDeleteRows"
             :cell-status="tableMeta?.cellStatus"
             :row-status="tableMeta?.rowStatus"
+            :quick-view="tableMeta?.quickView"
             :column-menu="columnMenu"
             :row-actions-column="actionsColumn"
             sticky-header

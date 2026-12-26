@@ -264,7 +264,7 @@ describe("how often the functions are asked", () => {
 
 it("`resolveCellComponent` gives a cell with the status to a table of the app's own markup", () => {
   const types = createDefaultCellTypes();
-  const state = { cellStatusMap: shallowRef(STATUS) } as never;
+  const state = { cellStatusMap: shallowRef(STATUS), quickViewMap: shallowRef() } as never;
   const [id, , stock] = COLUMNS;
   expect(resolveCellComponent(stock!, { types } as never)).toBe(types.number);
   expect(resolveCellComponent(id!, { types, state } as never)).toBe(types.text);

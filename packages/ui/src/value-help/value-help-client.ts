@@ -110,7 +110,8 @@ function requestKey(request: Record<string, unknown>): string | undefined {
   }
 }
 
-function sharedQuery(
+/** The rows of a read of a dictionary, shared with equal ones ({@link setValueHelpCacheTtl}). */
+export function sharedQuery(
   client: ClientLike,
   request: Record<string, unknown>,
 ): Promise<Record<string, unknown>[]> {

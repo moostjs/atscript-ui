@@ -133,39 +133,42 @@ Only `rows`, `forceFilters`, `forceSorters`, `alwaysSelected`, `timeZone`, `week
 
 The rows of one page, as a `<table>`.
 
-| Prop                    | Default          | Meaning                                                                                                                                                                                                     |
-| ----------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rows`                  | the loaded ones  | Other rows to show, for example sorted by you                                                                                                                                                               |
-| `columns`               | the visible ones | Other columns                                                                                                                                                                                               |
-| `select`                | `"none"`         | `"single"`, or `"multi"` with checkboxes: [Select Rows](/tables/selection)                                                                                                                                  |
-| `selectOn`              | `"row"`          | `"control"`: only the checkbox selects, a click on the row does not                                                                                                                                         |
-| `rowSelectable`         | all rows         | `(row, context) => true`, `false`, or a text that says why not                                                                                                                                              |
-| `enterAction`           | `"main-action"`  | What Enter does (type `EnterAction`). `"main-action"`: the same as a click selects the row, or opens it if clicks do not select. `"toggle-select"` always selects. `"passthrough"`: nothing                 |
-| `rowDelete`             | `false`          | Adds an action that deletes the row. `true`, or a [`RowDeleteOpt`](#rowdeleteopt)                                                                                                                           |
-| `rowActionsColumn`      | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                                       |
-| `rowClass`              | —                | `(row, context) => "is-late"`                                                                                                                                                                               |
-| `rowAttrs`              | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                                         |
-| `cellStatus`            | —                | `{ stock: (row) => (row.stock < 10 ? "warning" : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))                         |
-| `rowStatus`             | —                | `(row) => (row.late ? "error" : undefined)`: a mark at the side of the row                                                                                                                                  |
-| `onRowClick`            | —                | `(row, event)`                                                                                                                                                                                              |
-| `onRowDoubleClick`      | —                | `(row, event)`. To open a row, take `onMainAction` of the table: Enter calls it too                                                                                                                         |
-| `columnMenu`            | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                                             |
-| `reorderable`           | `true`           | Users can drag columns to another place                                                                                                                                                                     |
-| `resizable`             | `true`           | Users can drag the width of a column                                                                                                                                                                        |
-| `columnMinWidth`        | `48`             | The smallest width in px                                                                                                                                                                                    |
-| `stickyHeader`          | `true`           | The header stays while the rows scroll                                                                                                                                                                      |
-| `virtualRowHeight`      | —                | The height of a row in px. With it only the rows in view are drawn: for [very long pages](/tables/pagination#very-long-pages)                                                                               |
-| `virtualOverscan`       | `5`              | Then: how many rows more are drawn above and below                                                                                                                                                          |
-| `headless`              | `false`          | No [header](/tables/customization#headless)                                                                                                                                                                 |
-| `className`             | —                | For the element around the table                                                                                                                                                                            |
-| `cells`, `headers`      | —                | [What goes into single columns](#definecells), by path                                                                                                                                                      |
-| `renderSelectCell`      | a checkbox       | [A control of your own](/tables/selection#custom-selection-controls). Gets `row`, `index`, `selected`, `selectable`, `reason` and `toggle()` (type `AsSelectCellState`)                                     |
-| `renderSelectHeader`    | a checkbox       | Gets `state` (`"none"`, `"some"`, `"all"`, or `undefined` when there is nothing to select), `toggle()`, `selectedCount`, `mode`, `canSelectAllMatching`, `selectAllMatching()` (type `AsSelectHeaderState`) |
-| `renderSelectionBanner` | ours             | The line that offers all matching rows. Gets the result of [`useAsSelectionBanner()`](/api/react-table-state#useasselectionbanner)                                                                          |
-| `renderEmpty`           | a text           | No rows. Gets `searchTerm`, `hasActiveFilters` and `clearFilters()` (type `AsTableEmptyState`)                                                                                                              |
-| `renderError`           | a text           | A failure. Gets `error` and `retry()` (type `AsTableErrorState`)                                                                                                                                            |
-| `loadingIndicator`      | a bar            | Over the rows while new ones are loaded                                                                                                                                                                     |
-| `lastRow`               | —                | Below the rows, in the box that scrolls: a sentinel that [loads more](/tables/pagination)                                                                                                                   |
+| Prop                     | Default          | Meaning                                                                                                                                                                                                     |
+| ------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`                   | the loaded ones  | Other rows to show, for example sorted by you                                                                                                                                                               |
+| `columns`                | the visible ones | Other columns                                                                                                                                                                                               |
+| `select`                 | `"none"`         | `"single"`, or `"multi"` with checkboxes: [Select Rows](/tables/selection)                                                                                                                                  |
+| `selectOn`               | `"row"`          | `"control"`: only the checkbox selects, a click on the row does not                                                                                                                                         |
+| `rowSelectable`          | all rows         | `(row, context) => true`, `false`, or a text that says why not                                                                                                                                              |
+| `enterAction`            | `"main-action"`  | What Enter does (type `EnterAction`). `"main-action"`: the same as a click selects the row, or opens it if clicks do not select. `"toggle-select"` always selects. `"passthrough"`: nothing                 |
+| `rowDelete`              | `false`          | Adds an action that deletes the row. `true`, or a [`RowDeleteOpt`](#rowdeleteopt)                                                                                                                           |
+| `rowActionsColumn`       | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                                       |
+| `rowClass`               | —                | `(row, context) => "is-late"`                                                                                                                                                                               |
+| `rowAttrs`               | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                                         |
+| `cellStatus`             | —                | `{ stock: (row) => (row.stock < 10 ? "warning" : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))                         |
+| `rowStatus`              | —                | `(row) => (row.late ? "error" : undefined)`: a mark at the side of the row                                                                                                                                  |
+| `quickView`              | —                | `{ customerId: { href: "/customers/$1" }, officeId: true }`: a press on the name opens [the key facts of the record](/tables/quick-view) (type [`QuickViewMap`](#quickviewmap))                             |
+| `onRowClick`             | —                | `(row, event)`                                                                                                                                                                                              |
+| `onRowDoubleClick`       | —                | `(row, event)`. To open a row, take `onMainAction` of the table: Enter calls it too                                                                                                                         |
+| `columnMenu`             | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                                             |
+| `reorderable`            | `true`           | Users can drag columns to another place                                                                                                                                                                     |
+| `resizable`              | `true`           | Users can drag the width of a column                                                                                                                                                                        |
+| `columnMinWidth`         | `48`             | The smallest width in px                                                                                                                                                                                    |
+| `stickyHeader`           | `true`           | The header stays while the rows scroll                                                                                                                                                                      |
+| `virtualRowHeight`       | —                | The height of a row in px. With it only the rows in view are drawn: for [very long pages](/tables/pagination#very-long-pages)                                                                               |
+| `virtualOverscan`        | `5`              | Then: how many rows more are drawn above and below                                                                                                                                                          |
+| `headless`               | `false`          | No [header](/tables/customization#headless)                                                                                                                                                                 |
+| `className`              | —                | For the element around the table                                                                                                                                                                            |
+| `cells`, `headers`       | —                | [What goes into single columns](#definecells), by path                                                                                                                                                      |
+| `renderSelectCell`       | a checkbox       | [A control of your own](/tables/selection#custom-selection-controls). Gets `row`, `index`, `selected`, `selectable`, `reason` and `toggle()` (type `AsSelectCellState`)                                     |
+| `renderSelectHeader`     | a checkbox       | Gets `state` (`"none"`, `"some"`, `"all"`, or `undefined` when there is nothing to select), `toggle()`, `selectedCount`, `mode`, `canSelectAllMatching`, `selectAllMatching()` (type `AsSelectHeaderState`) |
+| `renderSelectionBanner`  | ours             | The line that offers all matching rows. Gets the result of [`useAsSelectionBanner()`](/api/react-table-state#useasselectionbanner)                                                                          |
+| `renderQuickViewContent` | the facts        | In a [quick view](/tables/quick-view#footer). Gets [`QuickViewContent`](#quickviewcontent)                                                                                                                  |
+| `renderQuickViewFooter`  | —                | Below the facts, once the record is there. Gets the same                                                                                                                                                    |
+| `renderEmpty`            | a text           | No rows. Gets `searchTerm`, `hasActiveFilters` and `clearFilters()` (type `AsTableEmptyState`)                                                                                                              |
+| `renderError`            | a text           | A failure. Gets `error` and `retry()` (type `AsTableErrorState`)                                                                                                                                            |
+| `loadingIndicator`       | a bar            | Over the rows while new ones are loaded                                                                                                                                                                     |
+| `lastRow`                | —                | Below the rows, in the box that scrolls: a sentinel that [loads more](/tables/pagination)                                                                                                                   |
 
 `context` is a [`RowHookContext`](#rowhookcontext). For the type of a row, write `<AsTable<Order> …>`; without it a row is an `AsRow`, a `Record<string, unknown>`. The rows have only the fields that were loaded: see [Fields a Cell Needs](/tables/extra-fields).
 
@@ -300,6 +303,22 @@ A word with the color and the icon of a status: `<AsStatusBadge status="error">O
 
 `children` is the word. Without it, the badge shows `text`, else the name of the status. Other attributes go to its element (type `AsStatusBadgeProps`).
 
+### `<AsQuickView>` {#asquickview}
+
+The window of a [quick view](/tables/quick-view). `<AsTable>` and `<AsWindowTable>` bring it; [a table of your own](/tables/own-ui) puts it once inside `<AsTableRoot>`. Its props `renderContent`, in place of the facts, and `renderFooter`, below them, get the [`QuickViewContent`](#quickviewcontent) (type `AsQuickViewProps`).
+
+### `<AsFacts>` {#asfacts}
+
+Some fields of one record, each with its label, written as a table writes them: `<AsFacts type={Customer} row={customer} />`. It needs no table around it. Other attributes go to its element (type `AsFactsProps`).
+
+| Prop      | Default                    | Meaning                                                                                                     |
+| --------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `type`    | —                          | The type of the record, imported from its `.as` file                                                        |
+| `row`     | —                          | The record. Without it, the labels stand there alone                                                        |
+| `fields`  | those with `@ui.dict.attr` | The paths of the fields, in this order                                                                      |
+| `facts`   | —                          | In place of these three: labels and texts of your own, or from [`recordFacts()`](/api/ui-table#recordfacts) |
+| `loading` | `false`                    | A pale bar in the place of each missing value                                                               |
+
 ## Options in detail {#option-types}
 
 ### `RowActionsConfig` {#rowactionsconfig}
@@ -364,6 +383,45 @@ interface RowHookContext {
 }
 ```
 
+### `QuickViewMap`, `QuickViewSettings` {#quickviewmap}
+
+The prop `quickView`. Guide: [Quick View of a Record](/tables/quick-view#settings).
+
+```typescript
+/** By the path of the column. */
+type QuickViewMap = { readonly [path: string]: QuickViewEntry };
+/** `true`: the facts that the model marks. A list: these fields. `null`, `false`: none. */
+type QuickViewEntry = boolean | readonly string[] | QuickViewSettings | null | undefined;
+
+interface QuickViewSettings {
+  /** Default: the fields with `@ui.dict.attr`. */
+  fields?: readonly string[] | undefined;
+  /** The record's page: `"/customers/$1"`, or a function of the key. */
+  href?: string | ((key: any) => string | null | undefined) | undefined;
+  /** What the name opens. Default `"view"`. */
+  name?: "view" | "link" | undefined;
+  /** Also when the mouse rests on the name. */
+  hover?: boolean | undefined;
+}
+```
+
+### `QuickViewContent` {#quickviewcontent}
+
+What a quick view shows now: what `renderQuickViewContent` and `renderQuickViewFooter` get, and `content` of [`useAsQuickView()`](/api/react-table-state#useasquickview).
+
+| Member          | What it is                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `row`, `column` | The row and the column of the name that opened it                                                                                           |
+| `phase`         | `"wait"` for the first 150 ms, `"loading"`, `"ready"`; `"none"`: there is no such record, or it is not for this user; `"failed"`: ask again |
+| `title`         | The name                                                                                                                                    |
+| `description`   | The line below it. `null` while it loads, `undefined` when there is none                                                                    |
+| `facts`         | The facts (type [`Fact`](/api/ui-table#recordfacts)): `path`, `label` and `text`, which is `undefined` while it loads                       |
+| `record`        | The fields read of the record; `undefined` until it is there                                                                                |
+| `link`          | `href` and `text` ("Open customer") of the record's page, if the column has an address (type `QuickViewLink`)                               |
+| `id`            | Another number for each record it opens                                                                                                     |
+| `anchor`        | The element that opened it                                                                                                                  |
+| `byHover`       | The mouse alone opened it, so it goes with the mouse                                                                                        |
+
 ### `CellStatusMap`, `UiStatus` {#cellstatusmap}
 
 The props `cellStatus` and `rowStatus`. Guide: [The status of cells and rows](/tables/customization#status).
@@ -408,6 +466,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `groupingConfig`                                                                    | `AsGroupingConfigProps`  | `value` (a [`TableGrouping`](/api/ui-table#tablegrouping)), `onChange(grouping)`                                                                                                                                                                               |
 | `groupRowsDialog`                                                                   | `AsGroupRowsDialogProps` | `open`, `onOpenChange(open)`, `row`, `filter`, `onCloseAutoFocus(event)`, which puts the focus back on the group                                                                                                                                               |
 | `exportDialog`                                                                      | `AsExportDialogProps`    | `exporter` (what [`useAsExportButton()`](/api/react-table-state#useasexportbutton) gives; `open` tells whether to show it), `choice`, `onChoiceChange(choice)`                                                                                                 |
+| `quickView`                                                                         | `AsQuickViewProps`       | `renderContent`, `renderFooter`. It takes what it shows from [`useAsQuickView()`](/api/react-table-state#useasquickview). `null`: no window                                                                                                                    |
 | `chart`                                                                             | `AsChartDrawingProps`    | `chart`, `type`, `labelledby`, `shown`, `show(point)`, `trendId` (the element with the text of the trend, for `aria-describedby` of the list): see [Another drawing](/tables/own-charts#drawing)                                                               |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | —                        | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/react-table-state#dialog-hooks)                                                                                                                                             |
 

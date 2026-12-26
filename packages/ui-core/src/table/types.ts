@@ -1,4 +1,5 @@
 import type { AskApp } from "../ask-app";
+import type { QuickViewMap } from "./quick-view";
 import type { CellStatusMap, UiStatusInfo } from "./status";
 import type {
   HTMLAttributes,
@@ -964,6 +965,11 @@ export interface ReactiveTableState extends TableStateMethods {
     row: Record<string, unknown>,
     column: Pick<ColumnDef, "path">,
   ) => UiStatusInfo | undefined;
+  /**
+   * The columns whose cells open a quick view of the record they name: `quickView` of `<AsTable>` /
+   * `<AsWindowTable>`, which write it.
+   */
+  quickViewMap: Ref<QuickViewMap | undefined>;
   /** The value pickers of the table's filters — see {@link TableValuePickers}. */
   valuePickers: TableValuePickers;
   /**

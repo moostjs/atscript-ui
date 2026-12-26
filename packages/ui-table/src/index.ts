@@ -436,6 +436,8 @@ export {
 } from "./cells/cell-text";
 // The same text from the type alone: a mail, a list of changes, a PDF
 export { formatFieldValue } from "./cells/field-value";
+// Some fields of one record as names and texts
+export { factFields, markedFacts, recordFacts, type Fact } from "./cells/facts";
 
 // ── Export (CSV writer + paging iterator) ──────────────────
 export type { CsvOptions, ExportScalar } from "./export/csv";

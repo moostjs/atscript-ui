@@ -78,6 +78,11 @@ interface ValueHelpSource {
   readonly search: (opts?: Omit<ValueHelpSearchOptions, "info">) => Promise<ValueHelpResult>;
   /** A page of the dictionary, for the `queryFn` of a table. */
   readonly pages: (query: Uniquery, page: number, size: number) => Promise<PageResult>;
+  /** The one record of a code: its key and `fields`. `null` when there is none, or more than one. */
+  readonly record: (
+    value: unknown,
+    fields?: readonly string[],
+  ) => Promise<Record<string, unknown> | null>;
 }
 
 interface ValueHelpResult {

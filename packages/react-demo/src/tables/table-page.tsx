@@ -138,6 +138,7 @@ function Loaded({ path, label }: TablePageProps) {
           rowDelete: canWrite && !demo.noRowDelete,
           cellStatus: demo.cellStatus,
           rowStatus: demo.rowStatus,
+          quickView: demo.quickView,
           columnMenu: demo.columnMenu ?? DEFAULT_COLUMN_MENU,
         }}
       />
@@ -150,7 +151,13 @@ interface RowsProps {
   demo: Partial<DemoTable>;
   options: Pick<
     AsTableProps,
-    "select" | "rowSelectable" | "rowDelete" | "columnMenu" | "cellStatus" | "rowStatus"
+    | "select"
+    | "rowSelectable"
+    | "rowDelete"
+    | "columnMenu"
+    | "cellStatus"
+    | "rowStatus"
+    | "quickView"
   >;
 }
 

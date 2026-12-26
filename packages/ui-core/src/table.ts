@@ -288,6 +288,24 @@ export {
   type UiStatusAnswer,
   type UiStatusInfo,
 } from "./table/status";
+export {
+  quickViewOf,
+  type OpenQuickViewOptions,
+  type QuickView,
+  type QuickViewContent,
+  type QuickViewEntry,
+  type QuickViewLink,
+  type QuickViewMap,
+  type QuickViewSettings,
+} from "./table/quick-view";
+export {
+  createQuickViewName,
+  readQuickViewName,
+  type QuickViewName,
+  type QuickViewNameState,
+} from "./table/quick-view-name";
+export { createLazyParts, type LazyParts } from "./table/lazy-parts";
+export { runQuickViewWindow } from "./table/quick-view-window";
 export { logTableError } from "./ask-app";
 export {
   createLocalDraft,

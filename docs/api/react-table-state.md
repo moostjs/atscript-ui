@@ -220,7 +220,7 @@ The options are the props of [`<AsTable>`](/api/react-table#astable) that say ho
 | `useAsSelectAll(grid)`                          | What `renderSelectHeader` gets, and `controlProps` for the checkbox                                                                                     |
 | `useAsTableRows(grid)`                          | `rows`, one [`AsRowView`](#asrowview) for each; `bodyProps` for the `<tbody>`; `spaceAbove` and `spaceBelow`, the height of the rows that are not drawn |
 | `useAsTableStatus(grid)`                        | `kind`: `"error"`, `"empty"` or `undefined`. `error`, `retry`, `searchTerm`, `noMatchText`, `hasActiveFilters`, `clearFilters`                          |
-| `useAsCellComponents(columns, grid?)`           | The component of each column, by path, from `types` and `components`. With the grid, our cells show its `cellStatus`                                    |
+| `useAsCellComponents(columns, grid?)`           | The component of each column, by path, from `types` and `components`. With the grid, our cells follow its `cellStatus` and `quickView`                  |
 | `useAsTableMaps()`                              | `types`, `components`, `controls` and the maps for forms, as `<AsTableRoot>` got them                                                                   |
 | `useAsControls({ filterField: AsFilterField })` | The component of the app for a part, else the given one                                                                                                 |
 
@@ -343,7 +343,7 @@ For an input outside of the table, such as a search box: the arrow keys move thr
 function useTableRenderer(given: UseTableRendererOptions, table?: AsTableHandle): ColumnDef[];
 ```
 
-For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), what values mean (`cellStatus`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
+For rows that you draw without `useAsTableGrid()`: tells the table how they are selected (`select`, required, and `rowSelectable`), what values mean (`cellStatus`), which cells open a [quick view](/tables/quick-view) (`quickView`), about the actions of the rows (`rowActionsColumn`, `rowDelete`), other `columns`, and with `window: true` that rows are loaded while the user scrolls. Returns the columns to draw. **Once for each table.**
 
 ## Texts and language {#value-texts}
 
@@ -1162,6 +1162,59 @@ function useAsFullNames(): void;
 Shows the whole of a name that is cut off in a small bubble: for a mouse that rests, at the focus of the keyboard and at a long tap. The text needs the attribute `data-as-name`, and what it belongs to, such as a row or a button, `data-as-name-box`. The bubble has the class `as-name-bubble`. It is one for the whole page, however many components call this.
 
 `useAsGroupsStatus(groups)` says what to show in place of the groups, an error or that nothing matches, as `useAsTableStatus()` does for rows.
+
+## Quick view {#quick-view}
+
+### `useAsQuickView()` {#useasquickview}
+
+```typescript
+function useAsQuickView(table?: AsTableHandle): UseAsQuickViewReturn;
+```
+
+The [quick view](/tables/quick-view) of the table, for [a window of your own](/tables/quick-view#own-window). All parts of a table share one, which shows one record at a time.
+
+| Member                        | What it is                                                                                                                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`                     | [`QuickViewContent`](/api/react-table#quickviewcontent); `null` while it is closed                                                                                                                  |
+| `open(row, column, options?)` | Opens it for the record that the cell names. `options` (`OpenQuickViewOptions`): `anchor` is the element that it stands beside and that gets the focus back, `byHover` leaves the focus where it is |
+| `close()`                     | Closes it                                                                                                                                                                                           |
+| `retry()`                     | Reads the record again, in the phase `"failed"`                                                                                                                                                     |
+| `onLinkClick(event)`          | For the link to `content.link.href`: a plain click goes through [your router](/tables/action-links), any other is the browser's                                                                     |
+
+### `useAsQuickViewWindow()` {#useasquickviewwindow}
+
+```typescript
+function useAsQuickViewWindow(table?: AsTableHandle): RefCallback<HTMLDialogElement>;
+```
+
+Returns the `ref` that makes a `<dialog popover="manual" tabIndex={-1}>` of your own behave [like ours](/tables/quick-view#own-window). Put it on the page while there is a `content`, with `content.id` as its `key`.
+
+### `useAsFacts()` {#useasfacts}
+
+```typescript
+function useAsFacts(
+  type: TAtscriptAnnotatedType | undefined,
+  row: object | null | undefined,
+  fields?: readonly string[],
+): readonly Fact[];
+```
+
+What [`<AsFacts>`](/tables/quick-view#as-facts) shows, for markup of your own: each [`Fact`](/api/ui-table#recordfacts) has `path`, `label` and `text`. Without `fields`, those with `@ui.dict.attr`. It works outside of a table, too.
+
+### `useAsQuickViewName()` {#useasquickviewname}
+
+```typescript
+function useAsQuickViewName(row: AsRow, column: ColumnDef): UseAsQuickViewNameReturn;
+```
+
+The name in [a cell of your own](/tables/quick-view#own-cell) that opens the quick view.
+
+| Member        | What it is                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `isOffered`   | The column has a quick view, and this user may read the record. If not, the name is plain text                           |
+| `buttonProps` | For the `<button>`: opens and closes it. The row hears nothing of the click                                              |
+| `linkProps`   | For an `<a>` with the name, when the column has `name: "link"`; else `undefined`. The button stands beside the link then |
+| `isQuiet`     | Nothing else opens by the mouse or by a long tap on the name, so it may show itself whole there when it is cut off       |
 
 ## Selection {#selection}
 

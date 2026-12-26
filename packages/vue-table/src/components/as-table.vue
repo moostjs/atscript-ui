@@ -6,6 +6,7 @@ import {
   type CellStatusMap,
   type ColumnMenuConfig,
   type EnterAction,
+  type QuickViewMap,
   type RowActionsColumnPlacement,
   type RowAttrsHook,
   type RowClassHook,
@@ -20,6 +21,7 @@ import { createColumnHandlers } from "@atscript/ui-core/table";
 import { useTableRenderer } from "../composables/use-table-renderer";
 import AsTableBase from "./internal/as-table-base.vue";
 import AsSelectionBanner from "./internal/as-selection-banner.vue";
+import { AsTableQuickView } from "./internal/as-table-quick-view";
 
 const props = withDefaults(
   defineProps<{
@@ -119,6 +121,15 @@ const props = withDefaults(
      */
     cellStatus?: CellStatusMap;
     /**
+     * The columns whose cells open a quick view of the record they name, by column path: `true` for
+     * the facts that its model marks (`@ui.dict.*`), a list of fields, or
+     * `{ fields, href, name, hover }`.
+     *
+     * @example
+     * `:quick-view="{ customerId: { href: '/customers/$1' }, productId: ['price', 'stock'] }"`
+     */
+    quickView?: QuickViewMap;
+    /**
      * The status of a row: a mark at its side. A screen reader does not say it: show the column it
      * comes from, too.
      */
@@ -157,6 +168,7 @@ const effectiveColumns = useTableRenderer({
   rowDelete: () => props.rowDelete,
   rowSelectable: () => props.rowSelectable,
   cellStatus: () => props.cellStatus,
+  quickView: () => props.quickView,
   columns: () => props.columns,
 });
 
@@ -235,5 +247,6 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
         <span class="as-table-query-overlay-icon" aria-hidden="true" />
       </slot>
     </div>
+    <AsTableQuickView :slots="$slots" />
   </div>
 </template>

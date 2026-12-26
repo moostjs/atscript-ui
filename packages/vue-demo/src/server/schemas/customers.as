@@ -38,12 +38,15 @@ export interface CustomersTable {
     @ui.form.grid.colSpan 'half'
     name: string
 
+    // What a quick view of a customer and the pickers show beside the name.
     @meta.label 'Email'
+    @ui.dict.descr
     @db.index.unique 'customers_email_idx'
     @ui.form.grid.colSpan 'half'
     email: string
 
     @meta.label 'City'
+    @ui.dict.attr
     @ui.valueHelp.distinct
     city?: string
 
@@ -78,6 +81,7 @@ export interface CustomersTable {
     primaryContact?: CustomerEmailContact | CustomerPhoneContact | CustomerPostalContact
 
     @meta.label 'Created'
+    @ui.dict.attr
     @db.default.now
     createdAt: number.timestamp
 }

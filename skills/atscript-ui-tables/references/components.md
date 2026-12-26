@@ -67,6 +67,7 @@ One page of rows.
 | `selectOn`                              | `"row"`            | `"control"`: only the checkbox picks, not a click on the row                                                                                          |
 | `rowSelectable`, `rowClass`, `rowAttrs` |                    | functions of a row: [customization.md](customization.md#functions-for-a-row)                                                                          |
 | `cellStatus`, `rowStatus`               |                    | what is good or bad: [customization.md](customization.md#the-status-of-cells-and-rows)                                                                |
+| `quickView`                             |                    | the key facts of the record that a cell names: [customization.md](customization.md#quick-view-of-a-record)                                            |
 | `rowActionsColumn`                      | `false`            | `"first"`, `"last"`, or `"merge-select"`: first, and only while `select` is `"none"`                                                                  |
 | `rowDelete`                             | `false`            | `true` or `{ label, icon, intent, confirm }`: an action that deletes the row                                                                          |
 | `enterAction`                           | `"main-action"`    | what Enter does: `"toggle-select"` always picks, `"passthrough"` nothing                                                                              |

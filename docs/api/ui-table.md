@@ -797,6 +797,31 @@ The text that a table shows for a field, without a table, a column or a request:
 - `t` words the labels of the type too. A type that [a server has translated](/api/ui-values#deserializeservedtype) keeps its labels.
 - It throws for a path that the type does not have. A missing value is `""`.
 
+### `recordFacts()` {#recordfacts}
+
+```typescript
+function recordFacts(
+  type: TAtscriptAnnotatedType,
+  paths: readonly string[],
+  row: object | null | undefined,
+  options?: CellTextOptions,
+): Fact[];
+
+interface Fact {
+  path: string;
+  label: string;
+  /** `""` for an empty value, `undefined` without a `row`. */
+  text: string | undefined;
+}
+
+/** The fields with `@ui.dict.attr`. */
+function markedFacts(type: TAtscriptAnnotatedType): string[];
+/** `paths`, and the fields that their texts need, such as a currency. */
+function factFields(type: TAtscriptAnnotatedType, paths: readonly string[]): string[];
+```
+
+Some fields of one record with their labels, each written as [`formatFieldValue()`](#formatfieldvalue) does: what [`<AsFacts>`](/tables/quick-view#as-facts) shows. A path that the type does not have is left out. To read only what they need, pass `factFields()` as `$select`.
+
 ## Groups and totals {#groups}
 
 The functions behind a [table with totals](/tables/totals). In a page, `useTableTotals()` and `useTableGroups()` do all of it: for [Vue](/api/vue-table-state#totals) and [React](/api/react-table-state#totals).

@@ -9,6 +9,9 @@ export interface FvCustomer {
     @ui.dict.label
     name: string
 
+    @ui.dict.attr
+    city?: string
+
     @db.rel.from
     invoices?: FvInvoice[]
 }

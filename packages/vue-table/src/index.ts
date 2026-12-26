@@ -21,6 +21,12 @@ export type {
   RowSelectableVerdict,
   RowStatusHook,
   CellStatusMap,
+  OpenQuickViewOptions,
+  QuickViewContent,
+  QuickViewEntry,
+  QuickViewLink,
+  QuickViewMap,
+  QuickViewSettings,
   UiStatus,
   UiStatusAnswer,
   UiStatusInfo,
@@ -111,6 +117,15 @@ export type {
 export { useTableSelection, type SelectionPersistence } from "./composables/use-table-selection";
 export { useTableRenderer, type UseTableRendererOptions } from "./composables/use-table-renderer";
 export { useTableNavBridge } from "./composables/use-table-nav-bridge";
+// The quick view of a record that a cell names, for a window or a cell of your own
+export {
+  useAsQuickView,
+  useAsQuickViewName,
+  useAsQuickViewWindow,
+  type UseAsQuickViewNameReturn,
+  type UseAsQuickViewReturn,
+} from "./composables/use-as-quick-view";
+export { useAsFacts } from "./composables/use-as-facts";
 // Totals over the rows of the table and its groups, for a number, a chart or a table of your own
 export { useTableTotals, type UseTableTotalsReturn } from "./composables/use-table-totals";
 export { useTableGroups, type UseTableGroupsReturn } from "./composables/use-table-groups";
@@ -228,6 +243,7 @@ export type {
   CsvOptions,
   DisplayColumnDef,
   ExportScalar,
+  Fact,
   QueryOptions,
   SelectionQuery,
   UnsupportedFilter,
@@ -298,6 +314,8 @@ export { default as AsTableActions } from "./components/as-table-actions.vue";
 export { default as AsExportButton } from "./components/as-export-button.vue";
 export { default as AsFilters } from "./components/as-filters.vue";
 export { default as AsPresetPicker } from "./components/as-preset-picker.vue";
+export { default as AsQuickView } from "./components/as-quick-view.vue";
+export { default as AsFacts } from "./components/as-facts.vue";
 export { default as AsStatusBadge } from "./components/as-status-badge.vue";
 
 // ── Default implementations (Tier 2 — swap targets) ─────────

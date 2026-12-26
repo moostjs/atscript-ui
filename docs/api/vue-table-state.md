@@ -219,6 +219,7 @@ Tells the table how its rows are drawn, and returns the columns to draw, with on
 | `select`           | required         | `() => "none"`, `"single"` or `"multi"`                                                                        |
 | `rowSelectable`    | all rows         | `() => hook`, the [hook](/api/vue-table#rowhookcontext) of `<AsTable>`                                         |
 | `cellStatus`       | none             | `() => map`, as [`cellStatus`](/api/vue-table#cellstatusmap) of `<AsTable>`                                    |
+| `quickView`        | none             | `() => map`, as [`quickView`](/api/vue-table#quickviewmap) of `<AsTable>`                                      |
 | `rowActionsColumn` | `false`          | `() => "last"`: the column with the actions (type `RowActionsColumnPlacement`). Its path is `ROW_ACTIONS_PATH` |
 | `rowDelete`        | `false`          | `() => true`: adds an action that deletes the row                                                              |
 | `columns`          | the visible ones | `() => ColumnDef[]`: other columns                                                                             |
@@ -1096,6 +1097,64 @@ function useAsFullNames(): void;
 ```
 
 Shows the whole of a name that is cut off in a small bubble: for a mouse that rests, at the focus of the keyboard and at a long tap. The text needs the attribute `data-as-name`, and what it belongs to, such as a row or a button, `data-as-name-box`. The bubble has the class `as-name-bubble`. It is one for the whole page, however many components call this.
+
+## Quick view {#quick-view}
+
+### `useAsQuickView()` {#useasquickview}
+
+```typescript
+function useAsQuickView(): UseAsQuickViewReturn;
+```
+
+The [quick view](/tables/quick-view) of the table, for [a window of your own](/tables/quick-view#own-window). All parts of a table share one, which shows one record at a time. `content` is a computed ref, as are the members of `useAsQuickViewName()`.
+
+| Member                        | What it is                                                                                                                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`                     | [`QuickViewContent`](/api/vue-table#quickviewcontent); `null` while it is closed                                                                                                                    |
+| `open(row, column, options?)` | Opens it for the record that the cell names. `options` (`OpenQuickViewOptions`): `anchor` is the element that it stands beside and that gets the focus back, `byHover` leaves the focus where it is |
+| `close()`                     | Closes it                                                                                                                                                                                           |
+| `retry()`                     | Reads the record again, in the phase `"failed"`                                                                                                                                                     |
+| `onLinkClick(event)`          | For the link to `content.link.href`: a plain click goes through [your router](/tables/action-links), any other is the browser's                                                                     |
+
+### `useAsQuickViewWindow()` {#useasquickviewwindow}
+
+```typescript
+function useAsQuickViewWindow(
+  element: MaybeRefOrGetter<HTMLDialogElement | null | undefined>,
+): void;
+```
+
+Makes a `<dialog popover="manual" tabindex="-1">` of your own behave [like ours](/tables/quick-view#own-window). Put it on the page while there is a `content`, with `content.id` as its `key`.
+
+### `useAsFacts()` {#useasfacts}
+
+```typescript
+function useAsFacts(
+  type: MaybeRefOrGetter<TAtscriptAnnotatedType | undefined>,
+  row: MaybeRefOrGetter<object | null | undefined>,
+  fields?: MaybeRefOrGetter<readonly string[] | undefined>,
+): ComputedRef<readonly Fact[]>;
+```
+
+What [`<AsFacts>`](/tables/quick-view#as-facts) shows, for markup of your own: each [`Fact`](/api/ui-table#recordfacts) has `path`, `label` and `text`. Without `fields`, those with `@ui.dict.attr`. It works outside of a table, too.
+
+### `useAsQuickViewName()` {#useasquickviewname}
+
+```typescript
+function useAsQuickViewName(
+  row: () => Record<string, unknown>,
+  column: () => ColumnDef,
+): UseAsQuickViewNameReturn;
+```
+
+The name in [a cell of your own](/tables/quick-view#own-cell) that opens the quick view.
+
+| Member        | What it is                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `isOffered`   | The column has a quick view, and this user may read the record. If not, the name is plain text                           |
+| `buttonProps` | For the `<button>`: opens and closes it. The row hears nothing of the click                                              |
+| `linkProps`   | For an `<a>` with the name, when the column has `name: "link"`; else `undefined`. The button stands beside the link then |
+| `isQuiet`     | Nothing else opens by the mouse or by a long tap on the name, so it may show itself whole there when it is cut off       |
 
 ## Selection {#selection}
 

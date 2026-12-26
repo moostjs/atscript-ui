@@ -130,6 +130,7 @@ Each component has a map of its own, which is in the big ones already. The names
 | `asTableShortcuts`                                                                                                                                                                                      | `as-table-…`, `as-th-…`, `as-td-…`, `as-vh-…`, `as-virtual-row`, `as-cell-number`, `as-tag-chip`, `as-spacer`                       |
 | `asCellShortcuts`                                                                                                                                                                                       | `as-cell-…`                                                                                                                         |
 | `asStatusShortcuts`                                                                                                                                                                                     | `as-status-badge`, `as-status-icon`, `as-cell-status`                                                                               |
+| `asQuickViewShortcuts`                                                                                                                                                                                  | `as-quick-view…`, `as-facts…`, `as-cell-ref…`                                                                                       |
 | `asWindowTableShortcuts`, `asWindowScrollbarShortcuts`, `asWindowSkeletonShortcuts`                                                                                                                     | `as-window-…`                                                                                                                       |
 | `asExportButtonShortcuts`, `asExportDialogShortcuts`                                                                                                                                                    | `as-export-button-…`, `as-export-dialog-…`                                                                                          |
 | `asAnalyticalTableShortcuts`, `asKpisShortcuts`, `asChartShortcuts`                                                                                                                                     | `as-analytical-table-…`, `as-kpis-…`, `as-kpi-…`, `as-chart-…`                                                                      |
@@ -168,7 +169,7 @@ const bakedIcons: Record<string, string>;
 
 All built-in icons as SVG texts, by name. The class is `i-as-` with the name:
 
-`arrow-down`, `arrow-up`, `check`, `check-circle`, `check-square`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clock`, `close`, `collapse-all`, `columns`, `copy`, `ellipsis`, `expand-all`, `eye`, `eye-off`, `eye-slash`, `field-empty`, `field-fill`, `filter`, `filter-ops`, `grip`, `grouping`, `loading`, `menu`, `moon`, `pin`, `pin-filled`, `plus`, `refresh`, `rows`, `search`, `settings`, `sort`, `sort-asc`, `sorters`, `star`, `star-filled`, `status-error`, `status-good`, `status-info`, `status-neutral`, `status-warning`, `sun`, `trash`, `value-help`, `warning`
+`arrow-down`, `arrow-up`, `check`, `check-circle`, `check-square`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clock`, `close`, `collapse-all`, `columns`, `copy`, `ellipsis`, `expand-all`, `eye`, `eye-off`, `eye-slash`, `field-empty`, `field-fill`, `filter`, `filter-ops`, `grip`, `grouping`, `info`, `loading`, `menu`, `moon`, `pin`, `pin-filled`, `plus`, `refresh`, `rows`, `search`, `settings`, `sort`, `sort-asc`, `sorters`, `star`, `star-filled`, `status-error`, `status-good`, `status-info`, `status-neutral`, `status-warning`, `sun`, `trash`, `value-help`, `warning`
 
 `eye` and `eye-off` are drawn as people: they stand for a view that others can see. Guide: [Icons](/styling/icons).
 
@@ -229,12 +230,12 @@ export default defineConfig({
 
 It finds these tags:
 
-| Package               | Tags                                                                                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`                                                                                    |
-| `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsAnalyticalTable`, `AsKpis`, `AsChart`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsStatusBadge` |
-| `@atscript/vue-wf`    | `AsWfForm`                                                                                                                                            |
-| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`                                                              |
+| Package               | Tags                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`                                                                                                              |
+| `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsAnalyticalTable`, `AsKpis`, `AsChart`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsQuickView`, `AsFacts`, `AsStatusBadge` |
+| `@atscript/vue-wf`    | `AsWfForm`                                                                                                                                                                      |
+| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`                                                                                        |
 
 Import everything else yourself: the components that you put into `types` or `controls`, such as `AsInput`, and all functions.
 

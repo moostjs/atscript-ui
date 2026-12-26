@@ -53,7 +53,7 @@ To show a check mark instead of a word, make [a cell of your own](./custom-cells
 
 ## Codes from a table
 
-A code whose text stands in another table, such as a customer or a country, gets its label from there: [Rows of another table](./filter-pickers#dictionary-bindings). When the row itself holds the text, `@ui.valueLabel` shows both: [A text that the row keeps](/forms/reference-texts#a-code-with-a-text-of-the-row-ui-valuelabel). Sorting and filters go by the code in both cases.
+A code whose text stands in another table, such as a customer or a country, gets its label from there: [Rows of another table](./filter-pickers#dictionary-bindings). When the row itself holds the text, `@ui.valueLabel` shows both: [A text that the row keeps](/forms/reference-texts#a-code-with-a-text-of-the-row-ui-valuelabel). Sorting and filters go by the code in both cases. A press on such a name can open [the key facts of the record](./quick-view).
 
 In a cell or a filter of your own, `optionLabel(column, value)` of `@atscript/ui` gives the label, or the value itself when it has none.
 

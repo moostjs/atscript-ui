@@ -155,6 +155,7 @@ The rows of one page, as a `<table>`.
 | `rowAttrs`         | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                         |
 | `cellStatus`       | —                | `{ stock: (row) => (row.stock < 10 ? 'warning' : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))         |
 | `rowStatus`        | —                | `(row) => (row.late ? 'error' : undefined)`: a mark at the side of the row                                                                                                                  |
+| `quickView`        | —                | `{ customerId: { href: "/customers/$1" }, officeId: true }`: a press on the name opens [the key facts of the record](/tables/quick-view) (type [`QuickViewMap`](#quickviewmap))             |
 | `columnMenu`       | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                             |
 | `reorderable`      | `true`           | Users can drag columns to another place                                                                                                                                                     |
 | `resizable`        | `true`           | Users can drag the width of a column                                                                                                                                                        |
@@ -172,17 +173,19 @@ The rows of one page, as a `<table>`.
 | `@row-dblclick` | `(row, event)`        | To open a row, take `@main-action`: Enter causes it too |
 | `@main-action`  | `(row, index, event)` | As at `<AsTableRoot>`                                   |
 
-| Name of the slot   | Gets                                                                                                                                                                      | Is                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `cell-<path>`      | `row`, `value`, `column`                                                                                                                                                  | What goes [into the cells](/tables/customization#slots) of a column: `#cell-total`        |
-| `header-<path>`    | `column`                                                                                                                                                                  | The same for the header                                                                   |
-| `cell-__select`    | `row`, `index`, `selected`, `selectable`, `reason`, `toggle()`                                                                                                            | [A control of your own](/tables/selection#custom-selection-controls) for a row            |
-| `header-__select`  | `state` (`"none"`, `"some"`, `"all"`, or `undefined` when there is nothing to select), `toggle()`, `selectedCount`, `mode`, `canSelectAllMatching`, `selectAllMatching()` | The one in the header                                                                     |
-| `selection-banner` | `selection`, `canSelectAllMatching`, `selectAllMatching()`, `clearSelection()`, `loadedCount`                                                                             | The line that [offers all matching rows](/tables/select-all-matching)                     |
-| `empty`            | `searchTerm`, `hasActiveFilters`, `onClearFilters()`                                                                                                                      | No rows                                                                                   |
-| `error`            | `error`, `retry()`                                                                                                                                                        | A failure                                                                                 |
-| `query-loading`    | —                                                                                                                                                                         | Over the rows while new ones are loaded                                                   |
-| `last-row`         | —                                                                                                                                                                         | Below the rows, in the box that scrolls: a sentinel that [loads more](/tables/pagination) |
+| Name of the slot     | Gets                                                                                                                                                                      | Is                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `cell-<path>`        | `row`, `value`, `column`                                                                                                                                                  | What goes [into the cells](/tables/customization#slots) of a column: `#cell-total`        |
+| `header-<path>`      | `column`                                                                                                                                                                  | The same for the header                                                                   |
+| `cell-__select`      | `row`, `index`, `selected`, `selectable`, `reason`, `toggle()`                                                                                                            | [A control of your own](/tables/selection#custom-selection-controls) for a row            |
+| `header-__select`    | `state` (`"none"`, `"some"`, `"all"`, or `undefined` when there is nothing to select), `toggle()`, `selectedCount`, `mode`, `canSelectAllMatching`, `selectAllMatching()` | The one in the header                                                                     |
+| `selection-banner`   | `selection`, `canSelectAllMatching`, `selectAllMatching()`, `clearSelection()`, `loadedCount`                                                                             | The line that [offers all matching rows](/tables/select-all-matching)                     |
+| `empty`              | `searchTerm`, `hasActiveFilters`, `onClearFilters()`                                                                                                                      | No rows                                                                                   |
+| `error`              | `error`, `retry()`                                                                                                                                                        | A failure                                                                                 |
+| `query-loading`      | —                                                                                                                                                                         | Over the rows while new ones are loaded                                                   |
+| `quick-view-content` | [`QuickViewContent`](#quickviewcontent)                                                                                                                                   | In a [quick view](/tables/quick-view#footer), in place of the facts                       |
+| `quick-view-footer`  | the same                                                                                                                                                                  | Below the facts, once the record is there                                                 |
+| `last-row`           | —                                                                                                                                                                         | Below the rows, in the box that scrolls: a sentinel that [loads more](/tables/pagination) |
 
 Guides: [Around the rows](/tables/customization#around-the-rows), [Functions for a row](/tables/customization#row-hooks).
 
@@ -190,7 +193,7 @@ Guides: [Around the rows](/tables/customization#around-the-rows), [Functions for
 
 All rows with one scrollbar, loaded while the user scrolls. Guide: [Scroll Thousands of Rows](/tables/window-table).
 
-It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDelete`, `rowActionsColumn`, `rowClass`, `rowAttrs`, `cellStatus`, `rowStatus`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth` and `headless` of [`<AsTable>`](#astable), and has its events (`@row-click`, `@row-dblclick`, `@main-action`) and its slots, also `selection-banner` and `query-loading`, but not `last-row`. The columns are always those of the table. In addition:
+It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDelete`, `rowActionsColumn`, `rowClass`, `rowAttrs`, `cellStatus`, `rowStatus`, `quickView`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth` and `headless` of [`<AsTable>`](#astable), and has its events (`@row-click`, `@row-dblclick`, `@main-action`) and its slots, also `selection-banner`, `query-loading` and those of the quick view, but not `last-row`. The columns are always those of the table. In addition:
 
 | Prop                 | Default | Meaning                                                                                                                 |
 | -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -334,6 +337,22 @@ A word with the color and the icon of a status: `<AsStatusBadge status="error">O
 
 The slot `default` is the word. Without it, the badge shows `text`, else the name of the status.
 
+### `<AsQuickView>` {#asquickview}
+
+The window of a [quick view](/tables/quick-view). `<AsTable>` and `<AsWindowTable>` bring it; [a table of your own](/tables/own-ui) puts it once inside `<AsTableRoot>`. It has no props. The slots `content`, in place of the facts, and `footer`, below them, get the [`QuickViewContent`](#quickviewcontent).
+
+### `<AsFacts>` {#asfacts}
+
+Some fields of one record, each with its label, written as a table writes them: `<AsFacts :type="Customer" :row="customer" />`. It needs no table around it.
+
+| Prop      | Default                    | Meaning                                                                                                     |
+| --------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `type`    | —                          | The type of the record, imported from its `.as` file                                                        |
+| `row`     | —                          | The record. Without it, the labels stand there alone                                                        |
+| `fields`  | those with `@ui.dict.attr` | The paths of the fields, in this order                                                                      |
+| `facts`   | —                          | In place of these three: labels and texts of your own, or from [`recordFacts()`](/api/ui-table#recordfacts) |
+| `loading` | `false`                    | A pale bar in the place of each missing value                                                               |
+
 ## Options in detail {#option-types}
 
 ### `RowActionsConfig` {#rowactionsconfig}
@@ -400,6 +419,45 @@ interface RowHookContext {
 
 The types of the functions are `RowClassHook`, `RowAttrsHook` and `RowSelectableHook`.
 
+### `QuickViewMap`, `QuickViewSettings` {#quickviewmap}
+
+The prop `quickView`. Guide: [Quick View of a Record](/tables/quick-view#settings).
+
+```typescript
+/** By the path of the column. */
+type QuickViewMap = { readonly [path: string]: QuickViewEntry };
+/** `true`: the facts that the model marks. A list: these fields. `null`, `false`: none. */
+type QuickViewEntry = boolean | readonly string[] | QuickViewSettings | null | undefined;
+
+interface QuickViewSettings {
+  /** Default: the fields with `@ui.dict.attr`. */
+  fields?: readonly string[] | undefined;
+  /** The record's page: `"/customers/$1"`, or a function of the key. */
+  href?: string | ((key: any) => string | null | undefined) | undefined;
+  /** What the name opens. Default `"view"`. */
+  name?: "view" | "link" | undefined;
+  /** Also when the mouse rests on the name. */
+  hover?: boolean | undefined;
+}
+```
+
+### `QuickViewContent` {#quickviewcontent}
+
+What a quick view shows now: what the slots `quick-view-content` and `quick-view-footer` get, and `content` of [`useAsQuickView()`](/api/vue-table-state#useasquickview).
+
+| Member          | What it is                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `row`, `column` | The row and the column of the name that opened it                                                                                           |
+| `phase`         | `"wait"` for the first 150 ms, `"loading"`, `"ready"`; `"none"`: there is no such record, or it is not for this user; `"failed"`: ask again |
+| `title`         | The name                                                                                                                                    |
+| `description`   | The line below it. `null` while it loads, `undefined` when there is none                                                                    |
+| `facts`         | The facts (type [`Fact`](/api/ui-table#recordfacts)): `path`, `label` and `text`, which is `undefined` while it loads                       |
+| `record`        | The fields read of the record; `undefined` until it is there                                                                                |
+| `link`          | `href` and `text` ("Open customer") of the record's page, if the column has an address (type `QuickViewLink`)                               |
+| `id`            | Another number for each record it opens                                                                                                     |
+| `anchor`        | The element that opened it                                                                                                                  |
+| `byHover`       | The mouse alone opened it, so it goes with the mouse                                                                                        |
+
 ### `CellStatusMap`, `UiStatus` {#cellstatusmap}
 
 The props `cellStatus` and `rowStatus`. Guide: [The status of cells and rows](/tables/customization#status).
@@ -444,6 +502,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `groupingConfig`                                                                    | `modelValue` (a [`TableGrouping`](/api/ui-table#tablegrouping))                                                                                                                                                                               | `update:modelValue(grouping)`                                                                                                                  |
 | `groupRowsDialog`                                                                   | `row`, `filter`, `open`, and `onCloseAutoFocus(event)`, a function that puts the focus back on the group                                                                                                                                      | `update:open(open)`                                                                                                                            |
 | `exportDialog`                                                                      | `exporter` (what [`useAsExportButton()`](/api/vue-table-state#useasexportbutton) gives; `open` tells whether to show it), `choice`                                                                                                            | `update:choice(choice)`                                                                                                                        |
+| `quickView`                                                                         | none. It takes what it shows from [`useAsQuickView()`](/api/vue-table-state#useasquickview). `null`: no window                                                                                                                                |                                                                                                                                                |
 | `chart`                                                                             | `chart`, `type`, `labelledby`, `shown`, `trendId` (the element with the text of the trend, for `aria-describedby` of the list), and `show(point)`, a function (type `AsChartDrawingProps`): see [Another drawing](/tables/own-charts#drawing) |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/vue-table-state#dialog-hooks)                                                                                                                              | —                                                                                                                                              |
 

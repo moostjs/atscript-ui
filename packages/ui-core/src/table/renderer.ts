@@ -9,6 +9,7 @@ import {
   type RowDeleteOpt,
   type RowSelectableHook,
 } from "./types";
+import type { QuickViewMap } from "./quick-view";
 import type { CellStatusMap } from "./status";
 import { SELECT_COLUMN_WIDTH } from "./select-column-width";
 import { resolveRowActions } from "./resolve-row-actions";
@@ -31,6 +32,8 @@ export interface UseTableRendererOptions {
   rowSelectable?: () => RowSelectableHook | undefined;
   /** The status of the cells, a function per column — `state.cellStatusMap`. */
   cellStatus?: () => CellStatusMap | undefined;
+  /** The quick views the cells open, by column — `state.quickViewMap`. */
+  quickView?: () => QuickViewMap | undefined;
   /**
    * The columns to render; `undefined` (default) — `state.columns`. Their
    * `label` and `width` set the default column widths.
@@ -120,6 +123,7 @@ export function createTableRenderer(
       state.rowDelete,
       state.rowSelectable,
       state.cellStatusMap,
+      state.quickViewMap,
       state.selectMode,
       state.includeActions,
       state.navMode,
@@ -138,6 +142,9 @@ export function createTableRenderer(
       }),
       watchEffect(() => {
         state.cellStatusMap.value = opts.cellStatus?.();
+      }),
+      watchEffect(() => {
+        state.quickViewMap.value = opts.quickView?.();
       }),
       watch(
         opts.select,

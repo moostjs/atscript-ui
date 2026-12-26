@@ -19,11 +19,12 @@ import {
   type AsTableEmptyState,
   type AsTableErrorState,
 } from "./internal/table-parts";
+import { TableQuickView, type QuickViewRenderProps } from "./internal/table-quick-view";
 import { TableRow } from "./internal/table-row";
 import type { AsCells, AsHeaders, AsSelectCellState, AsSelectHeaderState } from "./types";
 
 /** What `<AsTable>` and `<AsWindowTable>` render in place of ours. */
-export interface AsTableRenderProps {
+export interface AsTableRenderProps extends QuickViewRenderProps {
   /** What goes into the cells of single columns: see `AsCells`. */
   cells?: AsCells | undefined;
   /** What goes into single header cells: see `AsHeaders`. */
@@ -69,6 +70,8 @@ export function AsTable<TRow extends Record<string, any> = AsRow>(props: AsTable
     renderError,
     renderEmpty,
     renderSelectionBanner,
+    renderQuickViewContent,
+    renderQuickViewFooter,
     loadingIndicator,
     headless,
     className,
@@ -100,6 +103,12 @@ export function AsTable<TRow extends Record<string, any> = AsRow>(props: AsTable
         {lastRow}
       </div>
       <TableOverlay>{loadingIndicator}</TableOverlay>
+      {options.quickView && (
+        <TableQuickView
+          renderContent={renderQuickViewContent}
+          renderFooter={renderQuickViewFooter}
+        />
+      )}
     </div>
   );
 }

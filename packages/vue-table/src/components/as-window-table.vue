@@ -8,6 +8,7 @@ import type {
   ColumnMenuConfig,
   EnterAction,
   QueryErrorKind,
+  QuickViewMap,
   RowActionsColumnPlacement,
   RowAttrsHook,
   RowClassHook,
@@ -21,6 +22,7 @@ import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useTableRenderer } from "../composables/use-table-renderer";
 import AsWindowTableBase from "./internal/as-window-table-base.vue";
 import AsSelectionBanner from "./internal/as-selection-banner.vue";
+import { AsTableQuickView } from "./internal/as-table-quick-view";
 
 type Row = Record<string, unknown>;
 
@@ -132,6 +134,15 @@ const props = withDefaults(
      */
     cellStatus?: CellStatusMap;
     /**
+     * The columns whose cells open a quick view of the record they name, by column path: `true` for
+     * the facts that its model marks (`@ui.dict.*`), a list of fields, or
+     * `{ fields, href, name, hover }`.
+     *
+     * @example
+     * `:quick-view="{ customerId: { href: '/customers/$1' }, productId: ['price', 'stock'] }"`
+     */
+    quickView?: QuickViewMap;
+    /**
      * The status of a row: a mark at its side. A screen reader does not say it: show the column it
      * comes from, too.
      */
@@ -174,6 +185,7 @@ const effectiveColumns = useTableRenderer({
   rowDelete: () => props.rowDelete,
   rowSelectable: () => props.rowSelectable,
   cellStatus: () => props.cellStatus,
+  quickView: () => props.quickView,
   window: true,
 });
 
@@ -254,5 +266,6 @@ watch(
         <span class="as-table-query-overlay-icon" aria-hidden="true" />
       </slot>
     </div>
+    <AsTableQuickView :slots="$slots" />
   </div>
 </template>

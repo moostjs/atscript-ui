@@ -24,6 +24,7 @@ import {
 import { sweep, type Counter } from "../../../react-form/src/__tests__/render-counts";
 import { salesServer } from "./sales";
 import { products, server } from "./server";
+import { QvCustomer } from "../../../ui-core/src/__tests__/fixtures/quick-view.as";
 
 const DATA = products(4);
 const API = server();
@@ -130,6 +131,7 @@ const gridOptions = (): UseAsTableGridOptions => ({
   rowDelete: { label: "Remove", confirm: "Sure?" },
   rowStatus: () => ({ status: "info", text: "New" }),
   cellStatus: { price: () => ({ status: "good", text: "Fine" }) },
+  quickView: { status: { fields: ["name"], href: (id) => `/${String(id)}` } },
   columnMenu: { sort: true, hide: true },
   onRowClick: () => {},
   onRowDoubleClick: () => {},
@@ -393,6 +395,10 @@ sweep(
         onChange: () => {},
       }),
     ),
+    ...both("useAsQuickView", (t) => table.useAsQuickView(t)),
+    ...both("useAsQuickViewWindow", (t) => table.useAsQuickViewWindow(t)),
+    useAsQuickViewName: below(() => table.useAsQuickViewName(row(), column("status"))),
+    useAsFacts: below(() => table.useAsFacts(QvCustomer, { id: 1, city: "Bonn" }, ["city"])),
     ...both("useAsResidualFilter", (t) =>
       table.useAsResidualFilter({ $or: [{ name: "a" }, { name: "b" }] }, 0, t),
     ),

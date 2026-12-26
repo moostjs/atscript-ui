@@ -9,8 +9,8 @@ import type { AsCellComponent, AsCellComponentProps } from "../types";
 import { markOurs } from "./own-cells";
 import { StatusIcon } from "./status-icon";
 
-/** The stock cells with one value, which can show a status. */
-export const WITH_STATUS: ReadonlySet<AsCellComponent> = new Set([
+/** The stock cells with one value: they can show a status, and open a quick view. */
+export const WITH_ONE_VALUE: ReadonlySet<AsCellComponent> = new Set([
   AsTableCellValue,
   AsCellNumber,
   AsCellDate,

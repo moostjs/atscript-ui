@@ -1,6 +1,20 @@
 import { actionIdentifier, encodeNavigateId, type TDbActionInfo } from "@atscript/db-client";
 
 /**
+ * An address with a place for a key: every `$1` of `template` becomes the values of `id`'s `keys`,
+ * URL-encoded and joined with `/`, as `Client` fills in the address of an action.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function fillHref(
+  template: string,
+  id: Record<string, unknown>,
+  keys: readonly string[],
+): string {
+  return template.replace(/\$1/g, encodeNavigateId(id, keys));
+}
+
+/**
  * Compute the href a `processor: 'navigate'` action would open — synchronously,
  * at render time. Mirrors the interpolation `Client` performs when the action
  * is invoked (`action.value` with every `$1` replaced by the URL-encoded,
@@ -40,8 +54,8 @@ export function navigateHrefFor(
     } catch {
       return undefined;
     }
-    return action.value.replace(/\$1/g, encodeNavigateId(mapped, Object.keys(action.idMap)));
+    return fillHref(action.value, mapped, Object.keys(action.idMap));
   }
   if (preferredId.length === 0) return undefined;
-  return action.value.replace(/\$1/g, encodeNavigateId(id, preferredId));
+  return fillHref(action.value, id, preferredId);
 }

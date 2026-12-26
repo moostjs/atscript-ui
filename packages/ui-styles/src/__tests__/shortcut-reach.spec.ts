@@ -17,7 +17,6 @@ const NOT_IN_LIST = new Set([
   "as-description",
   "as-overlay",
   "as-overlay-icon",
-  "as-close-btn",
   "as-hit-area",
   "as-dialog-close",
   // A marker without CSS.

@@ -122,6 +122,11 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_TABLE_VIEW_OBJECT`           | `View object`                                                                                               |
 | `UI_TABLE_ROWS_ONE`              | `{count} row`                                                                                               |
 | `UI_TABLE_ROWS`                  | `{count} rows`                                                                                              |
+| `UI_TABLE_QUICK_VIEW_OF`         | `Quick view of {name}`                                                                                      |
+| `UI_TABLE_QUICK_VIEW_OPEN`       | `Open {record}`                                                                                             |
+| `UI_TABLE_QUICK_VIEW_LOADING`    | `Loading…`                                                                                                  |
+| `UI_TABLE_QUICK_VIEW_NONE`       | `There is nothing to show here.`                                                                            |
+| `UI_TABLE_QUICK_VIEW_FAILED`     | `This could not be loaded.`                                                                                 |
 | `UI_TABLE_SORT`                  | `Sort`                                                                                                      |
 | `UI_TABLE_ASCENDING`             | `Ascending`                                                                                                 |
 | `UI_TABLE_DESCENDING`            | `Descending`                                                                                                |

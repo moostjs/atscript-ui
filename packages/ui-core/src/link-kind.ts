@@ -12,3 +12,20 @@ export function linkKindOf(target: string): "path" | "script" | "address" {
     return "address";
   }
 }
+
+const ADDRESSES = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+/**
+ * Whether a link may show `target`: a path of the app, a page of the web, a mail or a phone number;
+ * never a script, nor data that a browser would open as a page.
+ */
+export function isSafeLink(target: string): boolean {
+  const kind = linkKindOf(target);
+  if (kind !== "address") return kind === "path";
+  try {
+    const { protocol } = new URL(target, NO_ADDRESS);
+    return ADDRESSES.has(protocol) || protocol === "ws:"; // `//host`: the protocol of the page
+  } catch {
+    return false;
+  }
+}

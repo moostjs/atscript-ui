@@ -54,6 +54,37 @@ React: `cellStatus={cellStatus}`, `rowStatus={(row) => …}`.
 - The mark of a row is not said by a screen reader: show the column it comes from.
 - Do not write a cell, or `rowClass` with colors, only for this.
 
+## Quick view of a record
+
+A press on the name of a customer in a table of orders opens a small window with the key facts, on a phone from below:
+
+```tsx
+import { AsTable, AsTableRoot, type QuickViewMap } from "@atscript/react-table";
+
+const quickView: QuickViewMap = {
+  customerId: { href: "/customers/$1" }, // the marked facts, and a link "Open customer"
+  productId: ["price", "stock"], // these fields
+  officeId: true, // the marked facts
+};
+
+export const Orders = () => (
+  <AsTableRoot url="/api/orders">
+    <AsTable quickView={quickView} />
+  </AsTableRoot>
+);
+```
+
+Vue: `:quick-view="quickView"`, the same object and type from `@atscript/vue-table`.
+
+- For columns whose values are keys: `@db.rel.FK` or `@ui.valueHelp`. On `<AsTable>` and `<AsWindowTable>`.
+- The model of the record says what shows: `@ui.dict.label` is the title, `@ui.dict.descr` the line below, `@ui.dict.attr` the facts. They serve the pickers too. No annotation is made for the quick view itself.
+- An entry: `true`, a list of fields, `null` for none, or `{ fields, href, name, hover }`. `href`: a text with `$1` for the key, or `(key) => address`. `name: "link"`: the name is the link, a small button beside it opens the quick view. `hover: true`: also when the mouse rests on it. All but a function is plain data, which may come from the server.
+- A name stays plain text when the user may not read the records, or there is nothing to show: nothing marked, no `fields`, no `href`. The console says the latter in development.
+- More below the facts: Vue `#quick-view-footer="{ record }"`, React `renderQuickViewFooter`; in place of the facts `#quick-view-content`, `renderQuickViewContent`. `record` has only the fields shown.
+- A cell of yours: `useAsQuickViewName(row, column)` (Vue: two functions, `() => props.row, () => props.column`) gives `isOffered` and `buttonProps` for a `<button>`.
+- A window of yours: `controls.quickView`, with `useAsQuickView()`: `content` (`null` while closed), `close`, `retry`, `onLinkClick`; `useAsQuickViewWindow()` makes a `<dialog>` of yours behave like ours (place, focus, Escape, Tab). Without `<AsTable>`: `<AsQuickView />` once in the root, and `quickView` for `useTableRenderer()`.
+- The list alone, anywhere: `<AsFacts :type="Customer" :row="customer" :fields="['city']" />`.
+
 ## Functions for a row
 
 `rowClass`, `rowAttrs` and `rowSelectable` get `(row, { index, selected })`:

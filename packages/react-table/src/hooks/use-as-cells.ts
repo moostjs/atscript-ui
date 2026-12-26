@@ -7,7 +7,8 @@ import { computed } from "@atscript/ui-core/reactivity";
 import type { AsCellComponent, AsTableControls, AsTableMaps } from "../components/types";
 import { AsRowActions } from "../components/defaults/as-row-actions";
 import { AsTableCellValue } from "../components/defaults/as-table-cell-value";
-import { CellStatus, WITH_STATUS } from "../components/internal/cell-status";
+import { CellStatus, WITH_ONE_VALUE } from "../components/internal/cell-status";
+import { useQuickViewParts } from "../components/internal/quick-view-parts";
 import { MapsContext, useRequiredContext } from "./context";
 import { createKeepSame } from "./keep-same";
 import { reactAttributes } from "./react-attributes";
@@ -50,7 +51,7 @@ export type UseAsCellComponentsReturn = Readonly<Record<string, AsCellComponent>
 /**
  * The component of each column's cells, by path: the one `@ui.table.component` names, else the one
  * of the cell type, else the one that shows the cell's text. With the `grid`, a cell of ours whose
- * column has a function in its `cellStatus` shows the status, too.
+ * column has a function in its `cellStatus` shows the status, too, and one with a `quickView` opens it.
  */
 export function useAsCellComponents(
   columns: readonly ColumnDef[],
@@ -58,6 +59,8 @@ export function useAsCellComponents(
 ): UseAsCellComponentsReturn {
   const { types, components, controls } = useAsTableMaps();
   const withStatus = useTracked(grid ? gridOf(grid).statusPaths : NO_PATHS);
+  const withQuickView = useTracked(grid ? gridOf(grid).quickViewPaths : NO_PATHS);
+  const quickView = useQuickViewParts(withQuickView.length > 0);
   return useMemo(() => {
     const found: Record<string, AsCellComponent> = {};
     for (const column of columns) {
@@ -65,11 +68,17 @@ export function useAsCellComponents(
         column.type === ROW_ACTIONS_TYPE
           ? ((controls?.rowActions ?? types?.[ROW_ACTIONS_TYPE] ?? AsRowActions) as AsCellComponent)
           : (resolveComponent(column, { components, types }) ?? AsTableCellValue);
-      const hasStatus = withStatus.includes(column.path) && WITH_STATUS.has(cell);
-      found[column.path] = hasStatus ? CellStatus : cell;
+      const has = (paths: readonly string[]) =>
+        paths.includes(column.path) && WITH_ONE_VALUE.has(cell);
+      found[column.path] =
+        quickView && column.valueHelpInfo && has(withQuickView)
+          ? quickView.cell
+          : has(withStatus)
+            ? CellStatus
+            : cell;
     }
     return found;
-  }, [columns, types, components, controls, withStatus]);
+  }, [columns, types, components, controls, withStatus, withQuickView, quickView]);
 }
 
 /** What a row has to know of one of its cells. */

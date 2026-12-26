@@ -250,7 +250,7 @@ export function useDistinctPicker(
 
 export interface UseTableRendererOptions extends Pick<
   AsGridOptions,
-  "rowActionsColumn" | "rowDelete" | "rowSelectable" | "cellStatus"
+  "rowActionsColumn" | "rowDelete" | "rowSelectable" | "cellStatus" | "quickView"
 > {
   select: SelectionMode;
   /** Other columns than the table's own. */
@@ -277,6 +277,7 @@ export function useTableRenderer(given: UseTableRendererOptions, table?: Table):
         rowDelete: () => live.rowDelete,
         rowSelectable: () => followSelectable(functions, live, state),
         cellStatus: () => followCellStatus(functions, live),
+        quickView: () => live.quickView,
         columns: () => live.columns,
         window: options.window,
       }),

@@ -1,12 +1,14 @@
-import type { PageResult, Uniquery } from "@atscript/db-client";
+import type { FilterExpr, PageResult, Uniquery } from "@atscript/db-client";
 import type { ClientFactory } from "../client-factory";
+import { mergeFilters } from "../shared/merge-filters";
 import { getMetaEntry, type MetaCacheEntry, type MetaEntryOptions } from "../shared/meta-cache";
 import { valueHelpDictPaths } from "./dict-paths";
 import { clientStore } from "./client-store";
-import { resolveValueHelp, type ResolvedValueHelp } from "./resolve";
+import { readsField, resolveValueHelp, type ResolvedValueHelp } from "./resolve";
 import { feedValueHelpTexts } from "./texts";
 import type { ValueHelpInfo } from "./types";
 import {
+  sharedQuery,
   ValueHelpClient,
   type ValueHelpResult,
   type ValueHelpSearchOptions,
@@ -26,7 +28,7 @@ export type ValueHelpSourceOptions = Pick<MetaEntryOptions, "texts"> & {
 /**
  * A binding's dictionary — the one entry point of every
  * reader: the pickers (form and table), the dropdown options and the texts of
- * codes. Rows read through it (`search`, `pages`) fill the texts of the
+ * codes. Rows read through it (`search`, `pages`, `record`) fill the texts of the
  * dictionary's codes (`valueHelpText`).
  */
 export interface ValueHelpSource {
@@ -41,6 +43,12 @@ export interface ValueHelpSource {
   readonly search: (opts?: Omit<ValueHelpSearchOptions, "info">) => Promise<ValueHelpResult>;
   /** One page of the dictionary, for a picker table (`useTable`'s `queryFn`). */
   readonly pages: (query: Uniquery, page: number, size: number) => Promise<PageResult<Row>>;
+  /**
+   * The one record the code `value` stands for, in the scope of the binding: its key and those of
+   * `fields` that the user may read. `null` when there is none, or when the code does not name one
+   * alone. Equal reads are shared like searches (`setValueHelpCacheTtl`).
+   */
+  readonly record: (value: unknown, fields?: readonly string[]) => Promise<Row | null>;
 }
 
 /** Per meta-cache entry: the source of each binding object. */
@@ -88,6 +96,22 @@ export function valueHelpSource(
           () => {},
         );
         return result;
+      },
+      record: async (value, fields = []) => {
+        const store = clientStore(entry.client);
+        const r = resolved ?? (await resolve());
+        const { targetField, filter } = info;
+        const rows = await sharedQuery(entry.client, {
+          filter: mergeFilters(filter, { [targetField]: value } as FilterExpr),
+          controls: {
+            $select: [...new Set([targetField, ...fields.filter((path) => readsField(r, path))])],
+            // A second row tells that the code is no key.
+            $limit: 2,
+          },
+        });
+        if (!Array.isArray(rows)) return null;
+        feedValueHelpTexts(store, info, r, rows);
+        return rows.length === 1 ? rows[0] : null;
       },
     };
     byInfo.set(info, source);

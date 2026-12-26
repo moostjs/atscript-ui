@@ -1,6 +1,7 @@
 import type {
   CellStatusMap,
   ColumnMenuConfig,
+  QuickViewMap,
   RowSelectableHook,
   RowStatusHook,
   SelectionPersistence,
@@ -134,6 +135,8 @@ export interface DemoTable {
   /** What values mean on this page: `cell-status` and `row-status` of the table. */
   cellStatus?: CellStatusMap;
   rowStatus?: RowStatusHook;
+  /** Which cells open the facts of the record they name: `quick-view` of the table. */
+  quickView?: QuickViewMap;
 }
 
 /** What a status of an order, a user or a task means. */
@@ -165,6 +168,12 @@ const ORDER_STATUS: Pick<DemoTable, "cellStatus" | "rowStatus"> = {
   rowStatus: (row) => (row.status === "cancelled" ? "error" : undefined),
 };
 
+/** The customer with the facts that its model marks, the assignee with those of this page. */
+const ORDER_QUICK_VIEW: QuickViewMap = {
+  customerId: { href: "/customers/$1/edit" },
+  assigneeId: { fields: ["email", "status", "lastLoginAt"], href: "/users/$1/edit" },
+};
+
 /** Columns the `orders-presets` system presets name (a subset of the table). */
 const PRESET_COLUMNS = ["id", "customerId", "status", "total", "createdAt"];
 const PRESET_FILTERS = ["customerId", "status"];
@@ -190,6 +199,10 @@ export const DEMO_TABLES: DemoTable[] = [
     icon: "i-ph:package",
     actionsColumn: "first",
     systemPresets: [{ id: "standard", label: "Standard", content: { filters: ["categoryId"] } }],
+    quickView: {
+      categoryId: { fields: ["slug", "parentId"], href: "/categories/$1/edit", name: "link" },
+      createdById: { fields: ["email", "status"], hover: true },
+    },
   },
   {
     path: "customers",
@@ -216,6 +229,7 @@ export const DEMO_TABLES: DemoTable[] = [
     urlQuerySync: { pagination: false, filters: ["status", "customerId", "createdAt"] },
     ...ORDER_STATUS,
     exportFile: "orders",
+    quickView: ORDER_QUICK_VIEW,
   },
   // Sticky-filter alias of `orders` — `forceFilters` pins `status =
   // 'cancelled'` server-side. Users see the filter applied but cannot remove
@@ -326,6 +340,7 @@ export const DEMO_TABLES: DemoTable[] = [
     kind: "window",
     selection: { rowSelectable: notCancelled },
     ...ORDER_STATUS,
+    quickView: ORDER_QUICK_VIEW,
   },
   // `<AsFilters :max-visible="1">` — Customer inline, the rest in the popover.
   {

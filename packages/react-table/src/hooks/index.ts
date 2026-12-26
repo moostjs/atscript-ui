@@ -112,6 +112,16 @@ export {
   type UseAsExportDialogReturn,
 } from "./use-as-export-dialog";
 
+// The quick view of a record that a cell names
+export {
+  useAsQuickView,
+  useAsQuickViewName,
+  useAsQuickViewWindow,
+  type UseAsQuickViewNameReturn,
+  type UseAsQuickViewReturn,
+} from "./use-as-quick-view";
+export { useAsFacts } from "./use-as-facts";
+
 // Groups and totals
 export {
   useAsGroupRowsTable,

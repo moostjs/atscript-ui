@@ -158,6 +158,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsExportDialogProps`](/api/react-table#astablecontrols) (React) ·
 [`asExportDialogShortcuts`](/api/ui-styles#by-component) ·
 [`AsExtractorOptions`](/api/ui-styles#component-class-maps) ·
+`AsFacts` ([Vue](/api/vue-table#asfacts), [React](/api/react-table#asfacts)) ·
+[`AsFactsProps`](/api/react-table#asfacts) (React) ·
 `AsField` ([Vue](/api/vue-form#asfield), [React](/api/react-form#asfield)) ·
 [`AsFieldComponent`](/api/react-form#astypecomponents) (React) ·
 [`AsFieldComponents`](/api/react-form#astypecomponents) (React) ·
@@ -253,6 +255,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsPresetVunorOptions`](/api/ui-styles) ·
 `AsQrCode` ([Vue](/api/vue-aooth#component-asqrcode), [React](/api/react-aooth#asqrcode)) ·
 [`asQrCodeShortcuts`](/api/ui-styles#by-component) ·
+`AsQuickView` ([Vue](/api/vue-table#asquickview), [React](/api/react-table#asquickview)) ·
+[`AsQuickViewProps`](/api/react-table#asquickview) (React) ·
+[`asQuickViewShortcuts`](/api/ui-styles#by-component) ·
 `AsRadio` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 `AsRef` ([Vue](/api/vue-form#asref-slots), [React](/api/react-form#asref)) ·
 `AsRefPicker` ([Vue](/api/vue-table#asrefpicker), [React](/api/react-table#asrefpicker)) ·
@@ -549,6 +554,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 ### F
 
+[`Fact`](/api/ui-table#recordfacts) ·
+[`factFields`](/api/ui-table#recordfacts) ·
 `FailedGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`FieldFilters`](/api/ui-table#fieldfilters) ·
 [`FieldMeta`](/api/ui-tables#metaresponse) ·
@@ -730,6 +737,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 ### M
 
 [`MainActionRequest`](/api/vue-table-state) (Vue) ·
+[`markedFacts`](/api/ui-table#recordfacts) ·
 [`markServedType`](/api/ui-values#deserializeservedtype) ·
 [`matchingOptions`](/api/ui-forms#list-keys) ·
 [`MAX_DEFAULT_COLUMN_WIDTH_PX`](/api/ui-table#column-widths) ·
@@ -770,6 +778,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`omitSkippedNavFields`](/api/ui-forms#formpayload) ·
 [`onMetaCacheReset`](/api/ui-clients#resetmetacache) ·
 [`onValueHelpTexts`](/api/ui-value-help#onvaluehelptexts) ·
+`OpenQuickViewOptions` ([Vue](/api/vue-table-state#useasquickview), [React](/api/react-table-state#useasquickview)) ·
 [`optDescription`](/api/ui-forms#resolveoptions) ·
 [`OptionGroup`](/api/ui-forms#groupoptions) ·
 [`optionLabel`](/api/ui-forms#resolveoptions) ·
@@ -836,7 +845,12 @@ What only an adapter for another framework needs is not in this list: it stands 
 `QueryFn` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `QueryOptions` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `QuerySelection` ([Vue](/api/vue-table-state#tableselection), [React](/api/react-table-state#tableselection)) ·
-`queryTargetGate` ([Vue](/api/vue-table-state), [React](/api/react-table-state))
+`queryTargetGate` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+`QuickViewContent` ([Vue](/api/vue-table#quickviewcontent), [React](/api/react-table#quickviewcontent)) ·
+`QuickViewEntry` ([Vue](/api/vue-table#quickviewmap), [React](/api/react-table#quickviewmap)) ·
+`QuickViewLink` ([Vue](/api/vue-table#quickviewcontent), [React](/api/react-table#quickviewcontent)) ·
+`QuickViewMap` ([Vue](/api/vue-table#quickviewmap), [React](/api/react-table#quickviewmap)) ·
+`QuickViewSettings` ([Vue](/api/vue-table#quickviewmap), [React](/api/react-table#quickviewmap))
 
 ### R
 
@@ -844,6 +858,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`readGroupingUrl`](/api/ui-table-url#readgroupingurl) ·
 `RebaseOntoResult` ([Vue](/api/vue-form#useasformpatch), [React](/api/react-form#asformhandle)) ·
 [`reconcileColumnWidthDefaults`](/api/ui-table#column-widths) ·
+[`recordFacts`](/api/ui-table#recordfacts) ·
 [`RelationInfo`](/api/ui-tables#metaresponse) ·
 `rememberFocus` ([Vue](/api/vue-form-controls#focus), [React](/api/react-form-controls#focus)) ·
 `removeRowKeepingFocus` ([Vue](/api/vue-form-controls#removerowkeepingfocus), [React](/api/react-form-controls#focus)) ·
@@ -1192,6 +1207,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `useAsExportDialog` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
 `UseAsExportDialogOptions` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
 `UseAsExportDialogReturn` ([Vue](/api/vue-table-state#useasexportdialog), [React](/api/react-table-state#useasexportdialog)) ·
+`useAsFacts` ([Vue](/api/vue-table-state#useasfacts), [React](/api/react-table-state#useasfacts)) ·
 `useAsField` ([Vue](/api/vue-form#useasfield), [React](/api/react-form#useasfield)) ·
 `UseAsFieldOptions` ([Vue](/api/vue-form), [React](/api/react-form)) ·
 `UseAsFieldReturn` ([Vue](/api/vue-form#useasfield-opts), [React](/api/react-form#useasfield)) ·
@@ -1260,6 +1276,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsQrCode`](/api/react-aooth#useasqrcode) (React) ·
 [`UseAsQrCodeOptions`](/api/react-aooth#useasqrcode) (React) ·
 [`UseAsQrCodeReturn`](/api/react-aooth#useasqrcode) (React) ·
+`useAsQuickView` ([Vue](/api/vue-table-state#useasquickview), [React](/api/react-table-state#useasquickview)) ·
+`useAsQuickViewName` ([Vue](/api/vue-table-state#useasquickviewname), [React](/api/react-table-state#useasquickviewname)) ·
+`useAsQuickViewWindow` ([Vue](/api/vue-table-state#useasquickviewwindow), [React](/api/react-table-state#useasquickviewwindow)) ·
 [`useAsRefPicker`](/api/react-form-controls#useasrefpicker) (React) ·
 [`UseAsRefPickerOptions`](/api/react-form-controls#useasrefpicker) (React) ·
 [`UseAsRefPickerReturn`](/api/react-form-controls#useasrefpicker) (React) ·

@@ -22,6 +22,7 @@ import { asOrderableListShortcuts } from "./as-orderable-list";
 import { asPageShortcuts } from "./as-page";
 import { asPresetDialogShortcuts } from "./as-preset-dialog";
 import { asPresetPickerShortcuts } from "./as-preset-picker";
+import { asQuickViewShortcuts } from "./as-quick-view";
 import { asResidualFilterShortcuts } from "./as-residual-filter";
 import { asRowActionsShortcuts } from "./as-row-actions";
 import { asSelectionBannerShortcuts } from "./as-selection-banner";
@@ -60,6 +61,7 @@ export {
   asPageShortcuts,
   asPresetDialogShortcuts,
   asPresetPickerShortcuts,
+  asQuickViewShortcuts,
   asResidualFilterShortcuts,
   asRowActionsShortcuts,
   asSelectionBannerShortcuts,
@@ -112,4 +114,5 @@ export const tableShortcuts = mergeVunorShortcuts([
   asExportButtonShortcuts,
   asExportDialogShortcuts,
   asChartShortcuts,
+  asQuickViewShortcuts,
 ]);

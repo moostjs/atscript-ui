@@ -14,6 +14,7 @@ working around it: selection, keyboard, sorting, actions.
 | a column in all tables, or all dates               | [Cells of Your Own](/tables/custom-cells)                                                                |
 | the text for "no rows", errors, loading            | [around the rows](#around-the-rows), on this page                                                        |
 | what is good or bad: an overdue order, a low stock | [the status of cells and rows](#status), on this page                                                    |
+| a window with the key facts of a customer          | [Quick View of a Record](/tables/quick-view)                                                             |
 | the class of a row, or which rows can be selected  | [functions for a row](#row-hooks), on this page                                                          |
 | a dialog, the column menu, the row actions         | [the `controls` map](#controls-map-controls), on this page                                               |
 | the parts of a table with totals                   | [Totals in Your Own Design](/tables/own-totals#parts)                                                    |
@@ -457,6 +458,7 @@ export const Orders = () => (
 | `groupingConfig`   | the groups and totals in the settings: [what it gets](/tables/own-totals#settings-tab) |
 | `groupRowsDialog`  | the dialog with the [rows of a group](/tables/own-totals#group-rows)                   |
 | `exportDialog`     | the [dialog of the export button](/tables/export-dialog)                               |
+| `quickView`        | the window of a [quick view](/tables/quick-view#own-window)                            |
 | `chart`            | the drawing of every [chart](/tables/own-charts#drawing)                               |
 
 How to write them is in [Dialogs of Your Own](/tables/own-dialogs). `null` for a dialog leaves it out.

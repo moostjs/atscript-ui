@@ -345,6 +345,7 @@ const tablesSidebar = [
       { text: "Order, Width, Visibility", link: "/tables/config-dialog" },
       { text: "Built-in Cells", link: "/tables/cells" },
       { text: "Cells of Your Own", link: "/tables/custom-cells" },
+      { text: "Quick View of a Record", link: "/tables/quick-view" },
       { text: "Fields a Cell Needs", link: "/tables/extra-fields" },
       { text: "Columns the Server Does Not Know", link: "/tables/display-columns" },
     ],

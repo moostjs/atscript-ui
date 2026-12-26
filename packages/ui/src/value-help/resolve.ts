@@ -59,6 +59,8 @@ export interface ResolvedValueHelp {
 /**
  * Whether the caller may read `path` of the dictionary, as far as its `/meta` says. The parent of
  * listed fields counts, and what is inside a listed one.
+ *
+ * @internal Shared with `@atscript/ui-core`.
  */
 export function readsField({ readableFields }: ResolvedValueHelp, path: string): boolean {
   return (

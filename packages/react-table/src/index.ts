@@ -20,6 +20,8 @@ export {
 export { AsExportButton, type AsExportButtonProps } from "./components/as-export-button";
 export { AsTableActions, type AsTableActionsProps } from "./components/as-table-actions";
 export { AsPresetPicker } from "./components/as-preset-picker";
+export { AsQuickView, type AsQuickViewProps } from "./components/as-quick-view";
+export { AsFacts, type AsFactsProps } from "./components/as-facts";
 export { AsStatusBadge, type AsStatusBadgeProps } from "./components/as-status-badge";
 
 // The parts to replace by `controls` and `types`
@@ -148,6 +150,12 @@ export type {
   PresetRowKind,
   QueryFn,
   QuerySelection,
+  OpenQuickViewOptions,
+  QuickViewContent,
+  QuickViewEntry,
+  QuickViewLink,
+  QuickViewMap,
+  QuickViewSettings,
   ResolvedToolbar,
   RowActionsView,
   RowDeleteOpt,
@@ -187,6 +195,7 @@ export type {
   DisplayColumnDef,
   DroppedGrouping,
   ExportScalar,
+  Fact,
   FieldFilters,
   FilterCondition,
   FilterConditionType,

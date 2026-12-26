@@ -68,6 +68,8 @@ export const defaultAsIconAliases: Record<string, string> = {
   "status-error": "ph:warning-diamond-fill",
   "status-info": "ph:info-fill",
   "status-neutral": "ph:minus-circle",
+  // More about the thing beside it.
+  info: "ph:info",
   "field-empty": "field-empty",
   "field-fill": "field-fill",
 };
@@ -212,6 +214,16 @@ const progressKeyframesPreset: Preset = {
   ],
 };
 
+/** `@keyframes as-sheet`: what comes from below on a phone (`as-quick-view`). */
+const sheetKeyframesPreset: Preset = {
+  name: "atscript-ui-sheet-keyframes",
+  preflights: [
+    {
+      getCSS: () => "@keyframes as-sheet { from { transform: translateY(40%); opacity: 0.3; } }",
+    },
+  ],
+};
+
 /**
  * Form-grid preset.
  *
@@ -304,6 +316,7 @@ function buildBasePresets(options: AsPresetVunorOptions): Preset[] {
     ...(icons ? [bakedIconsPreset(iconOverrides)] : []),
     shimmerKeyframesPreset,
     progressKeyframesPreset,
+    sheetKeyframesPreset,
     formGridSafelistPreset,
     presetVunor(mergeVunorOptions(vunorOpts)) as Preset,
   ];

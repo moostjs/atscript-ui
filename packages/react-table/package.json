@@ -213,6 +213,16 @@
         "default": "./dist/as-export-dialog.cjs"
       }
     },
+    "./as-facts": {
+      "import": {
+        "types": "./dist/as-facts.d.mts",
+        "default": "./dist/as-facts.mjs"
+      },
+      "require": {
+        "types": "./dist/as-facts.d.cts",
+        "default": "./dist/as-facts.cjs"
+      }
+    },
     "./as-filter-dialog": {
       "import": {
         "types": "./dist/as-filter-dialog.d.mts",
@@ -291,6 +301,16 @@
       "require": {
         "types": "./dist/as-preset-picker.d.cts",
         "default": "./dist/as-preset-picker.cjs"
+      }
+    },
+    "./as-quick-view": {
+      "import": {
+        "types": "./dist/as-quick-view.d.mts",
+        "default": "./dist/as-quick-view.mjs"
+      },
+      "require": {
+        "types": "./dist/as-quick-view.d.cts",
+        "default": "./dist/as-quick-view.cjs"
       }
     },
     "./as-ref-picker": {
