@@ -235,23 +235,35 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
 
   // ── Writing ─────────────────────────────────────────────────
 
-  /** One line per currency or unit, as the table has them: the values by their column's key. */
+  /**
+   * A line for each currency or unit where a group has several, the values by their column's key.
+   * What is not divided by them, such as the number of rows, stands in a line before: beside one
+   * currency it would be read as a part of it.
+   */
   function linesOf(group: TotalsGroup, totals: readonly GroupingTotal[]): Map<string, XlsxCell>[] {
-    const all = texts.cells(group, totals);
-    const lines = Math.max(1, ...all.map(({ lines }) => lines.length));
-    const out = Array.from({ length: lines }, (_, i) => {
-      const line = new Map<string, XlsxCell>();
-      for (const [k, cell] of all.entries()) {
-        const entry = cell.lines[i]?.entry;
-        if (!entry) continue;
-        const { field } = totals[k]!;
-        line.set(cell.key, totalCell(totals[k]!, known.get(field), entry, locale));
-        for (const [path, value] of Object.entries(entry.refs ?? {}))
-          line.set(path, refCell(value));
+    const entries = texts
+      .cells(group, totals)
+      .flatMap(({ key, lines }, i) =>
+        lines.flatMap(({ entry }) => (entry ? [{ key, entry, total: totals[i]! }] : [])),
+      );
+    const seen = new Map<string, Set<unknown>>();
+    for (const { entry } of entries) {
+      for (const [path, value] of Object.entries(entry.refs ?? {})) {
+        seen.set(path, (seen.get(path) ?? new Set()).add(value ?? null));
       }
-      return line;
-    });
-    return out.filter((line, i) => i === 0 || line.size > 0);
+    }
+    const common = new Map<string, XlsxCell>();
+    const lines = new Map<string, Map<string, XlsxCell>>([["[]", common]]);
+    for (const { key, entry, total } of entries) {
+      const refs = Object.entries(entry.refs ?? {});
+      const own = JSON.stringify(refs.filter(([path]) => seen.get(path)!.size > 1));
+      const line = lines.get(own) ?? new Map<string, XlsxCell>();
+      lines.set(own, line);
+      line.set(key, totalCell(total, known.get(total.field), entry, locale));
+      for (const [path, value] of refs) line.set(path, refCell(value));
+    }
+    if (common.size === 0 && lines.size > 1) lines.delete("[]");
+    return [...lines.values()];
   }
 
   async function writeRowTotals(sheet: XlsxSheet): Promise<void> {

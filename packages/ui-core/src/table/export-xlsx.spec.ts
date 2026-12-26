@@ -175,6 +175,25 @@ describe("the totals below the rows", () => {
     }
   });
 
+  it("a weight stands on no line of a currency, unless there is one currency alone", async () => {
+    const { run, state } = await setup(null);
+    const columns = ["id", "currency", "revenue", "weight"];
+    const totals = async () =>
+      cells((await run({ columns, totals: true })).sheet("export"))
+        .filter(([label]) => label === "Total")
+        .map(([, currency, revenue, weight, unit]) => [currency, !!revenue, !!weight, unit]);
+    expect(await totals()).toEqual([
+      ["EUR", true, false, null],
+      ["JPY", true, false, null],
+      ["USD", true, false, null],
+      [null, false, true, "kg"],
+      [null, false, true, "pcs"],
+    ]);
+    const [euros] = saleRows().filter((row) => row.currency === "EUR");
+    state.filters.value = { id: [{ type: "eq", value: [euros!.id as number] }] };
+    expect(await totals()).toEqual([["EUR", true, true, euros!.unit]]);
+  });
+
   it("without a column to total the export goes on, and the console says why", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { run } = await setup(null);
@@ -211,6 +230,8 @@ describe("the groups", () => {
     const german = lines.filter(({ cells: [country] }) => country === "DE");
     expect(german.filter(({ level }) => level === 0).map((line) => line.cells.slice(0, 3))).toEqual(
       [
+        // The number of rows is that of all currencies.
+        ["DE", null, null],
         ["DE", null, "EUR"],
         ["DE", null, "JPY"],
         ["DE", null, "USD"],
@@ -232,13 +253,16 @@ describe("the groups", () => {
         6,
       );
     }
-    const last = lines.at(-3)!;
-    expect([last.bold, last.cells[0], last.cells[2], last.cells[4]]).toEqual([
-      true,
-      "Total",
-      "EUR",
-      "120|0",
-    ]);
+    const totals = lines.slice(-4);
+    expect(totals.every(({ bold }) => bold)).toBe(true);
+    expect(totals.map(({ cells: [name, , currency, , count] }) => [name, currency, count])).toEqual(
+      [
+        ["Total", null, "120|0"],
+        ["Total", "EUR", null],
+        ["Total", "JPY", null],
+        ["Total", "USD", null],
+      ],
+    );
     expect(result).toMatchObject({ rowCount: 0, hasMoreGroups: false });
     expect(result.groupCount).toBe(
       new Set(lines.filter((l) => !l.bold).map((l) => l.cells.slice(0, 2).join())).size,
