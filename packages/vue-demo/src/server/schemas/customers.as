@@ -34,6 +34,7 @@ export interface CustomersTable {
 
     @meta.label 'Name'
     @db.index.fulltext 'customers_search'
+    @ui.dict.label
     @ui.form.grid.colSpan 'half'
     name: string
 

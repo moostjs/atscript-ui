@@ -8,6 +8,7 @@ export interface UsersTable {
     id: number
 
     @meta.label 'Username'
+    @ui.dict.label
     @db.index.unique 'users_username_idx'
     @db.index.fulltext 'users_search'
     @ui.form.grid.colSpan 'half'
