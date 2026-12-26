@@ -17,6 +17,7 @@ import {
   createTableKpis,
   type Kpi,
   type KpiSwitch,
+  type KpiTargetFor,
   type KpiTile,
   type TableKpisOptions,
 } from "./kpis";
@@ -619,8 +620,102 @@ describe("good or bad", () => {
       unit: undefined,
       start: at(THIS.from),
       end: at(THIS.to),
+      isPeriodKnown: true,
       filters,
+      search: "",
+      hasOtherConditions: false,
     });
+  });
+
+  describe("a target while the period is", () => {
+    const target = vi.fn<(of: KpiTargetFor) => number>(() => 1e6);
+    const tiles: KpiTile[] = [{ total: "revenue", better: "more", target }];
+    /** What the target hears, and the verdict. */
+    async function verdicts(options: Partial<TableKpisOptions>, all: FieldFilters[], opts?: Setup) {
+      const { load, filter, tile } = await setup({ tiles, ...options }, { filters: {}, ...opts });
+      await load();
+      const out: unknown[] = [];
+      for (const filters of all) {
+        await filter(filters);
+        const { note, status } = tile(0).change!;
+        expect(note).toBe("of the target €1,000,000");
+        const { isPeriodKnown, start } = target.mock.lastCall![0];
+        out.push([isPeriodKnown, start !== undefined, status?.status]);
+      }
+      return out;
+    }
+
+    it("known: one, or all time", async () => {
+      const country = { country: is("eq", "DE") };
+      const byDate = await verdicts({ compare: false }, [YEAR, {}, country]);
+      expect(byDate).toEqual([
+        [true, true, "error"],
+        [true, false, "error"],
+        [true, false, "error"],
+      ]);
+      // No timestamp to go by, and nothing filtered: all there is.
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(await verdicts({ date: "nothing" }, [{}])).toEqual([[true, false, "error"]]);
+    });
+
+    it("not known: the part of the target stands without a verdict", async () => {
+      const several = { soldAt: [...is("eq", "2026-01"), ...is("eq", "2026-03")] };
+      const open = { soldAt: is("lte", "2026-05-01") };
+      expect(await verdicts({}, [several, open])).toEqual([
+        [false, false, undefined],
+        [false, false, undefined],
+      ]);
+      // The page cuts the year.
+      const forceFilters = { soldAt: { $gte: at("2026-03-01T00:00:00Z") } } as FilterExpr;
+      expect(await verdicts({}, [YEAR], { query: { forceFilters } })).toEqual([
+        [false, true, undefined],
+      ]);
+      // Without a timestamp any filter may be one of a month.
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const month = { country: is("eq", "DE") };
+      expect(await verdicts({ date: "nothing" }, [month])).toEqual([[false, false, undefined]]);
+      // The page can still say it by itself.
+      const status = () => "good" as const;
+      const own = await verdicts({ date: "nothing", tiles: [{ ...tiles[0]!, status }] }, [month]);
+      expect(own).toEqual([[false, false, "good"]]);
+    });
+  });
+
+  it("a page can leave out its target for a search, or for conditions of the address", async () => {
+    const target = vi.fn((of: KpiTargetFor) =>
+      of.search || of.hasOtherConditions ? undefined : 1000,
+    );
+    // What the page itself asks for is nothing new to it.
+    const query = { forceFilters: { id: { $gte: 0 } } as FilterExpr };
+    // The database of the test has no index to search by.
+    const run: Sales["run"] = ({ filter, controls }) =>
+      sales.run({ filter, controls: { ...controls, $search: undefined } } as AggregateQuery);
+    const { load, state, gate, tile } = await setup(
+      { tiles: [{ total: "revenue", target }] },
+      { query, from: { ...sales, run } },
+    );
+    await load();
+    expect(tile(0).target).toBe(1000);
+    gate.close();
+    state.searchTerm.value = "Bonn";
+    state.grouped.settle();
+    await settle();
+    // The old number keeps its target until the new one is there.
+    expect(tile(0).target).toBe(1000);
+    gate.open();
+    await settle();
+    expect([tile(0).target, target.mock.lastCall![0].search]).toEqual([undefined, "Bonn"]);
+    state.searchTerm.value = "";
+    state.grouped.settle();
+    await settle();
+    expect(tile(0).target).toBe(1000);
+    state.residualFilters.value = [{ $or: [{ country: "DE" }, { channel: "web" }] }];
+    state.grouped.settle();
+    await settle();
+    expect([tile(0).target, target.mock.lastCall![0]]).toEqual([
+      undefined,
+      expect.objectContaining({ search: "", hasOtherConditions: true }),
+    ]);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   comparePeriods,
   dayText,
   DEV,
+  filledFilterCount,
   filterExprFields,
   hasRanges,
   isColumnFilterable,
@@ -68,19 +69,32 @@ export interface KpiJudged {
   target: number | undefined;
 }
 
-/** What a target is asked for. */
+/** What a target is asked for: a target for all sales is none for a part of them. */
 export interface KpiTargetFor {
   /** The currency the tiles show now; `undefined` for a number without one. */
   currency: string | undefined;
   unit: string | undefined;
   /**
    * The period of the number in milliseconds, `end` being the first moment after it: a running period
-   * ends now. `undefined` without a single period.
+   * ends now. `undefined` without a single period: `isPeriodKnown` says whether that is all time.
    */
   start: number | undefined;
   end: number | undefined;
-  /** What the user has filtered, by field: a target for all sales is none for those of France. */
+  /**
+   * The tiles know which time the number covers: from `start` to `end`, or without them all of it.
+   * `false` for several periods or one that is open or cut, and without a timestamp as soon as
+   * anything is filtered, as that may be a month. A target has no verdict by `better` then.
+   */
+  isPeriodKnown: boolean;
+  /** What the user has filtered, by field; a click in a chart is a filter, too. */
   filters: FieldFilters;
+  /** What the user has searched for; `""` for nothing. */
+  search: string;
+  /**
+   * Conditions of an address limit the rows that are no filter of one field, so that they are not in
+   * `filters`. The `forceFilters` of the page itself do not count.
+   */
+  hasOtherConditions: boolean;
 }
 
 /** One key figure. */
@@ -89,11 +103,14 @@ export interface KpiTile {
   total: string | GroupingTotal;
   /** In place of the label of the field. */
   label?: string | undefined;
-  /** Which way is good. Without it a change has no verdict, and stays grey. */
+  /**
+   * Which way is good. Without it a change has no verdict, and stays grey; so does the part of a
+   * target while the period is not known (`KpiTargetFor.isPeriodKnown`).
+   */
   better?: "more" | "less" | undefined;
   /** Worse by up to this part is a warning, by more an error: `0.05` by default. */
   tolerance?: number | undefined;
-  /** The verdict of the page, in place of `better` and `tolerance`. */
+  /** The verdict of the page, in place of `better` and `tolerance`; also while no period is known. */
   status?: ((of: KpiJudged) => UiStatusAnswer) | undefined;
   /** What the number should be. Without an answer the tile compares with the period before. */
   target?: ((of: KpiTargetFor) => number | null | undefined) | undefined;
@@ -257,7 +274,8 @@ type TemporalPeriod = TimeRanges[number];
 interface Plan {
   what: AskedKpis;
   clock: PeriodClock;
-  filters: FieldFilters;
+  chosen: Pick<KpiTargetFor, "filters" | "search" | "hasOtherConditions">;
+  isPeriodKnown: boolean;
   compared: ComparedPeriods;
   why: KpiWhyNot | undefined;
   /** For "until": the end of a filter without a beginning. */
@@ -419,9 +437,18 @@ export function createTableKpis(
 
   function planOf(what: AskedKpis, round: Round): Plan {
     const { date, compare, hasLine } = what;
-    const own = { what, clock: round.clock, filters: state.filters.value, now: round };
+    const chosen = {
+      filters: state.filters.value,
+      search: round.scope.search ?? "",
+      hasOtherConditions: state.residualFilters.value.length > 0,
+    };
+    const own = { what, clock: round.clock, chosen, now: round };
     const column = date === undefined ? undefined : columnOf(date);
-    if (!column) return { ...own, compared: {}, why: undefined };
+    if (!column) {
+      const isAll =
+        filledFilterCount(chosen.filters) === 0 && !chosen.search && !chosen.hasOtherConditions;
+      return { ...own, compared: {}, why: undefined, isPeriodKnown: isAll };
+    }
 
     const clock = { ...round.clock, now: readClock(round) };
     /** The rows of all times: the filter of the user on the date is taken out. */
@@ -450,6 +477,7 @@ export function createTableKpis(
       ...own,
       compared,
       why: isCut || isOwnLimit ? "other" : compared.why,
+      isPeriodKnown: compared.now ? isInside(compared.now) : compared.why === "all" && !isOwnLimit,
       until: ranges?.at(-1)?.end,
       from: ranges?.[0]?.start,
       now: compared.isRunning ? roundFor(compared.now!) : round,
@@ -565,12 +593,6 @@ export function createTableKpis(
     known.value = nowPart.page.value.found;
   }
 
-  function runPart({ run, isComing }: Loader<unknown>, round: Round | undefined): void {
-    run(round ?? null);
-    // A silent refresh of it may have failed: with another comparison the user waits for it.
-    if (round && !round.silent) isComing(round, true);
-  }
-
   function run(round: Round | null): void {
     const what = asked.value;
     if (round) {
@@ -656,7 +678,8 @@ export function createTableKpis(
         const of = { value: value!, before, change, target };
         return infoOf(state.askApp(`status of the tile ${kpi.key}`, () => status(of), undefined));
       }
-      if (!better) return undefined;
+      // A part of the target of a year says nothing about what may be a month.
+      if (!better || (target !== undefined && !view.value!.plan.isPeriodKnown)) return undefined;
       const good = better === "more" ? gain : -gain;
       if (target === undefined && Math.abs(gain) < NO_CHANGE) {
         return { status: "neutral", text: t("UI_KPI_NO_CHANGE") };
@@ -771,12 +794,19 @@ export function createTableKpis(
   function targetOf(
     { target }: KpiTile,
     key: string,
-    { compared, filters }: Plan,
+    { compared, chosen, isPeriodKnown }: Plan,
     measure: ReturnType<typeof totalMeasure>,
   ): number | undefined {
     if (!target) return undefined;
     const { start, end } = compared.now ?? {};
-    const of = { currency: measure?.currency, unit: measure?.unit, start, end, filters };
+    const of = {
+      currency: measure?.currency,
+      unit: measure?.unit,
+      start,
+      end,
+      isPeriodKnown,
+      ...chosen,
+    };
     const answer = state.askApp(`target of the tile ${key}`, () => target(of), undefined);
     return typeof answer === "number" && Number.isFinite(answer) && answer > 0 ? answer : undefined;
   }
@@ -892,6 +922,12 @@ const EMPTY = {
   line: undefined,
   loading: { number: true, change: true, line: true },
 } satisfies Partial<Kpi>;
+
+function runPart({ run, isComing }: Loader<unknown>, round: Round | undefined): void {
+  run(round ?? null);
+  // A silent refresh of it may have failed: with another comparison the user waits for it.
+  if (round && !round.silent) isComing(round, true);
+}
 
 /** Tells the charts that the switch for these currencies is here. */
 const leading = (asked: ComputedRef<AskedKpis | null>): Unit => ({
