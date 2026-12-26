@@ -1,10 +1,10 @@
 ---
-description: Download all rows of a table's filter as an Excel or a CSV file - with real numbers and dates, totals, groups and the filters, with progress and cancel.
+description: Download all rows of a table's filter as an Excel or a CSV file - with a dialog for the user, real numbers and dates, names or IDs, totals, groups and the filters.
 ---
 
 # Export
 
-A button inside `<AsTableRoot>` downloads **all** rows that match the filter and the search, with the visible columns:
+A button inside `<AsTableRoot>` opens a dialog that is ready to go. A second press on "Export", or Enter, downloads **all** rows that match the filter and the search, with the visible columns:
 
 ::: vue
 
@@ -38,15 +38,34 @@ export const OrdersPage = () => (
 
 :::
 
-While it runs, the button shows how far it is, with "Cancel" beside it. It says so when the export did not work.
-
-- `format="xlsx"` writes a real [Excel file](#excel). Without `format` it is [CSV](#csv).
+- The props are what [the dialog](./export-dialog) starts with. The user can change the kind of file, how names are written, the totals and single columns. `format="xlsx"` is a real [Excel file](#excel). Without `format` it is [CSV](#csv).
+- For one fixed file set [`direct`](#direct): the button then exports at once.
 - The filter, the search, the sorting and `forceFilters` of that moment count, [selected rows](./selection) do not.
 - Rows and columns that a user may not see are not in the file, as the server does not send them.
 
+## Without the dialog {#direct}
+
+With `direct` the button exports at once what its props say, and has "Cancel" beside it while it runs:
+
+::: vue
+
+```vue fragment
+<AsExportButton direct format="xlsx" filename="orders" />
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsExportButton direct format="xlsx" filename="orders" />
+```
+
+:::
+
 ## A button of your own {#own-button}
 
-`useTableExport()` gives the same without a button. It takes [all options](#options) as well:
+`useTableExport()` exports without a button and a dialog. It takes [all options](#options) as well:
 
 ::: vue
 
@@ -137,13 +156,14 @@ Put it inside `<AsTableRoot>`. Outside of it, give the function the table: in Vu
 
 ## Options {#options}
 
-All are optional. They are props of `<AsExportButton>` too, except the last three:
+All are optional. They are props of `<AsExportButton>` too, except the last two:
 
 | Option                     | Default     | What it does                                                                                                                              |
 | -------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `format`                   | `"csv"`     | `"xlsx"` for an [Excel file](#excel), `"rows"` for [lists of values](#format-rows)                                                        |
 | `filename`                 | `"export"`  | the ending is added                                                                                                                       |
 | `columns`                  | `"visible"` | the visible columns in their order, or [a list of paths](#columns)                                                                        |
+| `values`                   | `"cell"`    | names as text, as ID, or both: [what stands in a column](#values)                                                                         |
 | `totals`, `filters`        | `false`     | with Excel: [the totals](#totals) and [a sheet with the filters](#filters)                                                                |
 | `content`                  | `"rows"`    | with Excel: also [the groups](#groups)                                                                                                    |
 | `maxGroups`                | `2000`      | stops after so many groups                                                                                                                |
@@ -167,6 +187,25 @@ All are optional. They are props of `<AsExportButton>` too, except the last thre
 
 [Columns that the server does not know](./display-columns) are left out, until a [formatter](#formatters) says what to write.
 
+## Names, IDs, stored values {#values}
+
+`values` says what a file has of a value, for all columns or by path:
+
+|                           | a customer         | a status | an amount in cents |
+| ------------------------- | ------------------ | -------- | ------------------ |
+| `"cell"`, as in the table | `Ada Lovelace (7)` | `Paid`   | `19.99`            |
+| `"label"`, the text alone | `Ada Lovelace`     | `Paid`   | `19.99`            |
+| `"raw"`, as it is stored  | `7`                | `paid`   | `1999`             |
+
+```ts fragment
+const file = await exportRows({
+  format: "xlsx",
+  values: { customerId: ["raw", "label"], status: "raw" },
+});
+```
+
+Two of them make two columns, here "Customer ID" and "Customer". A path that is not named is a `"cell"`. In an Excel file dates stay dates and numbers stay numbers with all three. A [formatter](#formatters) is not asked for a column that is named as `"raw"`.
+
 ## What is written {#cell-values}
 
 | Value                                               | In Excel                                                                        | In CSV                                                           |
@@ -174,13 +213,15 @@ All are optional. They are props of `<AsExportButton>` too, except the last thre
 | a fixed value, a boolean                            | the [label](./value-labels), "Yes" or "No"                                      | the same                                                         |
 | a [reference](./filter-pickers#dictionary-bindings) | the text as in the cell: "Ada Lovelace (7)"                                     | the same                                                         |
 | a number                                            | a number, shown with its digits and [unit](./cells#numbers)                     | `1250.5`, without the unit                                       |
-| an amount                                           | a number, shown as `EUR 1,250.50`                                               | `1250.5`, without the currency                                   |
+| an amount                                           | a number, shown as `EUR 1,250.50`                                               | `1250.5`                                                         |
 | an amount [in cents](./cells#numbers)               | the same in the main unit                                                       | `19.99` for `1999`. A formatter gets `1999`                      |
 | a day, `string.day`                                 | a date, in the style of the reader's Excel                                      | `2026-10-05`                                                     |
 | a moment, `number.timestamp`                        | a date with its time, in the [time zone](./date-filters#time-zone) of the table | **milliseconds**, `1767225600000`. Give it a formatter, as below |
 | a list                                              | the texts with ", " between them                                                | the same                                                         |
 | an object                                           | JSON                                                                            | the same                                                         |
 | nothing                                             | an empty cell                                                                   | an empty field                                                   |
+
+**Beside each amount whose currency is in another field stands a column with that currency**, unless it is exported anyway. So nobody adds euros to dollars unseen. A unit in another field has the same.
 
 [Cells of your own](./custom-cells) have no part in this.
 
@@ -204,8 +245,6 @@ const file = await exportRows({
 ## Excel {#excel}
 
 The header stays in place and has the filter buttons of Excel. Numbers and dates are real ones, so that Excel can sort and add them. A number with more than 15 digits is a text, as Excel would change the last ones.
-
-**Beside each amount whose currency is in another field stands a column with that currency**, unless it is exported anyway. So nobody adds euros to dollars unseen. A unit in another field has the same.
 
 The browser writes the file. The code for it, about 8 KB compressed, is loaded with the first export to Excel. If that fails, `exportRows` rejects with an [`ExportError`](/api/vue-table-state#usetableexport) whose `code` is `"writerNotLoaded"`, and the next call loads it again. Safari does so only after the page was loaded anew.
 
@@ -267,6 +306,7 @@ const lines = [columns, ...rows].map((cells) => cells.join("\t"));
 
 ## Next steps
 
+- [The Export Dialog](./export-dialog): what the user can change, and how to keep the choice
 - [Export on the Server](./export-server): for hundreds of thousands of rows, or a file that arrives later
 - [Filters](./filtering): what decides which rows are in the file
 - [Labels for Values](./value-labels)

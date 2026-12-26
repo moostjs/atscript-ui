@@ -106,7 +106,7 @@ Totals per group (`label`, `bar`, `pageSize`, `@open-rows` / `onOpenRows`) and t
 
 ## `<AsExportButton>`
 
-All rows as an Excel or CSV file, with progress and cancel: [export.md](export.md).
+All rows as an Excel or CSV file, with a dialog for the user, or at once with `direct`: [export.md](export.md).
 
 ## One import per file
 

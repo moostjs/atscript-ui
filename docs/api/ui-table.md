@@ -642,8 +642,19 @@ interface XlsxFormat {
 function typedSheet(
   type: TableDef["type"],
   paths: readonly string[],
-  options?: CellTextOptions,
+  options?: TypedSheetOptions,
 ): TypedSheet;
+
+/** `values` as in the export of a table: `{ customerId: ["raw", "label"] }`. */
+interface TypedSheetOptions extends CellTextOptions {
+  values?: ExportValues;
+}
+/** As a cell of a table shows it, the text of a code alone, or as it is stored. */
+type ExportValue = "cell" | "label" | "raw";
+/** Two for one path make two columns. */
+type ExportValues =
+  | ExportValue
+  | Readonly<Record<string, ExportValue | readonly ExportValue[] | undefined>>;
 
 interface TypedSheet {
   columns: XlsxColumn[];

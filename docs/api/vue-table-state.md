@@ -1091,6 +1091,7 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 | `columns`     | `"visible"` | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                                                                   |
 | `format`      | `"csv"`     | `"xlsx"` writes an [Excel file](/tables/export#excel), whose code is loaded with the first one. `"rows"` returns lists of values, for another kind of file                          |
 | `filename`    | `"export"`  | The name of the file; the ending is added                                                                                                                                           |
+| `values`      | `"cell"`    | What stands in the file: `"cell"` as in the table, `"label"` the text of a code alone, `"raw"` as it is stored, or [by path](/tables/export#values)                                 |
 | `content`     | `"rows"`    | With `"xlsx"`: `"groups"` of the table's `grouping`, or `"both"`                                                                                                                    |
 | `totals`      | `false`     | With `"xlsx"`: [the totals](/tables/export#totals) below the rows                                                                                                                   |
 | `filters`     | `false`     | With `"xlsx"`: a sheet with [the user's filters](/tables/export#filters)                                                                                                            |
@@ -1133,9 +1134,168 @@ class ExportError extends Error {
 }
 type ExportErrorCode = "tooManyRows" | "writerNotLoaded";
 
+/** The options that are data: what an app can keep, or let a user change. */
+interface ExportSettings {
+  format?: "csv" | "xlsx";
+  filename?: string;
+  columns?: "visible" | string[];
+  values?: ExportValues;
+  content?: "rows" | "groups" | "both";
+  totals?: boolean;
+  filters?: boolean;
+  maxRows?: number;
+  maxGroups?: number;
+}
+type ExportValue = "cell" | "label" | "raw";
+type ExportValues =
+  | ExportValue
+  | Readonly<Record<string, ExportValue | readonly ExportValue[] | undefined>>;
+
 /** Gives a CSV or Excel file to the user. `false` where there is no browser. */
 function downloadExport(result: ExportResult): boolean;
 ```
+
+### `useAsExportButton()` {#useasexportbutton}
+
+```typescript
+function useAsExportButton(
+  options?: UseAsExportButtonOptions,
+  ctx?: TableContext,
+): UseAsExportButtonReturn;
+
+interface UseAsExportButtonOptions {
+  /** The props of `<AsExportButton>`, read at each start. */
+  options?: MaybeRefOrGetter<ExportButtonOptions>;
+  /** Gets the focus back when the button that cancels goes away. */
+  button?: Readonly<Ref<HTMLElement | null>>;
+  onExported?: (result: ExportResult) => void;
+  onError?: (error: Error) => void;
+}
+
+interface UseAsExportButtonReturn {
+  /** Exports and saves the file. `options` in place of yours, each by itself. */
+  run: (options?: ExportButtonRun) => Promise<void>;
+  cancel: () => void;
+  running: ComputedRef<boolean>;
+  /** `"3,000 of 12,345 rows"`; empty before the first answer. */
+  text: ComputedRef<string>;
+  /** The same in percent; `undefined` while nobody knows. */
+  part: ComputedRef<number | undefined>;
+  /** Why the last export gave no file, for the user. */
+  error: ComputedRef<string>;
+  /** For a screen reader, in an element with `role="status"`. */
+  message: ComputedRef<string>;
+  /** For a dialog with settings. A file that is saved closes it. */
+  open: Ref<boolean>;
+  show: () => void;
+  options: ComputedRef<ExportButtonRun>;
+  /** Shows an error of your own as that of the export. */
+  fail: (error: Error) => void;
+}
+```
+
+What [`<AsExportButton>`](/api/vue-table#asexportbutton) does, for a button of your own. The export goes on when the component is gone.
+
+`ExportButtonOptions` are those of [`exportRows`](#usetableexport) without `format: "rows"`, `signal` and `onProgress`, and `settings`, the ones that are data as one object. `ExportButtonRun` is the same without `settings`.
+
+### `useAsExportDialog()` {#useasexportdialog}
+
+```typescript
+function useAsExportDialog(
+  exporter: UseAsExportButtonReturn,
+  options?: UseAsExportDialogOptions,
+  ctx?: TableContext,
+): UseAsExportDialogReturn;
+
+interface UseAsExportDialogOptions {
+  /** What the user has chosen before; written when the user exports. */
+  choice?: Ref<ExportSettings | undefined>;
+}
+
+interface UseAsExportDialogReturn {
+  /** `"1,284 rows"` */
+  count: ComputedRef<string>;
+  /** The filters of the table in words. */
+  scope: ComputedRef<string[]>;
+  /** Why it cannot be exported like this; else empty. */
+  warning: ComputedRef<string>;
+  /** That it takes long; else empty. */
+  hint: ComputedRef<string>;
+  isFromLastTime: ComputedRef<boolean>;
+  format: ComputedRef<"csv" | "xlsx">;
+  formats: ComputedRef<readonly ExportOption<"csv" | "xlsx">[]>;
+  content: ComputedRef<"rows" | "groups" | "both">;
+  /** Empty for a table without groups. */
+  contents: ComputedRef<readonly ExportOption<"rows" | "groups" | "both">[]>;
+  /** How all names are written; `undefined`: they differ. */
+  names: ComputedRef<ExportWay | undefined>;
+  /** Empty without a name in the file. */
+  ways: ComputedRef<readonly ExportOption<ExportWay>[]>;
+  totals: ComputedRef<boolean>;
+  hasTotals: ComputedRef<boolean>;
+  filters: ComputedRef<boolean>;
+  columns: ComputedRef<ExportDialogColumn[]>;
+  /** `"4 of 6"` */
+  columnsText: ComputedRef<string>;
+  fileName: ComputedRef<string>;
+  /** The start of an Excel file; empty for CSV. */
+  sheets: ComputedRef<ExportPreviewSheet[]>;
+  /** The key of the sheet that is shown. */
+  sheet: Ref<ExportPreviewSheet["key"]>;
+  /** The start of a CSV file. */
+  csv: ComputedRef<{ text: string; more: string } | undefined>;
+  canExport: ComputedRef<boolean>;
+  set: (change: ExportDialogChange) => void;
+  setColumn: (path: string, change: { isOn?: boolean; way?: ExportWay }) => void;
+  /** Takes your defaults again. */
+  reset: () => void;
+  /** Exports with these settings, and remembers them until the tab is closed. */
+  run: () => void;
+}
+
+/** `"both"`: two columns. */
+type ExportWay = ExportValue | "both";
+interface ExportOption<V extends string = string> {
+  value: V;
+  text: string;
+}
+interface ExportDialogChange {
+  format?: "csv" | "xlsx";
+  content?: "rows" | "groups" | "both";
+  names?: ExportWay;
+  totals?: boolean;
+  filters?: boolean;
+}
+interface ExportDialogColumn {
+  path: string;
+  label: string;
+  /** It will be in the file. */
+  isOn: boolean;
+  way: ExportWay;
+  /** Empty for a column that can be written in one way alone. */
+  ways: readonly ExportOption<ExportWay>[];
+}
+interface ExportPreviewSheet {
+  key: "rows" | "groups" | "filters";
+  label: string;
+  /** Of its columns: A, B, C. */
+  letters: string[];
+  /** Its first lines. The first one is the header, unless `isList`. */
+  lines: ExportPreviewCell[][];
+  /** Each line has a name and a value. */
+  isList: boolean;
+  /** `"and 1,281 more rows"` */
+  more: string;
+  totals: ExportPreviewCell[][];
+}
+interface ExportPreviewCell {
+  text: string;
+  /** It stands at the right. */
+  isNumber: boolean;
+}
+```
+
+The settings of an export and the start of the file, for [a dialog of your own](/tables/export-dialog#own-dialog). `exporter` is what `useAsExportButton()` gives. Call it in a component that is there while the dialog is open, as each opening starts anew.
 
 ## Helpers
 
