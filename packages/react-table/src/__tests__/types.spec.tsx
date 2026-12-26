@@ -8,8 +8,10 @@ import {
   useTable,
   type AsRow,
   type AsTableProps,
+  type CellStatusMap,
   type LocalRowAction,
   type RowActionsConfig,
+  type UiStatus,
   type UseTableOptions,
 } from "../index";
 
@@ -18,6 +20,8 @@ interface Order {
   customer: string;
 }
 const open = (_id: number) => {};
+const STATUS: Record<string, UiStatus> = { new: "info" };
+const cellStatus: CellStatusMap<Order> = { customer: (row) => STATUS[row.customer] };
 
 // Checked by the typecheck of the package; nothing here runs.
 /* eslint-disable react-hooks-js/rules-of-hooks */
@@ -54,6 +58,11 @@ function check() {
         rowClass={(row) => row.customer}
         rowAttrs={(row) => ({ title: row.customer })}
         rowSelectable={(row) => row.customer !== "" || "Nobody ordered it"}
+        rowStatus={(row) => (row.customer === "" ? "error" : undefined)}
+        cellStatus={{
+          customer: (row) => (row.customer === "" ? { status: "warning", text: "Nobody" } : null),
+          "address.city": (row) => STATUS[row.customer],
+        }}
       />
       <AsTable onRowClick={(row: Order) => open(row.id)} />
       <AsWindowTable<Order> onRowClick={(row) => open(row.id)} />
@@ -61,6 +70,12 @@ function check() {
       <AsTable onRowClick={(row) => void expectTypeOf(row).toEqualTypeOf<AsRow>()} />
       {/* @ts-expect-error -- another row */}
       <AsTable<Order> rowClass={(row: { code: string }) => row.code} />
+      <AsTable<Order> cellStatus={cellStatus} />
+      <AsTable cellStatus={cellStatus} />
+      {/* @ts-expect-error -- no such status */}
+      <AsTable rowStatus={() => "urgent"} />
+      {/* @ts-expect-error -- another row */}
+      <AsTable<Order> cellStatus={{ code: (row: { code: string }) => STATUS[row.code] }} />
     </>
   );
   const gridProps: AsTableProps = { rowClass: (row) => String(row.id) };

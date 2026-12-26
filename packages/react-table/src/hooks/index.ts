@@ -79,6 +79,7 @@ export { createDefaultCellTypes } from "./create-default-cell-types";
 // Search, export, the keyboard, single filters
 export {
   useCellItems,
+  useCellStatus,
   useCellText,
   useConditionFormat,
   useDistinctPicker,

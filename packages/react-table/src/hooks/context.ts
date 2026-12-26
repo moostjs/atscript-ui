@@ -1,9 +1,10 @@
 import { createContext, use } from "react";
 import { useHydrating } from "@atscript/react-form/internal";
-import type { ReactiveTableState } from "@atscript/ui-core/table";
+import type { ReactiveTableState, UiStatusInfo } from "@atscript/ui-core/table";
 import type { AsTableMaps } from "../components/types";
 import { coreOf, type AsTableCore } from "./table-handle";
-import type { AsTableHandle } from "./table-types";
+import type { AsRow, AsTableHandle } from "./table-types";
+import type { ColumnDef } from "@atscript/ui";
 
 /** What a table root hands down: one object, the same for as long as its table is. */
 export interface TableContextValue {
@@ -14,6 +15,11 @@ export const TableContext = createContext<TableContextValue | null>(null);
 
 /** The maps of the render around: a component in them is one for the rows of that render too. */
 export const MapsContext = createContext<AsTableMaps>({});
+
+/** `cellStatus` of the grid around: the table knows it only once the grid is on the page. */
+export const CellStatusContext = createContext<
+  ((row: AsRow, column: ColumnDef) => UiStatusInfo | undefined) | null
+>(null);
 
 export const useMaybeTableContext = (): TableContextValue | null => use(TableContext);
 

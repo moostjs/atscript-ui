@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { use, useCallback, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import type { ColumnDef, ValuePickerMode } from "@atscript/ui";
 import type { OrUndefined } from "@atscript/react-form/internal";
 import { useAsUnitTexts, useTracked, useUnit } from "@atscript/react-form/reactivity";
+import { computed } from "@atscript/ui-core/reactivity";
 import {
   createConditionFormat,
   createDistinctPicker,
@@ -9,10 +10,12 @@ import {
   createTableExport,
   createTableFilter,
   createTableRenderer,
+  keepStatus,
   type ExportProgress,
   type ExportResult,
   type ExportRowsOptions,
   type NavKeyOptions,
+  type UiStatusInfo,
 } from "@atscript/ui-core/table";
 import type {
   CellTexts,
@@ -23,10 +26,21 @@ import type {
   TemporalShortcut,
 } from "@atscript/ui-table";
 import { createCellTexts } from "@atscript/ui-table";
-import { useCore, useCoreState, useMaybeTableContext } from "./context";
+import {
+  CellStatusContext,
+  useCore,
+  useCoreState,
+  useMaybeTableContext,
+  useRequiredContext,
+} from "./context";
 import { asCoreEvent, forReact } from "../events";
 import { setModels, useView } from "./plain";
-import { followSelectable, gridFunctionsOf, useRowFunctions } from "./row-functions";
+import {
+  followCellStatus,
+  followSelectable,
+  gridFunctionsOf,
+  useRowFunctions,
+} from "./row-functions";
 import { coreOf } from "./table-handle";
 import type {
   AsRow,
@@ -236,7 +250,7 @@ export function useDistinctPicker(
 
 export interface UseTableRendererOptions extends Pick<
   AsGridOptions,
-  "rowActionsColumn" | "rowDelete" | "rowSelectable"
+  "rowActionsColumn" | "rowDelete" | "rowSelectable" | "cellStatus"
 > {
   select: SelectionMode;
   /** Other columns than the table's own. */
@@ -262,6 +276,7 @@ export function useTableRenderer(given: UseTableRendererOptions, table?: Table):
         rowActionsColumn: () => live.rowActionsColumn,
         rowDelete: () => live.rowDelete,
         rowSelectable: () => followSelectable(functions, live, state),
+        cellStatus: () => followCellStatus(functions, live),
         columns: () => live.columns,
         window: options.window,
       }),
@@ -300,4 +315,18 @@ export function useCellText(row: AsRow, column: ColumnDef): string {
 export function useCellItems(row: AsRow, column: ColumnDef): string[] | undefined {
   const { cellItems } = useCellTextSource();
   return useTracked(useCallback(() => cellItems(row, column), [cellItems, row, column]));
+}
+
+/**
+ * What `cellStatus` of the table around says of a column of a row: its status, with the text when it
+ * has one. Our cells show it by themselves; this is for a cell of your own.
+ */
+export function useCellStatus(row: AsRow, column: ColumnDef): UiStatusInfo | undefined {
+  const { state } = coreOf(useRequiredContext("useCellStatus").table);
+  const ask = use(CellStatusContext) ?? state.cellStatus;
+  const status = useMemo(
+    () => computed<UiStatusInfo | undefined>((before) => keepStatus(before, ask(row, column))),
+    [ask, row, column],
+  );
+  return useTracked(status);
 }

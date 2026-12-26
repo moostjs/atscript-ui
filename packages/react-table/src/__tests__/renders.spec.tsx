@@ -120,6 +120,8 @@ const gridOptions = (): UseAsTableGridOptions => ({
   }),
   rowSelectable: (row) => (row.id === "p2" ? "Not this one" : true),
   rowDelete: { label: "Remove", confirm: "Sure?" },
+  rowStatus: () => ({ status: "info", text: "New" }),
+  cellStatus: { price: () => ({ status: "good", text: "Fine" }) },
   columnMenu: { sort: true, hide: true },
   onRowClick: () => {},
   onRowDoubleClick: () => {},
@@ -315,6 +317,7 @@ sweep(
       }),
     ),
     useCellItems: below(() => table.useCellItems(row(), column("tags", "array"))),
+    useCellStatus: below(() => table.useCellStatus(row(), column("name"))),
     useCellText: below(() => table.useCellText(row(), column("name"))),
     ...both("useConditionFormat", (t) => table.useConditionFormat({ draft: true }, t)),
     useDistinctPicker: beside(

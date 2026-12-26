@@ -7,12 +7,16 @@ import { computed } from "@atscript/ui-core/reactivity";
 import type { AsCellComponent, AsTableControls, AsTableMaps } from "../components/types";
 import { AsRowActions } from "../components/defaults/as-row-actions";
 import { AsTableCellValue } from "../components/defaults/as-table-cell-value";
+import { CellStatus, WITH_STATUS } from "../components/internal/cell-status";
 import { MapsContext, useRequiredContext } from "./context";
 import { createKeepSame } from "./keep-same";
 import { reactAttributes } from "./react-attributes";
 import { coreOf } from "./table-handle";
 import type { AsRow } from "./table-types";
+import { gridOf, type AsGrid } from "./use-as-grid";
 
+const NO_PATHS = () => EMPTY;
+const EMPTY: readonly string[] = [];
 const NO_CONTROLS: AsTableControls = {};
 
 /** The maps of the table around, or empty ones. */
@@ -45,20 +49,27 @@ export type UseAsCellComponentsReturn = Readonly<Record<string, AsCellComponent>
 
 /**
  * The component of each column's cells, by path: the one `@ui.table.component` names, else the one
- * of the cell type, else the one that shows the cell's text.
+ * of the cell type, else the one that shows the cell's text. With the `grid`, a cell of ours whose
+ * column has a function in its `cellStatus` shows the status, too.
  */
-export function useAsCellComponents(columns: readonly ColumnDef[]): UseAsCellComponentsReturn {
+export function useAsCellComponents(
+  columns: readonly ColumnDef[],
+  grid?: AsGrid,
+): UseAsCellComponentsReturn {
   const { types, components, controls } = useAsTableMaps();
+  const withStatus = useTracked(grid ? gridOf(grid).statusPaths : NO_PATHS);
   return useMemo(() => {
     const found: Record<string, AsCellComponent> = {};
     for (const column of columns) {
-      found[column.path] =
+      const cell =
         column.type === ROW_ACTIONS_TYPE
           ? ((controls?.rowActions ?? types?.[ROW_ACTIONS_TYPE] ?? AsRowActions) as AsCellComponent)
           : (resolveComponent(column, { components, types }) ?? AsTableCellValue);
+      const hasStatus = withStatus.includes(column.path) && WITH_STATUS.has(cell);
+      found[column.path] = hasStatus ? CellStatus : cell;
     }
     return found;
-  }, [columns, types, components, controls]);
+  }, [columns, types, components, controls, withStatus]);
 }
 
 /** What a row has to know of one of its cells. */
