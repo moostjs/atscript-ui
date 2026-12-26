@@ -1,4 +1,4 @@
-// Section 61: what the groups and the totals are, changed in the headers, in the panels of the bar
+// Section 62: what the groups and the totals are, changed in the headers, in the panels of the bar
 // and in the settings: menus, steps, drag, swipe, long tap, keyboard, a phone. Read-only.
 // The same file for Vue and React.
 
@@ -53,7 +53,7 @@ function askedFunctions(page: Page): string[] {
   return asked;
 }
 
-test("61.1 the menu of a total: another function, another column, another place, away", async ({
+test("62.1 the menu of a total: another function, another column, another place, away", async ({
   page,
 }) => {
   await gotoSales(page, "?$group=country&$totals=sum(quantity),count(*)");
@@ -88,7 +88,7 @@ test("61.1 the menu of a total: another function, another column, another place,
   await expect(said(page)).toHaveText("Quantity Average removed");
 });
 
-test("61.2 the menu of the groups: their order, all open, all closed", async ({ page }) => {
+test("62.2 the menu of the groups: their order, all open, all closed", async ({ page }) => {
   await gotoSales(page, "?$group=country,channel&$totals=count(*)");
   const order = await groupsAt(page, 0);
   await chooseInHeader(page, "Group", "Last to first");
@@ -103,7 +103,7 @@ test("61.2 the menu of the groups: their order, all open, all closed", async ({ 
   await expect.poll(() => groupsAt(page, 1)).toEqual([]);
 });
 
-test("61.3 steps in the panel show at once, and only the last one is asked for", async ({
+test("62.3 steps in the panel show at once, and only the last one is asked for", async ({
   page,
 }) => {
   await gotoSales(page, "?$group=country&$totals=sum(quantity),count(*)");
@@ -132,7 +132,7 @@ test("61.3 steps in the panel show at once, and only the last one is asked for",
   expect(await chosenTexts(panel)).toEqual(["Quantity Average", "Quantity Sum", "Rows Count"]);
 });
 
-test("61.4 dragged with the mouse: a row by its grip, a column by its header", async ({ page }) => {
+test("62.4 dragged with the mouse: a row by its grip, a column by its header", async ({ page }) => {
   await gotoSales(page, "?$group=country&$totals=sum(quantity),sum(parcels),count(*)");
   const drag = async (from: Locator, to: Locator, share: number) => {
     const start = await middle(from);
@@ -156,7 +156,7 @@ test("61.4 dragged with the mouse: a row by its grip, a column by its header", a
   await expect(headers(page)).toHaveText(["Group", "Quantity", "Parcels", "Rows"]);
 });
 
-test("61.5 with the keyboard: the arrow keys step and move, and the focus stays", async ({
+test("62.5 with the keyboard: the arrow keys step and move, and the focus stays", async ({
   page,
   browserName,
 }) => {
@@ -196,7 +196,7 @@ test("61.5 with the keyboard: the arrow keys step and move, and the focus stays"
   await expect(totalsButton(page)).toBeFocused();
 });
 
-test("61.6 nothing chosen: the usual totals and some groups are a press away", async ({ page }) => {
+test("62.6 nothing chosen: the usual totals and some groups are a press away", async ({ page }) => {
   await gotoSales(page, "?$group=country&$totals=count(*)");
   await chooseInHeader(page, "Rows", "Remove");
   const usual = table(page).getByRole("button", { name: "Show the usual totals" });
@@ -215,7 +215,7 @@ test("61.6 nothing chosen: the usual totals and some groups are a press away", a
   await expect(cellLines(page, "DE", 0).first()).toBeVisible();
 });
 
-test("61.7 the rows of a group: their columns and sorters, which stay", async ({ page }) => {
+test("62.7 the rows of a group: their columns and sorters, which stay", async ({ page }) => {
   await gotoSales(page, "?$group=channel&$totals=count(*)");
   await group(page, "Store").click();
   const rows = page.locator(".as-group-rows-dialog-content");
@@ -241,7 +241,7 @@ test("61.7 the rows of a group: their columns and sorters, which stay", async ({
   await expect(labels).toHaveCount(before.length - 1);
 });
 
-test("61.8 a name that is cut off: under the mouse and at the focus", async ({ page }) => {
+test("62.8 a name that is cut off: under the mouse and at the focus", async ({ page }) => {
   await gotoSales(page, "?$group=country&$totals=avg(price),count(*)");
   await page.addStyleTag({ content: ".as-th-label-total .as-th-label-name { max-width: 1.5em }" });
   const bubble = page.locator(".as-name-bubble");
@@ -317,7 +317,7 @@ async function fingerOn(page: Page, browserName: string): Promise<Finger> {
   };
 }
 
-test("61.9 on a phone a swipe over the function steps, and up and down it scrolls", async ({
+test("62.9 on a phone a swipe over the function steps, and up and down it scrolls", async ({
   browser,
   browserName,
 }) => {
@@ -365,7 +365,7 @@ test("61.9 on a phone a swipe over the function steps, and up and down it scroll
   await context.close();
 });
 
-test("61.10 a long tap shows the whole name and opens nothing; a grip drags", async ({
+test("62.10 a long tap shows the whole name and opens nothing; a grip drags", async ({
   browser,
   browserName,
 }) => {
@@ -400,7 +400,7 @@ test("61.10 a long tap shows the whole name and opens nothing; a grip drags", as
 });
 
 for (const width of [360, 390]) {
-  test(`61.11 on a phone of ${width} px: three buttons in a line, and nothing sticks out`, async ({
+  test(`62.11 on a phone of ${width} px: three buttons in a line, and nothing sticks out`, async ({
     browser,
   }) => {
     const context = await phone(browser, width);
