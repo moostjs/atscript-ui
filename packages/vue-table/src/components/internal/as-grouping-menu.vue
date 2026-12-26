@@ -47,6 +47,7 @@ function onCloseAutoFocus(event: Event) {
         :aria-label="label"
         :aria-labelledby="undefined"
         :side-offset="4"
+        :collision-padding="8"
         align="start"
         @open-auto-focus="onOpenAutoFocus"
         @close-auto-focus="onCloseAutoFocus"
