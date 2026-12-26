@@ -109,6 +109,7 @@ test("62.3 steps in the panel show at once, and only the last one is asked for",
   await gotoSales(page, "?$group=country&$totals=sum(quantity),count(*)");
   const asked = askedFunctions(page);
   const panel = await openPanel(page, totalsButton(page));
+  await expect(panel).toHaveAccessibleName("Totals");
   const next = () => row(panel, "Quantity").getByRole("button", { name: /Next function/u });
   for (const text of ["Average", "Minimum", "Maximum"]) {
     await next().click();

@@ -15,6 +15,7 @@ export function SortersConfig({ columns, ...options }: AsSortersConfigProps) {
   const sorterOf = (field: string) => sorters.find((sorter) => sorter.field === field);
   return (
     <OrderableList
+      label={t("UI_TABLE_SORTERS")}
       items={columns}
       getValue={valueOf}
       getLabel={labelOf}
