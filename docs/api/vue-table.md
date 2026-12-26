@@ -228,12 +228,12 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 
 [KPI tiles](/tables/kpis): one large number each, better or worse than before, and the last twelve months. In a table whose [`grouping`](/tables/totals#grouping) is set.
 
-| Prop      | Default                     | Meaning                                                                                                                           |
-| --------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `tiles`   | required                    | The tiles, a list of [`KpiTile`](/api/vue-table-state#kpitile)                                                                    |
-| `compare` | required                    | What to [compare with](/tables/kpis#compare): `"year"`, the same days last year; `"before"`, the period before; `false`, nothing  |
-| `date`    | the only `number.timestamp` | The timestamp to compare by. Needed when the table can be grouped by several                                                      |
-| `total`   | —                           | The `total` of the [chosen tile](/tables/kpis#choose), with `v-model:total`. With it, or with its listener, the tiles are buttons |
+| Prop      | Default                                        | Meaning                                                                                                                           |
+| --------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`   | required                                       | The tiles, a list of [`KpiTile`](/api/vue-table-state#kpitile)                                                                    |
+| `compare` | required                                       | What to [compare with](/tables/kpis#compare): `"year"`, the same days last year; `"before"`, the period before; `false`, nothing  |
+| `date`    | the only timestamp, else the only date as text | The [date to compare by](/tables/kpis#page). Needed when the table has several                                                    |
+| `total`   | —                                              | The `total` of the [chosen tile](/tables/kpis#choose), with `v-model:total`. With it, or with its listener, the tiles are buttons |
 
 The slot `tile` replaces the [content of a tile](/tables/kpis#tile). It gets `kpi`, a [`Kpi`](/api/vue-table-state#kpi).
 

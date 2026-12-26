@@ -155,6 +155,8 @@ interface TableTotalsSupport {
   periods: readonly PeriodUnit[];
   /** It can also read the first and the last row of a group. For our charts; there is nothing to choose. */
   firstLast?: boolean;
+  /** `false`: it has no totals for the rows that a search text finds. */
+  search?: false;
 }
 ```
 
@@ -211,6 +213,8 @@ interface MetaResponse {
   searchable: boolean;
   vectorSearchable: boolean;
   searchIndexes: SearchIndexInfo[];
+  /** `false`: the server has no totals together with a search text. */
+  aggregateSearch?: boolean;
   /** The functions for totals: `"sum"`, `"countDistinct"`, … Missing: it has no totals. */
   aggregateFns?: string[];
   /** The periods to group a timestamp by. */

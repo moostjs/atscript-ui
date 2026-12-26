@@ -284,6 +284,7 @@ If one level does not load, the message stands below its group, with "Try again"
 ## Limits {#limits}
 
 - **It needs a server that can total.** A table with [`rows`](./local-rows) or with your own [query function](./query-function#path-b-custom-queryfn) shows no groups and no totals. The console says why during development.
+- **Not every server totals what a search finds.** While the user searches there, the page says that there are [no totals](./kpis#search).
 - **A field of a related table** cannot make groups. Join both tables in a [view](https://db.atscript.dev/views/joins), and show the view.
 - **Groups come 50 at a time**, with "More groups" below. `pageSize` of `<AsAnalyticalTable>` changes the number, up to 100.
 - **"Open all" opens 100 groups**, then it says so. Another click goes on.

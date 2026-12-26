@@ -599,12 +599,12 @@ All of the [KPI tiles](/tables/kpis) but their elements: the numbers, what they 
 
 #### `TableKpisOptions` {#tablekpisoptions}
 
-| Option    | Default                     | Meaning                                                |
-| --------- | --------------------------- | ------------------------------------------------------ |
-| `tiles`   | required                    | The tiles, in their order                              |
-| `compare` | required                    | `"year"`, `"before"` or `false` (type `PeriodCompare`) |
-| `date`    | the only `number.timestamp` | The timestamp to compare by                            |
-| `total`   | —                           | The `total` of the chosen tile, for `isChosen`         |
+| Option    | Default                                        | Meaning                                                                                     |
+| --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `tiles`   | required                                       | The tiles, in their order                                                                   |
+| `compare` | required                                       | `"year"`, `"before"` or `false` (type `PeriodCompare`)                                      |
+| `date`    | the only timestamp, else the only date as text | The date to compare by: `number.timestamp`, `string.day`, `string.date` or `string.isoDate` |
+| `total`   | —                                              | The `total` of the chosen tile, for `isChosen`                                              |
 
 #### `KpiTile` {#kpitile}
 
@@ -657,16 +657,19 @@ A `target` returns nothing where it does not fit the rows, such as those of one 
 
 #### `UseTableKpisReturn` {#kpi}
 
-| Member               | Holds                                                                                                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tiles`              | One `Kpi` for each tile, without those of fields that this user may not see. They are there from the start, before their numbers                                                   |
-| `period`             | The text above: `KpiPeriod`. `undefined` before the first numbers, and without a timestamp                                                                                         |
-| `switches`           | One `KpiSwitch` for each field with more than one currency or unit: as a rule one or none. While these tiles are on the page, the charts follow it and have no `refs` of their own |
-| `hasLines`           | The tiles have a line, or a place for it. `false` when the server cannot [group by month](/tables/kpis#servers)                                                                    |
-| `loading`            | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                  |
-| `outdated`           | The same, and old numbers are there meanwhile                                                                                                                                      |
-| `error`, `refresh()` | Why there are no numbers, else `null`; asks again                                                                                                                                  |
-| `hasNothing`         | This user may not see any of the totals: leave out all of it                                                                                                                       |
+| Member               | Holds                                                                                                                                                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tiles`              | One `Kpi` for each tile, without those of fields that this user may not see. They are there from the start, before their numbers                                                                                                               |
+| `period`             | The text above: `KpiPeriod`. `undefined` before the first numbers, and without a date to compare by                                                                                                                                            |
+| `switches`           | One `KpiSwitch` for each field with more than one currency or unit: as a rule one or none. While these tiles are on the page, the charts follow it and have no `refs` of their own                                                             |
+| `hasHead`            | The text above or a switch has something to say, or may have. `false` when neither will come, whatever the user filters                                                                                                                        |
+| `hasLines`           | The tiles have a line, or a place for it. `false` when the server cannot [group by month](/tables/kpis#servers)                                                                                                                                |
+| `loading`            | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                              |
+| `outdated`           | The same, and old numbers are there meanwhile                                                                                                                                                                                                  |
+| `error`, `refresh()` | Why there are no numbers, else `null`; asks again                                                                                                                                                                                              |
+| `hasNothing`         | This user may not see any of the totals: leave out all of it                                                                                                                                                                                   |
+| `searchNote`         | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does |
+| `clearSearch()`      | Takes the search text away, and leaves the filters                                                                                                                                                                                             |
 
 ```typescript
 interface Kpi {
@@ -782,25 +785,27 @@ function useTableChart(options: TableChartOptions, table?: AsTableHandle): UseTa
 
 All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/react-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. A point is the same object as long as it says the same.
 
-| Member                         | What it is                                                                                                                                                                    |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                                                        |
-| `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing                          |
-| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                                           |
-| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                                          |
-| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined`                           |
-| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                                                       |
-| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                                              |
-| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                                                        |
-| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                       |
-| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch |
-| `refLabel`                     | The label of the field with the currency or unit                                                                                                                              |
-| `more`                         | There are older periods than the first one: more than 60 years                                                                                                                |
-| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                             |
-| `outdated`                     | The same, and old points are there meanwhile                                                                                                                                  |
-| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                                              |
-| `isEmpty`                      | It has loaded, and no row matches                                                                                                                                             |
-| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                                         |
+| Member                         | What it is                                                                                                                                                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                                                                                                                         |
+| `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing                                                                                           |
+| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                                                                                                            |
+| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                                                                                                           |
+| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined`                                                                                            |
+| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                                                                                                                        |
+| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                                                                                                               |
+| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                                                                                                                         |
+| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                                                                                        |
+| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch                                                                  |
+| `refLabel`                     | The label of the field with the currency or unit                                                                                                                                                                                               |
+| `more`                         | There are older periods than the first one: more than 60 years                                                                                                                                                                                 |
+| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                              |
+| `outdated`                     | The same, and old points are there meanwhile                                                                                                                                                                                                   |
+| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                                                                                                               |
+| `isEmpty`                      | It has loaded, and no row matches                                                                                                                                                                                                              |
+| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                                                                                                          |
+| `searchNote`                   | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does |
+| `clearSearch()`                | Takes the search text away, and leaves the filters                                                                                                                                                                                             |
 
 ```typescript
 interface ChartPoint {
@@ -933,19 +938,21 @@ The groups that `<AsAnalyticalTable>` shows, for [a table of your own](/tables/o
 
 It returns:
 
-| Member                | Holds                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`. Empty while there is an `error`        |
-| `total`               | `{ cells, isTall }`: the line over all rows, or `null`. `isTall`: it has more than 4 lines             |
-| `totals`              | A `TotalHeader` for each column                                                                        |
-| `depth`               | How many levels there are                                                                              |
-| `groupDirection`      | `"asc"` or `"desc"` when the groups are sorted by their own value                                      |
-| `loading`, `outdated` | The first level or the line over all rows is on its way; the same, and old numbers are there meanwhile |
-| `error`               | Why the first level or the line did not load. A deeper level has a row `"failed"`                      |
-| `isEmpty`             | Nothing matches                                                                                        |
-| `hasNothing`          | This user may see no field to group by and none to total                                               |
-| `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                         |
-| `note`                | `openAll()` has stopped at 100 groups, in words. Empty after the next change                           |
+| Member                | Holds                                                                                                                                                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`. Empty while there is an `error`                                                                                                                                                |
+| `total`               | `{ cells, isTall }`: the line over all rows, or `null`. `isTall`: it has more than 4 lines                                                                                                                                                     |
+| `totals`              | A `TotalHeader` for each column                                                                                                                                                                                                                |
+| `depth`               | How many levels there are                                                                                                                                                                                                                      |
+| `groupDirection`      | `"asc"` or `"desc"` when the groups are sorted by their own value                                                                                                                                                                              |
+| `loading`, `outdated` | The first level or the line over all rows is on its way; the same, and old numbers are there meanwhile                                                                                                                                         |
+| `error`               | Why the first level or the line did not load. A deeper level has a row `"failed"`                                                                                                                                                              |
+| `isEmpty`             | Nothing matches                                                                                                                                                                                                                                |
+| `hasNothing`          | This user may see no field to group by and none to total                                                                                                                                                                                       |
+| `searchNote`          | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does |
+| `clearSearch()`       | Takes the search text away, and leaves the filters                                                                                                                                                                                             |
+| `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                                                                                                                                                                 |
+| `note`                | `openAll()` has stopped at 100 groups, in words. Empty after the next change                                                                                                                                                                   |
 
 and these functions:
 
