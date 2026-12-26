@@ -2,6 +2,7 @@ import { mergeVunorShortcuts } from "vunor/theme";
 import { asActionFormShortcuts } from "./as-action-form";
 import { asAnalyticalTableShortcuts } from "./as-analytical-table";
 import { asCellShortcuts } from "./as-cell";
+import { asChartShortcuts } from "./as-chart";
 import { asColumnMenuShortcuts } from "./as-column-menu";
 import { asConfigDialogShortcuts } from "./as-config-dialog";
 import { asConfigTabShortcuts } from "./as-config-tab";
@@ -32,6 +33,7 @@ export {
   asActionFormShortcuts,
   asAnalyticalTableShortcuts,
   asCellShortcuts,
+  asChartShortcuts,
   asColumnMenuShortcuts,
   asConfigDialogShortcuts,
   asConfigTabShortcuts,
@@ -88,4 +90,5 @@ export const tableShortcuts = mergeVunorShortcuts([
   asAnalyticalTableShortcuts,
   asGroupingShortcuts,
   asNumbersShortcuts,
+  asChartShortcuts,
 ]);
