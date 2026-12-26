@@ -34,7 +34,7 @@ import {
 } from "./sales-page";
 
 // A sale of the last evening of a year is one of the next year further east.
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
 const COUNTRIES = ["empty", "CH", "DE", "FR", "GB", "NL", "US"];
 const CHANNELS = ["Partner", "Store", "Web shop"];

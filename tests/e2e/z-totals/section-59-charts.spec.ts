@@ -16,7 +16,7 @@ import {
   sumOf,
 } from "./sales-page";
 
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
 const QUERIES = /\/api\/db\/tables\/sales\/query/u;
 const revenue = (page: Page, currency: string): Locator =>
