@@ -7,3 +7,5 @@ export const dialogLevel = "z-[101]";
  * dialog opens. One that stays open below a dialog (`as-filters-overflow`) keeps vunor's level.
  */
 export const popupLevel = "z-[102]";
+/** The whole name of what is cut off, also in a popup. */
+export const bubbleLevel = "z-[103]";

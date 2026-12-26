@@ -3,6 +3,9 @@ export const inputBase = "scope-primary layer-0 i8-bare h-fingertip-m px-$s w-fu
 /** Coarse-pointer (touch) variant key — the counterpart of vunor's `whenCanHover`. */
 export const whenCoarse = "[@media(pointer:coarse)]:";
 
+/** The system's own colors, as in the high contrast themes of Windows. Backgrounds go there. */
+export const whenForcedColors = "[@media(forced-colors:active)]:";
+
 /**
  * The required marker: a ` *` after the label, drawn but not announced. Its
  * alternative text is empty (`content: " *" / ""`), so the asterisk is not

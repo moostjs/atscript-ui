@@ -3,7 +3,7 @@ import { whenCoarse } from "../form/_shared";
 import { searchIcon, searchWrap, smallInputBase } from "./_shared";
 
 const dropLine =
-  "absolute left-0 right-0 h-[2px] bg-current-hl pointer-events-none z-[1] before:content-[''] before:absolute before:left-0 before:-top-[0.15em] before:w-[6px] before:h-[6px] before:bg-current-hl before:rounded-full";
+  "absolute left-0 right-0 h-[2px] bg-current-hl pointer-events-none z-[1] before:content-[''] before:absolute before:left-0 before:-top-[0.15em] before:w-[6px] before:h-[6px] before:bg-current-hl before:rounded-full [@media(forced-colors:active)]:bg-[Highlight] [@media(forced-colors:active)]:before:bg-[Highlight]";
 
 export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-box":
