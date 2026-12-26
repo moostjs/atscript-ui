@@ -950,7 +950,7 @@ interface ChartShapePoint {
 }
 ```
 
-All places are in percent, with `y` from the top, so they fit an SVG with `viewBox="0 0 100 100"`. A point whose `part` is `0` or `null` has no slice. Guide: [The shapes of a line and a ring](/tables/own-charts#shapes).
+All places are in percent, with `y` from the top, so they fit an SVG with `viewBox="0 0 100 100"`. A point whose `part` is `0` or `null` has no slice. `@atscript/vue-table` and `@atscript/react-table` export the three and their types too. Guide: [The shapes of a line and a ring](/tables/own-charts#shapes).
 
 What the address says about the groups is in [Table State in the URL](/api/ui-table-url#readgroupingurl).
 

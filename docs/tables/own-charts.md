@@ -554,15 +554,14 @@ The whole list is in the reference for [Vue](/api/vue-table-state#usetablechart)
 
 ## The shapes of a line and a ring {#shapes}
 
-For an SVG of your own you need no mathematics either. `chartLine()` and `chartSlices()` of [`@atscript/ui-table`](/api/ui-table#chartline) turn `points` into paths for `viewBox="0 0 100 100"`. Here is a small line with its trend, for a card:
+For an SVG of your own you need no mathematics either. [`chartLine()` and `chartSlices()`](/api/ui-table#chartline) turn `points` into paths for `viewBox="0 0 100 100"`. Here is a small line with its trend, for a card:
 
 ::: vue
 
 ```vue
 <!-- src/SmallLine.vue -->
 <script setup lang="ts">
-import { chartLine } from "@atscript/ui-table";
-import { useTableChart } from "@atscript/vue-table";
+import { chartLine, useTableChart } from "@atscript/vue-table";
 import { computed } from "vue";
 
 const { points, trend, title } = useTableChart({
@@ -608,8 +607,7 @@ const line = computed(() => chartLine(points.value));
 
 ```tsx
 // src/small-line.tsx
-import { chartLine } from "@atscript/ui-table";
-import { useTableChart } from "@atscript/react-table";
+import { chartLine, useTableChart } from "@atscript/react-table";
 import "./small-line.css";
 
 export function SmallLine() {
@@ -657,7 +655,7 @@ export function SmallLine() {
 
 - **`chartLine(points)`** also has `dots`, the place of each point. Draw them as HTML elements over the SVG: in one that is stretched like this, circles become ovals. `isSingle` marks a point between two gaps, which no line shows.
 - **`chartSlices(points)`** gives the slices of a pie, `chartSlices(points, 0.6)` those of a ring whose hole has 60% of the radius. Each has a `path` and the `key` of its point.
-- **To click slices**, put this `key` on each path as `data-key`, and the handlers `onSliceClick`, `onSlicePointermove` and `onSlicePointerleave` of [`useAsChartList()`](#accessibility) on the `<svg>`. The list with the names stays: it is the legend.
+- **To click slices**, put this `key` on each path as `data-key`, and the three handlers for slices of `useAsChartList()` on the `<svg>`: see the reference for [Vue](/api/vue-table-state#useaschartlist) and [React](/api/react-table-state#useaschartlist). The list with the names stays: it is the legend.
 - This card shows one currency too, the one that most rows have. Show a switch with `refs`, or name the currency.
 
 ## Keyboard and screen readers {#accessibility}

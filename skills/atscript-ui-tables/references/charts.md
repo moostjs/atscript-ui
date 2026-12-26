@@ -57,11 +57,11 @@ Which `type`: values to compare: bars. Periods one by one: columns. A way over m
 | `donut`, `pie` of `avg`, `min`, `max`, `countDistinct`  | bars     | yes                    |
 | `donut`, `pie` with a negative amount, or all of them 0 | bars     | no: it is the data     |
 
-- **Trend:** the present period does not count, as it is not over; it needs three others with a value. It is no forecast: do not call it one.
+- **Trend:** the present period does not count, as it is not over; it needs three others with a value. It is no forecast: do not call it one. The amount has the digits of its currency or column, else two decimals at most; a flat one has no sign.
 - **Percent** are rounded one by one, together 99 to 101. Do not "correct" them; the amounts are exact.
 - **Colors of the slices:** `--as-chart-color-1` … `-8`, three numbers (`37 99 235`), also for `.dark`. A color belongs to the place (largest first), not to the value: do not promise "Germany is blue".
 
-Parts: slot `#head` / `renderHead` (put `id` on the title), `#empty` / `renderEmpty`.
+Parts: slot `#head` / `renderHead` (put `id` on the title, and `trend?.label` in an element with the id `trendId`), `#empty` / `renderEmpty`.
 
 ## Your own drawing
 
@@ -77,7 +77,7 @@ Parts: slot `#head` / `renderHead` (put `id` on the title), `#empty` / `renderEm
 - `refs`, `ref`, `setRef(value)`, `refLabel`: show a switch when `refs.length > 1`.
 - `title`, `ticks` (`{ value, text, place }`; columns and line only), `zero`, `period`, `type` (what to draw; **take this one, not your option**).
 - `trend` (`{ from, to, perStep, label }`), `whole` (`{ value, label }`): `undefined` where there is none.
-- For an SVG with `viewBox="0 0 100 100"`, from `@atscript/ui-table`: `chartLine(points)` (`path`, `dots`), `chartSlices(points, hole?)` (`key`, `path`). Slices: `data-key` on each path; `onSliceClick`, `onSlicePointermove`, `onSlicePointerleave` of `useAsChartList` on the `<svg>`; the list is the legend.
+- For an SVG with `viewBox="0 0 100 100"`, from the same package: `chartLine(points)` (`path`, `dots`), `chartSlices(points, hole?)` (`key`, `path`). Slices: `data-key` on each path; `onSliceClick`, `onSlicePointermove`, `onSlicePointerleave` (React `onSlicePointerMove`, `onSlicePointerLeave`) of `useAsChartList` on the `<svg>`; the list is the legend.
 - `hasNothing`: the user may not see `by` or `total`. Render nothing; `isEmpty` is `false` then, and points never come.
 - `error` + `refresh()`, `isEmpty`, `outdated` (old points, newer on their way: pale them), `loading` (`true` with `outdated` too).
 

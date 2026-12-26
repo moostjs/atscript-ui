@@ -691,7 +691,7 @@ The points of your own drawing as a list box: one stop of the Tab key, arrow key
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `listProps`                                                 | For the element around the points, with `{...listProps}`. Give it a name: `aria-labelledby`                                                                                                      |
 | `getOptionProps(point)`                                     | For the `<button>` of a point. The buttons stand in the order of `points`, and nothing else in the list has the role `option`                                                                    |
-| `onSliceClick`, `onSlicePointermove`, `onSlicePointerleave` | For the `<svg>` with the slices of a ring, as its `onClick`, `onPointerMove` and `onPointerLeave`. Each slice needs the `key` of its point as `data-key`. They do what the rows of the legend do |
+| `onSliceClick`, `onSlicePointerMove`, `onSlicePointerLeave` | For the `<svg>` with the slices of a ring, as its `onClick`, `onPointerMove` and `onPointerLeave`. Each slice needs the `key` of its point as `data-key`. They do what the rows of the legend do |
 
 The keys go by `type`: left and right for `"columns"` and `"line"`, up and down for the others, where the list is a column of bars or a legend. Pass another `type` when your drawing lies the other way.
 
@@ -725,6 +725,8 @@ interface ChartName {
 ```
 
 `shown` is the point to write out above the chart. Hand `show` to `useAsChartList()`.
+
+`chartLine()`, `chartSlices()` and `chartTrend()` turn the points into shapes for an SVG: see [`@atscript/ui-table`](/api/ui-table#chartline), with their types `ChartLine`, `ChartNode`, `ChartSlice`, `ChartTrendLine` and `ChartShapePoint`. This package exports them too.
 
 The component that calls `useAsChartShown()` renders again for each point. Keep the drawing in a component of its own.
 

@@ -657,6 +657,8 @@ interface ChartName {
 
 `shown` is the point to write out above the chart. Hand `show` to `useAsChartList()`.
 
+`chartLine()`, `chartSlices()` and `chartTrend()` turn the points into shapes for an SVG: see [`@atscript/ui-table`](/api/ui-table#chartline), with their types `ChartLine`, `ChartNode`, `ChartSlice`, `ChartTrendLine` and `ChartShapePoint`. This package exports them too.
+
 ### `useTableGroups()` {#usetablegroups}
 
 ```typescript

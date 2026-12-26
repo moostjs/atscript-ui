@@ -245,11 +245,11 @@ A total by a field, as a [chart](/tables/charts) that filters the table, in a ta
 | `limit` | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. It does nothing for periods                              |
 | `label` | `"Revenue by country"`      | Another title                                                                                                        |
 
-| Slot      | Gets                                                                                                                             | Replaces                                                |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` | The [drawing](/tables/own-charts#drawing)               |
-| `head`    | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`                                                                                | The content of the head. The title in it needs the `id` |
-| `empty`   | —                                                                                                                                | The text when nothing matches                           |
+| Slot      | Gets                                                                                                                             | Replaces                                                                                 |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` | The [drawing](/tables/own-charts#drawing)                                                |
+| `head`    | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`                                                            | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
+| `empty`   | —                                                                                                                                | The text when nothing matches                                                            |
 
 A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
 

@@ -165,6 +165,7 @@ Two things depend on the numbers of the moment, so there the console says nothin
 
 - **The present period does not count.** This month is not over, and with only a part of its sales would pull the trend down. The line goes on over it all the same.
 - **It needs three other periods with a value.** With fewer there is no trend.
+- **The amount is written like the total**, with the digits of its currency or column. Without those it has two decimals at most: "+12.33". A trend that is flat has no sign: "Trend: €0.00 per month".
 - It is the trend of what the chart shows. Another filter gives another trend, a click in this chart does not.
 - **It looks back and is no forecast.** Few or very different months give a line too.
 - A first month that a [filter cuts](#periods) counts with what is left of it. For a fair trend, let the filter begin with a whole month.
@@ -194,13 +195,15 @@ The slices are steps of the main color of your [theme](/styling/theme), the larg
 
 ## The size {#size}
 
-A chart takes the width that it gets, and its drawing is 18em high. Set another height with the token `--as-chart-height`, on the chart or on something around it. A trend does not make it higher. In a box with a height the drawing fills the box:
+A chart takes the width that it gets, and its drawing is 18em high. Set another height with the token `--as-chart-height`, on the chart or on something around it:
 
 ```html
 <div style="--as-chart-height: 12em">
   <!-- <AsChart> -->
 </div>
 ```
+
+A trend does not make it higher. **In a box with a height the chart fills the box.** Give each chart its own box then: two directly in one are both as high as all of it.
 
 A donut or a pie in a narrow place, with its legend below, is at least 27em high.
 
@@ -283,25 +286,25 @@ When no row matches, the chart says "No matching values". To say something else,
 
 ::: vue
 
-| Slot             | Replaces                                                             | Gets                                                        |
-| ---------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`           |
-| `#empty`         | the text when nothing matches                                        | nothing                                                     |
-| the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId` |
+| Slot             | Replaces                                                             | Gets                                                                  |
+| ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
+| `#empty`         | the text when nothing matches                                        | nothing                                                               |
+| the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`           |
 
 :::
 
 ::: react
 
-| Prop          | Replaces                                                             | Gets                                                        |
-| ------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`           |
-| `renderEmpty` | the text when nothing matches                                        | nothing                                                     |
-| `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId` |
+| Prop          | Replaces                                                             | Gets                                                                  |
+| ------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
+| `renderEmpty` | the text when nothing matches                                        | nothing                                                               |
+| `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`           |
 
 :::
 
-A title of yours in the head needs the `id`: it names the chart for screen readers.
+A title of yours in the head needs the `id`: it names the chart for screen readers. With a [trend](#trend), write `trend.label` there too, in an element with `trendId` as its id: it describes the chart. `trend` is `undefined` when there is none.
 
 ## Limits {#limits}
 

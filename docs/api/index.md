@@ -112,6 +112,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 `AsChartColumns` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
 `AsChartDrawingProps` ([Vue](/api/vue-table#tastablecontrols), [React](/api/react-table#aschart)) ·
 [`AsChartHeadState`](/api/react-table#aschart) (React) ·
+`AsChartLine` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
+`AsChartPie` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
 [`asChartShortcuts`](/api/ui-styles#by-component) ·
 `AsCheckbox` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`asCheckboxRadioShortcuts`](/api/ui-styles#by-component) ·
@@ -352,16 +354,26 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`cellDate`](/api/ui-table#cell-text) ·
 [`CellLocale`](/api/vue-table#providecelllocale) (Vue) ·
 [`CellTextOptions`](/api/ui-table#celltextoptions) ·
+[`chartLine`](/api/ui-table#chartline) ·
+[`ChartLine`](/api/ui-table#chartline) ·
 `ChartName` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
 `chartNames` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
+[`ChartNode`](/api/ui-table#chartline) ·
 `ChartPoint` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 `ChartRef` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`chartScale`](/api/ui-table#chartscale) ·
 [`ChartScale`](/api/ui-table#chartscale) ·
 [`ChartScaleOptions`](/api/ui-table#chartscale) ·
+[`ChartShapePoint`](/api/ui-table#chartline) ·
 [`ChartShown`](/api/vue-table-state#useaschartshown) (Vue) ·
+[`ChartSlice`](/api/ui-table#chartline) ·
+[`chartSlices`](/api/ui-table#chartline) ·
 `ChartTick` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+[`chartTrend`](/api/ui-table#chartline) ·
+`ChartTrend` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+[`ChartTrendLine`](/api/ui-table#chartline) ·
 `ChartType` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+`ChartWhole` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`classOf`](/api/react-form) (React) ·
 [`clearKeepingFocus`](/api/react-form-controls#focus) (React) ·
 [`clearTableCache`](/api/vue-table-state) (Vue) ·
