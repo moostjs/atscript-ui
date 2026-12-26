@@ -23,6 +23,7 @@ import {
   isFieldDisabled,
   isFieldHidden,
   isFieldReadonly,
+  optDescription,
   resolveOptions,
   resolveStatic,
 } from "@atscript/ui";
@@ -46,26 +47,28 @@ const TEXT_FN_KEYS = new Set<string>([
 ]);
 
 /**
- * Option labels through `t` — new option objects only for labels that change
+ * Option labels and descriptions through `t` — new option objects only for texts that change
  * (the fn may return objects it shares, e.g. from `context`); the list itself
  * when none does.
  */
-function translateOptionLabels(options: TFormEntryOptions[], t: UiT): TFormEntryOptions[] {
+function translateOptionTexts(options: TFormEntryOptions[], t: UiT): TFormEntryOptions[] {
   let out: TFormEntryOptions[] | undefined;
   for (let i = 0; i < options.length; i++) {
     const option = options[i]!;
     if (typeof option !== "object" || option === null || typeof option.label !== "string") continue;
     const label = t(option.label);
-    if (label === option.label) continue;
+    const source = optDescription(option);
+    const description = source && t(source);
+    if (label === option.label && description === source) continue;
     out ??= options.slice();
-    out[i] = { ...option, label };
+    out[i] = { ...option, label, ...(description && { description }) };
   }
   return out ?? options;
 }
 
 /**
  * A fn result in the app's language: a text result translated by exact
- * match, the labels of computed options too (never their keys: a string
+ * match, the labels and descriptions of computed options too (never their keys: a string
  * option is its own key).
  */
 function translateResult(fnKey: string, result: unknown, scope: TFnScope): unknown {
@@ -73,7 +76,7 @@ function translateResult(fnKey: string, result: unknown, scope: TFnScope): unkno
     return typeof result === "string" ? scopeT(scope)(result) : result;
   }
   if (fnKey === UI_FORM_FN_OPTIONS && Array.isArray(result)) {
-    return translateOptionLabels(result as TFormEntryOptions[], scopeT(scope));
+    return translateOptionTexts(result as TFormEntryOptions[], scopeT(scope));
   }
   return result;
 }

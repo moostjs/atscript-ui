@@ -45,7 +45,7 @@ export const UI_TEXTS: ReadonlyMap<string, true | readonly string[]> = new Map<
   [UI_ARRAY_REMOVE_LABEL, true],
   [UI_FORM_OPTIONS, ["label"]],
   [UI_FORM_ACTION, ["label"]],
-  ["ui.literalLabel", ["label"]],
+  ["ui.literalLabel", ["label", "description"]],
 ]);
 
 const NO_TEXT = () => "";

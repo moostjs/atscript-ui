@@ -4,6 +4,7 @@ import { OptionsForm } from "../__tests__/fixtures/choices.as";
 import { UI_FORM_OPTIONS } from "../shared/annotation-keys";
 import { optionValue } from "../table/value-kind";
 import {
+  optDescription,
   optKey,
   optLabel,
   optionLabel,
@@ -36,6 +37,15 @@ describe("optLabel", () => {
 
   it("returns .label from object", () => {
     expect(optLabel({ key: "k", label: "L" })).toBe("L");
+  });
+});
+
+describe("optDescription", () => {
+  it("returns .description from object, undefined without one", () => {
+    expect(optDescription({ key: "k", label: "L", description: "D" })).toBe("D");
+    expect(optDescription({ key: "k", label: "L", description: "" })).toBeUndefined();
+    expect(optDescription({ key: "k", label: "L" })).toBeUndefined();
+    expect(optDescription("foo")).toBeUndefined();
   });
 });
 

@@ -175,6 +175,63 @@ describe("extractLiteralOptions — @ui.literalLabel", () => {
   });
 });
 
+describe("extractFieldLiteralOptions — the description of @ui.literalLabel", () => {
+  async function optionsOf(name: string, text?: (text: string) => string | undefined) {
+    const { OptionTexts } = await import("../__tests__/fixtures/option-texts.as");
+    const props = (OptionTexts.type as unknown as { props: Map<string, never> }).props;
+    return extractFieldLiteralOptions(props.get(name)!, undefined, text);
+  }
+
+  it("explains its value; an option without one has no such key", async () => {
+    const options = await optionsOf("kind");
+    expect(options).toEqual([
+      { key: "invoice", label: "Invoice", value: "invoice", description: "Still to be paid." },
+      { key: "receipt", label: "Receipt", value: "receipt", description: "Already paid." },
+      { key: "other", label: "Other", value: "other" },
+    ]);
+    expect(options![2]).not.toHaveProperty("description");
+  });
+
+  it("a field that gives only a label keeps the type's, a new one wins", async () => {
+    expect((await optionsOf("relabelled"))!.map((o) => [o.label, o.description])).toEqual([
+      ["Bill", "Still to be paid."],
+      ["Receipt", "Already paid."],
+      ["Letter", "Neither of the two."],
+    ]);
+    expect((await optionsOf("kinds"))!.map((o) => [o.label, o.description])).toEqual([
+      ["Invoice", "Still to be paid."],
+      ["Receipts", "Already paid."],
+      ["Other", undefined],
+    ]);
+  });
+
+  it("an empty one takes the type's away", async () => {
+    const options = await optionsOf("explained");
+    expect(options!.map((o) => o.description)).toEqual([
+      "Pay it within 30 days.",
+      undefined,
+      undefined,
+    ]);
+    expect(options![1]).not.toHaveProperty("description");
+  });
+
+  it("a boolean's values can have one", async () => {
+    expect(await optionsOf("paid")).toEqual([
+      { key: "true", label: "Paid", value: true, description: "The money has arrived." },
+      { key: "false", label: "No", value: false },
+    ]);
+  });
+
+  it("is translated as the label is", async () => {
+    const de: Record<string, string> = { Bill: "Rechnung", "Still to be paid.": "Noch offen." };
+    const options = await optionsOf("relabelled", (text) => de[text]);
+    expect(options!.slice(0, 2)).toEqual([
+      { key: "invoice", label: "Rechnung", value: "invoice", description: "Noch offen." },
+      { key: "receipt", label: "Receipt", value: "receipt", description: "Already paid." },
+    ]);
+  });
+});
+
 describe("extractLiteralOptions — booleans (Yes / No, @ui.literalLabel)", () => {
   function booleanType() {
     return defineAnnotatedType().designType("boolean").$type;

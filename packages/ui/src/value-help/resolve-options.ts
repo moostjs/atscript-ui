@@ -21,6 +21,11 @@ export function optLabel(opt: TFormEntryOptions): string {
   return typeof opt === "string" ? opt : opt.label;
 }
 
+/** Extracts the sentence that explains an option entry; `undefined` without one. */
+export function optDescription(opt: TFormEntryOptions): string | undefined {
+  return typeof opt === "string" ? undefined : opt.description || undefined;
+}
+
 const labelMaps = new WeakMap<object, Map<string, string>>();
 
 /**
@@ -92,7 +97,7 @@ function withValues(
     const key = String(optKey(option));
     const value = valueOf(key);
     return typeof value === "number" || typeof value === "boolean"
-      ? { key, label: optLabel(option), value }
+      ? { ...(typeof option === "object" && option), key, label: optLabel(option), value }
       : option;
   });
 }

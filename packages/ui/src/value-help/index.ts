@@ -10,6 +10,7 @@ export {
 export { extractValueHelp, valueHelpKey } from "./extract-ref";
 export {
   optKey,
+  optDescription,
   optLabel,
   optionLabel,
   parseStaticOptions,
