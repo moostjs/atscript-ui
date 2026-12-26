@@ -354,9 +354,12 @@ interface UiStatusInfo {
 /** Nothing: the cell or the row stays as it is. */
 type UiStatusAnswer = UiStatus | UiStatusInfo | null | undefined;
 
-/** By the path of the column. */
-type CellStatusMap<Row = any> = {
-  readonly [path: string]: ((row: Row) => UiStatusAnswer) | undefined;
+/** By the path of the column. `null` is none. `OwnColumns`: the keys of `displayColumns`. */
+type CellStatusMap<Row = any, OwnColumns extends string = never> = {
+  readonly [Path in FieldPathOf<Row> | OwnColumns]?:
+    | ((row: Row) => UiStatusAnswer)
+    | null
+    | undefined;
 };
 type RowStatusHook<Row = any> = (row: Row) => UiStatusAnswer;
 ```

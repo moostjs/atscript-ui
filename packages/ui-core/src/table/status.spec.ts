@@ -1,11 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import type { SaleRow } from "../__tests__/fixtures/sales.as";
 import { createTableRenderer } from "./renderer";
 import { hasRowHooks, resolveRowMeta } from "./row-meta";
 import { keepStatus, resolveRowStatus, statusWords, type CellStatusMap } from "./status";
 import { computed } from "../reactivity";
 import { mockColumn, startTableState } from "../__tests__/table-helpers";
 
-type Row = { id: number; stock?: number };
+type Row = { id: number; stock?: number; name?: string };
 const stock = mockColumn("stock");
 const setup = (map?: CellStatusMap<Row>) => {
   const { state } = startTableState({ columns: [stock] });
@@ -69,9 +70,9 @@ describe("state.cellStatus", () => {
 
   it("is asked again for another map only, and may be a method of it", () => {
     const ask = vi.fn(function (this: CellStatusMap) {
-      return this.other!({});
+      return this.name!({});
     });
-    const state = setup({ stock: ask, other: () => "info" });
+    const state = setup({ stock: ask, name: () => "info" });
     const status = computed(() => state.cellStatus({ id: 1 }, stock));
     expect([status.value, status.value]).toEqual([{ status: "info" }, { status: "info" }]);
     expect(ask).toHaveBeenCalledOnce();
@@ -89,6 +90,52 @@ describe("state.cellStatus", () => {
     expect(state.cellStatusMap.value).toBe(map);
     stop();
     expect(state.cellStatusMap.value).toBeUndefined();
+  });
+});
+
+describe("CellStatusMap", () => {
+  it("knows the columns and the row of a model", () => {
+    const sales: CellStatusMap<SaleRow> = {
+      channel: (row) => {
+        expectTypeOf(row).toEqualTypeOf<SaleRow>();
+        return row.channel === "web" ? "info" : null;
+      },
+      "address.city": (row) => (row.address.city ? "good" : { status: "warning", text: "None" }),
+      score: null,
+    };
+    // @ts-expect-error -- a misspelt field
+    const field: CellStatusMap<SaleRow> = { chanel: () => "info" };
+    // @ts-expect-error -- a misspelt field below another one
+    const below: CellStatusMap<SaleRow> = { "address.ctiy": () => "info" };
+    // @ts-expect-error -- no such status
+    const status: CellStatusMap<SaleRow> = { score: () => "urgent" };
+    const value: CellStatusMap<SaleRow> = {
+      // @ts-expect-error -- no such value
+      channel: (row) => (row.channel === "x" ? "info" : null),
+    };
+    // @ts-expect-error -- a misspelt field beside those of another map
+    const more: CellStatusMap<SaleRow> = { ...sales, scor: null };
+    void [field, below, status, value, more];
+    // A table takes a map for any rows.
+    expectTypeOf(sales).toExtend<CellStatusMap>();
+  });
+
+  it("takes the keys of columns of the page after the model", () => {
+    const sales: CellStatusMap<SaleRow, "margin"> = {
+      margin: (row) => (row.score > 1 ? "good" : "error"),
+      score: () => "info",
+    };
+    expectTypeOf(sales).toExtend<CellStatusMap<SaleRow>>();
+    // @ts-expect-error -- neither of the model nor of the page
+    const wrong: CellStatusMap<SaleRow, "margin"> = { margn: () => "info" };
+    void wrong;
+  });
+
+  it("switches a column off with `null`", () => {
+    const base: CellStatusMap<Row> = { stock: () => "good", name: () => "info" };
+    const state = setup({ ...base, stock: null });
+    expect(state.cellStatus({ id: 1, stock: 1 }, stock)).toBeUndefined();
+    expect(state.cellStatus({ id: 1 }, { path: "name" })).toEqual({ status: "info" });
   });
 });
 

@@ -179,17 +179,27 @@ loaded the page again.
 
 An overdue order, a product that runs low: say which values are good or bad on this page, and the table shows it with a color and an icon. There are five: `good`, `warning`, `error`, `info` and `neutral`.
 
+```atscript
+// src/order.as
+export interface Order {
+    @meta.id
+    id: number
+
+    status: 'open' | 'paid' | 'overdue'
+
+    // How many of the product are left.
+    stock: number
+}
+```
+
 ::: vue
 
 ```vue
 <!-- src/OrdersPage.vue -->
 <script setup lang="ts">
 import { AsTable, AsTableRoot, type CellStatusMap, type UiStatus } from "@atscript/vue-table";
+import type { Order } from "./order.as";
 
-interface Order {
-  status: string;
-  stock: number;
-}
 const STATUSES: Record<string, UiStatus> = { paid: "good", overdue: "error" };
 
 const cellStatus: CellStatusMap<Order> = {
@@ -215,11 +225,8 @@ const cellStatus: CellStatusMap<Order> = {
 ```tsx
 // src/OrdersPage.tsx
 import { AsTable, AsTableRoot, type CellStatusMap, type UiStatus } from "@atscript/react-table";
+import type { Order } from "./order.as";
 
-interface Order {
-  status: string;
-  stock: number;
-}
 const STATUSES: Record<string, UiStatus> = { paid: "good", overdue: "error" };
 
 const cellStatus: CellStatusMap<Order> = {
@@ -240,6 +247,8 @@ export const OrdersPage = () => (
 :::
 
 - **`cellStatus`** has a function for each column that needs one, by its path. A choice (`'open' | 'paid'`) and a boolean become a badge with the icon and the label, a number or any other text gets the color and the icon beside it. A list keeps its chips.
+- **`CellStatusMap<Order>`** knows the columns of the model, `"address.city"` too: a misspelt one is an error in your editor. For [columns of your own](/tables/display-columns), name their keys: `CellStatusMap<Order, "margin">`.
+- **`null`** in place of a function switches a column off: `{ ...cellStatus, stock: null }`.
 - **`rowStatus`** puts a mark at the side of the row, for each status in another style of line. A screen reader does not say it, so show the column that it comes from, too.
 - **`text`** says why: it is the tooltip, and what a screen reader says. Without it, the icon of a number says "Warning" or "Error".
 - **No answer** leaves the cell or the row as it is, and so does a function that [throws](#a-row-function-that-throws).

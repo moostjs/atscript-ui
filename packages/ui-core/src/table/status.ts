@@ -1,4 +1,4 @@
-import type { ColumnDef, UiT } from "@atscript/ui";
+import type { ColumnDef, FieldPathOf, UiT } from "@atscript/ui";
 import { createAskApp, type AskApp } from "../ask-app";
 
 /** What a value or a row means for the user. Each has its colour and its icon. */
@@ -15,10 +15,17 @@ export type UiStatusAnswer = UiStatus | UiStatusInfo | null | undefined;
 
 /**
  * The status of cells (`cellStatus` of `<AsTable>` / `<AsWindowTable>`): a function per column, by
- * path. A column without one costs nothing.
+ * path. A column without one costs nothing, and `null` switches one off:
+ * `{ ...statuses, stock: null }`.
+ *
+ * `CellStatusMap<Order>` knows the names of the columns and the row. The keys of `displayColumns`
+ * come after it: `CellStatusMap<Order, "margin">`.
  */
-export type CellStatusMap<Row = any> = {
-  readonly [path: string]: ((row: Row) => UiStatusAnswer) | undefined;
+export type CellStatusMap<Row = any, OwnColumns extends string = never> = {
+  readonly [Path in FieldPathOf<Row> | OwnColumns]?:
+    | ((row: Row) => UiStatusAnswer)
+    | null
+    | undefined;
 };
 
 /** The status of a row (`rowStatus`), shown as a mark at its side. */

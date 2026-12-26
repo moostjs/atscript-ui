@@ -14,6 +14,7 @@ import {
   type UiStatus,
   type UseTableOptions,
 } from "../index";
+import type { Sale } from "./fixtures/sales.as";
 
 interface Order {
   id: number;
@@ -22,6 +23,10 @@ interface Order {
 const open = (_id: number) => {};
 const STATUS: Record<string, UiStatus> = { new: "info" };
 const cellStatus: CellStatusMap<Order> = { customer: (row) => STATUS[row.customer] };
+// With a column of the page (`displayColumns`).
+const withMargin: CellStatusMap<Sale, "margin"> = {
+  margin: (row) => (row.score > 1 ? "good" : "error"),
+};
 
 // Checked by the typecheck of the package; nothing here runs.
 /* eslint-disable react-hooks-js/rules-of-hooks */
@@ -61,7 +66,7 @@ function check() {
         rowStatus={(row) => (row.customer === "" ? "error" : undefined)}
         cellStatus={{
           customer: (row) => (row.customer === "" ? { status: "warning", text: "Nobody" } : null),
-          "address.city": (row) => STATUS[row.customer],
+          id: null,
         }}
       />
       <AsTable onRowClick={(row: Order) => open(row.id)} />
@@ -72,6 +77,12 @@ function check() {
       <AsTable<Order> rowClass={(row: { code: string }) => row.code} />
       <AsTable<Order> cellStatus={cellStatus} />
       <AsTable cellStatus={cellStatus} />
+      <AsTable<Sale>
+        cellStatus={{ channel: (row) => (row.channel === "web" ? "info" : null), score: null }}
+      />
+      {/* @ts-expect-error -- the model has no such field */}
+      <AsTable<Sale> cellStatus={{ chanel: null }} />
+      <AsTable<Sale> cellStatus={withMargin} />
       {/* @ts-expect-error -- no such status */}
       <AsTable rowStatus={() => "urgent"} />
       {/* @ts-expect-error -- another row */}

@@ -48,7 +48,8 @@ const cellStatus: CellStatusMap<{ status: string; stock: number }> = {
 
 React: `cellStatus={cellStatus}`, `rowStatus={(row) => …}`.
 
-- On `<AsTable>` and `<AsWindowTable>`. By column path; a column without a function costs nothing.
+- On `<AsTable>` and `<AsWindowTable>`. By column path; a column without a function costs nothing, `null` switches one off.
+- `CellStatusMap<Order>` checks the paths (`"address.city"` too) and the row. Keys of `displayColumns` come after it: `CellStatusMap<Order, "margin">`.
 - Cells of ours: a choice or a boolean becomes a badge, a number or a text gets color and icon, a list keeps its chips. A cell of yours is not touched: it asks `state.cellStatus(row, column)` (React `useCellStatus(row, column)`), and shows `<AsStatusBadge :status :text>word</AsStatusBadge>`, which works anywhere on a page.
 - The mark of a row is not said by a screen reader: show the column it comes from.
 - Do not write a cell, or `rowClass` with colors, only for this.
