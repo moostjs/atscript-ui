@@ -1,4 +1,4 @@
-import { mergeFilters, str, type ColumnDef, type PeriodUnit } from "@atscript/ui";
+import { mergeFilters, str, type ColumnDef, type PeriodUnit, type TotalFn } from "@atscript/ui";
 import {
   ALL_TIME,
   chartNumber,
@@ -651,16 +651,20 @@ export function createTableChart(
     const { label } = options();
     const what = page.value?.what ?? asked.value;
     if (label !== undefined || !what) return label ?? "";
-    const total = texts.totals([what.total])[0]!.text;
+    const { locale } = state.textOptions.value;
+    /** As it reads in a sentence, and as it is. */
+    const labels = (path: string) => {
+      const label = texts.label(path);
+      return { field: inSentence(label, path, locale), label };
+    };
+    const { fn, field } = what.total;
+    const total =
+      fn === "sum" || field === "*"
+        ? texts.totals([what.total])[0]!.text
+        : texts.t(TOTAL_TITLES[fn], labels(field));
     const period = page.value?.period ?? what.by.period;
     if (period) return texts.t(PERIOD_TEXTS[period].title, { total });
-    const field = texts.label(what.by.field);
-    const { locale } = state.textOptions.value;
-    return texts.t("UI_CHART_BY_FIELD", {
-      total,
-      field: inSentence(field, what.by.field, locale),
-      label: field,
-    });
+    return texts.t("UI_CHART_BY_FIELD", { total, ...labels(what.by.field) });
   });
 
   return {
@@ -732,6 +736,13 @@ const PERIOD_TEXTS: Record<PeriodUnit, { title: string; trend: string }> = {
   month: { title: "UI_CHART_BY_MONTH", trend: "UI_CHART_TREND_MONTH" },
   quarter: { title: "UI_CHART_BY_QUARTER", trend: "UI_CHART_TREND_QUARTER" },
   year: { title: "UI_CHART_BY_YEAR", trend: "UI_CHART_TREND_YEAR" },
+};
+const TOTAL_TITLES: Record<Exclude<TotalFn, "sum">, string> = {
+  avg: "UI_CHART_TOTAL_AVG",
+  min: "UI_CHART_TOTAL_MIN",
+  max: "UI_CHART_TOTAL_MAX",
+  count: "UI_CHART_TOTAL_COUNT",
+  countDistinct: "UI_CHART_TOTAL_COUNT_DISTINCT",
 };
 
 const isRing = (type: ChartType | undefined): boolean => type === "donut" || type === "pie";

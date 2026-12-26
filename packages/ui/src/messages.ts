@@ -202,6 +202,12 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_CHART_BY_MONTH: "{total} by month",
   UI_CHART_BY_QUARTER: "{total} by quarter",
   UI_CHART_BY_YEAR: "{total} by year",
+  /** The total in the title: "Average revenue by country". A sum is the label alone. */
+  UI_CHART_TOTAL_AVG: "Average {field}",
+  UI_CHART_TOTAL_MIN: "Minimum {field}",
+  UI_CHART_TOTAL_MAX: "Maximum {field}",
+  UI_CHART_TOTAL_COUNT: "Number of {field} values",
+  UI_CHART_TOTAL_COUNT_DISTINCT: "Number of different {field} values",
   /** `{change}` has a sign: `+€1,234.00`. */
   UI_CHART_TREND_HOUR: "Trend: {change} per hour",
   UI_CHART_TREND_DAY: "Trend: {change} per day",

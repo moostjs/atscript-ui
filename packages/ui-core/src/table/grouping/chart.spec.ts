@@ -168,7 +168,7 @@ describe("bars", () => {
     expect([chart.type.value, chart.ticks.value, chart.zero.value]).toEqual(["bars", [], 0]);
     live.value = { by: "address.city", total: total("avg", "score"), type: "columns" };
     await settle();
-    expect(chart.title.value).toMatch(/^Score Average by /);
+    expect(chart.title.value).toBe("Average score by city");
     expect(chart.ticks.value.map((tick) => tick.text)).toEqual(["0", "2", "4", "6", "8", "10"]);
     live.value = { ...live.value, label: "Mine" };
     expect(chart.title.value).toBe("Mine");
@@ -418,6 +418,24 @@ describe("a donut and a pie", () => {
     expect(chart.type.value).toBe(drawn);
     expect(warn.mock.calls).toEqual([[`[atscript-ui] A chart ${why}. It is drawn as ${drawn}.`]]);
   });
+});
+
+it("a total with a function reads as a phrase in the title", async () => {
+  const { chart, load, live } = await setup({ by: "channel", total: total("max", "score") });
+  await load();
+  const titleOf = async (one: GroupingTotal) => {
+    live.value = { by: "channel", total: one };
+    await settle();
+    return chart.title.value;
+  };
+  expect(chart.title.value).toBe("Maximum score by channel");
+  expect(await titleOf(total("min", "revenue"))).toBe("Minimum revenue by channel");
+  expect(await titleOf(total("avg", "revenue"))).toBe("Average revenue by channel");
+  expect(await titleOf(total("countDistinct", "score"))).toBe(
+    "Number of different score values by channel",
+  );
+  expect(await titleOf(REVENUE)).toBe("Revenue by channel");
+  expect(await titleOf(COUNT)).toBe("Rows by channel");
 });
 
 describe("currencies", () => {
