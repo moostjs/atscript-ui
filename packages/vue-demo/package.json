@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
+    "bundle": "node scripts/bundle.mjs",
     "start": "node dist/server/server.js",
     "test": "vp test --config vite.setup.config.ts",
     "typecheck": "asc -f dts && vp fmt src/server/atscript.models.gen.ts && vue-tsc --noEmit",
