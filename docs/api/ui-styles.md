@@ -228,12 +228,12 @@ export default defineConfig({
 
 It finds these tags:
 
-| Package               | Tags                                                                                                        |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`                                          |
-| `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsStatusBadge` |
-| `@atscript/vue-wf`    | `AsWfForm`                                                                                                  |
-| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`                    |
+| Package               | Tags                                                                                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`                                                                                    |
+| `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsAnalyticalTable`, `AsKpis`, `AsChart`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsStatusBadge` |
+| `@atscript/vue-wf`    | `AsWfForm`                                                                                                                                            |
+| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`                                                              |
 
 Import everything else yourself: the components that you put into `types` or `controls`, such as `AsInput`, and all functions.
 
