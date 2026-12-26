@@ -88,10 +88,20 @@ function Sales() {
         </div>
         <div className="as-page-header-actions flex-wrap max-w-full">
           <AsPresetPicker />
-          <AsExportButton filename="sales" csv={{ bom: true }} data-testid="sales-csv">
+          {/* The dialog first, then two files at once. */}
+          <AsExportButton
+            format="xlsx"
+            filename="sales"
+            content="both"
+            totals
+            filters
+            data-testid="sales-export"
+          />
+          <AsExportButton direct filename="sales" csv={{ bom: true }} data-testid="sales-csv">
             {({ running, text }) => (running ? text : "CSV")}
           </AsExportButton>
           <AsExportButton
+            direct
             format="xlsx"
             filename="sales"
             content="both"

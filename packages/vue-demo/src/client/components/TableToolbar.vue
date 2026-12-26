@@ -4,6 +4,7 @@ import type { TableDef } from "@atscript/ui";
 import {
   useTableContext,
   useTableNavBridge,
+  AsExportButton,
   AsFilterField,
   AsFilters,
   AsPresetPicker,
@@ -21,6 +22,8 @@ const props = defineProps<{
   canToggleSelect?: boolean;
   /** `<AsFilters>` overflow showcase (see `DemoTable.filtersOverflow`). */
   filtersOverflow?: { maxVisible: number };
+  /** Shows the button to export (see `DemoTable.exportFile`). */
+  exportFile?: string;
 }>();
 
 defineEmits<{ (e: "toggle-select-mode"): void }>();
@@ -106,6 +109,14 @@ watch(
     <div class="as-page-header-actions">
       <AsPresetPicker />
       <AsTableActions />
+      <AsExportButton
+        v-if="exportFile"
+        format="xlsx"
+        :filename="exportFile"
+        totals
+        filters
+        data-testid="table-export"
+      />
       <slot name="actions" />
       <button type="button" class="as-page-toolbar-btn" @click="refresh">
         <span class="i-as-refresh" aria-hidden="true" />
