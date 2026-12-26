@@ -11,6 +11,7 @@ import { COMPONENTS_KEY, UNION_CONTEXT_KEY } from "../../composables/internal-ke
 import AsFieldShell from "./as-field-shell.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
+import { provideEditingHold } from "../../composables/_editing-hold";
 
 const props = defineProps<TAsComponentProps>();
 
@@ -21,10 +22,6 @@ const {
   innerField,
   changeVariant,
   optionalEnabled,
-  // Emptying a primitive variant's input unsets an optional union (the default inputs commit
-  // `undefined`): the variant stays while its input row has focus, the "Add" placeholder shows
-  // once focus leaves it.
-  editing,
 } = useAsUnion(props);
 
 const { types } = useAsTypeMap();
@@ -42,6 +39,9 @@ const unionCtx: TAsUnionContext | undefined = unionField.value
     }
   : undefined;
 if (unionCtx) provide(UNION_CONTEXT_KEY, unionCtx);
+
+// The variant stays while its input row has the focus, the "Add" placeholder shows once it leaves.
+const editing = provideEditingHold();
 
 // The variant's component in the order a field's is resolved (`resolveComponent`).
 const variantComponent = computed(() => {

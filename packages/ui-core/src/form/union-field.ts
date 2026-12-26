@@ -42,6 +42,8 @@ interface UnionAround {
   field: FormUnionFieldDef;
   /** Tells the union what an input of its variant is about to write ({@link noteOwnWrite}). */
   noteWrite: (value: unknown) => void;
+  /** The user has emptied that input and is still in it: the union shows, though it is unset. */
+  stay: () => void;
   /** The user has left that input: a variant that has got no value is not there any more. */
   leave: () => void;
 }
@@ -159,6 +161,9 @@ export function createUnionField(
     unions.set(field, {
       field: union,
       noteWrite: (value) => props.model && noteOwnWrite(toRaw(props.model), { value }),
+      stay() {
+        if (switchedOn && props.optional) switchedOn.value = true;
+      },
       leave() {
         if (switchedOn) switchedOn.value = false;
       },

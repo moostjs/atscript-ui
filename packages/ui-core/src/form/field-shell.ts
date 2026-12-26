@@ -54,39 +54,6 @@ export function createEditingHold(container?: Ref<boolean>): EditingHold {
   };
 }
 
-/** {@link EditingHold} of a field whose control tells only what is typed, and when it is left. */
-export interface TypingHold extends Unit {
-  editing: Ref<boolean>;
-  /** After a write of the control. */
-  onEdit: () => void;
-  onLeave: () => void;
-}
-
-/** `container`: as for {@link createEditingHold}. */
-export function createTypingHold(container?: Ref<boolean>): TypingHold {
-  const editing = ref(false);
-  function set(value: boolean): void {
-    if (editing.value === value) return;
-    editing.value = value;
-    if (container) container.value = value;
-  }
-  return {
-    editing,
-    // A write of a button, such as a "×", has no input to keep.
-    onEdit: () => set(isInInput()),
-    // The placeholder would move the button the user is pressing.
-    onLeave: () => afterPress(() => set(false)),
-    start: () => () => set(false),
-  };
-}
-
-/** Whether the focus is in an input, also in one of a custom element. */
-function isInInput(): boolean {
-  let element = document.activeElement;
-  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
-  return !!element?.matches("input, select, textarea, [contenteditable]");
-}
-
 /** What a field's shell reads: the props of its field (reactive ones are followed). */
 export interface FieldShellProps {
   model?: { value: unknown };
