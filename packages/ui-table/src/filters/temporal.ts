@@ -182,15 +182,23 @@ export function wallTimeOf(instant: number, tz: string | undefined): WallTime {
   };
 }
 
-/** @internal */
-export function addDays(date: WallDate, days: number): WallDate {
-  const t = new Date(Date.UTC(date.y, date.m - 1, date.d + days));
-  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+/** A calendar date; `m` and `d` may run over (`m: 13` is January). `Date.UTC` reads the years 0–99 as 19xx. */
+function calendarDate(y: number, m: number, d: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(y, m - 1, d);
+  return date;
 }
 
-function dayOfWeek(date: WallDate): number {
-  return new Date(Date.UTC(date.y, date.m - 1, date.d)).getUTCDay() || 7;
+function wallDate(y: number, m: number, d: number): WallDate {
+  const date = calendarDate(y, m, d);
+  return { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate() };
 }
+
+/** @internal */
+export const addDays = (date: WallDate, days: number): WallDate =>
+  wallDate(date.y, date.m, date.d + days);
+
+const dayOfWeek = (date: WallDate): number => calendarDate(date.y, date.m, date.d).getUTCDay() || 7;
 
 /** `YYYY-MM-DD` of a calendar date. @internal */
 export function formatDay(date: WallDate): string {
@@ -199,13 +207,6 @@ export function formatDay(date: WallDate): string {
 
 // ── Periods ──────────────────────────────────────────────────
 
-function dayPeriod(date: WallDate, tz: string | undefined): TemporalPeriod {
-  return {
-    start: zonedWallTimeToEpoch(date.y, date.m, date.d, 0, 0, tz),
-    end: zonedWallTimeToEpoch(date.y, date.m, date.d + 1, 0, 0, tz),
-  };
-}
-
 /** What a period needs besides the value: the zone, the week start and "today" (resolved on first use). @internal */
 export interface PeriodContext {
   tz?: string;
@@ -213,50 +214,54 @@ export interface PeriodContext {
   today: () => WallDate;
 }
 
-/** The period an already parsed temporal value denotes. @internal */
-export function periodOf(p: ParsedTemporal, ctx: PeriodContext): TemporalPeriod {
-  const { tz } = ctx;
-  switch (p.kind) {
-    case "day":
-      return dayPeriod(p, tz);
-    case "minute": {
-      const start = zonedWallTimeToEpoch(p.y, p.m, p.d, p.h, p.mi, tz);
-      return { start, end: start + 60_000 };
+/** Calendar days, from `first` until the day before `next`. @internal */
+export interface CalendarPeriod {
+  first: WallDate;
+  next: WallDate;
+}
+
+/**
+ * The days a day, a month or a relative value denotes: the same in every zone, but for which day
+ * is "today". `undefined` for a moment (a minute, an instant, an epoch number). @internal
+ */
+export function calendarPeriodOf(
+  p: ParsedTemporal,
+  ctx: PeriodContext,
+): CalendarPeriod | undefined {
+  const days = (first: WallDate, count: number) => ({ first, next: addDays(first, count) });
+  const months = (y: number, m: number, count: number) => ({
+    first: wallDate(y, m, 1),
+    next: wallDate(y, m + count, 1),
+  });
+  if (p.kind === "day") return days(wallDate(p.y, p.m, p.d), 1);
+  if (p.kind === "month") return months(p.y, p.m, 1);
+  if (p.kind !== "relative") return undefined;
+  const today = ctx.today();
+  switch (p.unit) {
+    case "today":
+      return days(addDays(today, -p.n), 1);
+    case "week": {
+      const weekStart = Math.min(7, Math.max(1, Math.trunc(ctx.weekStart ?? 1)));
+      const back = (dayOfWeek(today) - weekStart + 7) % 7;
+      return days(addDays(today, -back - 7 * p.n), 7);
     }
     case "month":
-      return {
-        start: zonedWallTimeToEpoch(p.y, p.m, 1, 0, 0, tz),
-        end: zonedWallTimeToEpoch(p.y, p.m + 1, 1, 0, 0, tz),
-      };
-    case "instant":
-    case "epoch":
-      return { start: p.ms, end: p.ms + 1 };
-    case "relative": {
-      const today = ctx.today();
-      if (p.unit === "today") return dayPeriod(addDays(today, -p.n), tz);
-      if (p.unit === "week") {
-        const weekStart = Math.min(7, Math.max(1, Math.trunc(ctx.weekStart ?? 1)));
-        const back = (dayOfWeek(today) - weekStart + 7) % 7;
-        const first = addDays(today, -back - 7 * p.n);
-        const next = addDays(first, 7);
-        return {
-          start: zonedWallTimeToEpoch(first.y, first.m, first.d, 0, 0, tz),
-          end: zonedWallTimeToEpoch(next.y, next.m, next.d, 0, 0, tz),
-        };
-      }
-      if (p.unit === "month") {
-        const m = today.m - p.n;
-        return {
-          start: zonedWallTimeToEpoch(today.y, m, 1, 0, 0, tz),
-          end: zonedWallTimeToEpoch(today.y, m + 1, 1, 0, 0, tz),
-        };
-      }
-      return {
-        start: zonedWallTimeToEpoch(today.y - p.n, 1, 1, 0, 0, tz),
-        end: zonedWallTimeToEpoch(today.y - p.n + 1, 1, 1, 0, 0, tz),
-      };
-    }
+      return months(today.y, today.m - p.n, 1);
+    default:
+      return months(today.y - p.n, 1, 12);
   }
+}
+
+/** The period an already parsed temporal value denotes. @internal */
+export function periodOf(p: ParsedTemporal, ctx: PeriodContext): TemporalPeriod {
+  if (p.kind === "instant" || p.kind === "epoch") return { start: p.ms, end: p.ms + 1 };
+  if (p.kind === "minute") {
+    const start = zonedWallTimeToEpoch(p.y, p.m, p.d, p.h, p.mi, ctx.tz);
+    return { start, end: start + 60_000 };
+  }
+  const { first, next } = calendarPeriodOf(p, ctx)!;
+  const midnight = ({ y, m, d }: WallDate) => zonedWallTimeToEpoch(y, m, d, 0, 0, ctx.tz);
+  return { start: midnight(first), end: midnight(next) };
 }
 
 /** The period context for `opts`: "today" is read from `now` (or the clock) once, when first needed. @internal */

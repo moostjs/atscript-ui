@@ -57,6 +57,8 @@ export interface FvInvoice {
 
     dueOn: string.date
 
+    paidOn?: string.day
+
     sentAt?: number.timestamp
 
     createdAt: string.isoDate
