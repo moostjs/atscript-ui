@@ -117,7 +117,7 @@ function Sales() {
             total="revenue"
             data-testid="sales-chart-month"
           />
-          <AsChart by="country" total="revenue" data-testid="sales-chart-country" />
+          <AsChart by="country" total="revenue" limit={5} data-testid="sales-chart-country" />
         </div>
         <div className="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
           <AsAnalyticalTable label="Sales by group" />
