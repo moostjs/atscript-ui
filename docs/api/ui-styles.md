@@ -109,7 +109,7 @@ These are made for your pages, and need UnoCSS. Guide: [Styles for Your Own Mark
 
 - **Page above a table:** `as-page-header`, `as-page-header-titles`, `as-page-header-eyebrow`, `as-page-header-title-row`, `as-page-header-title`, `as-page-header-sub`, `as-page-header-actions`, `as-page-title-toggle`, `as-page-toolbar`, `as-page-toolbar-right`, `as-page-toolbar-btn`, `as-page-toolbar-island`, `as-page-toolbar-island-btn`, `as-page-search`, `as-page-search-icon`, `as-page-search-input`, `as-page-filters-row`, `as-page-pill`, `as-page-pill-strong`, `as-page-selection-summary`, `as-page-selection-count`, `as-page-clear`, and `as-page-charts` for two charts side by side
 - **A filter as a pill:** `as-fpill`, `as-fpill-active`, `as-fpill-label`, `as-fpill-label-active`, `as-fpill-body`, `as-fpill-chips`, `as-fpill-chip`, `as-fpill-chip-remove`, `as-fpill-input`, `as-fpill-vh`
-- **Small parts:** `as-status-badge`, `as-tag-chip`, `as-spacer`, `as-kbd`, `as-description`, `as-sr-only`, `as-overlay`, `as-overlay-icon`, `as-close-btn`, `as-dialog-close`, `as-hit-area`, `c8-progress`, `c8-progress-fill`, `c8-progress-label`
+- **Small parts:** `as-status-badge` with `as-status-icon` ([`<AsStatusBadge>`](/api/vue-table#asstatusbadge)), `as-tag-chip`, `as-spacer`, `as-kbd`, `as-description`, `as-sr-only`, `as-overlay`, `as-overlay-icon`, `as-close-btn`, `as-dialog-close`, `as-hit-area`, `c8-progress`, `c8-progress-fill`, `c8-progress-label`
 
 ### By component {#by-component}
 
@@ -125,8 +125,9 @@ Each component has a map of its own, which is in the big ones already. The names
 | `asObjectShortcuts`, `asCollapsibleShortcuts`, `asArrayShortcuts`                                                                                                                                       | `as-object-…`, `as-collapsible-…`, `as-array-…`                                                                                     |
 | `asDropdownShortcuts`, `asNoDataShortcuts`                                                                                                                                                              | `as-dropdown-…`, `as-variant-trigger`, `as-no-data-…`                                                                               |
 | `asActionShortcuts`                                                                                                                                                                                     | `as-action-field`, `as-action-text`, `as-action-left`, `as-action-center`, `as-action-right`, `as-submit-btn`, `as-paragraph-field` |
-| `asTableShortcuts`                                                                                                                                                                                      | `as-table-…`, `as-th-…`, `as-td-…`, `as-vh-…`, `as-virtual-row`, `as-cell-number`, `as-status-badge`, `as-tag-chip`, `as-spacer`    |
+| `asTableShortcuts`                                                                                                                                                                                      | `as-table-…`, `as-th-…`, `as-td-…`, `as-vh-…`, `as-virtual-row`, `as-cell-number`, `as-tag-chip`, `as-spacer`                       |
 | `asCellShortcuts`                                                                                                                                                                                       | `as-cell-…`                                                                                                                         |
+| `asStatusShortcuts`                                                                                                                                                                                     | `as-status-badge`, `as-status-icon`, `as-cell-status`                                                                               |
 | `asWindowTableShortcuts`, `asWindowScrollbarShortcuts`, `asWindowSkeletonShortcuts`                                                                                                                     | `as-window-…`                                                                                                                       |
 | `asAnalyticalTableShortcuts`, `asGroupingShortcuts`, `asNumbersShortcuts`, `asChartShortcuts`                                                                                                           | `as-analytical-table-…`, `as-grouping-…`, `as-group-rows-dialog-…`, `as-numbers-…`, `as-chart-…`                                    |
 | `asFiltersShortcuts`, `asFilterFieldShortcuts`, `asResidualFilterShortcuts`, `asFilterDialogShortcuts`                                                                                                  | `as-filters-…`, `as-filter-field-…`, `as-residual-filter-…`, `as-filter-dialog-…`, and the other `as-filter-…`                      |
@@ -163,7 +164,7 @@ const bakedIcons: Record<string, string>;
 
 All built-in icons as SVG texts, by name. The class is `i-as-` with the name:
 
-`arrow-down`, `arrow-up`, `check`, `check-circle`, `check-square`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clock`, `close`, `collapse-all`, `columns`, `copy`, `ellipsis`, `expand-all`, `eye`, `eye-off`, `eye-slash`, `field-empty`, `field-fill`, `filter`, `filter-ops`, `grip`, `grouping`, `loading`, `menu`, `moon`, `pin`, `pin-filled`, `plus`, `refresh`, `rows`, `search`, `settings`, `sort`, `sort-asc`, `sorters`, `star`, `star-filled`, `sun`, `trash`, `value-help`, `warning`
+`arrow-down`, `arrow-up`, `check`, `check-circle`, `check-square`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clock`, `close`, `collapse-all`, `columns`, `copy`, `ellipsis`, `expand-all`, `eye`, `eye-off`, `eye-slash`, `field-empty`, `field-fill`, `filter`, `filter-ops`, `grip`, `grouping`, `loading`, `menu`, `moon`, `pin`, `pin-filled`, `plus`, `refresh`, `rows`, `search`, `settings`, `sort`, `sort-asc`, `sorters`, `star`, `star-filled`, `status-error`, `status-good`, `status-info`, `status-neutral`, `status-warning`, `sun`, `trash`, `value-help`, `warning`
 
 `eye` and `eye-off` are drawn as people: they stand for a view that others can see. Guide: [Icons](/styling/icons).
 
@@ -224,12 +225,12 @@ export default defineConfig({
 
 It finds these tags:
 
-| Package               | Tags                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------ |
-| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`                         |
-| `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker` |
-| `@atscript/vue-wf`    | `AsWfForm`                                                                                 |
-| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`   |
+| Package               | Tags                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`                                          |
+| `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsStatusBadge` |
+| `@atscript/vue-wf`    | `AsWfForm`                                                                                                  |
+| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`                    |
 
 Import everything else yourself: the components that you put into `types` or `controls`, such as `AsInput`, and all functions.
 

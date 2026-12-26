@@ -145,6 +145,8 @@ The rows of one page, as a `<table>`.
 | `rowActionsColumn`      | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                                       |
 | `rowClass`              | —                | `(row, context) => "is-late"`                                                                                                                                                                               |
 | `rowAttrs`              | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                                         |
+| `cellStatus`            | —                | `{ stock: (row) => (row.stock < 10 ? "warning" : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))                         |
+| `rowStatus`             | —                | `(row) => (row.late ? "error" : undefined)`: a mark at the side of the row                                                                                                                                  |
 | `onRowClick`            | —                | `(row, event)`                                                                                                                                                                                              |
 | `onRowDoubleClick`      | —                | `(row, event)`. To open a row, take `onMainAction` of the table: Enter calls it too                                                                                                                         |
 | `columnMenu`            | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                                             |
@@ -263,6 +265,17 @@ Guide: [Actions & Selection](/tables/actions).
 
 The menu for [saved views](/tables/presets#the-picker). It has no props. In a table without `preset`, and for a user who may not have views, it shows nothing.
 
+### `<AsStatusBadge>` {#asstatusbadge}
+
+A word with the color and the icon of a status: `<AsStatusBadge status="error">Overdue</AsStatusBadge>`. It needs no table around it.
+
+| Prop     | Default  | Meaning                                                                                       |
+| -------- | -------- | --------------------------------------------------------------------------------------------- |
+| `status` | required | `"good"`, `"warning"`, `"error"`, `"info"` or `"neutral"` (type [`UiStatus`](#cellstatusmap)) |
+| `text`   | —        | Why it has this status: the tooltip, and what a screen reader says                            |
+
+`children` is the word. Without it, the badge shows `text`, else the name of the status. Other attributes go to its element (type `AsStatusBadgeProps`).
+
 ## Options in detail {#option-types}
 
 ### `RowActionsConfig` {#rowactionsconfig}
@@ -325,6 +338,27 @@ interface RowHookContext {
   index: number;
   readonly selected: boolean;
 }
+```
+
+### `CellStatusMap`, `UiStatus` {#cellstatusmap}
+
+The props `cellStatus` and `rowStatus`. Guide: [The status of cells and rows](/tables/customization#status).
+
+```typescript
+type UiStatus = "good" | "warning" | "error" | "info" | "neutral";
+interface UiStatusInfo {
+  status: UiStatus;
+  /** The tooltip, and what a screen reader says. */
+  text?: string | undefined;
+}
+/** Nothing: the cell or the row stays as it is. */
+type UiStatusAnswer = UiStatus | UiStatusInfo | null | undefined;
+
+/** By the path of the column. */
+type CellStatusMap<Row = any> = {
+  readonly [path: string]: ((row: Row) => UiStatusAnswer) | undefined;
+};
+type RowStatusHook<Row = any> = (row: Row) => UiStatusAnswer;
 ```
 
 ## Parts you can replace {#controls}

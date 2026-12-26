@@ -153,6 +153,8 @@ The rows of one page, as a `<table>`.
 | `rowActionsColumn` | `false`          | The column with the [actions of a row](/tables/row-actions): `"first"`, `"last"`, or `"merge-select"` in the column with the checkbox                                                       |
 | `rowClass`         | —                | `(row, context) => ({ late: row.due < today })`: all that `:class` takes                                                                                                                    |
 | `rowAttrs`         | —                | `(row, context) => ({ "data-status": row.status })`                                                                                                                                         |
+| `cellStatus`       | —                | `{ stock: (row) => (row.stock < 10 ? 'warning' : undefined) }`: [the status of cells](/tables/customization#status), a function per column (type [`CellStatusMap`](#cellstatusmap))         |
+| `rowStatus`        | —                | `(row) => (row.late ? 'error' : undefined)`: a mark at the side of the row                                                                                                                  |
 | `columnMenu`       | all entries      | [`ColumnMenuConfig`](#columnmenuconfig): which entries the menu of a column has                                                                                                             |
 | `reorderable`      | `true`           | Users can drag columns to another place                                                                                                                                                     |
 | `resizable`        | `true`           | Users can drag the width of a column                                                                                                                                                        |
@@ -188,7 +190,7 @@ Guides: [Around the rows](/tables/customization#around-the-rows), [Functions for
 
 All rows with one scrollbar, loaded while the user scrolls. Guide: [Scroll Thousands of Rows](/tables/window-table).
 
-It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDelete`, `rowActionsColumn`, `rowClass`, `rowAttrs`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth` and `headless` of [`<AsTable>`](#astable), and has its events (`@row-click`, `@row-dblclick`, `@main-action`) and its slots, also `selection-banner` and `query-loading`, but not `last-row`. The columns are always those of the table. In addition:
+It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDelete`, `rowActionsColumn`, `rowClass`, `rowAttrs`, `cellStatus`, `rowStatus`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth` and `headless` of [`<AsTable>`](#astable), and has its events (`@row-click`, `@row-dblclick`, `@main-action`) and its slots, also `selection-banner` and `query-loading`, but not `last-row`. The columns are always those of the table. In addition:
 
 | Prop                 | Default | Meaning                                                                                                                 |
 | -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -294,6 +296,17 @@ In the slot `default`, run an action with [`state.actions.trigger()`](/api/vue-t
 
 The menu for [saved views](/tables/presets#the-picker). It has no props. In a table without `preset`, and for a user who may not have views, it shows nothing.
 
+### `<AsStatusBadge>` {#asstatusbadge}
+
+A word with the color and the icon of a status: `<AsStatusBadge status="error">Overdue</AsStatusBadge>`. It needs no table around it.
+
+| Prop     | Default  | Meaning                                                                                       |
+| -------- | -------- | --------------------------------------------------------------------------------------------- |
+| `status` | required | `"good"`, `"warning"`, `"error"`, `"info"` or `"neutral"` (type [`UiStatus`](#cellstatusmap)) |
+| `text`   | —        | Why it has this status: the tooltip, and what a screen reader says                            |
+
+The slot `default` is the word. Without it, the badge shows `text`, else the name of the status.
+
 ## Options in detail {#option-types}
 
 ### `RowActionsConfig` {#rowactionsconfig}
@@ -359,6 +372,27 @@ interface RowHookContext {
 ```
 
 The types of the functions are `RowClassHook`, `RowAttrsHook` and `RowSelectableHook`.
+
+### `CellStatusMap`, `UiStatus` {#cellstatusmap}
+
+The props `cellStatus` and `rowStatus`. Guide: [The status of cells and rows](/tables/customization#status).
+
+```typescript
+type UiStatus = "good" | "warning" | "error" | "info" | "neutral";
+interface UiStatusInfo {
+  status: UiStatus;
+  /** The tooltip, and what a screen reader says. */
+  text?: string | undefined;
+}
+/** Nothing: the cell or the row stays as it is. */
+type UiStatusAnswer = UiStatus | UiStatusInfo | null | undefined;
+
+/** By the path of the column. */
+type CellStatusMap<Row = any> = {
+  readonly [path: string]: ((row: Row) => UiStatusAnswer) | undefined;
+};
+type RowStatusHook<Row = any> = (row: Row) => UiStatusAnswer;
+```
 
 ## Parts you can replace {#controls}
 
@@ -454,7 +488,8 @@ It gets the props `row` and `column`, and **renders the `<td>` itself**. Its rol
 ```typescript
 function resolveCellComponent(
   column: ColumnDef,
-  ctx?: Pick<TableContext, "types" | "components" | "controls">,
+  ctx?: Pick<TableContext, "types" | "components" | "controls"> &
+    Partial<Pick<TableContext, "state">>,
 ): Component;
 ```
 

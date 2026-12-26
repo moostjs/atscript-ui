@@ -126,21 +126,15 @@ Vue: one `<td>` as the only root; role, classes, styles and attributes of the ty
 ```vue
 <!-- src/StatusCell.vue: :components="{ status: StatusCell }" -->
 <script setup lang="ts">
-import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { getCellValue, useCellText } from "@atscript/vue-table";
+import { useCellText } from "@atscript/vue-table";
 
-const props = defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
+defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
 const { cellText } = useCellText(); // also cellItems(row, column): one text for each value of a list
-
-const COLORS: Record<string, string> = { open: "#8a4b00", paid: "#1b6e3c" };
-const color = computed(() => COLORS[String(getCellValue(props.row, props.column.path))]);
 </script>
 
 <template>
-  <td>
-    <strong :style="{ color }">{{ cellText(row, column) }}</strong>
-  </td>
+  <td><strong>{{ cellText(row, column) }}</strong> by {{ row.carrier }}</td>
 </template>
 ```
 
@@ -150,18 +144,18 @@ React: spread `cellProps` on the `<td>`; a class of your own is joined with `cel
 // src/status-cell.tsx: components={{ status: StatusCell }}, the map outside of the component
 import { useCellText, type AsCellComponentProps } from "@atscript/react-table";
 
-const COLORS: Record<string, string> = { open: "#8a4b00", paid: "#1b6e3c" };
-
-export function StatusCell({ row, value, column, cellProps }: AsCellComponentProps) {
+export function StatusCell({ row, column, cellProps }: AsCellComponentProps) {
   const text = useCellText(row, column); // a list: useCellItems(row, column)
   return (
     <td {...cellProps}>
-      <strong style={{ color: COLORS[String(value)] }}>{text}</strong>
+      <strong>{text}</strong> by {String(row.carrier)}
     </td>
   );
 }
 ```
 
+- Only to show what is good or bad, write no cell: [`cellStatus`](customization.md#the-status-of-cells-and-rows).
+- The value of the cell: `getCellValue(row, column.path)`, in React the prop `value`.
 - `cellText` is the text of our own cell: labels, money, dates, the name for a code (asked for only by cells that use it).
 - The value can be missing. A `decimal` is a text: never put it through `Number()` to show it.
 - `@ui.table.attr 'max', '100'` arrives as a prop when the component declares it, else as an attribute.
@@ -193,7 +187,7 @@ export interface Customer {
 }
 ```
 
-- Cards, `rowClass`, display columns and actions of your page have no field for the annotation: `alwaysSelected={["city"]}` on the root loads it with every row.
+- Cards, `rowClass`, `cellStatus`, display columns and actions of your page have no field for the annotation: `alwaysSelected={["city"]}` on the root loads it with every row.
 - The currency, the unit and the text of `@ui.valueLabel` come by themselves.
 - If the server hides the field from this user, it is missing in the row: write a cell that works without it.
 - `@ui.table.fn.classes`, `.styles`, `.attr` read the row too, and need `installDynamicResolver()`: [getting-started.md](../../atscript-ui/references/getting-started.md#styles-and-start).

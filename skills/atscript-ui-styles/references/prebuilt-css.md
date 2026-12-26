@@ -32,4 +32,4 @@ Finished stylesheets for apps without UnoCSS. Import is in [SKILL.md](../SKILL.m
 
 ## What the files hold
 
-Only the classes that our components use. In your own markup these do nothing, so write plain CSS, or take UnoCSS: `as-status-badge`, `as-page-*`, `as-fpill*`, `c8-progress*`, all classes of Vunor and utilities of UnoCSS (`c8-filled`, `px-$m`), icons that our components do not show.
+Only the classes that our components use. In your own markup these do nothing, so write plain CSS, or take UnoCSS: `as-page-*`, `as-fpill*`, `c8-progress*`, all classes of Vunor and utilities of UnoCSS (`c8-filled`, `px-$m`), icons that our components do not show.

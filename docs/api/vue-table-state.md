@@ -152,6 +152,7 @@ Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLoc
 | `selectAllState(rows?)`                                                                      | `"all"`, `"some"` or `"none"` of the rows are selected. Default: the loaded ones |
 | `rowValueFn(row)`, `rowOf(key)`                                                              | The value of a row in the selection, and the loaded row for a value              |
 | `cellText(row, column)`, `cellItems(row, column)`, `valueText(column, value)`, `textOptions` | [Texts](#value-texts)                                                            |
+| `cellStatus(row, column)`                                                                    | [The status of a cell](#cell-status)                                             |
 
 ## Functions {#functions}
 
@@ -217,6 +218,7 @@ Tells the table how its rows are drawn, and returns the columns to draw, with on
 | ------------------ | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | `select`           | required         | `() => "none"`, `"single"` or `"multi"`                                                                        |
 | `rowSelectable`    | all rows         | `() => hook`, the [hook](/api/vue-table#rowhookcontext) of `<AsTable>`                                         |
+| `cellStatus`       | none             | `() => map`, as [`cellStatus`](/api/vue-table#cellstatusmap) of `<AsTable>`                                    |
 | `rowActionsColumn` | `false`          | `() => "last"`: the column with the actions (type `RowActionsColumnPlacement`). Its path is `ROW_ACTIONS_PATH` |
 | `rowDelete`        | `false`          | `() => true`: adds an action that deletes the row                                                              |
 | `columns`          | the visible ones | `() => ColumnDef[]`: other columns                                                                             |
@@ -247,6 +249,20 @@ type CellBindings = {
 ```
 
 The classes, styles and attributes that [`@ui.table.*`](/tables/annotations) gives a cell in this row: `<td v-bind="state.cellBindings(row, column, index)">`. The component for a cell comes from [`resolveCellComponent()`](/api/vue-table#resolvecellcomponent).
+
+### `cellStatus` {#cell-status}
+
+```typescript
+interface ReactiveTableState {
+  cellStatus: (
+    row: Record<string, unknown>,
+    column: Pick<ColumnDef, "path">,
+  ) => UiStatusInfo | undefined;
+  // …
+}
+```
+
+What [`cellStatus`](/tables/customization#status) of the table says of this cell, for a cell of your own. The component of `resolveCellComponent()` shows it by itself.
 
 ### `useTableNavBridge()` {#usetablenavbridge}
 

@@ -2,7 +2,7 @@
 
 About fifty icons, `i-as-search`, `i-as-close` and so on, are baked into the package. With UnoCSS ([set-up](../SKILL.md#unocss)) they work in your own markup too: `<span class="i-as-search" aria-hidden="true"></span>`.
 
-Names: `arrow-{down,up}` `check` `check-circle` `check-square` `chevron-{down,left,right,up}` `chevron-double-{down,left,right,up}` `clock` `close` `collapse-all` `columns` `copy` `ellipsis` `expand-all` `eye` `eye-off` `eye-slash` `field-empty` `field-fill` `filter` `filter-ops` `grip` `grouping` `loading` `menu` `moon` `pin` `pin-filled` `plus` `refresh` `rows` `search` `settings` `sort` `sort-asc` `sorters` `star` `star-filled` `sun` `trash` `value-help` `warning`. `eye` and `eye-off` are drawn as people (a view that others can see).
+Names: `arrow-{down,up}` `check` `check-circle` `check-square` `chevron-{down,left,right,up}` `chevron-double-{down,left,right,up}` `clock` `close` `collapse-all` `columns` `copy` `ellipsis` `expand-all` `eye` `eye-off` `eye-slash` `field-empty` `field-fill` `filter` `filter-ops` `grip` `grouping` `loading` `menu` `moon` `pin` `pin-filled` `plus` `refresh` `rows` `search` `settings` `sort` `sort-asc` `sorters` `star` `star-filled` `status-{error,good,info,neutral,warning}` `sun` `trash` `value-help` `warning`. `eye` and `eye-off` are drawn as people (a view that others can see).
 
 ## One icon: `iconOverrides`
 

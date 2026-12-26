@@ -60,18 +60,19 @@ export function QuickViews() {
 
 **To read:**
 
-| State                                                                  |                                                                                                               |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `results`, `renderedResults`                                           | the loaded rows; the second in the order shown, also when a column is sorted in the browser                   |
-| `totalCount`, `totalCountKnown`, `loadedCount`                         | matching rows. While `totalCountKnown` is `false` there are at least so many: show "100+"                     |
-| `loading`                                                              | nothing can be said yet: show "loading", not "no rows"                                                        |
-| `querying`, `mustRefresh`                                              | rows are on their way; the rows shown no longer fit the filters (pale them)                                   |
-| `queryError`, `metadataError`, `lastError`                             | why there are no rows; why there are no columns; `{ error, kind }` of the last failure, stays after a success |
-| `tableDef`, `allColumns`, `columns`, `sortableColumns`                 | what `/meta` said (`null` until then), all, visible, sortable columns                                         |
-| `selectedCount`, `selection`, `selectedRowObjects`                     | [selection.md](selection.md#from-your-code)                                                                   |
-| `actions`, `preset`                                                    | [actions.md](actions.md#a-button-of-your-own), [presets.md](presets.md#a-menu-of-your-own)                    |
-| `cellText(row, column)`, `cellItems(row, column)`                      | the text our cells show; one text for each value of a list                                                    |
-| `isPkSelected(key)`, `isRowSelectable(row, index)`, `selectAllState()` | in React call them inside `select`                                                                            |
+| State                                                                  |                                                                                                                                                           |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `results`, `renderedResults`                                           | the loaded rows; the second in the order shown, also when a column is sorted in the browser                                                               |
+| `totalCount`, `totalCountKnown`, `loadedCount`                         | matching rows. While `totalCountKnown` is `false` there are at least so many: show "100+"                                                                 |
+| `loading`                                                              | nothing can be said yet: show "loading", not "no rows"                                                                                                    |
+| `querying`, `mustRefresh`                                              | rows are on their way; the rows shown no longer fit the filters (pale them)                                                                               |
+| `queryError`, `metadataError`, `lastError`                             | why there are no rows; why there are no columns; `{ error, kind }` of the last failure, stays after a success                                             |
+| `tableDef`, `allColumns`, `columns`, `sortableColumns`                 | what `/meta` said (`null` until then), all, visible, sortable columns                                                                                     |
+| `selectedCount`, `selection`, `selectedRowObjects`                     | [selection.md](selection.md#from-your-code)                                                                                                               |
+| `actions`, `preset`                                                    | [actions.md](actions.md#a-button-of-your-own), [presets.md](presets.md#a-menu-of-your-own)                                                                |
+| `cellText(row, column)`, `cellItems(row, column)`                      | the text our cells show; one text for each value of a list                                                                                                |
+| `cellStatus(row, column)`                                              | `{ status, text }` of the [status](customization.md#the-status-of-cells-and-rows) of a cell, or `undefined`. React: the hook `useCellStatus(row, column)` |
+| `isPkSelected(key)`, `isRowSelectable(row, index)`, `selectAllState()` | in React call them inside `select`                                                                                                                        |
 
 A `ColumnDef` has `path`, `label`, `type`, `valueKind`, `sortable`, `filterable`, `nullable`, `options` (`{ key, label, value }[]`), `valueHelpInfo`, `width`.
 
