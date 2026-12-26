@@ -264,7 +264,9 @@ function apply() {
 </template>
 ```
 
-`state.filterFields`, `state.sorters` and, on a [table with totals](/tables/totals), `state.grouping` are the other parts of the settings.
+`state.filterFields`, `state.sorters` and, on a [table with totals](/tables/totals), `state.grouping` are the other parts of the settings. For the groups and totals, [`useAsGroupingConfig()`](/tables/own-totals#settings-tab) gives finished lists over a copy.
+
+`state.configTabs` says [which tabs](/tables/config-dialog#tabs) the settings should have, `state.configTab` which one is first.
 
 :::
 
@@ -312,7 +314,9 @@ function Columns() {
 }
 ```
 
-`filters`, `sorters` and, on a [table with totals](/tables/totals), `grouping` of the hook are the other parts of the settings. For a list that the user can also put in order, by dragging or with buttons, there is [`useAsOrderableList()`](/api/react-table-state#dialog-hooks).
+`filters`, `sorters` and, on a [table with totals](/tables/totals), `grouping` of the hook are the other parts of the settings. For the groups and totals, [`useAsGroupingConfig()`](/tables/own-totals#settings-tab) gives finished lists over a copy. `tabs` says [which tabs](/tables/config-dialog#tabs) the settings should have.
+
+For another list that the user can also put in order, by dragging or with buttons, there is [`useAsOrderableList()`](/api/react-table-state#dialog-hooks).
 
 :::
 

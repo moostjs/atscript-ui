@@ -63,22 +63,22 @@ The [functions](#functions) of a table. It is the same object at every render, w
 
 **What the user has chosen.** `table.set({ … })` writes these (type `AsTableModels`). Pass new arrays and objects, do not change the old ones.
 
-| State                           | Holds                                                                                                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `filters`                       | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
-| `filterFields`                  | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
-| `residualFilters`               | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
-| `sorters`                       | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
-| `grouping`                      | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
-| `searchTerm`                    | The search text                                                                                                                                           |
-| `ignoreSortersWhenSearched`     | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
-| `pagination`                    | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
-| `columnNames`                   | The paths of the visible columns, in their order                                                                                                          |
-| `columnWidths`                  | `{ due: { w: "160px", d: "160px" } }`: now, and by default                                                                                                |
-| `selectedRows`                  | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
-| `querySelection`                | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
-| `topIndex`                      | In an `<AsWindowTable>`: the first row in view                                                                                                            |
-| `configDialogOpen`, `configTab` | Whether the settings are open, and at `"columns"`, `"filters"`, `"sorters"` or `"groups"`                                                                 |
+| State                                         | Holds                                                                                                                                                     |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`                                     | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
+| `filterFields`                                | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
+| `residualFilters`                             | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
+| `sorters`                                     | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
+| `grouping`                                    | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
+| `searchTerm`                                  | The search text                                                                                                                                           |
+| `ignoreSortersWhenSearched`                   | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
+| `pagination`                                  | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
+| `columnNames`                                 | The paths of the visible columns, in their order                                                                                                          |
+| `columnWidths`                                | `{ due: { w: "160px", d: "160px" } }`: now, and by default                                                                                                |
+| `selectedRows`                                | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
+| `querySelection`                              | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
+| `topIndex`                                    | In an `<AsWindowTable>`: the first row in view                                                                                                            |
+| `configDialogOpen`, `configTab`, `configTabs` | Whether the settings are open, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`, and [which tabs](/tables/config-dialog#tabs) they have             |
 
 **The rows.**
 
@@ -759,16 +759,16 @@ It returns:
 
 and these functions:
 
-| Function         | What it does                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `toggle(row)`    | Opens or closes a group                                                                                                               |
-| `openAll()`      | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
-| `closeAll()`     | Closes all                                                                                                                            |
-| `loadMore(row)`  | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
-| `refresh()`      | Loads all numbers again. Returns the key of the first group                                                                           |
-| `filterOf(row?)` | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
-| `canSort(total)` | Whether the groups can be sorted by this total                                                                                        |
-| `sortBy(what)`   | By a total, or by the `"group"` itself. A second call turns the order round                                                           |
+| Function                   | What it does                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle(row)`              | Opens or closes a group                                                                                                               |
+| `openAll()`                | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
+| `closeAll()`               | Closes all                                                                                                                            |
+| `loadMore(row)`            | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
+| `refresh()`                | Loads all numbers again. Returns the key of the first group                                                                           |
+| `filterOf(row?)`           | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
+| `canSort(total)`           | Whether the groups can be sorted by this total                                                                                        |
+| `sortBy(what, direction?)` | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                      |
 
 ```typescript
 interface GroupRow {

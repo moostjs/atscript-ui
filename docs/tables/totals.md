@@ -20,7 +20,7 @@ You mark the fields in the type and put two components on the page. You get:
 
 - totals over **all** rows that match the filters, added up by the server
 - large numbers on top, and a line "Total" below
-- a bar where the user chooses other groups, periods and totals
+- a bar and column menus where the user chooses other groups, periods and totals
 - one line for each currency, never a sum of euros and dollars
 
 ## Mark the fields {#marks}
@@ -168,11 +168,11 @@ If something else stands in the same box, such as `<AsNumbers>`, make the box a 
 
 `grouping` has three parts. What you leave out comes from the type:
 
-| Part     | Example                                                          | Left out                                                                      |
-| -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `by`     | `["country", { field: "soldAt", period: "week" }]`               | no groups: the table shows only the line "Total", until the user adds a group |
-| `totals` | `[{ fn: "sum", field: "revenue" }, { fn: "count", field: "*" }]` | one total for each measure, then the number of rows                           |
-| `sort`   | `{ total: { fn: "sum", field: "parcels" }, direction: "desc" }`  | the groups by their own value, ascending                                      |
+| Part     | Example                                                          | Left out                                                              |
+| -------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `by`     | `["country", { field: "soldAt", period: "week" }]`               | no groups: the table shows the line "Total", and offers groups to add |
+| `totals` | `[{ fn: "sum", field: "revenue" }, { fn: "count", field: "*" }]` | one total for each measure, then the number of rows                   |
+| `sort`   | `{ total: { fn: "sum", field: "parcels" }, direction: "desc" }`  | the groups by their own value, ascending                              |
 
 - **Each entry of `by` is one level**, from the outside to the inside. A timestamp can be there twice, by year and by month.
 - **Each entry of `totals` is one column.** A field can have several: its sum and its average. `{ fn: "count", field: "*" }` is the number of rows.
@@ -194,17 +194,55 @@ To hold it in your page, use `grouping` with `onGroupingChange`. What comes back
 
 ## What the user can change {#user}
 
-The bar above the groups has:
-
-- **Group by:** each level is a chip. Its menu changes the period and moves the level up or down. The mouse can drag it. "+" adds a level.
-- **Totals:** a menu to switch columns on and off.
-- **Open all** and **Close all**, when there are two levels or more.
-
-A click on the head of a column sorts by it, the largest first. A second click turns it round. More totals, such as the average revenue, are in the [settings](./config-dialog#the-settings), on the tab "Groups". Open it from a button of yours with `showConfigDialog("groups")`.
+Each group is one level, and **each total is one column**. The user changes both in the bar above the table, at the heads of the columns, or in the settings.
 
 What the user has chosen is in the [address](./url-state) and in [saved views](./presets), if the table has them.
 
-`:bar="false"` in Vue, `bar={false}` in React, takes the bar away. The settings still have everything.
+### The bar {#bar}
+
+- **"Group by":** each level is a chip. Its menu changes the period and moves the level up or down, its × removes it. "+" adds a level.
+- **"Totals"** opens the [list of the totals](#totals-list). A change there works at once.
+- **"Open all"** and **"Close all"** are there with two levels or more.
+- The button at the end opens the [settings](#settings).
+
+On a phone the bar is one line with three buttons: the groups, the totals and the settings. "Open all" is in the menu of the head "Group".
+
+`:bar="false"` in Vue, `bar={false}` in React, takes the bar away. The menus of the heads stay. For the settings, add a button of yours with `showConfigDialog("groups")`.
+
+### The list of the totals {#totals-list}
+
+Each row is a column of the table, in the same order: `Revenue ‹ Sum ›`.
+
+- **An arrow brings the next function**, a press on the word shows all of them: "Sum", "Average", "Minimum", "Maximum", "Count" and "Different values". A finger can also swipe over the word.
+- **"Add a total" has the other fields.** "Revenue again" adds a second column of the same field, with its next function. A function that has a column already cannot be chosen twice, and the list says so.
+- **The numbers load after the last step.** Somebody who goes from "Sum" to "Maximum" causes one request, not three.
+- Without any total, "Show the usual totals" brings back those of the type: one for each measure, and the number of rows.
+
+### The menu of a column {#head}
+
+A click on the head of a total opens its menu:
+
+| Entry                             | What it does                                        |
+| --------------------------------- | --------------------------------------------------- |
+| "Largest first", "Smallest first" | sorts the groups by this total, on all levels       |
+| "Sum", "Average" and the others   | gives the column another function                   |
+| "Another column"                  | adds a column of the same field, and opens its menu |
+| "Move left", "Move right"         | moves the column. The mouse can also drag the head  |
+| "Remove"                          | takes the column away                               |
+
+The head "Group" has "First to last", "Last to first", "Open all" and "Close all".
+
+### The settings {#settings}
+
+The tab "Groups and totals" of the [settings](./config-dialog#the-settings) has both lists, and "Sort groups by". Nothing changes in the table before "Apply".
+
+### Keyboard, touch and long names {#access}
+
+- **Order:** the mouse and a finger drag a row of a list by its grip. A press on the grip opens "Move up" and "Move down". With the keyboard, the arrow keys on the grip move the row. Chips and heads are dragged by the mouse alone; their menus do the same for a finger and the keyboard.
+- **Function:** with the focus on the word, the left and right arrow keys step, and the down key opens the list.
+- **A screen reader** hears each change: "Revenue Average, 2 of 5".
+- **A name that is too long** ends with "…". The function beside it always stays. The whole name comes in a small bubble: under a mouse that rests, at the focus of the keyboard, and at a long tap.
+- **In a high contrast theme**, as Windows has them, the system chooses the colors. Icons, the chosen entry of a menu and the place where a dragged row goes stay visible.
 
 ## The numbers on top {#numbers}
 
@@ -242,7 +280,9 @@ It works without `<AsAnalyticalTable>` too, above a normal table of rows. Give t
 
 ## From a group to its rows {#rows}
 
-A group of the last level opens its rows: a dialog shows them in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too. The tabs "Columns" and "Sorters" of the settings say what the dialog shows.
+A group of the last level opens its rows: a dialog shows them in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too.
+
+The button "Columns" in the dialog changes its columns and their sorting. They belong to the table around it: they are the same for all groups, stay after the dialog is closed, and are in the [address](./url-state) and in [saved views](./presets).
 
 To show the rows on a page of their own, or in a dialog of your own, see [The rows of a group](./own-totals#group-rows).
 
@@ -250,7 +290,7 @@ To show the rows on a page of their own, or in a dialog of your own, see [The ro
 
 Euros and dollars are never added up. When the currency stands in another field (`@db.amount.currency.ref`), each group has **one line for each currency**. The line "Total" and `<AsNumbers>` do the same. A unit in another field (`@db.unit.ref`) works in the same way: kilograms and pieces are two lines.
 
-- **To sort by an amount, one currency has to be left.** Until then the head says "Filter by one currency first". After a filter to one currency it sorts. It also does when the currency is a level further up.
+- **To sort by an amount, one currency has to be left.** Until then the menu of the head says "Filter by one currency first". After a filter to one currency it sorts. It also does when the currency is a level further up.
 - The number of rows has no currency. It can always be sorted by.
 - **The field with the currency or unit has to be a dimension.** If it is not marked, the server cannot keep the currencies apart, and the total is not offered. During development the console names the field.
 - With a fixed currency, `@db.amount.currency 'EUR'`, there is one line and no such rule.

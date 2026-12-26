@@ -83,7 +83,7 @@ A `ColumnDef` has `path`, `label`, `type`, `valueKind`, `sortable`, `filterable`
 | `addFilterField(path)`, `removeFilterField(path)`                                               | shows, hides an input. The condition stays                                            |
 | `setResidualFilters(list)`, `removeResidualFilter(index)`                                       | [conditions no field can hold](filtering.md#conditions-no-field-can-hold)             |
 | `setColumnWidth(path, "160px")`, `resetColumnWidth(path)`                                       |                                                                                       |
-| `showConfigDialog("columns" \| "filters" \| "sorters" \| "groups")`, `openFilterDialog(column)` | our dialogs                                                                           |
+| `showConfigDialog("columns" \| "filters" \| "sorters" \| "groups")`, `openFilterDialog(column)` | our dialogs; a second argument names the tabs                                         |
 | `prompt(message, { confirmButton, cancelButton, scope })`                                       | asks the user in the dialog of the table: `Promise<boolean>`. `scope: "error"` is red |
 | `query(options)`, `queryImmediate(options)`                                                     | below                                                                                 |
 | `buildQuery()`, `fetchPage(query, page, size)`                                                  | the query the table would send; any page of it, without a change of the table         |
