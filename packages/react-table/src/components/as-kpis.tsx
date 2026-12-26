@@ -69,7 +69,7 @@ export function AsKpis(props: AsKpisProps) {
           {period && (
             <>
               <b>{period.text}</b>
-              {` ${period.note} ${period.lines}`}
+              {` ${[period.note, period.lines].filter(Boolean).join(" ")}`}
             </>
           )}
         </p>
