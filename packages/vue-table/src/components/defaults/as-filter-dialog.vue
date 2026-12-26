@@ -51,6 +51,7 @@ const {
   chips,
   visibleChips,
   hiddenChipCount,
+  showMoreChips,
   apply,
   cancel,
 } = dialog;
@@ -199,9 +200,14 @@ function onOpenAutoFocus(event: Event) {
                 <span class="i-as-close" aria-hidden="true" />
               </button>
             </span>
-            <span v-if="hiddenChipCount > 0" class="as-filter-dialog-chips-more">
+            <button
+              v-if="hiddenChipCount > 0"
+              type="button"
+              class="as-filter-dialog-chips-more"
+              @click="showMoreChips"
+            >
               {{ t("UI_MORE", { count: hiddenChipCount }) }}
-            </span>
+            </button>
           </div>
         </div>
 

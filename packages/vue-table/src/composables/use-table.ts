@@ -97,6 +97,7 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
       displayColumns: opts?.displayColumns,
       alwaysSelected: opts?.alwaysSelected,
       weekStart: opts?.weekStart,
+      maxQueryLength: opts?.maxQueryLength,
       resolveHref: opts?.resolveHref,
     },
   });

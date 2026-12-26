@@ -23,7 +23,7 @@ const outer = useTableContext().state;
 // apply in forms only); options and distinct values are one value column.
 const picker = createFilterValueHelp(props.column, model, outer, useTableEnv());
 onScopeDispose(picker.start());
-const { info } = picker;
+const { info, paste, pasteNote } = picker;
 // Handed to the dictionary table as the ref itself (a template unwraps a top-level ref).
 const selection = { ref: picker.selection };
 const innerState = picker.table?.state;
@@ -31,6 +31,13 @@ if (innerState) provideTableContext({ state: innerState, client: {} as ClientLik
 </script>
 
 <template>
-  <AsValueHelpTable v-if="info" select="multi" :info="info" :selection="selection.ref" />
-  <AsValueHelpTable v-else-if="innerState" select="multi" />
+  <AsValueHelpTable
+    v-if="info"
+    select="multi"
+    :info="info"
+    :selection="selection.ref"
+    :paste="paste"
+    :note="pasteNote"
+  />
+  <AsValueHelpTable v-else-if="innerState" select="multi" :paste="paste" :note="pasteNote" />
 </template>

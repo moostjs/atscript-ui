@@ -145,6 +145,11 @@ const props = withDefaults(
     /** The first day of a week for `week` filters, `1` for Monday to `7`. Default: the locale's. Live. */
     weekStart?: number;
     /**
+     * How many characters the address of a request may have, with that of the page. Pasted values
+     * that would make it longer are refused. Default: 13,000.
+     */
+    maxQueryLength?: number;
+    /**
      * Always-applied filter. App-authored: unlike presets and URLs it is
      * never pruned of fields the caller cannot see — keep it to fields every
      * role reads. Live: a changed value re-queries the mounted
@@ -434,6 +439,7 @@ const state = localMode
       alwaysSelected: () => props.alwaysSelected,
       timeZone: () => props.timeZone,
       weekStart: () => props.weekStart,
+      maxQueryLength: props.maxQueryLength,
       queryFn: props.queryFn,
       queryOnMount: props.queryOnMount,
       // Getter, not a snapshot: a table mounted while blocked must start fetching
@@ -507,6 +513,7 @@ if (DEV && localMode) {
     "forceSorters",
     "alwaysSelected",
     "weekStart",
+    "maxQueryLength",
   ] as const;
   const given = {
     ...Object.fromEntries(names.map((name) => [`:${name}`, () => props[name] !== undefined])),
