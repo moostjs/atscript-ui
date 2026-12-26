@@ -34,9 +34,10 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     [`${whenCoarse}[&_thead_button]:`]: "min-h-fingertip-s",
   },
 
-  // The first cell of a row.
+  // The first cell of a row. Usual names on three levels fit into its least width, so that the
+  // numbers stay where they are when a group opens. A phone has no room for that.
   "as-analytical-table-group": {
-    "": "!sticky left-0 z-[1] bg-inherit border-r-1",
+    "": "!sticky left-0 z-[1] bg-inherit border-r-1 sm:min-w-[18em]",
     "[:is(tbody,tfoot)_&]:":
       "!p-0 [font-weight:inherit!important] !text-current !tracking-normal !select-auto",
   },
