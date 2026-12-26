@@ -1,4 +1,16 @@
 import { hashPassword } from "./auth/password";
+import { ONLINE } from "../online";
+
+/** Of the users below. */
+export const DEMO_PASSWORD = "demo-password";
+
+/**
+ * The month of 2025 (0 = January) with the newest data. The tests count on December 2026; online it
+ * is the month in which the database was made.
+ */
+const LAST_MONTH = ONLINE
+  ? (new Date().getUTCFullYear() - 2025) * 12 + new Date().getUTCMonth()
+  : 23;
 
 export const seedRoles = () => [
   { name: "admin", description: "Full access" },
@@ -7,7 +19,7 @@ export const seedRoles = () => [
 ];
 
 export const seedUsers = async () => {
-  const pw = await hashPassword("demo-password");
+  const pw = await hashPassword(DEMO_PASSWORD);
   const now = Date.now();
   const day = 86_400_000;
   return [
@@ -354,10 +366,10 @@ const SALES_MONTHS = 24;
 export const seedSales = () => {
   const random = randomFrom(20250101);
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
-  const months = Array.from({ length: SALES_MONTHS }, (_, month) => ({
-    month,
-    weight: 100 + month * 3 + (month % 12 >= 10 ? 60 : 0),
-  }));
+  const months = Array.from({ length: SALES_MONTHS }, (_, i) => {
+    const month = LAST_MONTH - SALES_MONTHS + 1 + i;
+    return { month, weight: 100 + i * 3 + (month % 12 >= 10 ? 60 : 0) };
+  });
   const rows: Record<string, unknown>[] = [];
   for (let i = 0; i < 3000; i++) {
     const { month } = pickWeighted(months, random());
@@ -384,7 +396,8 @@ export const seedSales = () => {
       parcels: Math.ceil(tenths / 100),
     });
   }
-  return rows.toSorted((a, b) => (a.soldAt as number) - (b.soldAt as number));
+  const sold = ONLINE ? rows.filter((row) => (row.soldAt as number) <= Date.now()) : rows;
+  return sold.toSorted((a, b) => (a.soldAt as number) - (b.soldAt as number));
 };
 
 // 12-step status cycle: 3 open, 3 in-progress, 4 done, 2 archived → over 60
@@ -444,9 +457,11 @@ export const seedTasks = () => {
       spent: (i * 3) % 7,
       // Calendar days (`string.date`) and ISO date-times (`string.isoDate`): task 1
       // is due 2026-10-01, one more day per task; every 5th has no due date.
-      dueOn: i % 5 === 0 ? undefined : isoDay(Date.UTC(2026, 9, i)),
+      dueOn: i % 5 === 0 ? undefined : isoDay(Date.UTC(2025, LAST_MONTH - 2, i)),
       reviewedAt:
-        i % 4 === 0 ? undefined : new Date(Date.UTC(2026, 9, 1 + (i % 28), i % 24)).toISOString(),
+        i % 4 === 0
+          ? undefined
+          : new Date(Date.UTC(2025, LAST_MONTH - 2, 1 + (i % 28), i % 24)).toISOString(),
       createdAt: now - i * 3_600_000,
       // Arrays of a literal union (`@ui.literalLabel` labels): task 1 is a bug, 2 a feature,
       // 3 both, 4 a chore; every 5th has none.

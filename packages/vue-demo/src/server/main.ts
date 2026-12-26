@@ -30,6 +30,7 @@ import { TaskBoardController } from "./controllers/task-board.controller";
 import { AuditLogController } from "./controllers/audit-log.controller";
 import { WfStatesController } from "./controllers/wf-states.controller";
 import { PresetsController } from "./controllers/presets.controller";
+import { HealthController } from "./controllers/health.controller";
 import { TestController } from "./controllers/test.controller";
 import { WorkflowsController } from "./controllers/workflows.controller";
 import { LoginWorkflow } from "./workflows/auth/login.workflow";
@@ -78,6 +79,7 @@ app.applyGlobalInterceptors(validationErrorTransform(), auditInterceptor, latenc
 // against their compiled .as schemas.
 app.applyGlobalPipes(validatorPipe());
 app.registerControllers(
+  HealthController,
   AuthController,
   MeController,
   WorkflowsController,
@@ -118,8 +120,9 @@ app.registerControllers(
 // `DEMO_TEST_MODE=1`. Set by `tests/e2e/global-setup.ts` so the e2e
 // `resetSeed()` helper can wipe + reseed the demo db on the live connection
 // without unlinking the file underneath the dev server (which would flip
-// better-sqlite3 to read-only mid-flight). Never wire this in production.
-if (process.env.DEMO_TEST_MODE === "1") {
+// better-sqlite3 to read-only mid-flight). The online version is built
+// without it.
+if (import.meta.env.VITE_DEMO_ONLINE !== "1" && process.env.DEMO_TEST_MODE === "1") {
   app.registerControllers(TestController);
 }
 void app.init();

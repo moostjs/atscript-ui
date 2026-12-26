@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
+    "bundle": "node ../vue-demo/scripts/bundle.mjs",
     "typecheck": "asc -f dts && tsc --noEmit"
   },
   "dependencies": {

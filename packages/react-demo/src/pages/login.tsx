@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router";
+import { ONLINE_NOTE } from "@atscript/vue-demo/src/online";
 import { refreshMe } from "../api/me";
 import { AccountCard } from "../components/account-card";
 import { AccountWfForm } from "../components/demo-wf-form";
@@ -24,6 +25,11 @@ export default function Page() {
     <div className="min-h-screen grid place-items-center layer-1 py-$xl">
       <div className="flex flex-col items-center gap-$l w-full max-w-[640px] px-$m">
         <AccountCard title="AtShop — Sign In" className="w-full max-w-[480px] min-w-[320px]">
+          {ONLINE_NOTE && (
+            <p className="text-callout text-current/60 m-0" data-testid="online-note">
+              {ONLINE_NOTE}
+            </p>
+          )}
           <AccountWfForm
             name="api/auth/login"
             submit="Sign In"

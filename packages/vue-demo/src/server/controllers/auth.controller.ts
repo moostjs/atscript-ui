@@ -12,7 +12,7 @@ import {
 } from "@moostjs/event-http";
 import { getProjectionMode, unionProjections } from "@aooth/arbac";
 import { type ArbacDbScope, MoostArbac } from "@aooth/arbac-moost";
-import { SESSION_COOKIE } from "../auth/session-payload";
+import { SESSION_COOKIE, sessionCookieAttrs } from "../auth/session-payload";
 import { SessionGuard } from "../auth/session.guard";
 import { useSession } from "../auth/use-session";
 import type { DemoUserAttrs } from "../auth/arbac-scope";
@@ -27,12 +27,7 @@ export class AuthController {
     @CookieAttrsRef(SESSION_COOKIE) attrs: { value: TCookieAttributes },
   ) {
     cookie.value = "";
-    attrs.value = {
-      httpOnly: true,
-      sameSite: "Lax",
-      path: "/",
-      maxAge: 0,
-    };
+    attrs.value = sessionCookieAttrs(0);
     return { ok: true };
   }
 }

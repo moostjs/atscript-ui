@@ -16,12 +16,11 @@ import { AsWfStore } from "@atscript/moost-wf/store";
 import { consoleEmailSender } from "../workflows/email-sender";
 import { wfStateTable } from "../db";
 import { useSession } from "../auth/use-session";
+import { sessionSecret } from "../auth/session-secret";
 
 // EncapsulatedStateStrategy requires a 32-byte key. Derive it deterministically
 // from SESSION_SECRET via SHA-256 so operators can still set a human-friendly secret.
-const WF_SECRET = createHash("sha256")
-  .update(process.env.SESSION_SECRET ?? "dev-secret-change-me")
-  .digest();
+const WF_SECRET = createHash("sha256").update(sessionSecret()).digest();
 
 // NOTE: Moost applies its HTTP `globalPrefix` to WF adapter paths too, so registered
 // schema IDs are `/api/auth/login` etc. The client/allowlist must match, but for the leading slash.

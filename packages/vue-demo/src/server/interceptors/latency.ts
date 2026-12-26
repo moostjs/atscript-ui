@@ -1,5 +1,6 @@
 import { defineBeforeInterceptor, TInterceptorPriority } from "moost";
 import { useRequest } from "@wooksjs/event-http";
+import { ONLINE } from "../../online";
 
 const META_DELAY_MS = 50;
 const DATA_DELAY_MS = 100;
@@ -8,8 +9,8 @@ const DATA_DELAY_MS = 100;
 // `tests/e2e/global-setup.ts` so the broad test population isn't paying
 // 100 ms × N round-trips for no coverage gain — specs that DO need to
 // observe loading states (Scenario 12.1) inject their own delay via
-// `page.route(...)`, which is more deterministic than the natural latency.
-const SKIP_LATENCY = process.env.DEMO_NO_LATENCY === "1";
+// `page.route(...)`, which is more deterministic than the natural latency. Online there is a real one.
+const SKIP_LATENCY = ONLINE || process.env.DEMO_NO_LATENCY === "1";
 
 export const latencyInterceptor = defineBeforeInterceptor(async () => {
   if (SKIP_LATENCY) return;

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { createAdapter } from "@atscript/db-sqlite";
+import { DbSpace } from "@atscript/db";
+import { createAdapter, SqliteAdapter } from "@atscript/db-sqlite";
 import { AsPresetEntry } from "@atscript/moost-ui-presets";
 import { UsersTable } from "./schemas/users.as";
 import { RolesTable } from "./schemas/roles.as";
@@ -17,11 +18,22 @@ import { OfficesTable } from "./schemas/offices.as";
 import { PaymentsTable } from "./schemas/payments.as";
 import { SalesTable } from "./schemas/sales.as";
 import { WfStateRow } from "./schemas/wf-state.as";
+import { NodeSqliteDriver } from "./node-sqlite-driver";
+import { ONLINE } from "../online";
 
 const DB_PATH = process.env.DEMO_DB_PATH ?? ".data/demo.db";
 // A fresh checkout has no `.data/` until `db:setup` runs; the specs import this module first.
 mkdirSync(dirname(DB_PATH), { recursive: true });
-export const db = createAdapter(DB_PATH);
+export const db =
+  ONLINE || process.env.DEMO_SQLITE === "node" ? nodeSpace() : createAdapter(DB_PATH);
+
+/** The database without a native addon. */
+function nodeSpace(): DbSpace {
+  const driver = new NodeSqliteDriver(DB_PATH);
+  // 64 MB in pages of 4 KB: then a write fails, before visitors fill the disk.
+  if (ONLINE) driver.exec("PRAGMA max_page_count = 16384");
+  return new DbSpace(() => new SqliteAdapter(driver), { onClose: () => driver.close() });
+}
 
 export const usersTable = db.getTable(UsersTable);
 export const rolesTable = db.getTable(RolesTable);
