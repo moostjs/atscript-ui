@@ -16,6 +16,7 @@ const GROUPS = {
   UI_FORM_: "Forms",
   UI_TABLE_: "Tables",
   UI_GROUP_: "Groups and totals",
+  UI_CHART_: "Charts",
   UI_FILTER_: "Filters",
   UI_DATE: "Date shortcuts",
   UI_ACTION_: "Actions of a table",

@@ -193,6 +193,21 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_GROUP_BY_HINT: "Each field is one level, from top to bottom. Drag rows to reorder.",
   UI_GROUP_TOTALS_HINT: "Each total is one column. Drag rows to reorder.",
 
+  // ── Charts ────────────────────────────────────────────────
+  /** "Revenue by country": `{field}` is the label as it reads in a sentence, `{label}` as it is. */
+  UI_CHART_BY_FIELD: "{total} by {field}",
+  UI_CHART_BY_HOUR: "{total} by hour",
+  UI_CHART_BY_DAY: "{total} by day",
+  UI_CHART_BY_WEEK: "{total} by week",
+  UI_CHART_BY_MONTH: "{total} by month",
+  UI_CHART_BY_QUARTER: "{total} by quarter",
+  UI_CHART_BY_YEAR: "{total} by year",
+  /** The bar for all values behind the last one. */
+  UI_CHART_OTHERS: "Others",
+  /** In place of the amount: an average over no rows is not zero. */
+  UI_CHART_NO_VALUE: "no value",
+  UI_CHART_FAILED: "The chart could not be loaded.",
+
   // ── Filters ───────────────────────────────────────────────
   UI_FILTER_TITLE: "Filter",
   UI_FILTER_DESCRIPTION: "Build the filter conditions applied to this column.",

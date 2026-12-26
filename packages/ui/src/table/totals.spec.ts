@@ -38,6 +38,7 @@ describe("createTableDef: what the database can do with groups", () => {
     expect(def.totals).toEqual({
       fns: ["sum", "avg", "min", "max", "count", "countDistinct"],
       periods: ["hour", "day", "week", "month", "quarter", "year"],
+      firstLast: true,
     });
   });
 
