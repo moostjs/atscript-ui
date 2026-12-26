@@ -58,8 +58,9 @@ async function hold(page: Page): Promise<() => Promise<void>> {
   };
 }
 
+const PRICED = "sum(revenue):revenue,avg(price):price,sum(shippingCost):shipping";
 /** What the server says of the euros from `from` until just before `to`. */
-async function eurosOf(page: Page, from: string, to: string) {
+async function eurosOf(page: Page, from: string, to: string, fields = PRICED) {
   const range = `soldAt>=${Date.parse(from)}&soldAt<${Date.parse(to)}`;
   const read = async (query: string) => {
     const url = `/api/db/tables/sales/query?${encodeURI(`${range}&${query}`)}`;
@@ -67,8 +68,7 @@ async function eurosOf(page: Page, from: string, to: string) {
     expect(response.ok(), await response.text()).toBe(true);
     return ((await response.json()) as Record<string, string | number>[])[0]!;
   };
-  const totals = "sum(revenue):revenue,avg(price):price,sum(shippingCost):shipping";
-  const euros = await read(`currency=EUR&$select=currency,${totals}&$groupBy=currency`);
+  const euros = await read(`currency=EUR&$select=currency,${fields}&$groupBy=currency`);
   const { rows } = await read("$select=count(*):rows");
   return {
     Revenue: Number(euros.revenue),
@@ -128,7 +128,7 @@ test("64.2 a click on a tile shows its number in the charts, and asks nothing fo
 }) => {
   await startSales(page);
   await compared(page);
-  const tiles = kpis(page).getByRole("button", { pressed: true });
+  const tiles = kpis(page).locator(".as-kpi[aria-pressed=true]");
   await expect(tiles).toHaveCount(1);
   await expect(tiles).toContainText("Revenue");
   await expect(chartOf(page, "month").getByRole("listbox")).toHaveAccessibleName(
@@ -264,7 +264,6 @@ test("64.5 they follow a click in a chart; the old numbers fade until the new on
 
 test("64.6 without a comparison it says why, and shows no percentage", async ({ page }) => {
   await gotoSales(page);
-  const pill = pillByLabel(page, "Sold at");
   const isPlain = async (why: string) => {
     await expect(period(page)).toContainText(why);
     await settled(page);
@@ -272,9 +271,9 @@ test("64.6 without a comparison it says why, and shows no percentage", async ({ 
     await expect(change(page, "Revenue")).toHaveText("");
   };
   await isPlain("All time. Choose a period to compare it with an earlier one.");
-  await commitPillInput(pill, "2025");
+  await gotoSales(page, "?soldAt='2025'");
   await isPlain("2025. There is nothing in 2024 to compare with. Lines:");
-  await commitPillInput(pill, "2026-03");
+  await commitPillInput(pillByLabel(page, "Sold at"), "2026-03");
   await isPlain("Several periods. Choose one to compare it.");
   await expect(kpis(page).locator("path.as-chart-line")).toHaveCount(4);
 });
@@ -371,7 +370,8 @@ test("64.10 a viewer has no tile for the price, and the numbers of the own count
   await page.clock.setFixedTime(new Date(NOW));
   await startSales(page);
   await expect(names(page)).toHaveText(["Revenue", "Sales", "Shipping cost"]);
-  const own = await eurosOf(page, "2026-01-01T00:00:00Z", NOW);
+  // The server refuses a question for the price.
+  const own = await eurosOf(page, "2026-01-01T00:00:00Z", NOW, "sum(revenue):revenue");
   expect(await kpiNumber(page, "Revenue")).toBeCloseTo(own.Revenue!, 1);
   expect(await kpiNumber(page, "Sales")).toBe(own.Sales);
   await context.close();

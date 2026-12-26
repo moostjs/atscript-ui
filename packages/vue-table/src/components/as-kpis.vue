@@ -47,6 +47,7 @@ const { state } = useTableContext();
 const { t } = useAsTexts();
 useKeptFocus(useTemplateRef<HTMLElement>("root"));
 
+const said = computed(() => [period.value?.note, period.value?.lines].filter(Boolean).join(" "));
 const isHeard = useHasEmitListener("onUpdate:total");
 /** The page wants to know the chosen tile, or says which one it is. */
 const isChoice = computed(() => isHeard.value || chosen.value !== undefined);
@@ -70,9 +71,7 @@ const attrsOf = (kpi: Kpi) =>
   >
     <div class="as-kpis-head">
       <p class="as-kpis-period" role="status">
-        <template v-if="period">
-          <b>{{ period.text }}</b> {{ period.note }} {{ period.lines }}
-        </template>
+        <template v-if="period"> <b>{{ period.text }}</b> {{ said }} </template>
       </p>
       <template v-for="{ key, label, refs, ref: shown, isList, set } of switches" :key="key">
         <select
