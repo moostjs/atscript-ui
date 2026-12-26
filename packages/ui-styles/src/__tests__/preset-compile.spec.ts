@@ -647,3 +647,27 @@ it("without hover a row of the settings shows its buttons, but for the first and
   const hidden = coarse.filter((u) => u[1]?.includes(":is(:first-child,:last-child)"));
   expect(allDeclarations(hidden).display).toBe("none");
 });
+
+describe("forced colors (high contrast themes)", () => {
+  it("an icon, which is a background, keeps the color of the text", async () => {
+    const decls = allDeclarations(await parse("i-as-close"));
+    expect(decls["forced-color-adjust"]).toBe("preserve-parent-color");
+  });
+
+  // `outline-none` is a transparent line, which these themes always show.
+  it("a menu item has an outline only when it is highlighted", async () => {
+    const [base] = await parse("as-column-menu-item");
+    expect(parseBody(base[2] || "").outline).toBe("2px none");
+  });
+});
+
+it("a card has its frame, its room and its layer only without `as-no-card` on it or around it", async () => {
+  const utils = await parse("as-card");
+  expect(utils.length).toBeGreaterThan(0);
+  for (const [, selector] of utils) {
+    expect(selector).toContain(":where(:not(.as-no-card,.as-no-card *))");
+  }
+  expect(allDeclarations(utils)).toMatchObject({ "border-width": "1px", padding: "1em" });
+  const uno = await createGenerator(createAsBaseUnoConfig());
+  expect(await uno.parseToken("as-no-card")).toBeFalsy();
+});

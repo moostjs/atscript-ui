@@ -6,9 +6,11 @@ const valueOf = (column: ColumnDef) => column.path;
 const labelOf = (column: ColumnDef) => column.label;
 
 /** The columns, or the filter fields, to choose and to order. */
-export function FieldsSelector({ columns, value, onChange, renderLabel }: AsFieldsSelectorProps) {
+export function FieldsSelector(props: AsFieldsSelectorProps) {
+  const { columns, value, onChange, renderLabel, label } = props;
   return (
     <OrderableList
+      label={label}
       items={columns}
       getValue={valueOf}
       getLabel={labelOf}

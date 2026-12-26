@@ -1,111 +1,65 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from "vue";
-import type { PeriodUnit } from "@atscript/ui";
-import { createGroupingLists, type LevelItem, type TotalItem } from "@atscript/ui-core/table";
+import { computed, useId } from "vue";
 import type { TableGrouping } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { useTableContext } from "../../composables/use-table-state";
-import AsOrderableList from "./as-orderable-list.vue";
+import { useAsFullNames } from "../../composables/use-as-full-names";
+import { useAsGroupingConfig } from "../../composables/use-as-grouping";
+import AsChosenList from "./as-chosen-list.vue";
 
-/** The tab "Groups" of the settings: the levels or the totals of a copy of the grouping. */
+/** The tab "Groups and totals" of the settings: both lists over a copy of the grouping. */
 const model = defineModel<TableGrouping | null>({ default: null });
-const part = defineModel<"by" | "totals">("part", { default: "by" });
 
 const { t } = useAsTexts();
-const lists = createGroupingLists(useTableContext().state, model);
-const { levels, selectedLevels, totals, selectedTotals } = lists;
-
-const box = useTemplateRef("box");
-// Loaded after the dialog was opened, or its tab chosen: that has the focus until there is
-// something to give it to.
-onMounted(() => {
-  const el = box.value!;
-  if (document.activeElement !== el.closest("[role=dialog]")) return;
-  el.querySelector<HTMLElement>(".as-orderable-list-search")?.focus();
-});
-
-const PARTS = [
-  { value: "by", text: "UI_GROUP_BY" },
-  { value: "totals", text: "UI_GROUP_TOTALS" },
-] as const;
-
-const valueOf = (item: LevelItem | TotalItem) => item.value;
-const levelLabel = (item: LevelItem) => item.label;
-const totalLabel = (item: TotalItem) => `${item.label} ${item.fnName}`.trim();
-const onPeriod = (value: string, event: Event) =>
-  lists.setPeriod(value, (event.target as HTMLSelectElement).value as PeriodUnit);
+const lists = useAsGroupingConfig(model);
+const { levels, sort, message } = lists;
+const isUp = computed(() => sort.direction.value === "asc");
+const directionText = computed(() => t(isUp.value ? "UI_TABLE_ASCENDING" : "UI_TABLE_DESCENDING"));
+const id = useId();
+useAsFullNames();
 </script>
 
 <template>
-  <div ref="box" class="as-grouping-config">
-    <div class="as-grouping-config-switch" role="group" :aria-label="t('UI_TABLE_GROUPS')">
-      <button
-        v-for="{ value, text } of PARTS"
-        :key="value"
-        type="button"
-        class="as-grouping-config-switch-btn"
-        :aria-pressed="part === value"
-        @click="part = value"
-      >
-        {{ t(text) }}
-        <span
-          class="as-config-tab-count"
-          :class="{ 'as-config-tab-count-active': part === value }"
-          >{{ model?.[value].length ?? 0 }}</span
-        >
-      </button>
-    </div>
-    <AsOrderableList
-      v-if="part === 'by'"
-      v-model="selectedLevels"
-      :items="levels"
-      :get-label="levelLabel"
-      :get-value="valueOf"
-      :aria-label="t('UI_GROUP_BY')"
-    >
-      <template #label="{ label, value }">
-        <div class="as-sorter-label">
-          <span
-            v-if="lists.levelOf(value) !== null"
-            class="as-sorter-index"
-            :title="t('UI_GROUP_LEVEL', { n: lists.levelOf(value) })"
-            >{{ lists.levelOf(value) }}</span
-          >
-          <span class="as-orderable-list-item-label" :title="label">{{ label }}</span>
+  <div class="as-grouping-config">
+    <section class="as-grouping-config-half" :aria-labelledby="`${id}-levels`">
+      <h3 :id="`${id}-levels`" class="as-grouping-config-title">{{ t("UI_GROUP_BY") }}</h3>
+      <AsChosenList :lists="lists" of="levels" />
+      <div v-if="levels.rows.value.length > 0" class="as-grouping-config-sort">
+        <label class="as-grouping-config-sort-label" :for="`${id}-sort`">{{
+          t("UI_GROUP_SORT_GROUPS_BY")
+        }}</label>
+        <span class="as-grouping-config-sort-choice">
           <select
-            v-if="lists.periodsOf(value).length > 0"
-            class="as-grouping-config-period"
-            :aria-label="`${t('UI_GROUP_PERIOD')}: ${label}`"
-            :value="lists.periodOf(value)"
-            @change="onPeriod(value, $event)"
-            @click.stop
-            @pointerdown.stop
-            @keydown.stop
+            :id="`${id}-sort`"
+            class="as-grouping-config-sort-select"
+            :value="sort.by.value"
+            @change="sort.set(($event.target as HTMLSelectElement).value)"
           >
-            <option v-for="unit of lists.periodsOf(value)" :key="unit.value" :value="unit.value">
-              {{ unit.label }}
+            <option
+              v-for="{ value, label, reason } of sort.choices.value"
+              :key="value"
+              :value="value"
+              :disabled="!!reason"
+              :title="reason"
+            >
+              {{ label }}
             </option>
           </select>
-        </div>
-      </template>
-    </AsOrderableList>
-    <AsOrderableList
-      v-else
-      v-model="selectedTotals"
-      :items="totals"
-      :get-label="totalLabel"
-      :get-value="valueOf"
-      keep-order
-      :aria-label="t('UI_GROUP_TOTALS')"
-    >
-      <template #label="{ item }">
-        <div class="as-sorter-label">
-          <span class="as-orderable-list-item-label" :title="totalLabel(item)">{{
-            item.label
-          }}</span>
-          <span v-if="item.fnName" class="as-grouping-config-fn">{{ item.fnName }}</span>
-        </div>
-      </template>
-    </AsOrderableList>
+          <button
+            type="button"
+            class="as-chosen-list-btn"
+            :aria-label="directionText"
+            :title="directionText"
+            @click="sort.set(sort.by.value, isUp ? 'desc' : 'asc')"
+          >
+            <span :class="isUp ? 'i-as-arrow-up' : 'i-as-arrow-down'" aria-hidden="true" />
+          </button>
+        </span>
+      </div>
+    </section>
+    <section class="as-grouping-config-half" :aria-labelledby="`${id}-totals`">
+      <h3 :id="`${id}-totals`" class="as-grouping-config-title">{{ t("UI_GROUP_TOTALS") }}</h3>
+      <AsChosenList :lists="lists" of="totals" />
+    </section>
+    <div class="as-sr-only" role="status">{{ message }}</div>
   </div>
 </template>

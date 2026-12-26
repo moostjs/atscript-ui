@@ -1,4 +1,11 @@
-import { memo, useId, type ComponentType, type HTMLAttributes, type ReactNode } from "react";
+import {
+  memo,
+  useId,
+  type ComponentType,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { ChartPoint, ChartType, TableChartOptions } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
@@ -43,6 +50,8 @@ export interface AsChartProps
   extends TableChartOptions, Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** The drawing of this chart, in place of ours. `controls.chart` is that of all charts. */
   children?: ((drawing: AsChartDrawingProps) => ReactNode) | undefined;
+  /** Controls of your own in the head, beside the title and the currencies. */
+  renderTools?: (() => ReactNode) | undefined;
   /** The content of the head: title, the point pointed at, the switch between currencies. */
   renderHead?: ((head: AsChartHeadState) => ReactNode) | undefined;
   /** In place of the text when nothing matches. */
@@ -65,7 +74,7 @@ export interface AsChartProps
  */
 export function AsChart(props: AsChartProps) {
   const { by, total, type, trend: hasTrend, limit, label, ...others } = props;
-  const { children, renderHead, renderEmpty, className, ...rest } = others;
+  const { children, renderTools, renderHead, renderEmpty, className, ...rest } = others;
   const chart = useTableChart({ by, total, type, trend: hasTrend, limit, label });
   const { shown, show } = useAsChartShown(chart.points);
   const { title, trend, refs, ref, setRef, loading, outdated } = chart;
@@ -82,7 +91,7 @@ export function AsChart(props: AsChartProps) {
     <figure
       ref={root}
       {...rest}
-      className={cx("as-chart", className)}
+      className={cx("as-chart as-card", className)}
       aria-labelledby={id}
       aria-busy={(loading && !outdated) || undefined}
     >
@@ -100,6 +109,7 @@ export function AsChart(props: AsChartProps) {
             shown={shown}
             // Our donut has the value in its hole.
             hasValue={isOwn || drawnType !== "donut"}
+            renderTools={renderTools}
           />
         )}
       </figcaption>
@@ -121,39 +131,23 @@ export function AsChart(props: AsChartProps) {
 interface HeadProps extends Pick<AsChartHeadState, "id" | "trendId" | "shown"> {
   chart: UseTableChartReturn;
   hasValue: boolean;
+  renderTools: AsChartProps["renderTools"];
 }
 
-const Head = ({ id, trendId, shown, hasValue, chart }: HeadProps) => {
+const Head = ({ id, trendId, shown, hasValue, renderTools, chart }: HeadProps) => {
   const { title, trend, refs, ref, setRef, refLabel } = chart;
   return (
     <>
       <span className="as-chart-title" id={id}>
         {title}
       </span>
-      {trend && (
-        <span className="as-chart-trend" id={trendId}>
-          <span className="as-chart-trend-key" aria-hidden="true" />
-          {trend.label}
-        </span>
-      )}
-      {/* Always there: nothing moves when a point is shown. A screen reader has it from the point. */}
-      {hasValue && (
-        <span className="as-chart-value" aria-hidden="true">
-          {shown && (
-            <>
-              <span className="as-chart-value-name">{`${shown.text}:`}</span>
-              <span className="as-chart-value-amount">{shown.label}</span>
-            </>
-          )}
-        </span>
-      )}
       {refs.length > 1 && (
-        <span className="as-chart-refs" role="group" aria-label={refLabel}>
+        <span className="as-segment" role="group" aria-label={refLabel}>
           {refs.map(({ value, text }) => (
             <button
               key={value}
               type="button"
-              className="as-chart-ref"
+              className="as-segment-btn"
               aria-pressed={value === ref}
               onClick={() => setRef(value)}
             >
@@ -162,6 +156,30 @@ const Head = ({ id, trendId, shown, hasValue, chart }: HeadProps) => {
           ))}
         </span>
       )}
+      {renderTools && (
+        <span className="as-chart-tools">
+          <Custom render={renderTools} state={undefined} />
+        </span>
+      )}
+      <span className="as-chart-sub">
+        {trend && (
+          <span className="as-chart-trend" id={trendId}>
+            <span className="as-chart-trend-key" aria-hidden="true" />
+            {trend.label}
+          </span>
+        )}
+        {/* Always there: nothing moves when a point is shown. A screen reader has it from the point. */}
+        {hasValue && (
+          <span className="as-chart-value" aria-hidden="true">
+            {shown && (
+              <>
+                <span className="as-chart-value-name">{`${shown.text}:`}</span>
+                <span className="as-chart-value-amount">{shown.label}</span>
+              </>
+            )}
+          </span>
+        )}
+      </span>
     </>
   );
 };
@@ -175,7 +193,7 @@ interface BodyProps extends Omit<AsChartDrawingProps, "type"> {
 /** Memoized: what the head shows changes nothing here. */
 const Body = memo(function Body(props: BodyProps) {
   const { drawing, renderEmpty, drawnType, ...given } = props;
-  const { type, loading, outdated, error, isEmpty, refresh } = given.chart;
+  const { type, pointCount, loading, outdated, error, isEmpty, refresh } = given.chart;
   const { t } = useAsLocale();
   const { chart: Own } = useAsTableMaps().controls ?? {};
   const Drawing = Own ?? DRAWINGS[type];
@@ -199,8 +217,19 @@ const Body = memo(function Body(props: BodyProps) {
     if (given.chart.points.length === 0) return null;
     return drawing ? <Custom render={drawing} state={state} /> : <Drawing {...state} />;
   }
+  const isOwn = !!drawing || !!Own;
+  /** Our bars take no more room than they need. */
+  const rows =
+    type === "bars" && !isOwn && pointCount
+      ? ({ "--as-chart-rows": pointCount } as CSSProperties)
+      : undefined;
   return (
-    <div className={cx("as-chart-body", outdated && "as-chart-busy")} data-type={drawnType}>
+    <div
+      className={cx("as-chart-body", outdated && "as-chart-busy")}
+      style={rows}
+      data-type={drawnType}
+      data-own={isOwn ? "" : undefined}
+    >
       {content()}
     </div>
   );

@@ -2,7 +2,18 @@
 
 import { type Page, expect, test } from "../fixtures";
 import { applyPickerItem, openPresetPicker, openSaveAsPopover, resetSeed } from "../helpers";
-import { chartOf, chip, chips, gotoSales, groupsAt, openMenu, point, settled } from "./sales-page";
+import {
+  chartOf,
+  chip,
+  chips,
+  gotoSales,
+  groupsAt,
+  openPanel,
+  point,
+  points,
+  settled,
+  totalsButton,
+} from "./sales-page";
 
 test.beforeAll(resetSeed);
 
@@ -21,9 +32,9 @@ test("58.1 a view holds the groups and the totals, and brings them back", async 
   await gotoSales(page);
   await page.getByRole("button", { name: "Remove Country" }).click();
   await page.getByRole("button", { name: "Remove Sold at" }).click();
-  const totals = page.locator(".as-grouping-btn", { hasText: "Totals" });
-  const menu = await openMenu(page, totals);
-  await menu.getByRole("menuitemcheckbox", { name: "Quantity" }).click();
+  const totals = totalsButton(page);
+  const panel = await openPanel(page, totals);
+  await panel.getByRole("button", { name: "Remove Quantity" }).click();
   await page.keyboard.press("Escape");
   await settled(page);
 
@@ -50,11 +61,11 @@ test("58.2 a view holds the choice in a chart", async ({ page }) => {
   await saveView(page, "France");
 
   await applyPickerItem(page, "Standard");
-  await expect(country.getByRole("option", { selected: true })).toHaveCount(0);
+  await expect(points(country, { selected: true })).toHaveCount(0);
   await gotoSales(page);
   await applyPickerItem(page, "France");
   await expect(point(country, "FR")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => groupsAt(page, 0)).toEqual(["FR"]);
   await settled(page);
-  await expect(country.getByRole("option")).toHaveCount(4);
+  await expect(points(country)).toHaveCount(4);
 });

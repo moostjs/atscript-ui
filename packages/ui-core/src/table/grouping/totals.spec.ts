@@ -80,7 +80,7 @@ describe("the totals of one place", () => {
     const counts = () => totals.numbers.value.map((n) => n.lineCount);
     const filter = async (filters: FieldFilters) => {
       state.filters.value = filters;
-      state.grouped.settleFilters();
+      state.grouped.settle();
       await settle();
       return [totals.numbers.value.map((n) => n.lines.length), counts()];
     };
@@ -119,7 +119,7 @@ describe("the totals of one place", () => {
     const room = () => totals.numbers.value.map((n) => n.roomLines);
     const filter = async (filters: FieldFilters) => {
       state.filters.value = filters;
-      state.grouped.settleFilters();
+      state.grouped.settle();
       await settle();
     };
     await load();

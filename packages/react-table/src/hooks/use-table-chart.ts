@@ -32,6 +32,11 @@ export interface UseTableChartReturn {
   type: ChartType;
   /** In the order to draw them. Each is the same object while it says the same. */
   points: ChartPoint[];
+  /**
+   * So many points to keep the height of, for bars below each other: the most there were since this
+   * total by this field is shown. With a filter elsewhere there may be fewer, and nothing moves.
+   */
+  pointCount: number;
   /** The straight line nearest to the periods; missing without `trend`, and for fewer than three. */
   trend: ChartTrend | undefined;
   /** All points together. Missing where they are no parts of a whole: averages, amounts below zero. */

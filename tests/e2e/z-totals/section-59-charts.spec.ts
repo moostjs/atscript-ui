@@ -10,12 +10,13 @@ import {
   gotoSales,
   groupsAt,
   point,
+  points,
   settled,
   shownIn,
   sumOf,
 } from "./sales-page";
 
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
 const QUERIES = /\/api\/db\/tables\/sales\/query/u;
 const revenue = (page: Page, currency: string): Locator =>
@@ -25,7 +26,7 @@ const revenue = (page: Page, currency: string): Locator =>
     .first()
     .locator(".as-numbers-line")
     .filter({ hasText: currency });
-const chosen = (chart: Locator) => chart.getByRole("option", { selected: true });
+const chosen = (chart: Locator) => points(chart, { selected: true });
 const pillText = (page: Page, label: string) =>
   pillByLabel(page, label).locator(".as-filter-field-chip");
 const currency = (chart: Locator, name: string) => chart.getByRole("button", { name, exact: true });
@@ -168,7 +169,8 @@ test("59.6 with the keyboard alone: one stop, arrows inside, and the focus stays
   const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await gotoSales(page);
   const [month, country] = [chartOf(page, "month"), chartOf(page, "country")];
-  await currency(month, "CHF").focus();
+  // The currencies, the tools of the page, the points.
+  await page.getByRole("button", { name: "Trend" }).focus();
   await page.keyboard.press(tab);
   await expect(point(month, "January 2025")).toBeFocused();
   await expect(shownIn(month)).toHaveText(/^January 2025:/u);
@@ -182,7 +184,7 @@ test("59.6 with the keyboard alone: one stop, arrows inside, and the focus stays
   await expect(month.locator(":focus")).toHaveCount(0);
   await expect(page.getByTestId("sales-charts").locator(":focus")).toHaveCount(1);
   await expect(shownIn(month)).toHaveText("");
-  await currency(country, "CHF").focus();
+  await page.getByRole("button", { name: "Pie" }).focus();
   await page.keyboard.press(tab);
   await expect(point(country, "DE")).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -287,15 +289,15 @@ test("59.9 without an answer each chart says so, and is asked again by itself", 
   for (const chart of [month, country]) {
     await expect(chart.getByRole("alert")).toContainText("The chart could not be loaded.");
     await expect(chart.getByTitle("no totals today")).toBeVisible();
-    await expect(chart.getByRole("option")).toHaveCount(0);
+    await expect(points(chart)).toHaveCount(0);
   }
   await page.unroute(QUERIES);
   await month.getByRole("button", { name: "Try again" }).click();
-  await expect(month.getByRole("option")).toHaveCount(24);
+  await expect(points(month)).toHaveCount(24);
   await expect(month.getByRole("alert")).toHaveCount(0);
   await expect(country.getByRole("alert")).toHaveCount(1);
   await country.getByRole("button", { name: "Try again" }).click();
-  await expect(country.getByRole("option")).toHaveCount(4);
+  await expect(points(country)).toHaveCount(4);
 });
 
 test("59.9b the focus of “Try again” goes to the bars and to the numbers, not to the page", async ({
@@ -333,9 +335,9 @@ test("59.10 a filter without rows says so, and the bars come back with the rows"
   await page.goto("/sales?country=XX");
   const month = chartOf(page, "month");
   await expect(month).toContainText("No matching values");
-  await expect(month.getByRole("option")).toHaveCount(0);
+  await expect(points(month)).toHaveCount(0);
   await pillText(page, "Country").getByRole("button").click();
-  await expect(month.getByRole("option")).toHaveCount(24);
+  await expect(points(month)).toHaveCount(24);
 });
 
 test("59.11 a viewer has the bars of the own countries", async ({ browser }) => {
@@ -392,7 +394,7 @@ test("59.13 a user who may not see a field gets no chart by it", async ({ page }
     await route.fulfill({ response, json: body });
   });
   await gotoSales(page, "?$group=channel");
-  await expect(chartOf(page, "month").getByRole("option")).toHaveCount(24);
+  await expect(points(chartOf(page, "month"))).toHaveCount(24);
   await expect(page.getByTestId("sales-charts").getByRole("figure")).toHaveCount(1);
   await expect(chartOf(page, "country")).toHaveCount(0);
 });

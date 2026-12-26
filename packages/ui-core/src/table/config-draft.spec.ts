@@ -71,7 +71,7 @@ describe("createConfigDraft", () => {
     await open();
     const summary = (tab: "columns" | "filters" | "sorters") => {
       state.configTab.value = tab;
-      const { count, total } = draft.summary.value;
+      const { count, total } = draft.summary.value!;
       return [count, total];
     };
     expect(summary("columns")).toEqual([3, 3]);

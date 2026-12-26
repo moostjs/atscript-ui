@@ -1,4 +1,4 @@
-import { memo, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
   shimmerDelay,
@@ -10,13 +10,11 @@ import {
   type TotalHeader,
   type TotalLine,
 } from "@atscript/ui-core/table";
-import type { SelectionQuery, TTableActionInfo } from "@atscript/ui-table";
+import type { SelectionQuery } from "@atscript/ui-table";
 import { cx } from "../../class-names";
-import type { UseTableGroupsReturn } from "../../hooks";
-import { ActionItems, ROW_ACTION_CLASSES, type ActionItemsProps } from "./action-items";
-import { AsMenu } from "./as-menu";
+import type { AsLevelList, UseTableGroupsReturn } from "../../hooks";
 import { Custom } from "./custom";
-import { HEADER, type GroupFocus } from "./group-focus";
+import type { GroupFocus } from "./group-focus";
 
 /** What `renderGroup` gets. */
 export interface AsGroupState {
@@ -43,69 +41,17 @@ export interface AsGroupRowsState extends AsGroupState {
 
 const levelStyle = (level: number) => ({ "--as-group-level": level }) as CSSProperties;
 
-export interface GroupsHeadProps extends Pick<
-  UseTableGroupsReturn,
-  "totals" | "groupDirection" | "sortBy"
-> {
-  focus: GroupFocus;
+interface TotalLabelProps extends Pick<TotalHeader, "label" | "fn"> {
+  /** Of the name alone. */
+  ref?: Ref<HTMLSpanElement>;
 }
 
-export const GroupsHead = memo(function GroupsHead(props: GroupsHeadProps) {
-  const { totals, groupDirection, sortBy, focus } = props;
-  const { t } = useAsLocale();
-  return (
-    <thead className="as-analytical-table-head">
-      <tr>
-        <th
-          scope="col"
-          className="as-analytical-table-group"
-          aria-sort={ariaSortOf(groupDirection)}
-        >
-          <button
-            ref={(button) => focus.register(HEADER, button)}
-            type="button"
-            className="as-th-btn"
-            onClick={() => sortBy("group")}
-          >
-            <span className="as-th-label">{t("UI_GROUP_COLUMN")}</span>
-            <SortIcon direction={groupDirection} />
-          </button>
-        </th>
-        {totals.map((info) => (
-          <th
-            key={info.key}
-            scope="col"
-            className="as-analytical-table-head-number"
-            aria-sort={ariaSortOf(info.direction)}
-          >
-            <SortButton info={info} onSort={() => sortBy(info.total)} />
-          </th>
-        ))}
-      </tr>
-    </thead>
-  );
-});
-
-type Direction = TotalHeader["direction"];
-const ariaSortOf = (direction: Direction) => direction && (`${direction}ending` as const);
-
-const SortIcon = ({ direction }: { direction: Direction }) => (
-  <span className="as-th-indicators">
-    <span
-      className={
-        direction
-          ? cx("as-th-sort", direction === "asc" ? "i-as-arrow-up" : "i-as-arrow-down")
-          : "as-th-sort-idle i-as-sort"
-      }
-      aria-hidden="true"
-    />
-  </span>
-);
-
-/** The label of a total, with its function unless it is the usual one. */
-export const TotalLabel = ({ label, fn }: Pick<TotalHeader, "label" | "fn">) => (
+/** The label of a total, which can be cut, and its function unless it is the usual one. */
+export const TotalLabel = ({ label, fn, ref }: TotalLabelProps) => (
   <>
-    {label}
+    <span ref={ref} className="as-th-label-name" data-as-name="">
+      {label}
+    </span>
     {fn && (
       <>
         {" "}
@@ -114,55 +60,6 @@ export const TotalLabel = ({ label, fn }: Pick<TotalHeader, "label" | "fn">) => 
     )}
   </>
 );
-
-const menuItems: ActionItemsProps["menuItems"] = (groups) =>
-  groups.map((actions) => actions.map((action) => ({ action, href: undefined })));
-const nothing = () => {};
-
-/** Sorts the groups by a total, or says in a menu why it cannot, as an action that is not available does. */
-function SortButton({ info, onSort }: { info: TotalHeader; onSort: () => void }) {
-  const { t } = useAsLocale();
-  const [isOpen, setOpen] = useState(false);
-  const { label, direction, reason } = info;
-  const why = reason && `${info.text}, ${reason}`;
-  const action = {
-    name: info.key,
-    label: t("UI_GROUP_SORT_BY", { field: info.text }),
-    disabledReason: reason,
-  } as TTableActionInfo;
-  return (
-    <AsMenu
-      open={isOpen}
-      onOpenChange={setOpen}
-      className="as-row-actions-menu"
-      align="end"
-      off={!reason}
-      trigger={
-        <button
-          type="button"
-          className={cx("as-th-btn as-th-btn-number", reason && "as-th-btn-disabled")}
-          aria-disabled={reason ? true : undefined}
-          aria-label={why}
-          title={why}
-          onClick={reason ? undefined : onSort}
-        >
-          <span className="as-th-label">
-            <TotalLabel label={label} fn={info.fn} />
-          </span>
-          <SortIcon direction={direction} />
-        </button>
-      }
-    >
-      <ActionItems
-        groups={[[action]]}
-        classes={ROW_ACTION_CLASSES}
-        menuItems={menuItems}
-        onSelect={nothing}
-        onNewTab={nothing}
-      />
-    </AsMenu>
-  );
-}
 
 type RenderTotal = ((line: AsGroupTotalState) => ReactNode) | undefined;
 
@@ -227,6 +124,8 @@ export const GroupRowView = memo(function GroupRowView(props: GroupRowViewProps)
         )}
       </th>
       <Cells row={row} cells={row.cells} totals={totals} renderTotal={renderTotal} />
+      {/* Below the button that brings the usual totals. */}
+      {row.cells.length === 0 && <td />}
     </tr>
   );
 });
@@ -356,6 +255,36 @@ export const GroupsTotal = memo(function GroupsTotal(props: GroupsTotalProps) {
     </tfoot>
   );
 });
+
+/** In place of the groups while no level is chosen: the first ones there are. */
+export function NoLevels({ span, levels, onAdd }: NoLevelsProps) {
+  const { t } = useAsLocale();
+  return (
+    <tr>
+      <td colSpan={span} className="as-analytical-table-note-cell">
+        <div className="as-analytical-table-note">
+          <span className="as-analytical-table-note-text">{t("UI_GROUP_NO_LEVELS")}</span>
+          {levels.addable.slice(0, 3).map(({ field, label }) => (
+            <button
+              key={field}
+              type="button"
+              className="as-grouping-btn"
+              onClick={() => onAdd(field)}
+            >
+              <span className="as-grouping-btn-icon i-as-plus" aria-hidden="true" />
+              <span className="as-grouping-btn-label">{label}</span>
+            </button>
+          ))}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+interface NoLevelsProps extends Pick<NoteProps, "span"> {
+  levels: AsLevelList;
+  onAdd: (field: string) => void;
+}
 
 /** In place of the groups, for a user who may see no field to group by and none to total. */
 export function NothingToTotal() {

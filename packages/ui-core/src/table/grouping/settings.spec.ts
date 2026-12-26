@@ -1,11 +1,10 @@
 import type { TableGrouping, TableGroupingInput } from "@atscript/ui-table";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
-import { openSales, saleRows, startSales, type Sales } from "../../__tests__/sales-helpers";
+import { openSales, saleRows, settle, startSales, type Sales } from "../../__tests__/sales-helpers";
 import { createConfigDraft } from "../config-draft";
-import { createOrderableList } from "../orderable-list";
-import { createGroupingBar } from "./bar";
-import { createGroupingLists } from "./lists";
+import { createTableGroups } from "./groups";
+import { createGroupingLists, groupingListsOf } from "./lists";
 
 let sales: Sales;
 beforeAll(async () => {
@@ -21,109 +20,247 @@ async function table(grouping: TableGroupingInput) {
   await load();
   return state;
 }
-const levels = (grouping: TableGrouping | null) =>
+const levelsOf = (grouping: TableGrouping | null) =>
   grouping!.by.map(({ field, period }) => (period ? `${field}:${period}` : field));
 
-describe("the bar", () => {
+const totalsOf = (grouping: TableGrouping | null) =>
+  grouping!.totals.map(({ fn, field }) => `${fn}(${field})`);
+const ids = (rows: { id: string }[]) => rows.map(({ id }) => id);
+
+describe("the levels", () => {
   const start = { by: ["country", { field: "soldAt", period: "year" as const }], totals: [COUNT] };
 
-  it("chips have the ways to go and the free periods, and keep their keys", async () => {
+  it("have their place and the free periods, and keep their ids", async () => {
     const state = await table(start);
-    const bar = createGroupingBar(state);
-    const [country, soldAt] = bar.chips.value;
+    const { levels, pathText } = groupingListsOf(state);
+    expect(groupingListsOf(state).levels).toBe(levels);
+    const [country, soldAt] = levels.rows.value;
     expect(country).toMatchObject({
-      key: "country",
+      id: "country",
+      index: 1,
       periods: [],
       canMoveUp: false,
       canMoveDown: true,
     });
     expect(soldAt).toMatchObject({ periodText: "Year", canMoveUp: true, canMoveDown: false });
     expect(soldAt!.periods.map((p) => p.label)).toEqual(["Day", "Month", "Year"]);
+    expect(pathText.value).toBe("Country › Year");
 
-    bar.add("soldAt");
-    expect(levels(state.grouping.value)).toEqual(["country", "soldAt:year", "soldAt:month"]);
-    const keys = () => bar.chips.value.map(({ key }) => key);
-    expect(keys()).toEqual(["country", "soldAt", "soldAt#2"]);
-    expect(bar.chips.value[1]!.periods.map((p) => p.value)).toEqual(["day", "year"]);
-    bar.move("soldAt#2", -1);
-    expect([keys(), levels(state.grouping.value)]).toEqual([
-      ["country", "soldAt#2", "soldAt"],
-      ["country", "soldAt:month", "soldAt:year"],
-    ]);
-    bar.setPeriod("soldAt#2", "day");
-    expect([keys()[1], levels(state.grouping.value)[1]]).toEqual(["soldAt#2", "soldAt:day"]);
-    bar.reorder("soldAt", "country", "before");
-    expect(keys()).toEqual(["soldAt", "country", "soldAt#2"]);
+    expect(levels.add("soldAt")).toBe("soldAt#2");
+    expect(levelsOf(state.grouping.value)).toEqual(["country", "soldAt:year", "soldAt:month"]);
+    expect(levels.rows.value[1]!.periods.map((p) => p.value)).toEqual(["day", "year"]);
+    levels.setPeriod("soldAt", "month");
+    expect(levelsOf(state.grouping.value)[1]).toBe("soldAt:year");
+    levels.setPeriod("soldAt", "day");
+    levels.move("soldAt#2", -1);
+    expect(ids(levels.rows.value)).toEqual(["country", "soldAt#2", "soldAt"]);
+    expect(levelsOf(state.grouping.value)).toEqual(["country", "soldAt:month", "soldAt:day"]);
+    levels.move("country", -1);
+    levels.reorder("soldAt", "country", "before");
+    expect(ids(levels.rows.value)).toEqual(["soldAt", "country", "soldAt#2"]);
 
-    // Written by somebody else, a level keeps its key too.
+    // Written from elsewhere: matched by what they are.
     const { by } = state.grouping.value!;
     state.grouping.value = { ...state.grouping.value!, by: [by[2]!, by[0]!] };
-    expect(keys()).toEqual(["soldAt#2", "soldAt"]);
+    expect(ids(levels.rows.value)).toEqual(["soldAt#2", "soldAt"]);
   });
 
-  it("removing gives the chip for the focus; a single chip without a period has no menu", async () => {
+  it("removing gives the row for the focus", async () => {
     const state = await table({ by: ["country", "channel", "soldAt"], totals: [COUNT] });
-    const bar = createGroupingBar(state);
-    expect(bar.remove("country")).toBe("channel");
-    expect(bar.remove("soldAt")).toBe("channel");
-    expect(bar.chips.value[0]!.hasMenu).toBe(false);
-    expect(bar.remove("channel")).toBeNull();
+    const { levels } = groupingListsOf(state);
+    expect(levels.remove("country")).toBe("channel");
+    expect(levels.remove("soldAt")).toBe("channel");
+    expect(levels.remove("channel")).toBeNull();
+    expect(levels.remove("channel")).toBeNull();
     expect(state.grouping.value!.by).toEqual([]);
   });
 
-  it("offers the fields that are left, a timestamp while it has a free period", async () => {
+  it("offers what is left, new fields first, and searches in it", async () => {
     const state = await table(start);
-    const bar = createGroupingBar(state);
-    const paths = () => bar.addable.value.map((c) => c.path);
-    expect(paths()).toContain("soldAt");
-    expect(paths()).not.toContain("country");
-    bar.add("soldAt");
-    bar.add("soldAt");
-    expect(paths()).not.toContain("soldAt");
-    bar.add("soldAt");
+    const { levels } = groupingListsOf(state);
+    const offered = () =>
+      levels.addable.value.map(({ field, again }) => (again ? `${field} again` : field));
+    expect(offered()).not.toContain("country");
+    expect(offered().at(-1)).toBe("soldAt again");
+    levels.search.value = " CHAN ";
+    expect(offered()).toEqual(["channel"]);
+    levels.search.value = "nothing";
+    expect([offered(), levels.canAdd.value]).toEqual([[], true]);
+    levels.search.value = "";
+    levels.add("soldAt");
+    levels.add("soldAt");
+    expect(offered()).not.toContain("soldAt again");
+    expect(levels.add("soldAt")).toBeNull();
     expect(state.grouping.value!.by).toHaveLength(4);
-  });
-
-  it("totals: the chosen ones, then the first one of each other field; still while the menu is open", async () => {
-    const state = await table({ by: [], totals: [AVG, COUNT] });
-    const bar = createGroupingBar(state);
-    const shown = () => bar.totals.value.map(({ key, checked }) => (checked ? `[${key}]` : key));
-    expect(shown()).toEqual([
-      "[avg(score)]",
-      "[count(*)]",
-      "sum(revenue)",
-      "sum(fee)",
-      "sum(weight)",
-    ]);
-    expect(bar.totalCount.value).toBe(2);
-    state.grouping.value = { ...state.grouping.value!, sort: { total: AVG, direction: "desc" } };
-    bar.setTotalsOpen(true);
-    bar.toggleTotal("avg(score)");
-    bar.toggleTotal("sum(weight)");
-    expect(shown()).toEqual([
-      "avg(score)",
-      "[count(*)]",
-      "sum(revenue)",
-      "sum(fee)",
-      "[sum(weight)]",
-    ]);
-    // The sort goes with its total.
-    expect(state.grouping.value).toEqual({
-      by: [],
-      totals: [COUNT, { fn: "sum", field: "weight" }],
-    });
-    bar.setTotalsOpen(false);
-    expect(shown()).toEqual([
-      "[count(*)]",
-      "[sum(weight)]",
-      "sum(revenue)",
-      "sum(fee)",
-      "sum(score)",
-    ]);
   });
 });
 
-describe("the settings tab", () => {
+describe("the totals", () => {
+  it("a row is a column: its functions, past those that are taken", async () => {
+    const state = await table({ by: [], totals: [AVG, SCORE, COUNT] });
+    const { totals } = groupingListsOf(state);
+    const [avg, sum, rows] = totals.rows.value;
+    expect(avg).toMatchObject({ id: "score", key: "avg(score)", word: "Average", fn: "Average" });
+    expect(avg!.fns.map(({ value, checked, taken }) => [value, checked, taken])).toEqual([
+      ["sum", false, true],
+      ["avg", true, false],
+      ["min", false, false],
+      ["max", false, false],
+      ["count", false, false],
+      ["countDistinct", false, false],
+    ]);
+    expect([avg!.previous?.word, avg!.next?.label]).toEqual(["Different", "Minimum"]);
+    // With two columns a sum says so.
+    expect(sum).toMatchObject({ id: "score#2", fn: "Sum", index: 2 });
+    expect(rows).toMatchObject({ id: "*", word: "Count", fn: "", next: undefined });
+    expect(rows!.canAddAnother).toBe(false);
+    expect(totals.words.value).toEqual([
+      "Sum",
+      "Average",
+      "Minimum",
+      "Maximum",
+      "Count",
+      "Different",
+    ]);
+  });
+
+  it("steps round, takes the sort along, and drops it with its total", async () => {
+    const state = await table({
+      by: ["country"],
+      totals: [SCORE, AVG, COUNT],
+      sort: { total: AVG, direction: "asc" },
+    });
+    const { totals, sort } = groupingListsOf(state);
+    expect(sort.by.value).toBe("score#2");
+    totals.step("score#2", -1);
+    expect(totalsOf(state.grouping.value)).toEqual([
+      "sum(score)",
+      "countDistinct(score)",
+      "count(*)",
+    ]);
+    expect(state.grouping.value!.sort).toEqual({
+      total: { fn: "countDistinct", field: "score" },
+      direction: "asc",
+    });
+    expect([sort.by.value, sort.direction.value]).toEqual(["score#2", "asc"]);
+    totals.step("score#2", 1);
+    expect(totalsOf(state.grouping.value)[1]).toBe("avg(score)");
+    // Another total, and one that is taken.
+    totals.setFn("score", "max");
+    totals.setFn("score", "avg");
+    totals.step("*", 1);
+    expect(totalsOf(state.grouping.value)).toEqual(["max(score)", "avg(score)", "count(*)"]);
+    expect(sort.by.value).toBe("score#2");
+    expect(totals.remove("score#2")).toBe("*");
+    expect(state.grouping.value!.sort).toBeUndefined();
+    expect([sort.by.value, sort.direction.value]).toEqual(["group", "asc"]);
+  });
+
+  it("adds the usual function, then the next free one, next to its field", async () => {
+    const state = await table({ by: [], totals: [SCORE, COUNT] });
+    const { totals } = groupingListsOf(state);
+    const again = () => totals.addable.value.filter((one) => one.again).map(({ field }) => field);
+    expect(again()).toEqual(["score"]);
+    expect(totals.add("weight")).toBe("weight");
+    expect(totals.add("score")).toBe("score#2");
+    expect(totals.addAnother("score")).toBe("score#3");
+    expect(totals.addAnother("*")).toBeNull();
+    expect(totalsOf(state.grouping.value)).toEqual([
+      "sum(score)",
+      "avg(score)",
+      "min(score)",
+      "count(*)",
+      "sum(weight)",
+    ]);
+    totals.remove("score");
+    totals.add("score");
+    expect(totalsOf(state.grouping.value).slice(0, 3)).toEqual([
+      "avg(score)",
+      "min(score)",
+      "sum(score)",
+    ]);
+    for (let n = 0; n < 3; n++) totals.add("score");
+    expect([totals.add("score"), again()]).toEqual([null, ["weight"]]);
+  });
+
+  it("without totals the usual ones come back", async () => {
+    const state = await table({ by: [], totals: [] });
+    const { totals } = groupingListsOf(state);
+    expect(totals.rows.value).toEqual([]);
+    totals.addUsual();
+    expect(totalsOf(state.grouping.value)).toEqual(
+      state.grouped.offered.value.defaults.map(({ fn, field }) => `${fn}(${field})`),
+    );
+  });
+
+  it("the arrow keys step and move, and nothing else is taken", async () => {
+    const state = await table({ by: [], totals: [SCORE, COUNT] });
+    const { totals } = groupingListsOf(state);
+    const press = (key: string, init?: KeyboardEventInit) =>
+      new KeyboardEvent("keydown", { key, cancelable: true, ...init });
+    const word = document.createElement("button");
+    word.addEventListener("keydown", (event) => totals.onWordKeydown("score", event));
+    document.body.append(word);
+    const send = (event: KeyboardEvent) => {
+      word.dispatchEvent(event);
+      return [event.defaultPrevented, totalsOf(state.grouping.value)[0]];
+    };
+    expect(send(press("ArrowRight"))).toEqual([true, "avg(score)"]);
+    expect(send(press("ArrowDown"))).toEqual([false, "avg(score)"]);
+    expect(send(press("ArrowRight", { metaKey: true }))).toEqual([false, "avg(score)"]);
+    // From right to left the next one stands on the left.
+    word.style.direction = "rtl";
+    expect(send(press("ArrowLeft"))).toEqual([true, "min(score)"]);
+    expect(send(press("ArrowRight"))).toEqual([true, "avg(score)"]);
+    word.remove();
+    totals.onGripKeydown("score", press("ArrowDown"));
+    expect(totalsOf(state.grouping.value)).toEqual(["count(*)", "avg(score)"]);
+  });
+});
+
+describe("what a screen reader hears", () => {
+  it("the last change, in the words of now, until something else changes the list", async () => {
+    const state = await table({ by: ["country"], totals: [SCORE, COUNT] });
+    const { levels, totals, message } = groupingListsOf(state);
+    expect(message.value).toBe("");
+    totals.step("score", 1);
+    expect(message.value).toBe("Score Average, 1 of 2");
+    levels.add("soldAt");
+    expect(message.value).toBe("Sold At Month, 2 of 2");
+    totals.move("score", 1);
+    expect(message.value).toBe("Score Average, 2 of 2");
+    totals.remove("score");
+    expect(message.value).toBe("Score Average removed");
+    state.grouping.value = { by: [], totals: [SCORE] };
+    expect(message.value).toBe("");
+  });
+});
+
+describe("the sort", () => {
+  it("has the usual direction, and says why an amount cannot be chosen", async () => {
+    const revenue = { fn: "sum" as const, field: "revenue" };
+    const state = await table({ by: ["currency", "country"], totals: [revenue, COUNT] });
+    const { sort, levels } = groupingListsOf(state);
+    const reasons = () => sort.choices.value.map(({ reason }) => reason);
+    // Below a currency there is one alone.
+    expect(sort.choices.value.map(({ value }) => value)).toEqual(["group", "revenue", "*"]);
+    expect(reasons()).toEqual([undefined, undefined, undefined]);
+    levels.remove("currency");
+    expect(reasons()).toEqual([undefined, "Filter by one currency first", undefined]);
+    sort.set("*");
+    expect(state.grouping.value!.sort).toEqual({ total: COUNT, direction: "desc" });
+    sort.set("*", "asc");
+    expect(sort.direction.value).toBe("asc");
+    sort.set("nobody");
+    expect(sort.by.value).toBe("*");
+    sort.set("group");
+    expect(state.grouping.value!.sort).toBeUndefined();
+    sort.set("group", "desc");
+    expect(state.grouping.value!.sort).toEqual({ direction: "desc" });
+  });
+});
+
+describe("the settings", () => {
   async function setup(grouping: TableGroupingInput) {
     const state = await table(grouping);
     const draft = createConfigDraft(state);
@@ -133,82 +270,26 @@ describe("the settings tab", () => {
     return { state, draft, lists: createGroupingLists(state, draft.grouping) };
   }
 
-  it("group by: an entry per field, two for one with two periods", async () => {
-    const { state, draft, lists } = await setup({
-      by: [
-        { field: "soldAt", period: "year" },
-        { field: "soldAt", period: "month" },
-      ],
-      totals: [COUNT],
-    });
-    const values = () => lists.levels.value.map(({ value }) => value);
-    expect(values().filter((v) => v.startsWith("soldAt"))).toEqual(["soldAt", "soldAt#2"]);
-    expect(lists.selectedLevels.value).toEqual(["soldAt", "soldAt#2"]);
-    expect([lists.levelOf("soldAt#2"), lists.levelOf("country")]).toEqual([2, null]);
-    expect(lists.periodsOf("soldAt#2").map((p) => p.value)).toEqual(["day", "month"]);
-    expect(lists.periodsOf("country")).toEqual([]);
-    const { count, total, text } = draft.summary.value;
-    expect([count, total, text]).toEqual([
-      2,
-      state.dimensions.value.length + 1,
-      "UI_GROUP_BY_CHOSEN",
-    ]);
-
-    const items = lists.levels.value;
-    lists.setPeriod("soldAt#2", "day");
-    lists.selectedLevels.value = ["country", "soldAt#2"];
-    expect(levels(draft.grouping.value)).toEqual(["country", "soldAt:day"]);
-    // The entry stays, so nothing jumps; chosen again, it has a period that is free.
-    lists.selectedLevels.value = ["soldAt"];
-    lists.selectedLevels.value = ["soldAt", "soldAt#2"];
-    expect(lists.levels.value).toBe(items);
-    expect(lists.selectedLevels.value).toEqual(["soldAt", "soldAt#2"]);
-    expect([lists.periodOf("soldAt"), lists.periodOf("soldAt#2")]).toEqual(["year", "day"]);
-
-    expect(levels(state.grouping.value)).toEqual(["soldAt:year", "soldAt:month"]);
+  it("change a copy until they are applied", async () => {
+    const { state, draft, lists } = await setup({ by: ["country"], totals: [SCORE] });
+    expect(draft.summary.value).toBeUndefined();
+    const before = state.grouping.value;
+    lists.totals.step("score", 1);
+    lists.levels.remove("country");
+    lists.sort.set("score");
+    expect(state.grouping.value).toBe(before);
     draft.apply();
-    expect(levels(state.grouping.value)).toEqual(["soldAt:year", "soldAt:day"]);
-  });
-
-  it("totals: the chosen ones, the first one of each field, then the rest, in any order", async () => {
-    const { state, draft, lists } = await setup({ by: [], totals: [AVG, COUNT] });
-    draft.groupingPart.value = "totals";
-    const { count, total } = draft.summary.value;
-    expect([count, total]).toEqual([2, lists.totals.value.length]);
-
-    const list = createOrderableList({
-      items: () => lists.totals.value,
-      valueOf: (item) => item.value,
-      labelOf: (item) => `${item.label} ${item.fnName}`,
-      model: lists.selectedTotals,
-      disabled: () => undefined,
-      keepOrder: () => true,
+    expect(state.grouping.value).toEqual({
+      by: [],
+      totals: [AVG],
+      sort: { total: AVG, direction: "desc" },
     });
-    list.start();
-    const values = list.shown.value.map(({ value }) => value);
-    expect(values.slice(0, 6)).toEqual([
-      "avg(score)",
-      "count(*)",
-      "sum(revenue)",
-      "sum(fee)",
-      "sum(weight)",
-      "sum(score)",
-    ]);
-    expect(values).toContain("countDistinct(customerId)");
-
-    list.selected.value = ["avg(score)", "count(*)", "sum(score)"];
-    list.commit();
-    list.moveBy(5, -1);
-    list.moveTo(4, 0);
-    expect(lists.selectedTotals.value).toEqual(["sum(score)", "avg(score)", "count(*)"]);
-    draft.apply();
-    expect(state.grouping.value!.totals).toEqual([SCORE, AVG, COUNT]);
   });
 
   it("cancelled or without a change nothing is written; without a grouping there is no copy", async () => {
     const { state, draft, lists } = await setup({ by: ["country"], totals: [COUNT] });
     const before = state.grouping.value;
-    lists.selectedLevels.value = [];
+    lists.levels.remove("country");
     draft.cancel();
     expect(state.grouping.value).toBe(before);
     await nextTick();
@@ -220,10 +301,105 @@ describe("the settings tab", () => {
 
     const { state: plain, load } = await startSales(sales, { grouping: null });
     await load();
-    plain.showConfigDialog();
+    plain.showConfigDialog("groups");
+    expect(plain.configTabs.value).toEqual(["columns", "filters", "sorters"]);
     const other = createConfigDraft(plain);
     expect(other.grouping.value).toBeNull();
     other.apply();
     expect(plain.grouping.value).toBeNull();
+  });
+
+  it("have the tabs of the place they were opened from", async () => {
+    const rows = ["columns", "filters", "sorters"];
+    const groups = ["groups", "filters"];
+    const opened = async (queryRows: boolean, ...args: [string?, string[]?]) => {
+      const { state, load } = await startSales(sales, { query: { queryRows } });
+      await load();
+      state.showConfigDialog(...(args as Parameters<typeof state.showConfigDialog>));
+      const { configTab, configTabs } = state;
+      return [configTab.value, configTabs.value];
+    };
+    expect(await opened(false)).toEqual(["groups", groups]);
+    expect(await opened(true)).toEqual(["columns", rows]);
+    expect(await opened(true, "groups")).toEqual(["groups", groups]);
+    expect(await opened(false, "filters")).toEqual(["filters", groups]);
+    expect(await opened(false, "sorters")).toEqual(["sorters", rows]);
+    const own = ["columns", "sorters"];
+    expect(await opened(true, "columns", own)).toEqual(["columns", own]);
+  });
+});
+
+describe("when the server is asked", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  async function setup(totals: TableGrouping["totals"]) {
+    const { state, load, sent, model } = await startSales(sales, {
+      grouping: { by: ["country"], totals },
+    });
+    const groups = createTableGroups(state);
+    groups.start();
+    await load();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    sent.length = 0;
+    const { totals: list } = groupingListsOf(state);
+    return { state, sent, model, groups, list };
+  }
+
+  it("steps wait for the last one; the model has each at once", async () => {
+    const { sent, model, groups, list } = await setup([SCORE, COUNT]);
+    list.step("score", 1);
+    await settle();
+    vi.advanceTimersByTime(300);
+    list.step("score", 1);
+    expect(totalsOf(model.value as TableGrouping)).toEqual(["min(score)", "count(*)"]);
+    await settle();
+    // The number of before is not that of the new function.
+    expect([groups.loading.value, groups.outdated.value]).toEqual([true, true]);
+    expect(groups.total.value!.cells.map(({ lines }) => lines[0]!.text !== "")).toEqual([
+      false,
+      true,
+    ]);
+    vi.advanceTimersByTime(399);
+    await settle();
+    expect(sent).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await settle();
+    expect(sent.length).toBeGreaterThan(0);
+    expect(JSON.stringify(sent)).not.toContain("avg");
+    expect(groups.loading.value).toBe(false);
+    expect(groups.total.value!.cells[0]!.lines[0]!.text).not.toBe("");
+  });
+
+  it("back at the start nothing is asked", async () => {
+    const { sent, groups, list } = await setup([SCORE]);
+    list.step("score", 1);
+    await settle();
+    list.step("score", -1);
+    await settle();
+    vi.advanceTimersByTime(400);
+    await settle();
+    expect([sent.length, groups.loading.value]).toEqual([0, false]);
+  });
+
+  it("a choice, another column and the settings do not wait; another order asks for nothing", async () => {
+    const { state, sent, list } = await setup([SCORE, COUNT]);
+    const asked = async (act: () => void) => {
+      sent.length = 0;
+      act();
+      await settle();
+      return sent.length > 0;
+    };
+    expect(await asked(() => list.setFn("score", "max"))).toBe(true);
+    expect(await asked(() => list.addAnother("score"))).toBe(true);
+    expect(await asked(() => list.move("score", 1))).toBe(false);
+    // The choice takes a step along that still waits.
+    list.step("score", 1);
+    await settle();
+    expect(await asked(() => list.setFn("score", "countDistinct"))).toBe(true);
+
+    state.showConfigDialog("groups");
+    const draft = createConfigDraft(state);
+    createGroupingLists(state, draft.grouping).totals.step("score", 1);
+    expect(await asked(() => draft.apply())).toBe(true);
   });
 });

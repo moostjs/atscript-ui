@@ -16,9 +16,11 @@ import {
 } from "@atscript/ui-table";
 import { computed, ref, type ComputedRef, type Unit } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
+import { groupingListsOf } from "./lists";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, pageSizeOf, type Round } from "./rounds";
-import { createGroupingTexts, type TotalCell, type TotalInfo } from "./texts";
+import { createGroupingTexts, type TotalCell } from "./texts";
+import type { TotalRow } from "./total-list";
 import { createTotalsPart } from "./totals";
 
 export interface TableGroupsOptions {
@@ -82,8 +84,8 @@ export interface FailedGroupsRow extends NoteRow {
 
 export type TableGroupsRow = GroupRow | MoreGroupsRow | FailedGroupsRow;
 
-/** The header of a total. */
-export interface TotalHeader extends TotalInfo {
+/** The header of a total, with what its menu has. */
+export interface TotalHeader extends TotalRow {
   /** How the groups are sorted by it. */
   direction: "asc" | "desc" | undefined;
   /** Why they cannot be sorted by it: it has a value per currency or unit. */
@@ -150,10 +152,10 @@ export interface TableGroups extends Unit {
   /** Whether the groups can be sorted by `total`; if not, its header says why. */
   canSort: (total: GroupingTotal) => boolean;
   /**
-   * Sorts by a total, the largest first, or by the groups themselves, ascending; again, the other
-   * way round.
+   * Sorts by a total or by the groups themselves. Without a direction: a total with the largest
+   * first, the groups ascending; again, the other way round.
    */
-  sortBy: (what: GroupingTotal | "group") => void;
+  sortBy: (what: GroupingTotal | "group", direction?: "asc" | "desc") => void;
 }
 
 /**
@@ -237,6 +239,7 @@ export function createTableGroups(
   const { grouped } = state;
   const share = requestShareOf(state);
   const texts = createGroupingTexts(state);
+  const lists = groupingListsOf(state);
   const line = createTotalsPart(
     state,
     () => ({}),
@@ -638,10 +641,9 @@ export function createTableGroups(
       return { cells, isTall: linesOf(cells) > TALL };
     }),
     totals: computed(() =>
-      texts.totals(plan.value?.totals ?? []).map((info) => {
+      lists.totals.rows.value.map((info) => {
         const issue = sortIssueOf(info.total);
-        const id = issue === "currencies" ? "UI_FILTER_ONE_CURRENCY" : "UI_GROUP_ONE_UNIT";
-        const reason = issue && texts.t(id);
+        const reason = texts.sortIssue(issue);
         return { ...info, direction: directionOf(info.total), issue, reason };
       }),
     ),
@@ -728,12 +730,12 @@ export function createTableGroups(
       return { ...scope, ...(filter && { filter }) };
     },
     canSort: (total) => sortIssueOf(total) === undefined,
-    sortBy(what) {
+    sortBy(what, asked) {
       const { value: grouping } = state.grouping;
       const total = what === "group" ? undefined : what;
       if (!grouping || (total && sortIssueOf(total))) return;
       const [first, second] = total ? (["desc", "asc"] as const) : (["asc", "desc"] as const);
-      const direction = directionOf(total) === first ? second : first;
+      const direction = asked ?? (directionOf(total) === first ? second : first);
       const { sort: _, ...rest } = grouping;
       state.grouping.value = { ...rest, sort: total ? { total, direction } : { direction } };
     },

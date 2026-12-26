@@ -77,6 +77,8 @@ function bakedIconsPreset(overrides?: Record<string, string>) {
     collections: {
       as: (name: string) => collection[name],
     },
+    // An icon is a background, which forced colors would paint over. The color of the text stays.
+    extraProperties: { "forced-color-adjust": "preserve-parent-color" },
   });
 }
 

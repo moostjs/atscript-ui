@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
-import type { SelectionQuery } from "@atscript/ui-table";
+import type { SelectionQuery, TableGrouping } from "@atscript/ui-table";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, ref, shallowRef } from "vue";
+import { defineComponent, h, nextTick, ref, shallowRef } from "vue";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
 import AsNumbers from "../components/as-numbers.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import { useAsGroupRowsTable } from "../composables/use-as-group-rows-table";
-import { useAsGroupingBar } from "../composables/use-as-grouping-bar";
+import { useAsGroupingBar, useAsGroupingConfig } from "../composables/use-as-grouping";
 import { useTableGroups } from "../composables/use-table-groups";
 import { useTableTotals } from "../composables/use-table-totals";
 import { mountSetup } from "./helpers";
@@ -192,31 +192,55 @@ describe("useTableGroups", () => {
   });
 });
 
-describe("useAsGroupingBar", () => {
-  it("has the chips, which the mouse drags, and writes the grouping", async () => {
+describe("useAsGroupingBar and useAsGroupingConfig", () => {
+  it("chips the mouse drags, a grip, a stepper and a word, over the state or over a copy", async () => {
+    const copy = shallowRef<TableGrouping | null>({ by: [], totals: [SCORE] });
     const Own = defineComponent({
       setup() {
-        const { chips, getChipProps, add, addable } = useAsGroupingBar();
+        const { levels, totals } = useAsGroupingBar();
+        const own = useAsGroupingConfig(copy);
         return () => [
-          chips.value.map((chip) =>
-            h("i", getChipProps(chip), [chip.label, chip.dragging && "~", chip.drop && "|"]),
+          levels.rows.value.map((row) =>
+            h("i", levels.getDragProps(row), [row.label, row.dragging && "~", row.drop && "|"]),
           ),
-          h("button", { onClick: () => add(addable.value[0]!.path) }),
+          totals.rows.value.map((row) =>
+            h("b", { "data-as-row": row.id }, [h("button", totals.getGripProps(row)), row.text]),
+          ),
+          own.totals.rows.value.map((row) =>
+            h("u", own.totals.getStepperProps(row), h("button", own.totals.getWordProps(row))),
+          ),
         ];
       },
     });
-    const grouping = { by: ["country", "channel"], totals: [COUNT] };
+    const grouping = { by: ["country", "channel"], totals: [COUNT, SCORE] };
     const { wrapper, state } = mountSales(sales, { grouping }, () => h(Own));
     await settle();
-    const texts = () => wrapper.findAll("i").map((chip) => chip.text());
-    const [country, channel] = wrapper.findAll("i");
-    await country!.trigger("dragstart");
-    await channel!.trigger("dragover", { clientX: 1 });
-    expect(texts()).toEqual(["Country~", "Channel|"]);
-    await channel!.trigger("drop");
-    expect(texts()).toEqual(["Channel", "Country"]);
-    await wrapper.get("button").trigger("click");
-    expect(state.grouping.value!.by).toHaveLength(3);
+    const texts = (tag: string) => wrapper.findAll(tag).map((one) => one.text());
+    const place = () => {
+      for (const [i, { element }] of wrapper.findAll("i").entries()) {
+        element.getBoundingClientRect = () => new DOMRect(i * 100, 0, 100, 20);
+      }
+    };
+    place();
+    const send = async (on: EventTarget, type: string, clientX: number) => {
+      const init = { clientX, pointerId: 1, isPrimary: true, pointerType: "mouse" };
+      on.dispatchEvent(new PointerEvent(type, { ...init, bubbles: true, cancelable: true }));
+      await nextTick();
+    };
+    await send(wrapper.get("i").element, "pointerdown", 10);
+    await send(window, "pointermove", 180);
+    expect(texts("i")).toEqual(["Country~", "Channel|"]);
+    await send(window, "pointerup", 180);
+    expect(texts("i")).toEqual(["Channel", "Country"]);
+
+    await wrapper.get("b button").trigger("keydown", { key: "ArrowDown" });
+    expect(texts("b")).toEqual(["Score", "Rows"]);
+    const word = wrapper.get("u button");
+    expect(word.attributes("aria-label")).toBe("Score, Sum");
+    await word.trigger("keydown", { key: "ArrowRight" });
+    expect(word.attributes("aria-label")).toBe("Score, Average");
+    expect(copy.value!.totals).toEqual([{ fn: "avg", field: "score" }]);
+    expect(state.grouping.value!.totals).toEqual([SCORE, COUNT]);
   });
 });
 
@@ -241,6 +265,43 @@ describe("useAsGroupRowsTable", () => {
     await settle();
     expect(asked()).toMatchObject({ filter: { country: "FR" } });
     expect(sales.pages).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares the columns, their widths and the sorters, and the groups ask for nothing", async () => {
+    const isOpen = ref(true);
+    let table!: ReturnType<typeof useAsGroupRowsTable>;
+    const Rows = defineComponent({
+      setup() {
+        table = useAsGroupRowsTable({ filter: { country: "DE" } });
+        return () => h(AsTableRoot as never, table.value as never);
+      },
+    });
+    const grouping = { by: ["country"], totals: [COUNT] };
+    const { wrapper, state } = mountSales(sales, { grouping, urlQuery: "" }, () => [
+      h(AsAnalyticalTable),
+      ...(isOpen.value ? [h(Rows)] : []),
+    ]);
+    await settle();
+    const before = [state.columnNames.value, state.columnWidths.value, state.sorters.value];
+    const grouped = sales.aggregate.mock.calls.length;
+    // Opened, it has written nothing.
+    expect(table.value.columnNames).toBe(before[0]);
+    const [, inner] = wrapper.findAllComponents(AsTableRoot);
+    const rows = (inner!.vm as unknown as { state: typeof state }).state;
+    rows.columnNames.value = ["score", "id"];
+    rows.setColumnWidth("id", "123px");
+    rows.sorters.value = [{ field: "score", direction: "desc" }];
+    await settle();
+    expect([state.columnNames.value, state.sorters.value]).toEqual([
+      ["score", "id"],
+      [{ field: "score", direction: "desc" }],
+    ]);
+    expect(state.columnWidths.value.id!.w).toBe("123px");
+    expect(rows.columnNames.value).toEqual(["score", "id"]);
+    isOpen.value = false;
+    await settle();
+    expect(state.columnNames.value).toEqual(["score", "id"]);
+    expect(sales.aggregate).toHaveBeenCalledTimes(grouped);
   });
 
   it("without an endpoint it says so", async () => {
@@ -295,7 +356,7 @@ describe("<AsNumbers>", () => {
     sales.gate.open();
     await settle();
     expect(wrapper.find(".as-numbers-line-loading").exists()).toBe(false);
-    expect(wrapper.get("dl").attributes()).toEqual({ class: "as-numbers" });
+    expect(wrapper.get("dl").attributes()).toEqual({ class: "as-numbers as-card" });
     const [revenue, , rows] = text(wrapper);
     expect(revenue!.lines).toEqual([
       expect.stringContaining("€"),
@@ -319,6 +380,7 @@ describe("<AsNumbers>", () => {
     );
     await settle();
     const alert = wrapper.get("[role=alert]");
+    expect(alert.classes()).toEqual(["as-numbers-error", "as-card"]);
     expect(alert.text()).toContain("The totals could not be loaded.");
     expect(alert.get(".as-analytical-table-note-text").attributes("title")).toBe("no such luck");
     sales.gate.fail(null);

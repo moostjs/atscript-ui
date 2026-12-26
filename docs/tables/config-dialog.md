@@ -72,7 +72,7 @@ The table asks the server for the visible columns only. A hidden one is no secre
 
 ## The settings
 
-`showConfigDialog(tab)` opens our dialog. It is a part of `<AsTableRoot>`, you only need a button. Without a name it opens the columns.
+`showConfigDialog(tab)` opens our dialog. It is a part of `<AsTableRoot>`, you only need a button. Without a name it opens the columns, or the groups on a page that shows [only groups](./totals#page).
 
 | Tab         | What the user does there                                                                                                               |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,11 +81,22 @@ The table asks the server for the visible columns only. A hidden one is no secre
 | `"filters"` | chooses which columns have an input in the [filter bar](./filtering). **Hiding an input keeps its filter**; a small number tells of it |
 | `"sorters"` | [sorts by several columns](./sorting). Those of [`forceSorters`](./forced-scope#force-sorters) are shown, but locked                   |
 
+### Which tabs it has {#tabs}
+
+The settings show the tabs that belong together:
+
+| Opened with                                           | Tabs                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `"groups"`                                            | groups, filters                                                                             |
+| `"columns"` or `"sorters"`                            | columns, filters, sorters                                                                   |
+| `"filters"` or no name                                | columns, filters, sorters. With `queryRows` `false` on a table with totals: groups, filters |
+| `showConfigDialog("columns", ["columns", "sorters"])` | those you name                                                                              |
+
 The user drags a row by its grip, with the mouse, a pen or a finger, or moves it with its buttons. Near the upper or lower edge the list scrolls by itself. Escape during a drag ends only the drag.
 
 Nothing changes in the table before "Apply". "Cancel" and Escape throw the changes away. Everything in it works with the keyboard and on a [touch screen](/styling/touch). Dragging a head is made for the mouse, so keep a button for the settings on the page.
 
-On a page with groups only, the columns and the sorting are those of the [rows of a group](./totals#rows).
+On a page with groups only, the columns and the sorting are those of the [rows of a group](./totals#rows): a button with `showConfigDialog("columns")` opens them.
 
 To write your own dialog, see [The settings](./own-dialogs#settings).
 

@@ -113,11 +113,15 @@ export {
   type UseTableTotalsReturn,
 } from "./use-table-totals";
 export {
+  useAsFullNames,
   useAsGroupingBar,
   useAsGroupingConfig,
-  type UseAsGroupingBarReturn,
+  type AsGroupingList,
+  type AsGroupingLists,
+  type AsGroupingSort,
+  type AsLevelList,
+  type AsTotalList,
   type UseAsGroupingConfigOptions,
-  type UseAsGroupingConfigReturn,
 } from "./use-as-grouping";
 
 export {

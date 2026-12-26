@@ -134,6 +134,8 @@ export interface AsFieldsSelectorProps {
   value: string[];
   onChange: (paths: string[]) => void;
   renderLabel?: ((item: { label: string; value: string }) => ReactNode) | undefined;
+  /** What the list is called for a screen reader. */
+  label?: string | undefined;
 }
 
 export interface AsSortersConfigProps {
@@ -143,13 +145,10 @@ export interface AsSortersConfigProps {
   onChange: (sorters: SortControl[]) => void;
 }
 
-/** The tab "Groups" of the settings gets these. */
+/** The tab "Groups and totals" of the settings gets these. */
 export interface AsGroupingConfigProps {
   value: TableGrouping;
   onChange: (grouping: TableGrouping) => void;
-  /** Which list it shows: the levels, or the totals. The text below the tab goes by it. */
-  part: "by" | "totals";
-  onPartChange: (part: "by" | "totals") => void;
 }
 
 /** The dialog with the single rows of a group gets these. */

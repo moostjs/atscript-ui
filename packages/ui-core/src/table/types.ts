@@ -625,12 +625,12 @@ export interface GroupedSource {
   /** The models a user changes by typing: such a change waits for the next one. */
   typed: () => readonly unknown[];
   /**
-   * Says that the change of a filter just made is a finished decision, such as a click: the rows and
-   * all parts load for it at once, with a change that still waits. Writes nothing and, without a
-   * change, asks for nothing.
+   * Says that the change of a filter or of the grouping just made is a finished decision, such as a
+   * click: the rows and all parts load for it at once, with a change that still waits. Writes
+   * nothing and, without a change, asks for nothing.
    */
-  settleFilters: () => void;
-  /** Counts the calls of {@link settleFilters}. */
+  settle: () => void;
+  /** Counts the calls of {@link settle}. */
   settled: ShallowRef<number>;
   /** A URL is being restored: its changes do not wait. */
   isRestoring: () => boolean;
@@ -843,6 +843,11 @@ export interface ReactiveTableState extends TableStateMethods {
   ignoreSortersWhenSearched: Ref<boolean>;
   configDialogOpen: Ref<boolean>;
   configTab: Ref<ConfigTab>;
+  /**
+   * The tabs of the settings, in order. `showConfigDialog` writes them; without the tab that is open
+   * they are those that go with it.
+   */
+  configTabs: Ref<readonly ConfigTab[]>;
   /**
    * The selected rows, each as `rowValueFn` gives it: the row itself without one. A refresh of the
    * rows puts the new ones in, unless the selection persists.

@@ -11,6 +11,7 @@ Our [charts](./charts) are small on purpose. All that is hard about them is apar
 | You want                                                             | Take                                                |
 | -------------------------------------------------------------------- | --------------------------------------------------- |
 | other colors, another height, another title                          | [our charts](./charts#colors)                       |
+| buttons of yours beside the title, or no frame                       | [our charts](./charts#tools)                        |
 | another drawing, with our title, currency switch, loading and errors | [the drawing of `<AsChart>`](#drawing)              |
 | every element from you                                               | [`useTableChart()`](#own)                           |
 | a line or a ring in an SVG of your own                               | [the shapes](#shapes)                               |
@@ -304,6 +305,7 @@ export const SalesPage = () => (
 
 - **`choose(point)` is the way back.** It writes the filter of the field, and takes it away when the point is chosen already. The new points come with `isChosen`. A click on "Others" does nothing.
 - **`show(point)`** lets the head name a point: "March 2026: €6,900.00". `shown` is this point, else the chosen one. So you need no tooltip.
+- **The drawing is 18em high**, or as high as [`--as-chart-height`](./charts#size) says. Let it fill its box.
 - **`ticks` are round numbers with short texts**, `€1.2M`. Bars, a donut and a pie have none.
 - **With `trend`** the head writes the text of the [trend](./charts#trend). The line itself is yours to draw, from `chart.trend`. Put `trendId` on your list as `aria-describedby`, so that a screen reader reads that text.
 - **Ask for the period.** A chart has [at most 60 periods](./charts#periods), so sales of more than five years come by quarter. Here our columns show those.

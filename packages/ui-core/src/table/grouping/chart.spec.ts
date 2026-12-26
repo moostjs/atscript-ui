@@ -194,6 +194,22 @@ describe("bars", () => {
     expect(chart.title.value).toBe("Mine");
   });
 
+  it("keeps the count of the most points while a filter leaves fewer; another field starts anew", async () => {
+    const { chart, load, filter, live } = await setup({ by: "country", total: COUNT });
+    expect(chart.pointCount.value).toBe(0);
+    await load();
+    expect(chart.pointCount.value).toBe(5);
+    await filter({ id: is("lt", 3) });
+    expect([chart.points.value.length, chart.pointCount.value]).toEqual([2, 5]);
+    await filter({ id: is("lt", 0) });
+    expect([chart.points.value.length, chart.pointCount.value]).toEqual([0, 5]);
+    live.value = { by: "channel", total: COUNT };
+    await settle();
+    expect(chart.pointCount.value).toBe(0);
+    await filter({});
+    expect([chart.points.value.length, chart.pointCount.value]).toEqual([2, 2]);
+  });
+
   it("without `total` the first of the grouping; a field alone by its own", async () => {
     const { chart, load, live } = await setup({ by: "channel" }, { grouping: { totals: [COUNT] } });
     await load();
@@ -493,7 +509,7 @@ describe("currencies", () => {
     expect([chart.ref.value, chart.refLabel.value, sent.length]).toEqual(["EUR", "Currency", 2]);
     sent.length = 0;
     chart.setRef("USD");
-    expect([chart.ref.value, chart.outdated.value]).toEqual(["USD", false]);
+    expect([chart.ref.value, chart.outdated.value]).toEqual(["USD", true]);
     await nextTick();
     expect([chart.outdated.value, chart.points.value[0]!.label[0]]).toEqual([true, "€"]);
     await settle();
@@ -686,7 +702,7 @@ describe("a choice", () => {
     await settle();
     // Now this chart as well.
     expect(asked()).toEqual([1, partsAsked! + 1]);
-    state.grouped.settleFilters();
+    state.grouped.settle();
     await settle();
     vi.advanceTimersByTime(1000);
     await settle();

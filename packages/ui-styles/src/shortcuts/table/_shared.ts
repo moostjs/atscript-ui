@@ -1,5 +1,5 @@
 import { whenCanHover, whenHover } from "vunor/theme";
-import { whenCoarse } from "../form/_shared";
+import { whenForcedColors } from "../form/_shared";
 import { dialogLevel, overlayLevel } from "../common/levels";
 
 export const dialogOverlay = `fixed inset-0 bg-black/30 ${overlayLevel}`;
@@ -9,21 +9,26 @@ export const dialogOverlay = `fixed inset-0 bg-black/30 ${overlayLevel}`;
 // width / height utilities behind `sm:` so the desktop size is stable; the
 // mobile path uses the default `inset-0 size-full`.
 export const dialogBase =
-  `layer-0 fixed ${dialogLevel} flex flex-col outline-none ` +
+  `layer-0 fixed ${dialogLevel} flex flex-col [outline:none] ` +
   "inset-0 size-full " +
   "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 " +
   "sm:rounded-r3 sm:shadow-popup sm:border-1";
 
+/**
+ * No outline until `focusRing` gives one. `outline-none` is a transparent line, which forced colors
+ * show all the time.
+ */
+export const noOutline = "[outline:2px_none] [outline-offset:2px]";
+
+/** A long press of a finger is ours: no selected text, no menu of the browser. */
+export const holdable = "select-none [-webkit-touch-callout:none]";
+
 /** The ring of a focused control, for a `focus-visible:` key. */
 export const focusRing = "current-outline-hl outline i8-apply-outline";
 
-/** A button of a switch: one of a few in an `as-sorter-segment`, marked by `aria-pressed`. */
-export const switchBtn = {
-  "": "as-sorter-segment-btn h-fingertip-s",
-  "aria-[pressed=true]:": "layer-2 text-current",
-  "focus-visible:": focusRing,
-  [whenCoarse]: "h-fingertip-m",
-};
+/** A name of up to two lines, then an ellipsis. What stands beside it keeps its width. */
+export const nameLines =
+  "flex-1 min-w-0 line-clamp-2 leading-[1.25] break-words hyphens-auto text-start";
 
 export const smallInputBase =
   "scope-primary layer-0 i8-bare flex-1 h-fingertip-s px-$s min-w-[8em]";
@@ -41,9 +46,15 @@ export const menuItemIconHl = "[&_.as-column-menu-item-icon]:text-current-hl";
 // Dropdown-menu item base + hover / keyboard highlight, shared by the
 // action menus ({@link buildActionMenuItemShortcuts}), the column menu and the
 // preset picker. Each item appends its own extras.
-export const menuItemBase =
-  "flex items-center gap-$s w-full min-h-fingertip-xs px-$m py-$xs border-0 bg-transparent text-current text-left cursor-pointer outline-none";
-export const menuItemHighlight = { [whenHover]: "layer-3", "data-[highlighted]:": "layer-3" };
+export const menuItemBase = `flex items-center gap-$s w-full min-h-fingertip-xs px-$m py-$xs border-0 bg-transparent text-current text-left cursor-pointer ${noOutline}`;
+export const menuItemHighlight = {
+  [whenHover]: "layer-3",
+  "data-[highlighted]:": "layer-3",
+  [`${whenForcedColors}data-[highlighted]:`]: "[outline-style:solid] [outline-offset:-2px]",
+};
+
+/** Why an item is not available, on a line of its own under its label. */
+export const menuItemReason = "block max-w-[20em] whitespace-normal text-caption text-current/65";
 
 // A sideways-scrolling strip with its scrollbar hidden (Firefox + WebKit).
 export const scrollbarHidden = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
@@ -113,8 +124,7 @@ export function buildActionMenuItemShortcuts(
     },
     [`${prefix}-menu-item-icon`]: "inline-flex text-[1.25em] text-current/65 shrink-0",
     [`${prefix}-menu-item-label`]: "flex-1 min-w-0 overflow-hidden text-ellipsis",
-    [`${prefix}-menu-item-reason`]:
-      "block max-w-[20em] whitespace-normal text-caption text-current/65",
+    [`${prefix}-menu-item-reason`]: menuItemReason,
     [`${prefix}-menu-separator`]: "h-0 my-$xs border-t-1",
   };
 }

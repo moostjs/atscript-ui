@@ -1,22 +1,26 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useLatest } from "@atscript/react-form/internal";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { nearestGroup, type GroupRow, type TableGroupsRow } from "@atscript/ui-core/table";
 import type { SelectionQuery } from "@atscript/ui-table";
 import { cx } from "../class-names";
 import {
+  useAsFullNames,
+  useAsGroupingBar,
   useAsGroupsStatus,
   useAsNotLoaded,
   useAsTableMaps,
   useTableGroups,
+  useTableState,
   type UseTableGroupsOptions,
 } from "../hooks";
 import {
   GroupNote,
   GroupRowView,
-  GroupsHead,
   GroupsSkeleton,
   GroupsTotal,
+  NoLevels,
   NothingToTotal,
   type AsGroupRowsState,
   type AsGroupState,
@@ -24,6 +28,7 @@ import {
 } from "./internal/analytical-parts";
 import { createGroupFocus } from "./internal/group-focus";
 import { GroupingBar } from "./internal/grouping-bar";
+import { GroupsHead } from "./internal/groups-head";
 import { lazyPart } from "./internal/lazy-part";
 import { QueryOverlay, StatusBlock, type AsTableEmptyState } from "./internal/table-parts";
 import type { AsGroupRowsDialogProps } from "./types";
@@ -73,6 +78,10 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   const notLoaded = useAsNotLoaded();
   const groups = useTableGroups({ pageSize });
   const status = useAsGroupsStatus(groups);
+  const { levels, totals: totalList, message } = useAsGroupingBar();
+  /** Not while it is unknown yet: then there may be some. */
+  const isUngrouped = useTableState((state) => state.grouping?.by.length === 0);
+  useAsFullNames();
   const { rows, total, totals, depth, loading, hasNothing, toggle, loadMore, filterOf } = groups;
   const { groupRowsDialog: OwnDialog } = useAsTableMaps().controls ?? {};
   const [focus] = useState(createGroupFocus);
@@ -97,7 +106,14 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
     void groups.refresh().then((key) => focus.focus(key, from));
   }
 
-  const span = 1 + totals.length;
+  const grid = useRef<HTMLTableElement>(null);
+  function addLevel(field: string) {
+    flushSync(() => void levels.add(field));
+    grid.current!.querySelector("button")?.focus();
+  }
+
+  // Without a total there is a column to choose some.
+  const span = 1 + Math.max(1, totals.length);
   const { error } = status;
   const isFirstLoad = loading && !groups.outdated && !error;
   const isRetry = loading && !!error;
@@ -115,7 +131,12 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   return (
     <div className={cx("as-analytical-table-wrap", className)}>
       {bar && !hasNothing && (
-        <GroupingBar onOpenAll={groups.openAll} onCloseAll={groups.closeAll} note={groups.note} />
+        <GroupingBar
+          depth={depth}
+          onOpenAll={groups.openAll}
+          onCloseAll={groups.closeAll}
+          note={groups.note}
+        />
       )}
       <div className="as-table-outer-wrap">
         <div className="as-table-scroll-container as-analytical-table-scroll">
@@ -123,18 +144,27 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
             <NothingToTotal />
           ) : (
             <table
+              ref={grid}
               className="as-table as-table-stretch as-table-sticky as-analytical-table"
               aria-label={label ?? t("UI_TABLE_GROUPS")}
               aria-busy={loading || undefined}
             >
               <GroupsHead
                 totals={totals}
+                list={totalList}
+                isUngrouped={isUngrouped}
                 groupDirection={groups.groupDirection}
                 sortBy={groups.sortBy}
+                depth={depth}
+                openAll={groups.openAll}
+                closeAll={groups.closeAll}
                 focus={focus}
               />
               <tbody>
-                {isFirstLoad && <GroupsSkeleton span={span} />}
+                {isUngrouped && !groups.isEmpty && !error && levels.canAdd && (
+                  <NoLevels span={span} levels={levels} onAdd={addLevel} />
+                )}
+                {isFirstLoad && !isUngrouped && <GroupsSkeleton span={span} />}
                 {rows.map((row) =>
                   row.kind === "group" ? (
                     <GroupRowView
@@ -168,6 +198,10 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
       </div>
       <span className="as-sr-only" role="status">
         {groups.message}
+      </span>
+      {/* What a change in the bar, its panels or a header has made. */}
+      <span className="as-sr-only" role="status">
+        {message}
       </span>
       {dialog && OwnDialog && <OwnDialog {...dialog} />}
       {dialog && OwnDialog === undefined && (

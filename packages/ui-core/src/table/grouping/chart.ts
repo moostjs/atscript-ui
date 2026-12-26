@@ -142,6 +142,11 @@ export interface TableChart extends Unit {
   /** What is drawn, which can be another one than asked for. It changes together with the points. */
   type: ComputedRef<ChartType>;
   points: ComputedRef<ChartPoint[]>;
+  /**
+   * So many points to keep the height of, for bars below each other: the most there were since this
+   * total by this field is shown. With a filter elsewhere there may be fewer, and nothing moves.
+   */
+  pointCount: ComputedRef<number>;
   trend: ComputedRef<ChartTrend | undefined>;
   /** Missing where the points are no parts of a whole: averages, amounts below zero. */
   whole: ComputedRef<ChartWhole | undefined>;
@@ -260,6 +265,8 @@ export function createTableChart(
   let firstRef: string | undefined;
   /** The one of the numbers there are, or on their way. */
   const currentRef = shallowRef<string>();
+  /** The most points there were, and what they were of. */
+  const most = shallowRef({ key: "", count: 0 });
   /** The longer periods that were needed, by {@link periodKey}. */
   const periods = shallowRef<ReadonlyMap<string, PeriodUnit>>(new Map());
 
@@ -394,9 +401,10 @@ export function createTableChart(
       );
       return { ...page, ...found };
     },
-    onLoaded(page, { by }) {
+    onLoaded(page, { by, key }) {
       firstRef ??= page.ref?.value;
       texts.load(by, page.groups);
+      most.value = { key, count: pointCount.value };
     },
   });
   const { page, loading, outdated, error } = loader;
@@ -523,6 +531,13 @@ export function createTableChart(
     return points;
   });
 
+  const pointCount = computed(() => {
+    const { key, count } = most.value;
+    // Without points after an error those of before count: they come back.
+    const what = page.value?.what ?? asked.value;
+    return Math.max(drawn.value.length, what?.key === key ? count : 0);
+  });
+
   const whole = computed<ChartWhole | undefined>(() => {
     const now = page.value;
     if (!now || !measure.value || now.more || !addsUp(now.what.total)) return undefined;
@@ -632,7 +647,7 @@ export function createTableChart(
   function write(field: string, conditions: readonly FilterCondition[], choice?: Choice): void {
     chosen.value = withEntry(chosen.value, field, choice);
     state.setFieldFilter(field, [...conditions]);
-    grouped.settleFilters();
+    grouped.settle();
   }
 
   function clear(): void {
@@ -678,6 +693,7 @@ export function createTableChart(
   return {
     type,
     points,
+    pointCount,
     trend,
     whole,
     ticks: computed(() => {

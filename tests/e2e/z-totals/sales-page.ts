@@ -71,13 +71,44 @@ export const totalHeader = (page: Page, label: string): Locator =>
 export const chips = (page: Page): Locator => page.locator(".as-grouping-chip");
 export const chip = (page: Page, label: string): Locator => chips(page).filter({ hasText: label });
 
-/** Opens the menu of a button of the bar and gives it. */
+/** Opens the menu of a button of the bar, of a header or of a row of the settings, and gives it. */
 export async function openMenu(page: Page, button: Locator): Promise<Locator> {
   await button.click();
   const menu = page.locator(".as-grouping-menu");
   await expect(menu).toBeVisible();
   return menu;
 }
+/** Presses an entry in the menu of a total, or of "Group". */
+export async function chooseInHeader(page: Page, label: string, entry: string): Promise<void> {
+  const menu = await openMenu(page, totalHeader(page, label).getByRole("button"));
+  await menu.getByText(entry, { exact: true }).click();
+  await expect(menu).toHaveCount(0);
+}
+
+/** "Totals" of the bar, that of a phone too. */
+export const totalsButton = (page: Page): Locator =>
+  page.getByTestId("sales-groups").getByRole("button", { name: /^(Totals ?\d|Add totals)/u });
+/** Opens a panel of the bar and gives it. */
+export async function openPanel(page: Page, button: Locator): Promise<Locator> {
+  await button.click();
+  const panel = page.locator(".as-grouping-panel");
+  await expect(panel).toBeFocused();
+  return panel;
+}
+
+/** What is chosen in a list of the settings or of a panel. */
+export const chosen = (list: Locator): Locator => list.locator(".as-chosen-list-item");
+/** `Revenue Average`, `Sold at Month`: what the rows show. */
+export const chosenTexts = (list: Locator): Promise<string[]> =>
+  chosen(list).evaluateAll((rows) =>
+    rows.map((row) => {
+      const text = (selector: string) => row.querySelector(selector)?.textContent?.trim() ?? "";
+      const control = text(".as-stepper-face:nth-child(2)") || text(".as-grouping-btn-label");
+      return `${text(".as-chosen-list-name")} ${control}`.trim();
+    }),
+  );
+export const addButton = (list: Locator, name: string): Locator =>
+  list.locator(".as-add-list").getByRole("button", { name, exact: true });
 
 export const amount = (text: string): number => Number(text.replace(/[^\d.-]/gu, ""));
 
@@ -88,13 +119,16 @@ export const chartOf = (page: Page, by: "month" | "country"): Locator =>
 /** The button of the demo that draws it in another way. */
 export const kind = (page: Page, by: "month" | "country", name: string): Locator =>
   page.getByRole("group", { name: `Chart by ${by}` }).getByRole("button", { name });
+/** The points of a chart. A select among its tools has options too. */
+export const points = (chart: Locator, options?: { selected: boolean }): Locator =>
+  chart.getByRole("listbox").getByRole("option", options);
 export const point = (chart: Locator, name: string): Locator =>
   chart.getByRole("option", { name: new RegExp(`^${name}:`, "u") });
 /** The points as they are read: `FR: €240,777.32`. */
 export const bars = (chart: Locator): Promise<string[]> =>
-  chart
-    .getByRole("option")
-    .evaluateAll((options) => options.map((option) => option.getAttribute("aria-label")!));
+  points(chart).evaluateAll((options) =>
+    options.map((option) => option.getAttribute("aria-label")!),
+  );
 export const sumOf = async (chart: Locator): Promise<number> =>
   (await bars(chart)).reduce((all, name) => all + amount(name.split(":")[1]!), 0);
 /** The point that the head names. */

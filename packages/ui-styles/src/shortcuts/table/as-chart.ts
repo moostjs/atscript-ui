@@ -1,11 +1,14 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
-import { focusRing, scrollbarHidden, switchBtn } from "./_shared";
+import { focusRing } from "./_shared";
 
 const whenForcedColors = "[@media(forced-colors:active)]:";
 /** By the width of the chart, not of the screen: two of them may stand side by side. */
 const wider = (em: number) => `[@container(min-width:${em}em)]:`;
 const narrower = (em: number) => `[@container(max-width:${em - 0.01}em)]:`;
+
+/** From this width on the text about a point is one line, below it the name stands above the amount. */
+const HEAD_WIDE = 30;
 
 /** From this width on the legend stands beside the ring, below it the ring is above. */
 const PIE_WIDE = 30;
@@ -67,48 +70,70 @@ const chosenStrip = `after:content-[''] after:absolute after:bg-current-hl ${whe
  * - The drawing is `--as-chart-height` high; in a box with a height it takes what the head leaves.
  */
 export const asChartShortcuts = defineShortcuts({
-  "as-chart":
-    "[--as-chart-trend-height:1.5em] [container-type:inline-size] flex flex-col gap-$xs w-full h-full min-w-0 min-h-0 m-0",
+  "as-chart": "[container-type:inline-size] flex flex-col gap-$s w-full h-full min-w-0 min-h-0 m-0",
 
-  // On a narrow chart the value has the second line for itself, also while it is empty.
-  "as-chart-head": "text-body flex flex-wrap items-center gap-x-$m gap-y-$xxs shrink-0",
+  // Two lines: the title with the currencies, and the tools of the app with the text about a point.
+  // So the drawings of two charts beside each other begin at the same height, whatever the tools are.
+  // An empty item without a height parts the lines. The currencies never go to a line of their own:
+  // it would be gone when a filter leaves one of them. Rather the title takes two lines.
+  "as-chart-head": {
+    "": "text-body flex flex-wrap items-center gap-x-$s shrink-0",
+    "before:": "content-[''] order-1 basis-full",
+    "[&>.as-segment]:": "max-w-[calc(100%-6.7em)]",
+  },
   // As high as the switch beside it, which may come with the first points.
   "as-chart-title": {
-    "": "inline-flex items-center min-h-fingertip-m min-w-0 font-600 break-words",
+    "": "flex-1 inline-flex items-center min-h-fingertip-m min-w-[6em] leading-tight font-600 break-words",
     [whenCoarse]: "min-h-fingertip-l",
   },
-  // Its width does not depend on its text, so nothing moves when the pointer does.
-  "as-chart-value": {
-    "": "order-last basis-full flex items-baseline gap-$xs min-w-0 min-h-[1lh] text-callout",
-    [wider(36)]: "order-none basis-[12em] grow",
+  "as-chart-tools": "order-1 flex flex-wrap items-center gap-$s min-w-0 max-w-full mt-$xs",
+  // The trend and the value of a point. Always there, so nothing moves with the pointer.
+  "as-chart-sub": {
+    "": "order-1 basis-full flex items-center gap-$m min-w-0 h-[1.5em] mt-$xs text-callout",
+    [wider(HEAD_WIDE)]: "basis-[10em] grow",
+    // A narrow chart has less room. Without tools it moves into the gap above the drawing, with tools
+    // the value stands beside them and the trend below.
+    [narrower(HEAD_WIDE)]: "-mb-$s",
+    [`${narrower(HEAD_WIDE)}[.as-chart-tools~&]:`]: "contents",
+    // Our bars and legends have all names and amounts themselves.
+    [`${narrower(HEAD_WIDE)}[.as-chart:has(>.as-chart-body:is([data-type=bars],[data-type=donut],[data-type=pie]):not([data-own]))_&]:`]:
+      "hidden",
   },
-  "as-chart-value-name": "min-w-0 truncate text-current/70",
+  "as-chart-value": {
+    "": "flex items-baseline gap-$xs min-w-0 ml-auto",
+    // The name above the amount, together as high as the tools.
+    [`${narrower(HEAD_WIDE)}[.as-chart-tools~*>&]:`]:
+      "order-1 flex-[1_1_6.5em] flex-col items-end justify-center gap-0 h-[2.6em] mt-$xs",
+  },
+  "as-chart-value-name": "min-w-0 max-w-full truncate text-current/70",
   "as-chart-value-amount": "shrink-0 font-600 tabular-nums",
-  // Below title and switch, above the value of a narrow chart, which is often empty.
-  "as-chart-trend":
-    "order-last basis-full flex items-center gap-$xs min-w-0 h-[1.42em] text-callout text-current/70 tabular-nums whitespace-nowrap overflow-hidden",
+  "as-chart-trend": {
+    "": "flex items-center gap-$xs min-w-0 shrink-0 text-current/70 tabular-nums whitespace-nowrap",
+    // No room for both.
+    [`${narrower(48)}[&:has(+_.as-chart-value:not(:empty))]:`]: "hidden",
+    [`${narrower(HEAD_WIDE)}[.as-chart-tools~*>&]:`]: "!flex order-2 basis-full h-[2em] pt-[0.5em]",
+  },
   // A piece of the dashed line, so that the text and the line are seen as one.
   "as-chart-trend-key": `shrink-0 w-[1.9em] h-0 border-0 border-t-[0.15em] border-dashed [border-top-color:currentcolor] ${whenForcedColors}border-[CanvasText]`,
-  "as-chart-refs": `as-sorter-segment ml-auto max-w-full overflow-x-auto ${scrollbarHidden}`,
-  "as-chart-ref": { ...switchBtn, "": "as-sorter-segment-btn h-fingertip-s shrink-0" },
 
+  // Few bars take less than the height of a drawing: that of the most rows there were
+  // (`--as-chart-rows`), so that a filter moves nothing. Beside a higher chart it is stretched to that.
   // On a touch screen it grows with its bars, as nothing should scroll inside of the page. The empty
   // `::before` in the same cell keeps the height for fewer of them.
   "as-chart-body": {
-    "": "grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [&>*]:[grid-area:1/1] flex-[1_1_var(--as-chart-height,18em)] min-h-0",
+    "": "[--as-chart-basis:min(var(--as-chart-height,18em),calc(var(--as-chart-rows,99)*var(--v-fingertip-m)))] grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [&>*]:[grid-area:1/1] flex-[1_1_var(--as-chart-basis)] min-h-0",
     [whenCoarse]: "basis-auto",
-    [`${whenCoarse}before:`]:
-      "content-[''] [grid-area:1/1] h-[var(--as-chart-height,18em)] min-h-0",
+    [`${whenCoarse}before:`]: "content-[''] [grid-area:1/1] h-[var(--as-chart-basis)] min-h-0",
     // A ring above its legend needs more, from the first load on.
     [`${narrower(PIE_WIDE)}[&:is([data-type=donut],[data-type=pie])]:`]:
-      "basis-[max(var(--as-chart-height,18em),27em)]",
+      "[--as-chart-basis:max(var(--as-chart-height,18em),27em)]",
     [`${whenCoarse}${narrower(PIE_WIDE)}[&:is([data-type=donut],[data-type=pie])]:`]:
-      "!basis-auto before:h-[max(var(--as-chart-height,18em),29em)]",
-    // The line about the trend is not added to the height: beside each other all charts are equal.
-    "[.as-chart:has(.as-chart-trend)_&]:":
-      "basis-[calc(var(--as-chart-height,18em)-var(--as-chart-trend-height))]",
-    [`${whenCoarse}[.as-chart:has(.as-chart-trend)_&]:`]:
-      "basis-auto before:h-[calc(var(--as-chart-height,18em)-var(--as-chart-trend-height))]",
+      "[--as-chart-basis:max(var(--as-chart-height,18em),29em)]",
+    // Below the tools the trend has a line of its own: the drawing gives the room for it.
+    [`${narrower(HEAD_WIDE)}[.as-chart:has(.as-chart-tools~*>.as-chart-trend)_&]:`]:
+      "[--as-chart-basis:calc(var(--as-chart-height,18em)-1.77em)]",
+    // The text in place of the drawing may need more than that.
+    "[&:has(>.as-chart-note)]:": "min-h-fit",
   },
   // Old points while new ones come.
   "as-chart-busy": "opacity-60",

@@ -100,7 +100,7 @@ test("56.4 a filter: a tap picks a value, and a tap outside closes the list", as
   await expect(list).toHaveCount(0);
 });
 
-test("56.4b a tap on the empty page closes a menu, the reason at a header and a dialog", async ({
+test("56.4b a tap on the empty page closes a menu, that of a header, a panel and a dialog", async ({
   page,
 }) => {
   // Wide enough for a dialog with the page beside it.
@@ -116,9 +116,10 @@ test("56.4b a tap on the empty page closes a menu, the reason at a header and a 
   };
   await table.locator(".as-grouping-chip-btn").first().tap();
   await closes(page.locator(".as-grouping-menu"));
-  // `force`: Playwright waits for one with `aria-disabled` to be enabled.
-  await table.locator("thead .as-th-btn-disabled").first().tap({ force: true });
-  await closes(page.locator(".as-row-actions-menu"));
+  await table.locator("thead .as-th-btn-number").first().tap();
+  await closes(page.locator(".as-grouping-menu"));
+  await table.getByRole("button", { name: /^Totals/u }).tap();
+  await closes(page.locator(".as-grouping-panel"));
   await page.getByTitle("Groups", { exact: true }).tap();
   await closes(page.getByRole("dialog"));
   await gotoTable(page, "users");

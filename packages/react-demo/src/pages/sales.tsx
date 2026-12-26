@@ -37,9 +37,7 @@ const SYSTEM_PRESETS: SystemPresetInput[] = [
 const PRESET = { url: "/api/db/_presets", tableKey: "sales", systemPresets: SYSTEM_PRESETS };
 const TABS: [ConfigTab, string, string][] = [
   ["groups", "Groups", "i-as-grouping"],
-  ["columns", "Columns", "i-as-columns"],
   ["filters", "Filters", "i-as-filter"],
-  ["sorters", "Sorters", "i-as-sorters"],
 ];
 
 /** A table with totals: numbers on top, then charts, then groups, all over the filters of one table. */
@@ -132,27 +130,28 @@ function ByMonth() {
   const [kind, setKind] = useState<keyof typeof MONTH_KINDS>("columns");
   const [hasTrend, setHasTrend] = useState(false);
   return (
-    <div className="flex flex-col gap-$s min-w-0">
-      <div className="flex flex-wrap items-center gap-x-$m gap-y-$xs min-h-fingertip-l">
-        <ChartKinds label="Chart by month" kinds={MONTH_KINDS} kind={kind} onChange={setKind} />
-        <label className="inline-flex items-center gap-$xs cursor-pointer">
-          <input
-            type="checkbox"
-            checked={hasTrend}
-            onChange={(event) => setHasTrend(event.target.checked)}
-          />{" "}
-          Trend
-        </label>
-      </div>
-      <AsChart
-        by={{ field: "soldAt", period: "month" }}
-        total="revenue"
-        type={kind}
-        trend={hasTrend}
-        className="grow"
-        data-testid="sales-chart-month"
-      />
-    </div>
+    <AsChart
+      by={{ field: "soldAt", period: "month" }}
+      total="revenue"
+      type={kind}
+      trend={hasTrend}
+      data-testid="sales-chart-month"
+      renderTools={() => (
+        <>
+          <ChartKinds label="Chart by month" kinds={MONTH_KINDS} kind={kind} onChange={setKind} />
+          <span className="as-segment">
+            <button
+              type="button"
+              className="as-segment-btn"
+              aria-pressed={hasTrend}
+              onClick={() => setHasTrend(!hasTrend)}
+            >
+              Trend
+            </button>
+          </span>
+        </>
+      )}
+    />
   );
 }
 
@@ -168,28 +167,32 @@ function ByCountry() {
   const [kind, setKind] = useState<keyof typeof COUNTRY_KINDS>("bars");
   const [total, setTotal] = useState("Revenue");
   return (
-    <div className="flex flex-col gap-$s min-w-0">
-      <div className="flex flex-wrap items-center gap-x-$m gap-y-$xs min-h-fingertip-l">
-        <ChartKinds label="Chart by country" kinds={COUNTRY_KINDS} kind={kind} onChange={setKind} />
-        <select
-          aria-label="Total by country"
-          className="scope-primary layer-0 i8-bare h-fingertip-m px-$xs text-callout cursor-pointer"
-          value={total}
-          onChange={(event) => setTotal(event.target.value)}
-        >
-          {Object.keys(COUNTRY_TOTALS).map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </div>
-      <AsChart
-        by="country"
-        total={COUNTRY_TOTALS[total]}
-        type={kind}
-        limit={5}
-        className="grow"
-        data-testid="sales-chart-country"
-      />
-    </div>
+    <AsChart
+      by="country"
+      total={COUNTRY_TOTALS[total]}
+      type={kind}
+      limit={5}
+      data-testid="sales-chart-country"
+      renderTools={() => (
+        <>
+          <select
+            aria-label="Total by country"
+            className="as-page-select"
+            value={total}
+            onChange={(event) => setTotal(event.target.value)}
+          >
+            {Object.keys(COUNTRY_TOTALS).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+          <ChartKinds
+            label="Chart by country"
+            kinds={COUNTRY_KINDS}
+            kind={kind}
+            onChange={setKind}
+          />
+        </>
+      )}
+    />
   );
 }

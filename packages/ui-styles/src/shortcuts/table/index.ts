@@ -1,8 +1,10 @@
 import { mergeVunorShortcuts } from "vunor/theme";
 import { asActionFormShortcuts } from "./as-action-form";
+import { asAddListShortcuts } from "./as-add-list";
 import { asAnalyticalTableShortcuts } from "./as-analytical-table";
 import { asCellShortcuts } from "./as-cell";
 import { asChartShortcuts } from "./as-chart";
+import { asChosenListShortcuts } from "./as-chosen-list";
 import { asColumnMenuShortcuts } from "./as-column-menu";
 import { asConfigDialogShortcuts } from "./as-config-dialog";
 import { asConfigTabShortcuts } from "./as-config-tab";
@@ -12,6 +14,7 @@ import { asFilterFieldShortcuts } from "./as-filter-field";
 import { asFiltersShortcuts } from "./as-filters";
 import { asFpillShortcuts } from "./as-fpill";
 import { asGroupingShortcuts } from "./as-grouping";
+import { asNameBubbleShortcuts } from "./as-name-bubble";
 import { asNumbersShortcuts } from "./as-numbers";
 import { asOrderableListShortcuts } from "./as-orderable-list";
 import { asPageShortcuts } from "./as-page";
@@ -21,6 +24,7 @@ import { asResidualFilterShortcuts } from "./as-residual-filter";
 import { asRowActionsShortcuts } from "./as-row-actions";
 import { asSelectionBannerShortcuts } from "./as-selection-banner";
 import { asSorterShortcuts } from "./as-sorter";
+import { asStepperShortcuts } from "./as-stepper";
 import { asTableActionsShortcuts } from "./as-table-actions";
 import { asTableShortcuts } from "./as-table";
 import { asWindowScrollbarShortcuts } from "./as-window-scrollbar";
@@ -31,9 +35,11 @@ import { asValueHelpDialogShortcuts } from "./as-value-help-dialog";
 
 export {
   asActionFormShortcuts,
+  asAddListShortcuts,
   asAnalyticalTableShortcuts,
   asCellShortcuts,
   asChartShortcuts,
+  asChosenListShortcuts,
   asColumnMenuShortcuts,
   asConfigDialogShortcuts,
   asConfigTabShortcuts,
@@ -43,6 +49,7 @@ export {
   asFiltersShortcuts,
   asFpillShortcuts,
   asGroupingShortcuts,
+  asNameBubbleShortcuts,
   asNumbersShortcuts,
   asOrderableListShortcuts,
   asPageShortcuts,
@@ -52,6 +59,7 @@ export {
   asRowActionsShortcuts,
   asSelectionBannerShortcuts,
   asSorterShortcuts,
+  asStepperShortcuts,
   asTableActionsShortcuts,
   asTableShortcuts,
   asWindowScrollbarShortcuts,
@@ -66,6 +74,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asCellShortcuts,
   asPageShortcuts,
   asFpillShortcuts,
+  asChosenListShortcuts,
   asColumnMenuShortcuts,
   asPresetPickerShortcuts,
   asPresetDialogShortcuts,
@@ -81,14 +90,17 @@ export const tableShortcuts = mergeVunorShortcuts([
   asRowActionsShortcuts,
   asSelectionBannerShortcuts,
   asSorterShortcuts,
+  asStepperShortcuts,
   asTableActionsShortcuts,
   asWindowTableShortcuts,
   asWindowSkeletonShortcuts,
   asWindowScrollbarShortcuts,
   asValueHelpDialogShortcuts,
   asRefPickerShortcuts,
+  asAddListShortcuts,
   asAnalyticalTableShortcuts,
   asGroupingShortcuts,
+  asNameBubbleShortcuts,
   asNumbersShortcuts,
   asChartShortcuts,
 ]);

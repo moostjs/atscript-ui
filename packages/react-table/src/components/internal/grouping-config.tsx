@@ -1,136 +1,70 @@
-import { useEffect, useRef, type SyntheticEvent } from "react";
-import type { PeriodUnit } from "@atscript/ui";
-import type { LevelItem, TotalItem } from "@atscript/ui-core/table";
+import { useId } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
-import { cx } from "../../class-names";
-import { useAsGroupingConfig, type UseAsGroupingConfigReturn } from "../../hooks";
+import { useAsFullNames, useAsGroupingConfig, type AsGroupingSort } from "../../hooks";
 import type { AsGroupingConfigProps } from "../types";
-import { OrderableList } from "./orderable-list";
+import { ChosenList } from "./chosen-list";
 
-const valueOf = (item: LevelItem | TotalItem) => item.value;
-const labelOf = (item: LevelItem) => item.label;
-/** Searched by its function too. */
-const totalLabel = (item: TotalItem) => `${item.label} ${item.fnName}`.trim();
-
-/** The levels of the groups and the totals, to choose and to order: one list at a time. */
-export function GroupingConfig({ value, onChange, part, onPartChange }: AsGroupingConfigProps) {
+/** The tab "Groups and totals" of the settings: both lists over a copy of the grouping. */
+export function GroupingConfig({ value, onChange }: AsGroupingConfigProps) {
   const { t } = useAsLocale();
   const lists = useAsGroupingConfig({ value, onChange });
-  const { levels, selectedLevels, totals, selectedTotals } = lists;
-  const box = useRef<HTMLDivElement>(null);
-  // Loaded after the dialog was opened: that has the focus until there is something to give it to.
-  useEffect(() => {
-    if (document.activeElement !== box.current?.closest("[role=dialog]")) return;
-    box.current?.querySelector<HTMLElement>(".as-orderable-list-search")?.focus();
-  }, []);
-  const parts = [
-    { name: "by", label: t("UI_GROUP_BY"), count: selectedLevels.length },
-    { name: "totals", label: t("UI_GROUP_TOTALS"), count: selectedTotals.length },
-  ] as const;
+  const id = useId();
+  useAsFullNames();
   return (
-    <div ref={box} className="as-grouping-config">
-      <div className="as-grouping-config-switch" role="group" aria-label={t("UI_TABLE_GROUPS")}>
-        {parts.map(({ name, label, count }) => (
-          <button
-            key={name}
-            type="button"
-            className="as-grouping-config-switch-btn"
-            aria-pressed={part === name}
-            onClick={() => onPartChange(name)}
-          >
-            {label}{" "}
-            <span
-              className={cx("as-config-tab-count", part === name && "as-config-tab-count-active")}
-            >
-              {count}
-            </span>
-          </button>
-        ))}
+    <div className="as-grouping-config">
+      <section className="as-grouping-config-half" aria-labelledby={`${id}-levels`}>
+        <h3 id={`${id}-levels`} className="as-grouping-config-title">
+          {t("UI_GROUP_BY")}
+        </h3>
+        <ChosenList lists={lists} of="levels" />
+        {lists.levels.rows.length > 0 && <Sort id={`${id}-sort`} sort={lists.sort} />}
+      </section>
+      <section className="as-grouping-config-half" aria-labelledby={`${id}-totals`}>
+        <h3 id={`${id}-totals`} className="as-grouping-config-title">
+          {t("UI_GROUP_TOTALS")}
+        </h3>
+        <ChosenList lists={lists} of="totals" />
+      </section>
+      <div className="as-sr-only" role="status">
+        {lists.message}
       </div>
-      {part === "by" ? (
-        <OrderableList
-          key="by"
-          label={t("UI_GROUP_BY")}
-          items={levels}
-          getValue={valueOf}
-          getLabel={labelOf}
-          value={selectedLevels}
-          onChange={(next) => lists.set({ selectedLevels: next })}
-          renderLabel={(item) => <Level {...item} lists={lists} />}
-        />
-      ) : (
-        <OrderableList
-          key="totals"
-          label={t("UI_GROUP_TOTALS")}
-          items={totals}
-          getValue={valueOf}
-          getLabel={totalLabel}
-          keepOrder
-          value={selectedTotals}
-          onChange={(next) => lists.set({ selectedTotals: next })}
-          renderLabel={(item) => (
-            <Total {...item} total={totals.find((one) => one.value === item.value)} />
-          )}
-        />
-      )}
     </div>
   );
 }
 
-interface TotalProps {
-  label: string;
-  total: TotalItem | undefined;
-}
-
-const Total = ({ label, total }: TotalProps) => (
-  <div className="as-sorter-label">
-    <span className="as-orderable-list-item-label" title={label}>
-      {total?.label}
-    </span>
-    {total?.fnName && <span className="as-grouping-config-fn">{total.fnName}</span>}
-  </div>
-);
-
-/** The item around it would be toggled, or moved. */
-const stay = (event: SyntheticEvent) => event.stopPropagation();
-
-interface LevelProps {
-  label: string;
-  value: string;
-  lists: Pick<UseAsGroupingConfigReturn, "levelOf" | "periodsOf" | "periodOf" | "setPeriod">;
-}
-
-function Level({ label, value, lists }: LevelProps) {
+/** The order of the groups. */
+function Sort({ id, sort }: { id: string; sort: AsGroupingSort }) {
   const { t } = useAsLocale();
-  const level = lists.levelOf(value);
-  const periods = lists.periodsOf(value);
+  const isUp = sort.direction === "asc";
+  const direction = t(isUp ? "UI_TABLE_ASCENDING" : "UI_TABLE_DESCENDING");
   return (
-    <div className="as-sorter-label">
-      {level !== null && (
-        <span className="as-sorter-index" title={t("UI_GROUP_LEVEL", { n: level })}>
-          {level}
-        </span>
-      )}
-      <span className="as-orderable-list-item-label" title={label}>
-        {label}
-      </span>
-      {periods.length > 0 && (
+    <div className="as-grouping-config-sort">
+      <label className="as-grouping-config-sort-label" htmlFor={id}>
+        {t("UI_GROUP_SORT_GROUPS_BY")}
+      </label>
+      <span className="as-grouping-config-sort-choice">
         <select
-          className="as-grouping-config-period"
-          aria-label={`${t("UI_GROUP_PERIOD")}: ${label}`}
-          value={lists.periodOf(value)}
-          onChange={(event) => lists.setPeriod(value, event.target.value as PeriodUnit)}
-          onClick={stay}
-          onPointerDown={stay}
-          onKeyDown={stay}
+          id={id}
+          className="as-grouping-config-sort-select"
+          value={sort.by}
+          onChange={(event) => sort.set(event.target.value)}
         >
-          {periods.map((period) => (
-            <option key={period.value} value={period.value}>
-              {period.label}
+          {sort.choices.map(({ value, label, reason }) => (
+            <option key={value} value={value} disabled={!!reason} title={reason}>
+              {label}
             </option>
           ))}
         </select>
-      )}
+        <button
+          type="button"
+          className="as-chosen-list-btn"
+          aria-label={direction}
+          title={direction}
+          onClick={() => sort.set(sort.by, isUp ? "desc" : "asc")}
+        >
+          <span className={isUp ? "i-as-arrow-up" : "i-as-arrow-down"} aria-hidden="true" />
+        </button>
+      </span>
     </div>
   );
 }

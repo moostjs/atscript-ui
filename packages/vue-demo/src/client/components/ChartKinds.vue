@@ -5,12 +5,12 @@ const kind = defineModel<T>({ required: true });
 </script>
 
 <template>
-  <div class="as-sorter-segment" role="group" :aria-label="label">
+  <div class="as-segment" role="group" :aria-label="label">
     <button
       v-for="[value, text] of kinds"
       :key="value"
       type="button"
-      class="as-chart-ref"
+      class="as-segment-btn"
       :aria-pressed="kind === value"
       @click="kind = value"
     >

@@ -42,9 +42,7 @@ const systemPresets: SystemPresetInput[] = [
 const preset = { url: "/api/db/_presets", tableKey: "sales", systemPresets };
 const tabs: { tab: ConfigTab; title: string; icon: string }[] = [
   { tab: "groups", title: "Groups", icon: "i-as-grouping" },
-  { tab: "columns", title: "Columns", icon: "i-as-columns" },
   { tab: "filters", title: "Filters", icon: "i-as-filter" },
-  { tab: "sorters", title: "Sorters", icon: "i-as-sorters" },
 ];
 
 // All kinds of charts, to try them out.
@@ -114,8 +112,14 @@ const { loaded } = useMe();
           </div>
           <AsNumbers data-testid="sales-numbers" />
           <div class="as-page-charts shrink-0" data-testid="sales-charts">
-            <div class="flex flex-col gap-$s min-w-0">
-              <div class="flex flex-wrap items-center gap-x-$m gap-y-$xs min-h-fingertip-l">
+            <AsChart
+              :by="{ field: 'soldAt', period: 'month' }"
+              total="revenue"
+              :type="monthKind"
+              :trend="hasTrend"
+              data-testid="sales-chart-month"
+            >
+              <template #tools>
                 <ChartKinds
                   v-model="monthKind"
                   label="Chart by month"
@@ -124,22 +128,31 @@ const { loaded } = useMe();
                     ['line', 'Line'],
                   ]"
                 />
-                <label class="inline-flex items-center gap-$xs cursor-pointer">
-                  <input v-model="hasTrend" type="checkbox" />
-                  Trend
-                </label>
-              </div>
-              <AsChart
-                :by="{ field: 'soldAt', period: 'month' }"
-                total="revenue"
-                :type="monthKind"
-                :trend="hasTrend"
-                class="grow"
-                data-testid="sales-chart-month"
-              />
-            </div>
-            <div class="flex flex-col gap-$s min-w-0">
-              <div class="flex flex-wrap items-center gap-x-$m gap-y-$xs min-h-fingertip-l">
+                <span class="as-segment">
+                  <button
+                    type="button"
+                    class="as-segment-btn"
+                    :aria-pressed="hasTrend"
+                    @click="hasTrend = !hasTrend"
+                  >
+                    Trend
+                  </button>
+                </span>
+              </template>
+            </AsChart>
+            <AsChart
+              by="country"
+              :total="countryTotal"
+              :type="countryKind"
+              :limit="5"
+              data-testid="sales-chart-country"
+            >
+              <template #tools>
+                <select v-model="countryTotal" aria-label="Total by country" class="as-page-select">
+                  <option v-for="{ text, total } of countryTotals" :key="text" :value="total">
+                    {{ text }}
+                  </option>
+                </select>
                 <ChartKinds
                   v-model="countryKind"
                   label="Chart by country"
@@ -149,25 +162,8 @@ const { loaded } = useMe();
                     ['pie', 'Pie'],
                   ]"
                 />
-                <select
-                  v-model="countryTotal"
-                  aria-label="Total by country"
-                  class="scope-primary layer-0 i8-bare h-fingertip-m px-$xs text-callout cursor-pointer"
-                >
-                  <option v-for="{ text, total } of countryTotals" :key="text" :value="total">
-                    {{ text }}
-                  </option>
-                </select>
-              </div>
-              <AsChart
-                by="country"
-                :total="countryTotal"
-                :type="countryKind"
-                :limit="5"
-                class="grow"
-                data-testid="sales-chart-country"
-              />
-            </div>
+              </template>
+            </AsChart>
           </div>
           <div class="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
             <AsAnalyticalTable label="Sales by group" />

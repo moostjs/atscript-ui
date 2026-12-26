@@ -11,13 +11,14 @@ import {
   groupsAt,
   kind,
   point,
+  points,
   settled,
   shownIn,
 } from "./sales-page";
 
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
-const chosen = (chart: Locator) => chart.getByRole("option", { selected: true });
+const chosen = (chart: Locator) => points(chart, { selected: true });
 const slices = (chart: Locator) => chart.locator("path.as-chart-slice");
 const hole = (chart: Locator) => chart.locator(".as-chart-hole");
 /** `FR: €240,777.32, 30%` */
@@ -52,7 +53,7 @@ test("60.1 a line with its trend: a month is chosen in it, and the trend stays",
   await expect(month.locator(".as-chart-dot")).toHaveCount(24);
   await expect(month.locator(".as-chart-trend-line")).toHaveCount(0);
 
-  await page.getByLabel("Trend").check();
+  await page.getByRole("button", { name: "Trend" }).click();
   const trend = month.getByText(/^Trend: [-+]€[\d,.]+ per month$/u);
   await expect(trend).toBeVisible();
   await expect(month.locator("path.as-chart-trend-line")).toHaveCount(1);
@@ -122,7 +123,7 @@ test("60.3 a donut with the keyboard alone", async ({ page, browserName }) => {
   const country = chartOf(page, "country");
   await kind(page, "country", "Donut").click();
   await expect(slices(country)).toHaveCount(4);
-  await country.getByRole("button", { name: "CHF" }).focus();
+  await kind(page, "country", "Pie").focus();
   await page.keyboard.press(tab);
   await expect(point(country, "DE")).toBeFocused();
   await expect(hole(country)).toContainText("DE");
@@ -208,7 +209,7 @@ for (const [width, height] of [
     await expect(slices(country)).toHaveCount(4);
     const area = page.getByTestId("sales-page");
     const height0 = (await month.boundingBox())!.height;
-    await page.getByLabel("Trend").check();
+    await page.getByRole("button", { name: "Trend" }).click();
     await expect(month.locator(".as-chart-trend")).toBeVisible();
     // The line about the trend takes its height from the drawing.
     expect((await month.boundingBox())!.height).toBeCloseTo(height0, 0);
@@ -235,6 +236,65 @@ for (const [width, height] of [
   });
 }
 
+for (const [width, height] of [
+  [1280, 900],
+  [390, 844],
+] as const) {
+  test(`60.8 at ${width} px a point named in the head moves nothing, with a trend and without`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await gotoSales(page);
+    const [month, country] = [chartOf(page, "month"), chartOf(page, "country")];
+    const places = () =>
+      page.getByTestId("sales-page").evaluate((el) => {
+        const parts = "[data-testid^=sales-], .as-chart-title, .as-chart-tools, .as-chart-body";
+        return [...el.querySelectorAll(parts)].map((part) => {
+          const { x, y, width, height } = part.getBoundingClientRect();
+          return [x, y + el.scrollTop, width, height].map(Math.round);
+        });
+      });
+    const heights = async () => [
+      (await month.boundingBox())!.height,
+      (await country.boundingBox())!.height,
+    ];
+    const [ofMonths, ofCountries] = await heights();
+    // Beside each other they are equal; below each other four bars take the room of four.
+    if (width === 1280) expect(ofCountries).toBeCloseTo(ofMonths!, 0);
+    else expect(ofCountries).toBeLessThan(ofMonths! - 40);
+    const list = (await country.getByRole("listbox").boundingBox())!;
+    const last = (await point(country, "empty").boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(list.y + list.height + 1);
+
+    for (const hasTrend of [false, true]) {
+      if (hasTrend) await page.getByRole("button", { name: "Trend" }).click();
+      await expect(month.locator(".as-chart-trend")).toHaveCount(hasTrend ? 1 : 0);
+      const before = await places();
+      for (const [chart, name] of [
+        [month, "September 2026"],
+        [country, "empty"],
+      ] as const) {
+        await point(chart, name).hover();
+        await expect(shownIn(chart)).toHaveText(new RegExp(`^${name}:\\s*€`, "u"));
+        expect(await places()).toEqual(before);
+        // On a phone the bars alone have it.
+        if (width === 390 && chart === country) {
+          await expect(shownIn(chart)).toBeHidden();
+          continue;
+        }
+        // The amount is there in full, and does not touch the title.
+        const value = (await shownIn(chart).boundingBox())!;
+        const title = (await chart.locator(".as-chart-title").boundingBox())!;
+        if (value.y < title.y + title.height) {
+          expect(value.x).toBeGreaterThanOrEqual(title.x + title.width);
+        }
+        const amountBox = (await chart.locator(".as-chart-value-amount").boundingBox())!;
+        expect(amountBox.x + amountBox.width).toBeLessThanOrEqual(value.x + value.width + 1);
+      }
+    }
+  });
+}
+
 test("60.7 on a phone the numbers stay in their rows when a choice takes the widest amount away", async ({
   page,
 }) => {
@@ -243,7 +303,7 @@ test("60.7 on a phone the numbers stay in their rows when a choice takes the wid
   const numbers = page.getByTestId("sales-numbers");
   // As with larger amounts or another font: the francs leave no room for a second number.
   await numbers.evaluate((el) => {
-    for (const value of el.querySelectorAll("dd")) value.style.letterSpacing = "0.08em";
+    for (const value of el.querySelectorAll("dd")) value.style.letterSpacing = "0.3em";
   });
   const places = () =>
     numbers

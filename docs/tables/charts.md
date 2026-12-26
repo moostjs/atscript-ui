@@ -116,6 +116,7 @@ This gives two charts side by side, and one below the other on a phone:
 | `label` | `"Where we sell"`                                  | the title says the total and the field                                  |
 
 - A field alone as `total` takes the total from its [annotation](./totals#marks), else the sum. For the number of rows write `{ fn: "count", field: "*" }`.
+- Each chart is a [card](#card), and has room for [controls of yours](#tools) in its head.
 - `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too. `<AsNumbers>` and `<AsAnalyticalTable>` go into the same table, and follow the same filters.
 
 ## Which type {#types}
@@ -161,7 +162,7 @@ Two things depend on the numbers of the moment, so there the console says nothin
 
 ### The trend {#trend}
 
-`trend` lays a dashed straight line over columns or a line, the one that is nearest to all of them, and writes below the title what it says: "Trend: +€1,234.00 per month".
+`trend` lays a dashed straight line over columns or a line, the one that is nearest to all of them, and writes in the head what it says: "Trend: +€1,234.00 per month".
 
 - **The present period does not count.** This month is not over, and with only a part of its sales would pull the trend down. The line goes on over it all the same.
 - **It needs three other periods with a value.** With fewer there is no trend.
@@ -173,7 +174,7 @@ Two things depend on the numbers of the moment, so there the console says nothin
 ### Donut and pie {#donut}
 
 - **The legend beside the ring has a row for each slice**, with its name, percent and amount. A slice too thin to hit has its row there. On a narrow place, such as a phone, the legend stands below.
-- **The hole of a donut shows the whole**, or the slice under the pointer, else the chosen one. A pie shows that in the head, as the other charts do.
+- **The hole of a donut shows the whole**, or the slice under the pointer, else the chosen one. A pie shows the slice in the head, as the other charts do.
 - **The percent are of the whole, with "Others" in it.** Each is rounded by itself, so together they can be 99% or 101%. The amounts beside them are exact. A very small part is "<1%".
 - After five values comes "Others". `limit` can make it eight.
 
@@ -195,7 +196,7 @@ The slices are steps of the main color of your [theme](/styling/theme), the larg
 
 ## The size {#size}
 
-A chart takes the width that it gets, and its drawing is 18em high. Set another height with the token `--as-chart-height`, on the chart or on something around it:
+A chart takes the width that it gets, and its drawing is 18em high. Bars that need less are only as high as their rows. They keep that height when a filter leaves fewer, so that nothing below them moves. Set another height with the token `--as-chart-height`, on the chart or on something around it:
 
 ```html
 <div style="--as-chart-height: 12em">
@@ -205,9 +206,112 @@ A chart takes the width that it gets, and its drawing is 18em high. Set another 
 
 A trend does not make it higher. **In a box with a height the chart fills the box.** Give each chart its own box then: two directly in one are both as high as all of it.
 
+**Side by side in a grid, all charts of a line are equally high**, and with the title in one line their drawings begin at the same height.
+
 A donut or a pie in a narrow place, with its legend below, is at least 27em high.
 
 `as-page-charts` is a class of ours for two charts next to each other. The [finished stylesheet](/styling/prebuilt-css) does not have it: write a grid of your own there.
+
+## The card {#card}
+
+A chart has a border, a background and some room inside. **To take that away, put the class `as-no-card` on the chart**, or once on anything around it. Do that when the chart stands in a card of your own:
+
+```html
+<section class="my-card as-no-card">
+  <!-- <AsChart> -->
+</section>
+```
+
+Without the frame the background of your page or of your card shows through. With [UnoCSS](/guide/installation#unocss) you can change the look of all charts in [one place](/styling/shortcuts#overriding-a-built-in-as-shortcut), the shortcut `as-card`.
+
+## Controls of your own {#tools}
+
+Buttons that belong to one chart, such as "Columns" and "Line", stand in its head:
+
+::: vue
+
+```vue
+<!-- src/MonthChart.vue -->
+<script setup lang="ts">
+import { AsChart } from "@atscript/vue-table";
+import { ref } from "vue";
+
+const type = ref<"columns" | "line">("columns");
+</script>
+
+<template>
+  <AsChart by="soldAt" total="revenue" :type="type">
+    <template #tools>
+      <span class="as-segment" role="group" aria-label="Kind of chart">
+        <button
+          type="button"
+          class="as-segment-btn"
+          :aria-pressed="type === 'columns'"
+          @click="type = 'columns'"
+        >
+          Columns
+        </button>
+        <button
+          type="button"
+          class="as-segment-btn"
+          :aria-pressed="type === 'line'"
+          @click="type = 'line'"
+        >
+          Line
+        </button>
+      </span>
+    </template>
+  </AsChart>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/month-chart.tsx
+import { AsChart } from "@atscript/react-table";
+import { useState } from "react";
+
+export function MonthChart() {
+  const [type, setType] = useState<"columns" | "line">("columns");
+  return (
+    <AsChart
+      by="soldAt"
+      total="revenue"
+      type={type}
+      renderTools={() => (
+        <span className="as-segment" role="group" aria-label="Kind of chart">
+          <button
+            type="button"
+            className="as-segment-btn"
+            aria-pressed={type === "columns"}
+            onClick={() => setType("columns")}
+          >
+            Columns
+          </button>
+          <button
+            type="button"
+            className="as-segment-btn"
+            aria-pressed={type === "line"}
+            onClick={() => setType("line")}
+          >
+            Line
+          </button>
+        </span>
+      )}
+    />
+  );
+}
+```
+
+:::
+
+- **`as-segment` with `as-segment-btn` looks like the switch of the currencies.** The button with `aria-pressed="true"` is marked. Take a segment with a single button for something to switch on and off. The finished stylesheet has both classes.
+- **Several controls need no element around them.** They stand in a line, and go on in the next one when there is no room.
+- The title and the currencies are the first line of the head, your controls the second, with the amount under the pointer beside them. On a chart narrower than 30em, bars and slices have their amounts only in their rows.
+- The Tab key goes to the currencies, then to your controls, then to the bars.
 
 ## What a click does {#click}
 
@@ -289,6 +393,7 @@ When no row matches, the chart says "No matching values". To say something else,
 | Slot             | Replaces                                                             | Gets                                                                  |
 | ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
+| `#tools`         | nothing: your [controls](#tools) come into the head                  | nothing                                                               |
 | `#empty`         | the text when nothing matches                                        | nothing                                                               |
 | the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`           |
 
@@ -299,12 +404,13 @@ When no row matches, the chart says "No matching values". To say something else,
 | Prop          | Replaces                                                             | Gets                                                                  |
 | ------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
+| `renderTools` | nothing: your [controls](#tools) come into the head                  | nothing                                                               |
 | `renderEmpty` | the text when nothing matches                                        | nothing                                                               |
 | `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`           |
 
 :::
 
-A title of yours in the head needs the `id`: it names the chart for screen readers. With a [trend](#trend), write `trend.label` there too, in an element with `trendId` as its id: it describes the chart. `trend` is `undefined` when there is none.
+With a head of your own there are no tools: the whole line is yours. A title of yours in the head needs the `id`: it names the chart for screen readers. With a [trend](#trend), write `trend.label` there too, in an element with `trendId` as its id: it describes the chart. `trend` is `undefined` when there is none.
 
 ## Limits {#limits}
 

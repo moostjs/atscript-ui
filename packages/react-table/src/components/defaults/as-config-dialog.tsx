@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { Dialog, Tabs } from "radix-ui";
 import { useAsLocale } from "@atscript/react-form/locale";
+import type { ConfigSummary } from "@atscript/ui-core/table";
 import { textAround, type ConfigTab, type TableGrouping } from "@atscript/ui-table";
 import { cx } from "../../class-names";
 import {
@@ -24,14 +25,18 @@ const GroupingConfig = lazyPart(
   async () => (await import("../internal/grouping-config")).GroupingConfig,
 );
 
-const findSearch = (content: HTMLElement) =>
-  content.querySelector<HTMLElement>("[role='tabpanel']:not([hidden]) .as-orderable-list-search");
-
 /** The settings of the table: its groups, its columns, its filter fields, how it is sorted. */
 export function AsConfigDialog() {
   const open = useTableState((state) => state.configDialogOpen);
   const table = useTableContext();
   const tabs = useAsConfigTabs();
+  /** The tab of the groups has a search only below what is chosen: there the focus stays. */
+  const findSearch = (content: HTMLElement) =>
+    table.getState().configTab === "groups"
+      ? null
+      : content.querySelector<HTMLElement>(
+          "[role='tabpanel']:not([hidden]) .as-orderable-list-search",
+        );
   return (
     <AsDialog
       open={open}
@@ -52,7 +57,7 @@ export function AsConfigDialog() {
 function Settings() {
   const { t } = useAsLocale();
   const draft = useAsConfigDialog();
-  const { tab, columns, filters, sorters, grouping, summary, localPaths } = draft;
+  const { tab, tabs, columns, filters, sorters, grouping, summary, localPaths } = draft;
   const { fieldsSelector: Fields, sortersConfig: Sorters } = useAsControls({
     fieldsSelector: FieldsSelector,
     sortersConfig: SortersConfig,
@@ -61,10 +66,6 @@ function Settings() {
   const sortableColumns = useTableState((state) => state.sortableColumns);
   const forceSorters = useTableState((state) => state.forceSorters);
   const applied = useTableState((state) => state.filters);
-  const [before, count, after] = textAround(t, summary.text, "count", {
-    count: summary.count,
-    total: summary.total,
-  });
   return (
     <>
       <div className="as-config-dialog-header">
@@ -80,20 +81,26 @@ function Settings() {
         className="as-config-dialog-tabs"
       >
         <Tabs.List className="as-config-tabs-list">
-          {grouping && (
-            <Tab value="groups" active={tab} icon="i-as-grouping" count={grouping.by.length}>
-              {t("UI_TABLE_GROUPS")}
+          {grouping && tabs.includes("groups") && (
+            <Tab value="groups" active={tab} icon="i-as-grouping">
+              {t("UI_GROUP_SETTINGS")}
             </Tab>
           )}
-          <Tab value="columns" active={tab} icon="i-as-columns" count={columns.length}>
-            {t("UI_TABLE_COLUMNS")}
-          </Tab>
-          <Tab value="filters" active={tab} icon="i-as-filter" count={filters.length}>
-            {t("UI_TABLE_FILTERS")}
-          </Tab>
-          <Tab value="sorters" active={tab} icon="i-as-sorters" count={sorters.length}>
-            {t("UI_TABLE_SORTERS")}
-          </Tab>
+          {tabs.includes("columns") && (
+            <Tab value="columns" active={tab} icon="i-as-columns" count={columns.length}>
+              {t("UI_TABLE_COLUMNS")}
+            </Tab>
+          )}
+          {tabs.includes("filters") && (
+            <Tab value="filters" active={tab} icon="i-as-filter" count={filters.length}>
+              {t("UI_TABLE_FILTERS")}
+            </Tab>
+          )}
+          {tabs.includes("sorters") && (
+            <Tab value="sorters" active={tab} icon="i-as-sorters" count={sorters.length}>
+              {t("UI_TABLE_SORTERS")}
+            </Tab>
+          )}
         </Tabs.List>
         {grouping && (
           <Tabs.Content value="groups" className="as-config-tab-content">
@@ -102,6 +109,7 @@ function Settings() {
         )}
         <Tabs.Content value="columns" className="as-config-tab-content">
           <Fields
+            label={t("UI_TABLE_COLUMNS")}
             columns={allColumns}
             value={columns}
             onChange={(next) => draft.set({ columns: next })}
@@ -117,6 +125,7 @@ function Settings() {
         </Tabs.Content>
         <Tabs.Content value="filters" className="as-config-tab-content">
           <Fields
+            label={t("UI_TABLE_FILTERS")}
             columns={draft.filterableColumns}
             value={filters}
             onChange={(next) => draft.set({ filters: next })}
@@ -140,14 +149,7 @@ function Settings() {
           />
         </Tabs.Content>
       </Tabs.Root>
-      <div className="as-config-tab-summary">
-        <span className="as-config-tab-summary-count">
-          {before}
-          {count && <span className="as-config-tab-summary-count-num">{count}</span>}
-          {after}
-        </span>
-        <span className="as-config-tab-summary-hint">{t(summary.hint)}</span>
-      </div>
+      {summary && <Summary {...summary} />}
       <div className="as-config-dialog-footer">
         {tab === "sorters" && sorters.length > 0 && (
           <button
@@ -171,6 +173,21 @@ function Settings() {
   );
 }
 
+function Summary({ text, hint, count, total }: ConfigSummary) {
+  const { t } = useAsLocale();
+  const [before, number, after] = textAround(t, text, "count", { count, total });
+  return (
+    <div className="as-config-tab-summary">
+      <span className="as-config-tab-summary-count">
+        {before}
+        {number && <span className="as-config-tab-summary-count-num">{number}</span>}
+        {after}
+      </span>
+      <span className="as-config-tab-summary-hint">{t(hint)}</span>
+    </div>
+  );
+}
+
 interface GroupsProps {
   draft: UseAsConfigDialogReturn;
   grouping: TableGrouping;
@@ -182,8 +199,6 @@ function Groups({ draft, grouping }: GroupsProps) {
   const props: AsGroupingConfigProps = {
     value: grouping,
     onChange: (next) => draft.set({ grouping: next }),
-    part: draft.groupingPart,
-    onPartChange: (part) => draft.set({ groupingPart: part }),
   };
   if (Own) return <Own {...props} />;
   return (
@@ -201,7 +216,7 @@ interface TabProps {
   value: ConfigTab;
   active: ConfigTab;
   icon: string;
-  count: number;
+  count?: number;
   children: ReactNode;
 }
 
@@ -209,10 +224,17 @@ function Tab({ value, active, icon, count, children }: TabProps) {
   return (
     <Tabs.Trigger value={value} className="as-config-tab-trigger">
       <span className={cx("as-config-tab-icon", icon)} aria-hidden="true" />
-      {children}{" "}
-      <span className={cx("as-config-tab-count", value === active && "as-config-tab-count-active")}>
-        {count}
-      </span>
+      {children}
+      {count !== undefined && (
+        <>
+          {" "}
+          <span
+            className={cx("as-config-tab-count", value === active && "as-config-tab-count-active")}
+          >
+            {count}
+          </span>
+        </>
+      )}
     </Tabs.Trigger>
   );
 }
