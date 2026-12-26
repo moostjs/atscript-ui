@@ -19,12 +19,20 @@ import type {
 /** The number of rows. */
 export const ROW_COUNT: Readonly<GroupingTotal> = { fn: "count", field: "*" };
 
-/** The columns the table can be grouped by: marked ones, a timestamp only with a period to use. */
+/**
+ * Whether the values of `column` are moments that the server puts into no periods: each would be a
+ * group of its own. A `string.isoDate` never has any.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function isBareMoment({ valueKind }: ColumnDef, { totals }: GroupingSource): boolean {
+  return valueKind === "isoDate" || (valueKind === "timestamp" && !totals?.periods.length);
+}
+
+/** The columns the table can be grouped by: marked ones, a moment only with a period to use. */
 export function groupingDimensions(source: GroupingSource): ColumnDef[] {
   if (!source.totals?.fns.length) return [];
-  return source.columns.filter(
-    (c) => c.dimension && (c.valueKind !== "timestamp" || source.totals!.periods.length > 0),
-  );
+  return source.columns.filter((c) => c.dimension && !isBareMoment(c, source));
 }
 
 /** The columns that can have a total: measures, and dimensions whose values can be counted. */

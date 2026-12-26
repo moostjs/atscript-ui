@@ -1,6 +1,12 @@
 import type { ColumnDef, TableDef } from "@atscript/ui";
-import { DEV, totalKey, type GroupingSource, type GroupingTotal } from "@atscript/ui-table";
-import { defaultTotals, measureRefs, totalFnsOf } from "@atscript/ui-table/grouping";
+import {
+  DEV,
+  totalKey,
+  type GroupingField,
+  type GroupingSource,
+  type GroupingTotal,
+} from "@atscript/ui-table";
+import { defaultTotals, isBareMoment, measureRefs, totalFnsOf } from "@atscript/ui-table/grouping";
 import type { OfferedTotals } from "../types";
 
 // Imported on demand (`createGroupingModel`): a table without a grouping does not load it.
@@ -55,6 +61,26 @@ export function checkMarks(def: TableDef): void {
     console.warn(
       `[atscript-ui] "${column.path}" is not offered as a total: ${refs.map((r) => `"${r}"`).join(" and ")}, ` +
         "which says what its numbers are, is no column with `@db.column.dimension` here.",
+    );
+  }
+}
+
+const explained = new WeakSet<ColumnDef>();
+
+/** Tells a developer, once per field, why a marked one of the levels left out makes no groups. */
+export function explainMoments(dropped: readonly GroupingField[], def: TableDef): void {
+  if (!DEV || !def.totals?.fns.length) return;
+  for (const { field } of dropped) {
+    const column = def.columns.find((c) => c.path === field);
+    if (!column?.dimension || !isBareMoment(column, def) || explained.has(column)) continue;
+    explained.add(column);
+    const why =
+      column.valueKind === "isoDate"
+        ? "only a `number.timestamp` has periods"
+        : "`/meta` lists no `bucketUnits`";
+    console.warn(
+      `[atscript-ui] The table is not grouped by "${field}": it holds a time, and ${why}, so each ` +
+        "moment would be a group of its own. Group by a field with the day (`string.day`) or the month.",
     );
   }
 }
