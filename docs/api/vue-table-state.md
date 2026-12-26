@@ -1086,29 +1086,56 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 
 #### `ExportRowsOptions`
 
-| Option       | Default        | Meaning                                                                                                                                                          |
-| ------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`    | `"visible"`    | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                                                |
-| `format`     | `"csv"`        | `"rows"` returns lists of values, for another kind of file                                                                                                       |
-| `filename`   | `"export.csv"` | The name of the file                                                                                                                                             |
-| `csv`        | —              | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                                           |
-| `formatters` | —              | A function for a column: `{ total: (value, column, row) => … }`. `undefined` keeps the usual value                                                               |
-| `formatCell` | —              | The same for all others                                                                                                                                          |
-| `pageSize`   | `500`          | Rows per request                                                                                                                                                 |
-| `maxRows`    | all            | Stops after so many rows                                                                                                                                         |
-| `signal`     | —              | An `AbortSignal`. When it aborts, the request in flight is cancelled, and the promise rejects at once with an `ExportAbortError`, whose `name` is `"AbortError"` |
-| `onProgress` | —              | `(done, total?)`                                                                                                                                                 |
+| Option        | Default     | Meaning                                                                                                                                                                             |
+| ------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`     | `"visible"` | A list of paths, in their order. Without it, extra columns of your page are left out unless `formatters` has them                                                                   |
+| `format`      | `"csv"`     | `"xlsx"` writes an [Excel file](/tables/export#excel), whose code is loaded with the first one. `"rows"` returns lists of values, for another kind of file                          |
+| `filename`    | `"export"`  | The name of the file; the ending is added                                                                                                                                           |
+| `content`     | `"rows"`    | With `"xlsx"`: `"groups"` of the table's `grouping`, or `"both"`                                                                                                                    |
+| `totals`      | `false`     | With `"xlsx"`: [the totals](/tables/export#totals) below the rows                                                                                                                   |
+| `filters`     | `false`     | With `"xlsx"`: a sheet with [the user's filters](/tables/export#filters)                                                                                                            |
+| `maxGroups`   | `2000`      | With the groups: how many at most                                                                                                                                                   |
+| `csv`         | —           | [`CsvOptions`](/api/ui-table#tocsv), such as `{ bom: true }` for Excel                                                                                                              |
+| `formatters`  | —           | A function for a column: `{ total: (value, column, row) => … }`. It returns a value, a `Date` or [`{ value, format }`](/api/ui-table#createxlsx); `undefined` keeps the usual value |
+| `formatCell`  | —           | The same for all others                                                                                                                                                             |
+| `pageSize`    | `1000`      | Rows per request                                                                                                                                                                    |
+| `concurrency` | `3`         | Requests at the same time, after the first one                                                                                                                                      |
+| `maxRows`     | all         | Stops after so many rows                                                                                                                                                            |
+| `signal`      | —           | An `AbortSignal`. When it aborts, all requests on their way are cancelled, and the promise rejects at once with an `ExportAbortError`, whose `name` is `"AbortError"`               |
+| `onProgress`  | —           | `(done, total?)`                                                                                                                                                                    |
 
 ```typescript
 type ExportResult =
   | (ExportResultBase & { format: "csv"; csv: string; filename: string })
+  | (ExportResultBase & ExcelExport & { format: "xlsx"; filename: string })
   | (ExportResultBase & { format: "rows"; rows: ExportScalar[][] });
 
-/** Gives the file to the user, for `format: "csv"`. `false` where there is no browser. */
+interface ExportResultBase {
+  /** The labels, and the paths. With the groups alone those of the groups, without paths. */
+  columns: string[];
+  columnPaths: string[];
+  rowCount: number;
+  total?: number;
+}
+
+interface ExcelExport {
+  file: Blob;
+  /** Texts longer than a cell can hold: they end with "…". */
+  cutTexts: number;
+  /** With the groups: how many there are in the file, and whether there are more. */
+  groupCount?: number;
+  hasMoreGroups?: boolean;
+}
+
+/** Why there is no file, for a message to the user. A request that failed has its own error. */
+class ExportError extends Error {
+  readonly code: ExportErrorCode;
+}
+type ExportErrorCode = "tooManyRows" | "writerNotLoaded";
+
+/** Gives a CSV or Excel file to the user. `false` where there is no browser. */
 function downloadExport(result: ExportResult): boolean;
 ```
-
-Both kinds also have `columns`, the labels; `columnPaths`; `rowCount`; and `total`, if the server says it.
 
 ## Helpers
 
@@ -1138,6 +1165,7 @@ This package exports the types of its props and results. Those of columns, filte
 - **Filters**: `UnsupportedFilter`, `UnsupportedFilterReason`.
 - **Totals**: `TableGrouping`, `TableGroupingInput`, `GroupingField`, `GroupingTotal`, `GroupingSort`, `GroupStep`, `TotalEntry` ([Groups and totals](/api/ui-table#tablegrouping)).
 - **Views**: `PresetSnapshot`, `PresetSnapshotWire`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `SystemPreset`, `SystemPresetInput`, `UserConfData` ([Presets & Preferences](/api/ui-table-presets)); `ActivePresetView`, the type of `activePreset`.
+- **Export**: `XlsxCell`, `XlsxValue`, `XlsxFormat`: what a [formatter](/tables/export#formatters) returns ([`createXlsx`](/api/ui-table#createxlsx)).
 - **Export**: `ExportResultBase`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`.
 
 ## For adapters {#for-adapters}

@@ -104,6 +104,10 @@ The button is yours with Vue `#overflow-trigger="{ activeCount, open }"`, React 
 
 Totals per group (`label`, `bar`, `pageSize`, `@open-rows` / `onOpenRows`) and the totals over all rows (`totals`), in a table with `grouping`: [totals.md](totals.md).
 
+## `<AsExportButton>`
+
+All rows as an Excel or CSV file, with progress and cancel: [export.md](export.md).
+
 ## One import per file
 
 `@atscript/vue-table/as-cell-date` (default export), `@atscript/react-table/as-cell-date` (named). In Vue `AsActionFormDialog` exists only as `@atscript/vue-table/as-action-form-dialog`, as it brings the form package.

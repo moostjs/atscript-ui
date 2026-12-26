@@ -232,6 +232,22 @@ The totals over all rows, as [large numbers](/tables/totals#numbers).
 
 The default slot replaces the content of one number. It gets `label`, `fn`, `lines`, `lineCount`, `loading`, `total` and `column` of a [`TotalNumber`](/api/vue-table-state#usetabletotals).
 
+### `<AsExportButton>` {#asexportbutton}
+
+Exports all rows and saves the file: a button with its progress, and "Cancel" beside it. Guide: [Export](/tables/export).
+
+| Prop                                                                                                                                        | Default | Meaning                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
+| `format`                                                                                                                                    | `"csv"` | `"csv"` or `"xlsx"`                                                                    |
+| `filename`, `columns`, `content`, `totals`, `filters`, `maxGroups`, `csv`, `formatters`, `formatCell`, `pageSize`, `concurrency`, `maxRows` |         | The [options of `exportRows`](/api/vue-table-state#usetableexport), read at each start |
+
+| Event      | Gets                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `exported` | The [`ExportResult`](/api/vue-table-state#usetableexport), when the file was given to the browser |
+| `error`    | The error. The button says it by itself. A cancel is none                                         |
+
+The default slot replaces the text of the button. It gets `running`, `text` (`"3,000 of 12,345 rows"`, empty before the first answer) and `part`, how far it is in percent.
+
 ### `<AsChart>` {#aschart}
 
 A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.

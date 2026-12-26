@@ -210,6 +210,21 @@ The totals over all rows, as [large numbers](/tables/totals#numbers).
 | `children`  | ours                    | A function that gets one [`TotalNumber`](/api/react-table-state#usetabletotals) and returns its content |
 | `className` | —                       | For the outer element, next to our class                                                                |
 
+### `<AsExportButton>` {#asexportbutton}
+
+Exports all rows and saves the file: a button with its progress, and "Cancel" beside it. Guide: [Export](/tables/export).
+
+| Prop                                                                                                                                        | Default  | Meaning                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`                                                                                                                                    | `"csv"`  | `"csv"` or `"xlsx"`                                                                                                                                              |
+| `filename`, `columns`, `content`, `totals`, `filters`, `maxGroups`, `csv`, `formatters`, `formatCell`, `pageSize`, `concurrency`, `maxRows` |          | The [options of `exportRows`](/api/react-table-state#usetableexport), read at each start                                                                         |
+| `onExported`                                                                                                                                | —        | Gets the [`ExportResult`](/api/react-table-state#usetableexport), when the file was given to the browser                                                         |
+| `onError`                                                                                                                                   | —        | Gets the error. The button says it by itself. A cancel is none                                                                                                   |
+| `children`                                                                                                                                  | "Export" | The text of the button, or a function that gets `running`, `text` (`"3,000 of 12,345 rows"`, empty before the first answer) and `part`, how far it is in percent |
+| `className`                                                                                                                                 | —        | For the outer element, next to our class                                                                                                                         |
+
+For buttons of your own: [`useAsExportButton()`](/api/react-table-state#useasexportbutton).
+
 ### `<AsChart>` {#aschart}
 
 A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
