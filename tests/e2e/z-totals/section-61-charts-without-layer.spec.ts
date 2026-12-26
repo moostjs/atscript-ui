@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { type Page, expect, test } from "../fixtures";
 import { chartOf, gotoSales, kind, point, settled } from "./sales-page";
 
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
 const PACKAGES = resolve(import.meta.dirname, "../../../packages");
 const CSS_FILES = [

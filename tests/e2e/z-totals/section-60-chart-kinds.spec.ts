@@ -16,7 +16,7 @@ import {
   shownIn,
 } from "./sales-page";
 
-test.use({ timezoneId: "UTC" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
 const chosen = (chart: Locator) => points(chart, { selected: true });
 const slices = (chart: Locator) => chart.locator("path.as-chart-slice");
