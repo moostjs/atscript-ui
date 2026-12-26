@@ -577,15 +577,24 @@ interface KpiTargetFor {
   /** The currency that shows; `undefined` for a number without one. */
   currency: string | undefined;
   unit: string | undefined;
-  /** The period in milliseconds, `end` is the first moment after it. A running one ends now. */
+  /**
+   * The period in milliseconds, `end` is the first moment after it. A running one ends now. Missing
+   * without a single period.
+   */
   start: number | undefined;
   end: number | undefined;
+  /** The number covers the time from `start` to `end`, or without them all time. `false`: not sure. */
+  isPeriodKnown: boolean;
   /** What the user has filtered, by field. */
   filters: FieldFilters;
+  /** What the user has searched for, or `""`. */
+  search: string;
+  /** The address limits the rows by conditions that are not in `filters`. */
+  hasOtherConditions: boolean;
 }
 ```
 
-A `target` that is not needed for every currency or filter returns nothing: [A target](/tables/kpis#target). [`UiStatusAnswer`](/api/vue-table#cellstatusmap) is what a status of a cell can be, too.
+A `target` returns nothing where it does not fit the rows, such as those of one country: [When there is no target](/tables/kpis#no-target). While `isPeriodKnown` is `false`, `better` gives a target no color, only `status` does. [`UiStatusAnswer`](/api/vue-table#cellstatusmap) is what a status of a cell can be, too.
 
 #### `UseTableKpisReturn` {#kpi}
 
@@ -611,7 +620,11 @@ interface Kpi {
   column: ColumnDef | undefined;
   /** `"Revenue"`. Empty until the table knows its fields, unless the tile has a `label`. */
   label: string;
-  /** `"EUR"`, `"all currencies"`; empty when the table has only one. */
+  /**
+   * `"EUR"`. For a number without a currency `"all currencies"`; the name when a filter leaves only
+   * one; after a filter on the currency those that are left, `"EUR, USD"`, or empty when that is long.
+   * Empty when the table has only one.
+   */
   refText: string;
   /** `"€302,290"`, or `"–"` for no value; empty before the first number. */
   text: string;
@@ -630,7 +643,7 @@ interface Kpi {
   loading: { number: boolean; change: boolean; line: boolean };
 }
 interface KpiChange {
-  /** `"+3.2%"`, `"96%"` of a target, `"+€1,234.00"` from zero; empty when there is only a `note`. */
+  /** `"+3.2%"`, `"-100%"` when nothing is left, else at most `"<-99%"`; `"96%"` of a target, `"+€1,234.00"` from zero; empty when there is only a `note`. */
   text: string;
   /** With its word, for a screen reader. `undefined`: grey, without an icon. */
   status: { status: UiStatus; text: string } | undefined;

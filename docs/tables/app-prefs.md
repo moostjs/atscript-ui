@@ -118,8 +118,8 @@ above, `appearance` for your theme ([dark mode](https://vunor.atscript.dev/guide
 comes back and `save()` rejects. All components with the same app and `url` share the settings and one request. When the
 server answers `401`, `403` or `404`, `available` is `false`: hide the controls then.
 
-On a page that a server has rendered, `prefs` is `{}` until the page is hydrated, as on the server. The stored settings
-follow at once.
+If a server renders your page, `prefs` is `{}` there, and in the browser until the page is hydrated. The stored settings
+follow at once. So give each setting a default, as `prefs.language ?? "en"` above.
 
 ## On a shared computer {#privacy}
 

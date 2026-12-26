@@ -188,7 +188,7 @@ export const revenue: KpiTile = {
 
 :::
 
-- It gets `value`, `before`, `change` and `target`. A `change` of `0.032` is +3.2%; it is `null` when there is [no percentage](#no-percentage).
+- It gets `value`, `before`, `change` and `target`. A `change` of `0.032` is +3.2%, and one of `-1` is -100%: nothing is left; it is `null` when there is [no percentage](#no-percentage).
 - **Amounts are in the main unit**, euros and not cents, also for an [amount stored in cents](./cells#numbers).
 - It is asked when there is something to judge by: a number of before, or a target.
 
@@ -205,9 +205,14 @@ import type { KpiTargetFor, KpiTile } from "@atscript/vue-table";
 const DAY = 24 * 60 * 60 * 1000;
 
 // We plan 1,100 euros a day, in all countries together.
-function plan({ currency, start, end, filters }: KpiTargetFor) {
-  const isAll = Object.keys(filters).every((field) => ["soldAt", "currency"].includes(field));
-  if (!isAll || currency !== "EUR" || !start || !end) return undefined;
+function plan(of: KpiTargetFor) {
+  const { currency, start, end } = of;
+  const isPart =
+    Object.keys(of.filters).some((field) => !["soldAt", "currency"].includes(field)) ||
+    of.search !== "" ||
+    of.hasOtherConditions;
+  if (isPart || currency !== "EUR") return undefined;
+  if (!of.isPeriodKnown || !start || !end) return undefined;
   return ((end - start) / DAY) * 1_100;
 }
 
@@ -225,9 +230,14 @@ import type { KpiTargetFor, KpiTile } from "@atscript/react-table";
 const DAY = 24 * 60 * 60 * 1000;
 
 // We plan 1,100 euros a day, in all countries together.
-function plan({ currency, start, end, filters }: KpiTargetFor) {
-  const isAll = Object.keys(filters).every((field) => ["soldAt", "currency"].includes(field));
-  if (!isAll || currency !== "EUR" || !start || !end) return undefined;
+function plan(of: KpiTargetFor) {
+  const { currency, start, end } = of;
+  const isPart =
+    Object.keys(of.filters).some((field) => !["soldAt", "currency"].includes(field)) ||
+    of.search !== "" ||
+    of.hasOtherConditions;
+  if (isPart || currency !== "EUR") return undefined;
+  if (!of.isPeriodKnown || !start || !end) return undefined;
   return ((end - start) / DAY) * 1_100;
 }
 
@@ -239,9 +249,23 @@ export const revenue: KpiTile = { total: "revenue", better: "more", target: plan
 It is a function, as a target belongs to a period, a currency and a choice of rows:
 
 - **`start` and `end` are the period in milliseconds.** A period that still runs ends now, so on 9 October the plan above asks for nine days of October, not for 31. Both are missing when the filter is no single period.
-- **`filters` are those of the user.** The target of the whole company says nothing once somebody has chosen France.
-- **Return nothing when there is no target.** The tile then shows the change, if you `compare`.
 - `better` and `tolerance` work as above: with `better: "more"`, 96% is yellow and 94% is red.
+
+### When there is no target {#no-target}
+
+**Return nothing whenever your target does not fit the rows.** The tile then shows the change, if you `compare`. A target of the whole company fits only all of its sales. With the filter "France", or a search for "bike", it would say "8% of the target", in red, and nothing is wrong. The function hears of all that leaves rows out:
+
+| It gets              | Return nothing when                                                                                                                                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`            | the user has filtered a field that your target does not know, such as the country. A click in a chart is a filter, too                                                                                                                                      |
+| `search`             | it is not `""`: the user has searched                                                                                                                                                                                                                       |
+| `hasOtherConditions` | it is `true`: the address has [conditions that no field can hold](./custom-conditions), so they are not in `filters`. The [filters of your page](./forced-scope) do not count: you know them                                                                |
+| `currency`           | it is another one than that of your target                                                                                                                                                                                                                  |
+| `isPeriodKnown`      | it is `false`: the tiles cannot tell which time the number covers. That is so for several periods, one without a beginning, one that is still to come and has no end, one that another filter cuts, and any filter or search in a table without a timestamp |
+
+**When the period is not known, a target has no color.** The tile says "31% of the target", but in grey: 31% of a year can be a good month. Only a [`status`](#better) of yours gives it a color then.
+
+`isPeriodKnown` is `true` without any filter on the date, and `start` and `end` are missing: the number is that of all time.
 
 ## Choose a tile for the charts {#choose}
 
@@ -308,7 +332,7 @@ It works the other way too: a [click in a chart](./charts#click) filters the pag
 - It starts with the currency that most rows have.
 - A currency without rows under the filter stays in its place, but cannot be chosen. If it was the chosen one, the tiles show another until the filter goes.
 - More than five currencies are a list in place of buttons.
-- **A number without a currency counts all rows**, whatever the switch says. The tile "Sales" says so: "all currencies".
+- **A number without a currency counts all rows**, whatever the switch says. The tile "Sales" says so: "all currencies". When a filter leaves only one, it says "EUR". When a filter on the currency leaves several, it says "EUR, USD", or nothing if the names are too long for the tile.
 
 All currencies side by side are in the line "Total" of the [table with totals](./totals#currencies). Units, such as kilograms and pieces, work in the same way.
 
