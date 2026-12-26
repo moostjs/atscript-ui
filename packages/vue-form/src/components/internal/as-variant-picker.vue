@@ -13,6 +13,8 @@ const props = defineProps<{
   /** The path of the union: the section of the variant picked is opened. */
   path?: string;
   disabled?: boolean;
+  /** Attributes of the button, where it is the control of the field: a fixed value has no input. */
+  control?: Record<string, unknown>;
 }>();
 
 const { t } = useAsTexts();
@@ -39,6 +41,7 @@ function onSelectVariant(ctx: TAsUnionContext, index: number) {
 <template>
   <div ref="dropdownRef" class="as-dropdown">
     <button
+      v-bind="control"
       type="button"
       class="as-variant-trigger"
       :disabled="disabled"
