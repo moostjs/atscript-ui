@@ -14,6 +14,8 @@ const props = defineProps<AsChartDrawingProps>();
 
 /** Of the radius. */
 const HOLE = 0.64;
+/** The radius is 50. A real gap: nobody tells us the colour behind it. */
+const GAP = 1.2;
 /** The theme has so many. */
 const COLORS = 8;
 
@@ -30,7 +32,7 @@ const { t } = useAsTexts();
 
 const slices = computed(() => {
   const byKey = new Map(points.value.map((point) => [point.key, point]));
-  const all = chartSlices(points.value, props.type === "donut" ? HOLE : undefined);
+  const all = chartSlices(points.value, props.type === "donut" ? HOLE : 0, GAP);
   return all.map(({ key, path }) => ({ key, path, point: byKey.get(key)! }));
 });
 const named = computed(() => points.value.filter((point) => !point.isRest));

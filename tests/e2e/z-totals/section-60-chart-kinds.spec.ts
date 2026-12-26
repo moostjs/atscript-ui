@@ -1,14 +1,22 @@
 // Section 60: a line, its trend, a donut and a pie on the page "Sales", read-only. The same file for
 // Vue and React.
 
-import { type Locator, type Page, expect, test } from "../fixtures";
+import { type Locator, expect, test } from "../fixtures";
 import { authFileFor, MOBILE_VIEWPORT, pillByLabel } from "../helpers";
-import { amount, bars, chartOf, gotoSales, groupsAt, point, settled, shownIn } from "./sales-page";
+import {
+  amount,
+  bars,
+  chartOf,
+  gotoSales,
+  groupsAt,
+  kind,
+  point,
+  settled,
+  shownIn,
+} from "./sales-page";
 
 test.use({ timezoneId: "UTC" });
 
-const kind = (page: Page, by: "month" | "country", name: string): Locator =>
-  page.getByRole("group", { name: `Chart by ${by}` }).getByRole("button", { name });
 const chosen = (chart: Locator) => chart.getByRole("option", { selected: true });
 const slices = (chart: Locator) => chart.locator("path.as-chart-slice");
 const hole = (chart: Locator) => chart.locator(".as-chart-hole");
@@ -132,6 +140,20 @@ test("60.3 a donut with the keyboard alone", async ({ page, browserName }) => {
   await expect(point(country, "empty")).toBeFocused();
 });
 
+test("60.3b after a click and a focus by script the arrow keys name the point and show the focus", async ({
+  page,
+}) => {
+  await gotoSales(page);
+  const country = chartOf(page, "country");
+  await kind(page, "country", "Donut").click();
+  await expect(slices(country)).toHaveCount(4);
+  await point(country, "DE").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(point(country, "FR")).toBeFocused();
+  await expect(hole(country)).toContainText("FR");
+  expect(await point(country, "FR").evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+});
+
 test("60.4 a pie names the point in its head; “Others” is grey, last and not to be chosen", async ({
   page,
 }) => {
@@ -212,3 +234,37 @@ for (const [width, height] of [
     await context.close();
   });
 }
+
+test("60.7 on a phone the numbers stay in their rows when a choice takes the widest amount away", async ({
+  page,
+}) => {
+  await page.setViewportSize(MOBILE_VIEWPORT);
+  await gotoSales(page);
+  const numbers = page.getByTestId("sales-numbers");
+  // As with larger amounts or another font: the francs leave no room for a second number.
+  await numbers.evaluate((el) => {
+    for (const value of el.querySelectorAll("dd")) value.style.letterSpacing = "0.08em";
+  });
+  const places = () =>
+    numbers
+      .locator(".as-numbers-item")
+      .evaluateAll((items) =>
+        items
+          .map(
+            (item) =>
+              [item.getBoundingClientRect(), item.parentElement!.getBoundingClientRect()] as const,
+          )
+          .map(([item, all]) => [item.x - all.x, item.y - all.y, item.width].map(Math.round)),
+      );
+  const before = await places();
+  expect(before[1]![1]).toBeGreaterThan(before[0]![1]!);
+  const country = chartOf(page, "country");
+  await point(country, "DE").click();
+  await expect.poll(() => groupsAt(page, 0)).toEqual(["DE"]);
+  await settled(page);
+  await expect(numbers.locator("dd").first()).not.toContainText("CHF");
+  expect(await places()).toEqual(before);
+  await point(country, "DE").click();
+  await expect(numbers.locator("dd").first()).toContainText("CHF");
+  expect(await places()).toEqual(before);
+});

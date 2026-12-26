@@ -85,6 +85,9 @@ export const amount = (text: string): number => Number(text.replace(/[^\d.-]/gu,
 
 export const chartOf = (page: Page, by: "month" | "country"): Locator =>
   page.getByTestId(`sales-chart-${by}`);
+/** The button of the demo that draws it in another way. */
+export const kind = (page: Page, by: "month" | "country", name: string): Locator =>
+  page.getByRole("group", { name: `Chart by ${by}` }).getByRole("button", { name });
 export const point = (chart: Locator, name: string): Locator =>
   chart.getByRole("option", { name: new RegExp(`^${name}:`, "u") });
 /** The points as they are read: `FR: €240,777.32`. */

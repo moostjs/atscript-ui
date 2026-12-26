@@ -21,7 +21,7 @@ defineSlots<{
   default?: (
     props: Pick<
       TotalNumber,
-      "total" | "column" | "label" | "fn" | "lines" | "lineCount" | "loading"
+      "total" | "column" | "label" | "fn" | "lines" | "lineCount" | "roomLines" | "loading"
     >,
   ) => unknown;
 }>();
@@ -58,10 +58,15 @@ useKeptFocus(useTemplateRef<HTMLElement>("root"));
         :fn="number.fn"
         :lines="number.lines"
         :line-count="number.lineCount"
+        :room-lines="number.roomLines"
         :loading="number.loading"
       >
         <dt class="as-numbers-label"><AsTotalLabel :total="number" /></dt>
-        <dd class="as-numbers-value" :style="{ '--as-numbers-lines': number.lineCount }">
+        <dd
+          class="as-numbers-value"
+          :data-room="number.roomLines.join('\n')"
+          :style="{ '--as-numbers-lines': number.lineCount }"
+        >
           <span
             v-if="number.loading"
             class="as-numbers-line as-numbers-line-loading"

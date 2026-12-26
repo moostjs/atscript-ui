@@ -118,14 +118,16 @@ describe("AsNumbers", () => {
       [...container.querySelectorAll<HTMLElement>("dd")].map((value) =>
         value.style.getPropertyValue("--as-numbers-lines"),
       );
-    expect(room()).toEqual(["2", "1"]);
+    const width = () => container.querySelector("dd")!.dataset.room;
+    const all = lines(container)[0]!.slice(1).join("\n");
+    expect([room(), width()]).toEqual([["2", "1"], all]);
     table.setFieldFilter("country", eq("FR"));
     await typed();
     expect(lines(container)[0]).toEqual(["Revenue", "€892.00"]);
-    expect(room()).toEqual(["2", "1"]);
+    expect([room(), width()]).toEqual([["2", "1"], all]);
     table.setFieldFilter("currency", eq("EUR"));
     await typed();
-    expect(room()).toEqual(["1", "1"]);
+    expect([room(), width()]).toEqual([["1", "1"], "€892.00"]);
   });
 
   it("has totals of its own, and shows them as the app does", async () => {
