@@ -3,7 +3,8 @@ import type { FilterExpr } from "@uniqu/core";
 import type { ColumnWidthsMap } from "../columns/column-widths";
 import type { FilterCondition, FieldFilters } from "../filters/filter-types";
 
-export type ConfigTab = "columns" | "filters" | "sorters";
+/** A tab of the settings dialog; `"groups"` only on a table with a grouping. */
+export type ConfigTab = "columns" | "filters" | "sorters" | "groups";
 
 /**
  * Framework-agnostic table state data.

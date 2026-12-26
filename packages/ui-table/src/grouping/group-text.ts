@@ -16,7 +16,8 @@ import type { TotalEntry } from "./totals-query";
 
 /**
  * The text of a group: a period in words (`March 2026`, `Q1 2026`, a week with its first day), any
- * other value as the cells of its column show it, and the empty group by the UI text for "empty".
+ * other value as the cells of its column show it. The rows without a value and those with the text
+ * `""` are two groups, each with a UI text of its own.
  */
 export function groupText(
   step: GroupStep,
@@ -25,8 +26,10 @@ export function groupText(
 ): string {
   const { value, period } = step;
   const t = opts.t ?? getUiTexts().t;
-  if (value === null || value === undefined || value === "") return t("UI_FILTER_EMPTY");
-  if (!period) return (column && valueText(column, value, opts)) || str(value);
+  if (value === null || value === undefined) return t("UI_FILTER_EMPTY");
+  if (!period) {
+    return (column && valueText(column, value, opts)) || str(value) || t("UI_GROUP_EMPTY_TEXT");
+  }
 
   const day = parseTemporal(value);
   if (day?.kind !== "day" && day?.kind !== "minute") return str(value);

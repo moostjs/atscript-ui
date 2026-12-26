@@ -51,6 +51,16 @@
         "default": "./dist/csv.cjs"
       }
     },
+    "./grouping": {
+      "import": {
+        "types": "./dist/grouping.d.mts",
+        "default": "./dist/grouping.mjs"
+      },
+      "require": {
+        "types": "./dist/grouping.d.cts",
+        "default": "./dist/grouping.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

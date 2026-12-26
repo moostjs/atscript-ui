@@ -5,6 +5,7 @@ import { groupText, totalText } from "./group-text";
 
 const TEXTS: Record<string, string> = {
   UI_FILTER_EMPTY: "empty",
+  UI_GROUP_EMPTY_TEXT: "(empty text)",
   UI_GROUP_WEEK: "Week of {date}",
   UI_GROUP_QUARTER: "Q{quarter} {year}",
   UI_YES: "Yes",
@@ -40,7 +41,8 @@ describe("groupText", () => {
     expect(text("de", { options: [{ key: "de", label: "Germany" }] })).toBe("Germany");
     expect(text(true, { type: "boolean" })).toBe("Yes");
     expect(text(0, { type: "number" })).toBe("0");
-    expect(text("", {})).toBe("empty");
+    expect(text("", {})).toBe("(empty text)");
+    expect(text(null, {})).toBe("empty");
     expect(text("C1", { valueLabel: { path: "name", arrangement: "textKey" } })).toBe("C1");
   });
 });

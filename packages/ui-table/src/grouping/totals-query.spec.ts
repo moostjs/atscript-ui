@@ -215,4 +215,26 @@ describe("a database that names one group differently in two answers", () => {
     );
     expect(twice).toEqual({ texts: { a: "3 EUR", b: "" }, filters: [{ city: "a" }] });
   });
+
+  // WHY: Node refuses an address that makes the headers longer than 16 KB.
+  it("long names are asked for in several queries, each short enough for an address", async () => {
+    const names = Array.from({ length: 50 }, (_, i) => `${i} ${"ä".repeat(100)}`);
+    const sent: AggregateQuery[] = [];
+    const { groups } = await loadTotals(
+      source,
+      input({ totals: [REVENUE], by: { field: "city" }, limit: 50 }),
+      async (query) => {
+        sent.push(query);
+        if (sent.length === 1) return names.map((city) => ({ city }));
+        const { $in } = (query.filter as { city: { $in: string[] } }).city;
+        return $in.map((city) => row(city, "EUR", city.split(" ")[0]!));
+      },
+    );
+    expect(groups.map((g) => g.totals["sum(revenue)"]![0]!.value)).toEqual(
+      names.map((_, i) => `${i}`),
+    );
+    const lengths = sent.slice(1).map((q) => encodeURIComponent(JSON.stringify(q.filter)).length);
+    expect(lengths.length).toBeGreaterThan(2);
+    expect(Math.max(...lengths)).toBeLessThan(5000);
+  });
 });

@@ -3,6 +3,7 @@ import {
   mergeFilters,
   splitDecimalString,
   stableValueKey,
+  str,
   type ColumnDef,
   type TableDef,
 } from "@atscript/ui";
@@ -377,6 +378,7 @@ function numberText(text: string): string {
  * Loads one level of groups, or without `by` the line over all rows; `run` sends a query
  * (`client.aggregate`). An amount is never left out: where the database names a group differently in
  * two answers and it is not certain which one it is, the groups in question are asked one by one.
+ * Groups with very long names are asked for in several queries.
  */
 export async function loadTotals(
   source: TotalsSource,
@@ -400,8 +402,31 @@ export async function loadTotals(
   if (names.size < page.groups.length && input.settled?.length) {
     return loadTotals(source, { ...input, settled: undefined }, run);
   }
-  for (const group of plan.addRest(page.groups, await ask(page.groups))) {
-    plan.addRest([group], await ask([group]));
-  }
+  await Promise.all(
+    addressParts(page.groups).map(async (groups) => {
+      for (const group of plan.addRest(groups, await ask(groups))) {
+        plan.addRest([group], await ask([group]));
+      }
+    }),
+  );
   return page;
+}
+
+/** The names of the groups stand in the address, and servers refuse one of 16 KB with its headers. */
+const MAX_NAMES_LENGTH = 4000;
+
+/** `groups` in parts whose names, written in an address, are not too long together. */
+function addressParts(groups: readonly TotalsGroup[]): TotalsGroup[][] {
+  const parts: TotalsGroup[][] = [];
+  let length = Infinity;
+  for (const group of groups) {
+    const own = encodeURIComponent(str(group.path.at(-1)!.value)).length + 3;
+    if (length + own > MAX_NAMES_LENGTH) {
+      parts.push([]);
+      length = 0;
+    }
+    parts.at(-1)!.push(group);
+    length += own;
+  }
+  return parts;
 }
