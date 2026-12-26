@@ -170,10 +170,13 @@ export interface FormDef<TData = unknown> {
 
 /** One branch of a union type — used by union fields and union array items. */
 export interface FormUnionVariant {
-  /** Display label — from @meta.label or auto-generated (e.g. "1. String") */
+  /**
+   * Display label — from `@meta.label`, for a {@link fixedValue} from `@ui.literalLabel`, or
+   * auto-generated (e.g. "1. String")
+   */
   label: string;
   /**
-   * The `@meta.label` text `label` ends with. Translate it at render time
+   * The declared text `label` ends with. Translate it at render time
    * (`userText`) — a definition is built once for every locale and for texts
    * a server already translated.
    */
@@ -192,6 +195,11 @@ export interface FormUnionVariant {
   itemField?: FormFieldDef;
   /** Design type for primitive variants ('string', 'number', 'boolean') */
   designType?: string;
+  /**
+   * The only value of this variant (`'not_yet'` in `string.day | 'not_yet'`): choosing the variant
+   * is all there is to do, so show no input for it. `undefined` for every other variant.
+   */
+  fixedValue?: string | number | boolean;
 }
 
 /** Extended field def for array-typed fields. */

@@ -10,6 +10,7 @@ import {
 } from "../../hooks";
 import { cx } from "../../class-names";
 import { AsFieldScope } from "../as-field-scope";
+import { AsFieldShell } from "./as-field-shell";
 import { lockedOf } from "../internal/as-structure";
 import { VariantMenu } from "../internal/as-variant-picker";
 import { hiddenStyle } from "../internal/hidden-style";
@@ -25,9 +26,14 @@ export function AsUnion(props: AsComponentProps) {
   if (optional && !union.isSet && !union.editing) {
     return <NoVariant {...props} name={name} union={union} />;
   }
+  // A fixed value has no input: the shell without one, unless its type names a component.
+  const isFixed = union.variants[currentIndex]?.fixedValue !== undefined;
+  const maps = { components, types: isFixed ? undefined : types };
   const Variant =
     innerField &&
-    (resolveComponent(innerField, { components, types }) as AsFieldComponent | undefined);
+    ((resolveComponent(innerField, maps) ?? (isFixed ? AsFieldShell : undefined)) as
+      | AsFieldComponent
+      | undefined);
   if (!Variant) return null;
   const required = isFieldRequired(field, { readonly: !!readonly, variant: innerField });
   return (

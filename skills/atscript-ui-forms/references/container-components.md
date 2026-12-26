@@ -271,6 +271,7 @@ const fields = isSet && innerField && isObjectField(innerField) && (
 ```
 
 - A shape that is a single value (`string | number`): `<AsField>` with `innerField`.
+- A shape that is one fixed value (`'not_yet'`) has a `fixedValue` in its variant (`variants[currentIndex]?.fixedValue !== undefined`, in Vue `unionField.value?.unionVariants[localUnionIndex.value]`): show no input, `changeVariant` has written the value.
 - Name of a shape: `variantLabel(variant, t, texts)` with `t` of `useAsLocale()` and `useAsModelTexts()` (in Vue call its result: `texts()`). It is "1. Card": `.replace(/^\d+\. /, "")`.
 
 ## A tuple

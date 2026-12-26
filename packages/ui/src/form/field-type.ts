@@ -1,5 +1,5 @@
 import { amountOf } from "@atscript/db/meta";
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type { TAtscriptAnnotatedType, TAtscriptTypeFinal } from "@atscript/typescript/utils";
 import {
   DB_UNIT,
   DB_UNIT_REF,
@@ -17,6 +17,12 @@ import { soleValueMember } from "./db-column";
 
 /** Known atscript primitive extension tags that map directly to field types. */
 const UI_TAGS = new Set(["action", "paragraph", "select", "radio", "checkbox"]);
+
+/** The only value of a literal type (`'not_yet'`, `3`); `undefined` for any other type. */
+export const fixedValueOf = ({ type }: TAtscriptAnnotatedType) =>
+  type.kind === ""
+    ? ((type as TAtscriptTypeFinal).value as string | number | boolean | undefined)
+    : undefined;
 
 /** The field types that edit a date or a time of day. */
 const DATE_INPUT_TYPES = new Set(["date", "datetime", "time"]);

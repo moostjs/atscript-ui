@@ -8,6 +8,7 @@ import { useAsDropdown } from "../../composables/use-as-dropdown";
 import { useAsTypeMap } from "../../composables/use-as-type-map";
 import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow";
 import { COMPONENTS_KEY, UNION_CONTEXT_KEY } from "../../composables/internal-keys";
+import AsFieldShell from "./as-field-shell.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
 
@@ -45,9 +46,11 @@ if (unionCtx) provide(UNION_CONTEXT_KEY, unionCtx);
 // The variant's component in the order a field's is resolved (`resolveComponent`).
 const variantComponent = computed(() => {
   const inner = innerField.value;
-  return inner
-    ? resolveComponent(inner, { components: components?.value, types: types.value })
-    : undefined;
+  if (!inner) return undefined;
+  // A fixed value has no input: the shell without one, unless its type names a component.
+  const isFixed = unionField.value?.unionVariants[localUnionIndex.value]?.fixedValue !== undefined;
+  const maps = { components: components?.value, types: isFixed ? undefined : types.value };
+  return resolveComponent(inner, maps) ?? (isFixed ? AsFieldShell : undefined);
 });
 // What the variant's input writes when emptied: an optional union is unset; a required one
 // holds the variant's own empty value (`""` for a text variant, else `null`).

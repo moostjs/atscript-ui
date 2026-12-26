@@ -75,7 +75,27 @@ reference: string | number
 ```
 
 - **`string | null` is a union** in a form. For a field that may be empty write `note?: string`, which is a plain input.
-- **Fixed values are no union in the form:** `'open' | 'paid'` is [a dropdown](./choices).
+- **Fixed values alone are no union in the form:** `'open' | 'paid'` is [a dropdown](./choices).
+
+### A day or a word {#fixed-values}
+
+A shape can also be one fixed value, such as a word for "no day yet":
+
+```atscript
+@meta.label 'Not yet'
+export type NotYet = 'not_yet'
+
+export interface Delivery {
+    @meta.label 'Delivered on'
+    deliveredOn: string.day | NotYet
+}
+```
+
+The menu says "Date" and "Not yet". Choosing "Not yet" writes `"not_yet"`, and there is no input, because there is nothing to type. The day that was picked is there again after switching back.
+
+- **Its name** is the `@meta.label` of its type, else the value itself. `@ui.literalLabel 'not_yet', 'Still open'` at the field or the type wins over both.
+- **Several fixed values** are one entry each: `string.day | 'not_yet' | 'never'`.
+- **A stored `"not_yet"`** opens as this shape, also beside a `string`, which it is valid for too.
 
 ## Next steps
 

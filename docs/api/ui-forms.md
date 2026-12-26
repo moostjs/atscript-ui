@@ -149,7 +149,7 @@ interface FormUnionFieldDef extends FormFieldDef {
 
 ```typescript
 interface FormUnionVariant {
-  /** Its `@meta.label`, or a made name: `"1. String"`. */
+  /** Its `@meta.label` (of a fixed value first its `@ui.literalLabel`), or a made name: `"1. String"`. */
   label: string;
   /** The part of `label` that is your text, to translate it. */
   labelText?: string;
@@ -162,6 +162,8 @@ interface FormUnionVariant {
   itemField?: FormFieldDef;
   /** `"string"`, `"number"` or `"boolean"` of a single value. */
   designType?: string;
+  /** The only value of this shape: `"not_yet"` in `string.day | 'not_yet'`. It needs no input. */
+  fixedValue?: string | number | boolean;
 }
 ```
 
@@ -256,7 +258,7 @@ The buttons that a type declares with `@ui.form.action` or `@wf.action.withData`
 function detectUnionVariant(value: unknown, variants: FormUnionVariant[]): number;
 ```
 
-The index of the variant that a value is. A literal field, such as `kind: 'card'`, decides. Without one, it is the first variant that the value is valid for, else the one that fits best. `0` for no value. Guide: [Unions](/forms/unions#variant-detection).
+The index of the variant that a value is. A [fixed value](/forms/unions#fixed-values) or a literal field, such as `kind: 'card'`, decides. Without one, it is the first variant that the value is valid for, else the one that fits best. `0` for no value. Guide: [Unions](/forms/unions#variant-detection).
 
 ### `fieldsAlongPath()` {#fieldsalongpath}
 

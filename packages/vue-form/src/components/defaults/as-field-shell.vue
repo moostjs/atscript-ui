@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, useSlots } from "vue";
 import type { TAsComponentProps } from "../types";
 import { clearKeepingFocus, createFieldShell } from "@atscript/ui-core/form";
 import { useAsUnionVariant } from "../../composables/use-form-context";
@@ -57,6 +58,29 @@ const {
   placeholderDescribedBy,
 } = createFieldShell(props, editing);
 const { t } = useAsTexts();
+
+// A variant with one fixed value (`'not_yet'`): nothing to type, so the picker is the control of
+// the field. It can always be unset: there is no input to empty.
+const slots = useSlots();
+const isFixed = computed(
+  () => !slots.default && unionCtx?.variants[unionCtx.currentIndex.value]?.fixedValue !== undefined,
+);
+const showClear = computed(
+  () =>
+    showOptionalClear.value ||
+    (isFixed.value && !!props.optional && editable.value && !props.hideOptionalClear),
+);
+const labelId = computed(() => `${props.inputId}-label`);
+const pickerControl = computed(() =>
+  isFixed.value
+    ? {
+        id: props.inputId,
+        "aria-labelledby": labelParts.value ? `${labelId.value} ${props.inputId}` : undefined,
+        "aria-invalid": !!props.error || undefined,
+        "aria-describedby": props.ariaDescribedBy,
+      }
+    : undefined,
+);
 </script>
 
 <template>
@@ -71,11 +95,7 @@ const { t } = useAsTexts();
     <!-- Header row: label/header on left, action buttons on right -->
     <div
       v-if="
-        $slots.header ||
-        (labelParts && !chromeless) ||
-        showRemove ||
-        showOptionalClear ||
-        hasVariantPicker
+        $slots.header || (labelParts && !chromeless) || showRemove || showClear || hasVariantPicker
       "
       class="as-field-header-row"
     >
@@ -91,12 +111,18 @@ const { t } = useAsTexts();
           />
         </template>
         <template v-else-if="!chromeless">
-          <label v-if="labelParts" :for="inputId" class="as-field-label">
+          <component
+            :is="isFixed ? 'span' : 'label'"
+            v-if="labelParts"
+            :id="isFixed ? labelId : undefined"
+            :for="isFixed ? undefined : inputId"
+            class="as-field-label"
+          >
             {{ labelParts.base
             }}<span v-if="labelParts.suffix" class="as-field-label-index"
               >&nbsp;{{ labelParts.suffix }}</span
             >
-          </label>
+          </component>
         </template>
 
         <!-- Union variant picker — inline next to label -->
@@ -105,12 +131,13 @@ const { t } = useAsTexts();
           :union-context="unionCtx!"
           :path="path"
           :disabled="!editable"
+          :control="pickerControl"
         />
       </div>
 
-      <div v-if="showOptionalClear || showRemove" class="as-field-header-actions">
+      <div v-if="showClear || showRemove" class="as-field-header-actions">
         <AsOptionalClear
-          v-if="showOptionalClear"
+          v-if="showClear"
           @clear="clearKeepingFocus(() => onToggleOptional?.(false), focusFirst.rootRef.value)"
         />
         <AsRemoveBtn
@@ -133,7 +160,7 @@ const { t } = useAsTexts();
       :aria-describedby="placeholderDescribedBy"
     />
     <template v-else>
-      <div class="as-field-input-row" @focusin="onFocusin" @focusout="onFocusout">
+      <div v-if="!isFixed" class="as-field-input-row" @focusin="onFocusin" @focusout="onFocusout">
         <slot :input-id="inputId" :error-id="errorId" :desc-id="descId" />
       </div>
       <slot name="after-input" :desc-id="descId" />
