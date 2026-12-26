@@ -40,6 +40,7 @@ declare global {
     "emit.jsonSchema": boolean
     "emit.compiledValidator": boolean
     "db.table": string
+    "db.writeOnly": boolean
     "db.default": string | number | boolean
     "db.default.uuid": boolean
     "db.default.increment": boolean

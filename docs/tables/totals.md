@@ -290,7 +290,7 @@ If one level does not load, the message stands below its group, with "Try again"
 
 ## Next steps
 
-- [Charts](./charts): the same totals as bars, or as columns over time; a click filters the table
+- [Charts](./charts): the same totals as bars, columns, a line or a donut; a click filters the table
 - [Totals in Your Own Design](./own-totals): your own cards, lists and tables with these numbers
 - [Totals per Group](https://db.atscript.dev/api/aggregation) in Atscript DB: the same in your code on the server
 - [Links to a View](./url-links#groups): a link that opens the table with your groups

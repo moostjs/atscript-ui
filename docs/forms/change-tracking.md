@@ -208,7 +208,7 @@ Without `trackChanges`, `isDirty` is `false` and `getPatch()` gives `{}`: a Save
 
 :::
 
-Before the user leaves the page with unsaved changes, `isDirty` tells your router whether to ask: with a [navigation guard](https://router.vuejs.org/guide/advanced/navigation-guards.html) of Vue Router, or [`useBlocker`](https://reactrouter.com/api/hooks/useBlocker) of React Router.
+Before the user leaves the page with unsaved changes, `isDirty` tells your router whether to ask: [a few lines](./keep-unfinished#leave) with Vue Router or React Router. Or [keep the changes](./keep-unfinished) for the next time.
 
 ## Load the order later {#filling-the-container-after-mount}
 

@@ -108,6 +108,7 @@ No app yet? Start with the [Quick Start](/guide/quick-start).
 
 - [Change Tracking](./change-tracking): what has changed, discard, an update with the changes only
 - [Save and Conflicts](./saving-edits): two people, one record
+- [Keep Unfinished Work](./keep-unfinished): go on tomorrow, or after a reload
 - [Mark Changed Fields](./changed-marks): show what is not saved yet
 - [What the Patch Holds](./patch-rules): the exact rules
 
