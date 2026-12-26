@@ -100,19 +100,32 @@ it("with ranges a day stays a range", () => {
   }
 });
 
-it("a moment has no single day: without ranges it takes no filter, and has no picker", () => {
-  const kinds = ["isoDate", "timestamp", "date", "string", "number", "integer"] as const;
-  for (const valueKind of kinds) {
+it("a moment has no single day: no condition for it; a picker only where a pick is sent as it is", () => {
+  const picks = {
+    date: "2026-10-05",
+    isoDate: "2026-10-05T10:00:00Z",
+    timestamp: opts.now,
+    number: opts.now,
+    integer: opts.now,
+    string: "2026-10-05",
+  } as const;
+  const info = { url: "/t", targetField: "day" };
+  const sources = [{ distinct: { url: "/t", field: "day" } }, { valueHelpInfo: info }];
+  for (const [kind, pick] of Object.entries(picks)) {
     for (const type of ["text", "date", "datetime", "number"]) {
-      const over = { type, valueKind, distinct: { url: "/t", field: "day" } };
-      const column = day(["$eq", "$in"], over);
-      const { encoding, conditions } = columnFilter(column);
-      // A text or a number, or a day; the others are compared by a range.
-      const isPlain = !["epoch", "iso", "dateText"].includes(encoding!);
-      const at = `${valueKind} as ${type}`;
-      expect([at, conditions.includes("eq")]).toEqual([at, isPlain]);
-      expect([at, valuePickerMode(column)]).toEqual([at, isPlain ? "distinct" : undefined]);
-      expect([at, isColumnFilterable(column)]).toEqual([at, isPlain]);
+      for (const source of sources) {
+        const valueKind = kind as keyof typeof picks;
+        const column = day(["$eq", "$in"], { type, valueKind, ...source });
+        const at = `${kind} as ${type}, ${Object.keys(source)[0]}`;
+        const { encoding, conditions } = columnFilter(column);
+        const isMoment = ["epoch", "iso", "dateText"].includes(encoding!);
+        expect([at, conditions.includes("eq")]).toEqual([at, !isMoment]);
+        expect([at, isColumnFilterable(column)]).toEqual([at, !isMoment]);
+        // As the query sends it: without an encoding of its own the value stays as it is.
+        const expr = sent(column, "eq", pick) as { day: unknown } | undefined;
+        const isRange = typeof expr?.day === "object";
+        expect([at, valuePickerMode(column) !== undefined]).toEqual([at, !isRange]);
+      }
     }
   }
 });

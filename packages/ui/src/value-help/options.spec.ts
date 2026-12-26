@@ -126,25 +126,26 @@ describe("valuePickerMode (since 0.1.208)", () => {
     );
   });
 
-  // WHY: a day picked on a column of moments goes out as `$gte` and `$lt`, and the service refuses it.
-  it("a column of moments needs ranges as well, a column of days does not", () => {
+  // WHY: a pick that goes out as `$gte` and `$lt` is refused by a service that takes one value only.
+  it("only where the pick is sent in a form the server takes", () => {
     const distinct = { url: "/t", field: "f" };
     const mode = (over: Partial<ColumnDef>, ...filterOps: string[]) =>
-      valuePickerMode(col({ distinct, filterOps, ...over }));
-    const moments: Partial<ColumnDef>[] = [
-      { type: "text", valueKind: "isoDate" },
-      { type: "datetime", valueKind: "timestamp" },
-      { type: "date", valueKind: "string" },
-      { type: "date", valueKind: "number" },
+      valuePickerMode(col({ filterOps, ...over }));
+    const asRange: Partial<ColumnDef>[] = [
+      { type: "text", valueKind: "isoDate", valueHelpInfo: info },
+      { type: "date", valueKind: "string", distinct },
     ];
-    for (const column of moments) {
+    for (const column of asRange) {
       expect(mode(column, "$eq", "$in")).toBeUndefined();
-      expect(mode(column, "$eq", "$gte", "$lt")).toBe("distinct");
-      expect(valuePickerMode(col({ distinct, ...column }))).toBe("distinct");
+      expect(mode(column, "$eq", "$gte", "$lt")).toBeDefined();
+      expect(valuePickerMode(col(column))).toBeDefined();
     }
-    expect(mode({ type: "date", valueKind: "date" }, "$eq")).toBe("distinct");
-    // Shown as a plain number, it is one.
-    expect(mode({ type: "number", valueKind: "timestamp" }, "$eq")).toBe("distinct");
+    for (const valueKind of ["date", "isoDate", "timestamp", "number"] as const) {
+      expect(mode({ type: "date", valueKind, distinct }, "$eq")).toBe("distinct");
+    }
+    expect(mode({ type: "date", valueKind: "timestamp", valueHelpInfo: info }, "$eq")).toBe(
+      "dictionary",
+    );
   });
 
   it("only on a column the server filters by value with $eq (what a pick sends)", () => {

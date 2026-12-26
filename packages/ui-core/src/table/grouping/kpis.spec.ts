@@ -673,6 +673,11 @@ describe("a date as text", () => {
     expect(await dateOf({ ...both, columns }, "soldOn")).toBe("Oct 1 – 9, 2026");
     expect(await dateOf({ ...both, columns })).toBe("");
     expect(told()).toContain("the table has 2 dates to filter by");
+    // A day that is only filtered by its value can say no period: it takes no range.
+    const single = both.columns.map((column) =>
+      column.path === "soldIso" ? column : { ...column, filterOps: ["$eq", "$in"] },
+    );
+    expect(await dateOf({ ...both, columns: single }, "soldOn")).toBe("");
   });
 });
 

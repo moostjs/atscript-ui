@@ -295,7 +295,7 @@ function valuePickerMode(
 ): ValuePickerMode | undefined;
 ```
 
-What a filter offers for a column: the rows of its dictionary, else its options, else the values that are in the table (`@ui.valueHelp.distinct`). `undefined`: the user can only type a condition, because the column has none of these, or the server does not compare it by value. A timestamp and an ISO text also need a server that [takes ranges](/tables/date-filters#no-ranges). `declined` holds the [keys](#valuehelpkey) of dictionaries that the server has refused.
+What a filter offers for a column: the rows of its dictionary, else its options, else the values that are in the table (`@ui.valueHelp.distinct`). `undefined`: the user can only type a condition, because the column has none of these, or the server does not compare it by value. A dictionary of ISO texts, and a plain text shown as a date, also need a server that [takes ranges](/tables/date-filters#no-ranges). `declined` holds the [keys](#valuehelpkey) of dictionaries that the server has refused.
 
 ### `createDistinctPager()` {#createdistinctpager}
 

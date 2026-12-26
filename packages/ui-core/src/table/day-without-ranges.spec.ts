@@ -98,10 +98,13 @@ it("in an address and a saved view: there and back, and still relative", async (
   expect(sent()).toEqual({ due: "2026-10-04" });
 });
 
-it("an instant has neither a condition nor a picker there", () => {
-  const { state, column } = setup();
+it("an instant has no condition there; one picked from its own values is sent as it is", () => {
+  const { state, column, sent } = setup();
   const { filter } = createTableFilter(column("sentAt"), state);
   expect(filter.availableConditions.value).toEqual([]);
   expect(filter.shortcuts.value).toEqual([]);
-  expect(filter.pickerMode.value).toBeUndefined();
+  expect(filter.pickerMode.value).toBe("distinct");
+  filter.picked.value = [{ type: "eq", value: ["2026-10-05T10:00:00Z"] }];
+  filter.apply();
+  expect(sent()).toEqual({ sentAt: "2026-10-05T10:00:00Z" });
 });

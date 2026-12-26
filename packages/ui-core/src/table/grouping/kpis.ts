@@ -9,7 +9,7 @@ import {
   filledFilterCount,
   filterExprFields,
   hasRanges,
-  isColumnFilterable,
+  columnFilterConditions,
   largeText,
   lastMonths,
   loadFirstDay,
@@ -370,9 +370,11 @@ export function createTableKpis(
     return fields.length > 0 ? tableRefOf(state, fields) : undefined;
   };
 
-  /** What a period can be read from and asked for: it needs a filter, but no groups by month. */
+  /** What a period can be read from and asked for: it needs a filter by a range, but no groups by month. */
   const times = () =>
-    (state.tableDef.value?.columns ?? []).filter((c) => timeKindOf(c) && isColumnFilterable(c));
+    (state.tableDef.value?.columns ?? []).filter(
+      (c) => timeKindOf(c) && columnFilterConditions(c).includes("bw"),
+    );
   /** The fields to choose from: timestamps, and only without any of them dates as text. */
   const candidates = (): ColumnDef[] => {
     const all = times();
