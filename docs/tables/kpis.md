@@ -403,7 +403,7 @@ export const PlainTiles = () => (
 :::
 
 - **A tile can be a button, so put only `<span>` and the like into it**, no `<div>` and no link.
-- All texts are finished, in the language of the user. What `kpi` holds is in the reference for [Vue](/api/vue-table-state#usetablekpis) and [React](/api/react-table-state#usetablekpis).
+- All texts are finished, in the language of the user. What `kpi` holds is in the reference for [Vue](/api/vue-table-state#kpi) and [React](/api/react-table-state#kpi).
 - **Tiles in a card of yours** need no frame: put the class [`as-no-card`](./charts#card) on them or around them.
 
 ## Without our look {#own}

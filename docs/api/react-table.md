@@ -213,7 +213,7 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 | `date`          | the only `number.timestamp` | The timestamp to compare by. Needed when the table can be grouped by several                                                     |
 | `total`         | —                           | The `total` of the [chosen tile](/tables/kpis#choose)                                                                            |
 | `onTotalChange` | —                           | `(total) => void`: the user has chosen another tile. With this or with `total` the tiles are buttons                             |
-| `renderTile`    | ours                        | The [content of a tile](/tables/kpis#tile), a function that gets a [`Kpi`](/api/react-table-state#usetablekpis)                  |
+| `renderTile`    | ours                        | The [content of a tile](/tables/kpis#tile), a function that gets a [`Kpi`](/api/react-table-state#kpi)                           |
 
 Other attributes, such as `className`, go to its `<section>`. A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 

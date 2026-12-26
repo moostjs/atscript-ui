@@ -235,7 +235,7 @@ The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/to
 | `date`    | the only `number.timestamp` | The timestamp to compare by. Needed when the table can be grouped by several                                                      |
 | `total`   | —                           | The `total` of the [chosen tile](/tables/kpis#choose), with `v-model:total`. With it, or with its listener, the tiles are buttons |
 
-The slot `tile` replaces the [content of a tile](/tables/kpis#tile). It gets `kpi`, a [`Kpi`](/api/vue-table-state#usetablekpis).
+The slot `tile` replaces the [content of a tile](/tables/kpis#tile). It gets `kpi`, a [`Kpi`](/api/vue-table-state#kpi).
 
 A user who may not see any of the totals gets nothing. The class [`as-no-card`](/tables/charts#card) takes the frames away.
 

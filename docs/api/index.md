@@ -203,6 +203,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsHeaders`](/api/react-table#definecells) (React) ·
 `AsInput` ([Vue](/api/vue-form#fields), [React](/api/react-form-controls#useastextinput)) ·
 `AsIterator` ([Vue](/api/vue-form#asiterator), [React](/api/react-form#asiterator)) ·
+`AsKpis` ([Vue](/api/vue-table#askpis), [React](/api/react-table#askpis)) ·
+[`AsKpisProps`](/api/react-table#askpis) (React) ·
+[`asKpisShortcuts`](/api/ui-styles#by-component) ·
 [`AsLevelList`](/api/react-table-state#useasgroupingbar) (React) ·
 [`AsLocaleProvider`](/api/react-form#aslocaleprovider) (React) ·
 [`AsMeasuredProps`](/api/react-table-state) (React) ·
@@ -213,8 +216,6 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asNoDataShortcuts`](/api/ui-styles#by-component) ·
 `AsNumber` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`AsNumberInputProps`](/api/react-form-controls#useasnumberinput) (React) ·
-`AsNumbers` ([Vue](/api/vue-table#asnumbers), [React](/api/react-table#asnumbers)) ·
-[`asKpisShortcuts`](/api/ui-styles#by-component) ·
 `AsObject` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`asObjectShortcuts`](/api/ui-styles#by-component) ·
 [`asOrderableListShortcuts`](/api/ui-styles#by-component) ·
@@ -682,7 +683,19 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 [`keptPaths`](/api/ui-forms#keptpaths) ·
 [`keyInTags`](/api/ui-forms#list-keys) ·
-[`KnownFields`](/api/ui-table-presets#hidden-field-pruning)
+[`KnownFields`](/api/ui-table-presets#hidden-field-pruning) ·
+`Kpi` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
+`KpiChange` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
+`KpiJudged` ([Vue](/api/vue-table-state#kpitile), [React](/api/react-table-state#kpitile)) ·
+`KpiLine` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
+`KpiLinePoint` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
+`KpiPeriod` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
+`kpiPointAt` ([Vue](/api/vue-table-state#kpipointat), [React](/api/react-table-state#kpipointat)) ·
+`KpiRef` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
+`KpiSwitch` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
+`KpiTargetFor` ([Vue](/api/vue-table-state#kpitile), [React](/api/react-table-state#kpitile)) ·
+`KpiTile` ([Vue](/api/vue-table-state#kpitile), [React](/api/react-table-state#kpitile)) ·
+`KpiWhyNot` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi))
 
 ### L
 
@@ -756,6 +769,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`parseStaticOptions`](/api/ui-forms#resolveoptions) ·
 `PeriodChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`PeriodClock`](/api/ui-table#groupfilter) ·
+`PeriodCompare` ([Vue](/api/vue-table-state#tablekpisoptions), [React](/api/react-table-state#tablekpisoptions), [ui-table](/api/ui-table#sparkline)) ·
 [`periodSeries`](/api/ui-table#chartscale) ·
 [`PeriodUnit`](/api/ui-tables#tabletotalssupport) ·
 [`pickedConditions`](/api/ui-table#condition-helpers) ·
@@ -885,6 +899,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`SortControl`](/api/ui-tables#tablequerystate) ·
 [`sortersEqual`](/api/ui-table#utilities) ·
 [`sortRowsLocally`](/api/ui-table#utilities) ·
+[`sparkLine`](/api/ui-table#sparkline) ·
+[`SparkLine`](/api/ui-table#sparkline) ·
 [`splitDecimalString`](/api/ui-values#decimal-parts) ·
 [`stableStringify`](/api/ui-table-presets#presets-dirty-detection) ·
 [`STANDARD_PRESET_ID`](/api/ui-table-presets#presets-id-helpers) ·
@@ -907,6 +923,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TableGrouping`](/api/ui-table#tablegrouping) ·
 [`TableGroupingInput`](/api/ui-table#tablegrouping) ·
 `TableGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`TableKpisOptions` ([Vue](/api/vue-table-state#tablekpisoptions), [React](/api/react-table-state#tablekpisoptions)) ·
 [`TableNavBridge`](/api/vue-table-state#usetablenavbridge) (Vue) ·
 [`TableQueryState`](/api/ui-tables#tablequerystate) ·
 `TableSelection` ([Vue](/api/vue-table-state#tableselection), [React](/api/react-table-state#tableselection)) ·
@@ -1295,6 +1312,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 `useTableFilter` ([Vue](/api/vue-table-state#usetablefilter), [React](/api/react-table-state#usetablefilter)) ·
 [`UseTableFilterReturn`](/api/react-table-state#usetablefilter) (React) ·
 `useTableGroups` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`useTableKpis` ([Vue](/api/vue-table-state#usetablekpis), [React](/api/react-table-state#usetablekpis)) ·
+`UseTableKpisReturn` ([Vue](/api/vue-table-state#kpi), [React](/api/react-table-state#kpi)) ·
 `useTableNavBridge` ([Vue](/api/vue-table-state#usetablenavbridge), [React](/api/react-table-state#usetablenavbridge)) ·
 [`UseTableNavBridgeOptions`](/api/react-table-state) (React) ·
 [`UseTableNavBridgeReturn`](/api/react-table-state#usetablenavbridge) (React) ·

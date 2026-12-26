@@ -597,7 +597,7 @@ function useTableKpis(options: TableKpisOptions, table?: AsTableHandle): UseTabl
 
 All of the [KPI tiles](/tables/kpis) but their elements: the numbers, what they are compared with, and a line of months. The options are the props of [`<AsKpis>`](/api/react-table#askpis). They may be new at every render, with functions in them: that asks for nothing. Guide: [Without our look](/tables/kpis#own).
 
-#### `TableKpisOptions`
+#### `TableKpisOptions` {#tablekpisoptions}
 
 | Option    | Default                     | Meaning                                                |
 | --------- | --------------------------- | ------------------------------------------------------ |
@@ -646,7 +646,7 @@ interface KpiTargetFor {
 
 A `target` that is not needed for every currency or filter returns nothing: [A target](/tables/kpis#target). [`UiStatusAnswer`](/api/react-table#cellstatusmap) is what a status of a cell can be, too.
 
-#### `UseTableKpisReturn`
+#### `UseTableKpisReturn` {#kpi}
 
 | Member               | Holds                                                                                                                                                                              |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

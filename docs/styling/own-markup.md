@@ -39,7 +39,7 @@ export const changes = defineShortcuts({
 | `as-status-badge`                                                           | a small colored label. For a status with an icon take the component [`<AsStatusBadge>`](/tables/customization#status-own-cells) |
 | `as-page-header`, `as-page-toolbar`, `as-page-search` and other `as-page-…` | title, buttons and search box above a table                                                                                     |
 | `as-segment` with `as-segment-btn`                                          | a few buttons as one switch, as in the [head of a chart](/tables/charts#tools)                                                  |
-| `as-card`                                                                   | the frame of our [charts](/tables/charts#card)                                                                                  |
+| `as-card`                                                                   | the frame of our [charts](/tables/charts#card) and [KPI tiles](/tables/kpis#tile)                                               |
 | `as-fpill` and other `as-fpill-…`                                           | a filter drawn as one pill, with its label and its values                                                                       |
 
 ```html

@@ -538,7 +538,7 @@ function useTableKpis(options: MaybeRefOrGetter<TableKpisOptions>): UseTableKpis
 
 All of the [KPI tiles](/tables/kpis) but their elements: the numbers, what they are compared with, and a line of months. The options are the props of [`<AsKpis>`](/api/vue-table#askpis). All members but the functions are refs. Guide: [Without our look](/tables/kpis#own).
 
-#### `TableKpisOptions`
+#### `TableKpisOptions` {#tablekpisoptions}
 
 | Option    | Default                     | Meaning                                                |
 | --------- | --------------------------- | ------------------------------------------------------ |
@@ -587,7 +587,7 @@ interface KpiTargetFor {
 
 A `target` that is not needed for every currency or filter returns nothing: [A target](/tables/kpis#target). [`UiStatusAnswer`](/api/vue-table#cellstatusmap) is what a status of a cell can be, too.
 
-#### `UseTableKpisReturn`
+#### `UseTableKpisReturn` {#kpi}
 
 | Member               | Holds                                                                                                                                                                              |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
