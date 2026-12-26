@@ -24,12 +24,12 @@ const month = computed(() => page.value.months[shownMonth.value ?? choice.month 
     <div class="inner sheet">
       <SectionHead
         class="text"
-        title="Dashboards in a few tags."
+        title="A dashboard from your data."
         more="/tables/totals"
         about="totals, KPI tiles and charts"
       >
         <template #line
-          >Key numbers, charts and totals over the same data.<span class="needs-script">
+          >Tiles, charts and a table with totals.<span class="needs-script">
             Click a country, and they all follow.</span
           ></template
         >
