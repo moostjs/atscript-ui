@@ -1,17 +1,17 @@
 ---
-description: A Vue or React form in a layout of your own - each field where you put it, your own grid, error message and buttons, a form in your own dialog, and the focus while a request runs.
+description: A Vue or React form in your own design and layout - each field where you put it, your own grid, error message and buttons, a form in your own dialog, and the focus while a request runs.
 ---
 
 # A Form in Your Own Layout
 
 `<AsForm>` puts one field below the other, or into its [grid](./grid-layout). When a form needs a layout of its own, write the `<form>` yourself and put each field where you want it. The fields, their rules and their errors stay ours.
 
-| You want                                    | Take                                                                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| another title, error message, submit button | [the parts around the fields](./customization#around-the-fields)                                             |
-| another input for some fields               | [Your Own Field Component](./custom-components)                                                              |
-| your own place for each field               | this page                                                                                                    |
-| not one component of ours                   | with React [Hooks Only](./own-ui-react). With Vue, write the [components of the fields](./custom-components) |
+| You want                                    | Take                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| another title, error message, submit button | [the parts around the fields](./customization#around-the-fields)                   |
+| another input for some fields               | [Your Own Field Component](./custom-components)                                    |
+| your own place for each field               | this page                                                                          |
+| no element of ours, for your design system  | [Only Your Markup](./own-ui-vue) with Vue, [Hooks Only](./own-ui-react) with React |
 
 ## Fields by name
 

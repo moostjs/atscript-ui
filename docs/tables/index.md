@@ -1,10 +1,12 @@
 ---
-description: Tables made from an annotated type and an address, for Vue and React - filters, sorting, paging, selection and actions, and which page to read for which task.
+description: Tables made from an annotated type and an address, for Vue and React, in our look or as cards and lists of your own design - filters, sorting, paging, selection, actions, and which page to read for which task.
 ---
 
 # Tables
 
 `<AsTable>` shows the rows of an address on your server as a table that users can filter, sort, search and rearrange. You write no list of columns: the type of the record says which columns there are, and the server says what this user may do.
+
+**The table is logic first; the look is yours.** Columns, queries, filters, sorting, pages, selection, actions, saved views and totals live in a public state, with composables and hooks around it. `<AsTable>` is one look on top of them. Keep it, [replace one cell](./custom-cells), or [write all the markup yourself](./own-ui): the logic stays the same.
 
 ```text
  /api/orders/meta ──▶ <AsTableRoot>  ──▶ <AsTable>, <AsFilters>, parts of your own
@@ -102,6 +104,7 @@ The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup
 
 - [Replace Parts of a Table](./customization) and [Dialogs of Your Own](./own-dialogs)
 - [Your Own Table UI](./own-ui): cards, a list, a `<table>` with your markup
+- [Your Design, Our Logic](/guide/your-design): a table on a wide screen, cards on a phone
 
 ## The app around it
 

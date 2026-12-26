@@ -1,10 +1,12 @@
 ---
-description: Forms made from an annotated type, for Vue and React - what a form does by itself, and which page to read for which task.
+description: Forms made from an annotated type, for Vue and React, in our look or in your own design - what a form does by itself, and which page to read for which task.
 ---
 
 # Forms
 
-`<AsForm>` renders a whole form from a type in an [`.as` file](https://atscript.dev/packages/typescript/what): inputs, sections, lists, rules, error messages and the submit button. You write annotations instead of markup, and replace any part with your own component where you need to.
+`<AsForm>` renders a whole form from a type in an [`.as` file](https://atscript.dev/packages/typescript/what): inputs, sections, lists, rules, error messages and the submit button. You write annotations instead of markup.
+
+**The form is logic first; the look is yours.** Fields, labels, checks, errors, options and unsaved changes come from the type, and live in public composables and hooks. `<AsForm>` is one look on top of them. Keep it, [replace one field](./customization), or [write all the markup yourself](#your-own-components): the logic stays the same.
 
 ```atscript
 // src/order.as
@@ -117,10 +119,18 @@ No app yet? Start with the [Quick Start](/guide/quick-start).
 - [Sign-In Components](./aooth-components): consents, password rules, QR codes
 - [Passkeys](./passkeys): sign in without a password
 
-::: react
+::: vue
 
-- [Hooks Only](./own-ui-react): a form with no markup but yours
+- [Only Your Markup](./own-ui-vue): a form with no element of ours, for example with your design system
 
 :::
+
+::: react
+
+- [Hooks Only](./own-ui-react): a form with no element of ours, for example with your design system
+
+:::
+
+- [Your Design, Our Logic](/guide/your-design): one question at a time, with large buttons
 
 [Form Annotations](./annotations) lists all annotations that a form reads.

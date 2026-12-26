@@ -1,5 +1,5 @@
 ---
-description: Show the rows of a table as cards or a list, with filters and paging of your own, and keep loading, sorting, search, selection and actions from the package.
+description: Rows as cards, a list or a custom table in your own design, without our table on the page, also for a phone - loading, sorting, search, selection and actions stay in the package (headless).
 ---
 
 # Your Own Table UI

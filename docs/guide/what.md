@@ -1,10 +1,12 @@
 ---
-description: What Atscript UI does with your annotated types - forms, tables and multi-step forms for Vue and React - what it is not, and how it fits with its sister projects.
+description: What Atscript UI does with your annotated types - the logic of forms, tables and multi-step forms for Vue and React, in our look, in your own design or without our components - and what it is not.
 ---
 
 # What Is Atscript UI
 
-You describe your data in an [`.as` file](https://atscript.dev/packages/typescript/what). Atscript UI renders forms, tables and multi-step forms from it, with components for Vue 3 and React 19.
+You describe your data in an [`.as` file](https://atscript.dev/packages/typescript/what). Atscript UI makes forms, tables and multi-step forms from it, for Vue 3 and React 19.
+
+**Atscript UI is logic first; the look is yours.** Fields, labels, checks, errors, options, unsaved changes, queries, filters, sorting, pages, selection, actions, saved views and totals come from your types, and live in public composables, hooks and state. The components that ship with it are one look on top of them. Keep them, replace one field or cell, or write all the markup yourself: the logic stays the same.
 
 ## One type, a form and a table
 
@@ -86,12 +88,26 @@ The form shows an amount in euros, a select with three values and a date input, 
 
 To try it, follow the [Quick Start](./quick-start).
 
+## How much of the look do you want to own? {#your-look}
+
+You can start at any step, and mix them in one app:
+
+| You want                                     | See                                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| our look in your colors                      | [Theme](/styling/theme)                                                                                                                           |
+| another look of one part, such as the button | [Shortcuts](/styling/shortcuts)                                                                                                                   |
+| a component of yours for a field or a cell   | [Your Own Field Component](/forms/custom-components), [Cells of Your Own](/tables/custom-cells)                                                   |
+| rows as cards, or in a list of yours         | [Your Own Table UI](/tables/own-ui)                                                                                                               |
+| a form in a layout of yours                  | [A Form in Your Own Layout](/forms/own-ui)                                                                                                        |
+| no component of ours that draws something    | forms with [Vue](/forms/own-ui-vue) or [React](/forms/own-ui-react), tables with [Vue](/tables/own-table-vue) or [React](/tables/own-table-react) |
+
+A design of your own, or a phone layout, is no reason to write forms and lists by hand. [Your Design, Our Logic](./your-design) shows both without one component of our look.
+
 ## What it does for you
 
 - **[Forms](/forms/)** with nested objects, lists, [rules](/forms/validation), fields that [depend on others](/forms/dynamic-fields), and pickers for [records of another table](/forms/references).
 - **[Tables](/tables/)** that sort, filter and search on the server, with [saved views](/tables/presets), [actions](/tables/actions), [totals per group](/tables/totals) and [export](/tables/export).
 - **[Workflows](/workflows/)**: forms of several steps. Your server decides which step comes next.
-- **Your look.** Set your [colors](/styling/theme), restyle [a single part](/styling/shortcuts), or put [your own components](/forms/customization) in place of ours.
 - **Your language.** All texts, numbers and dates [follow the user](./i18n).
 
 ## What it is not
@@ -114,6 +130,7 @@ To try it, follow the [Quick Start](./quick-start).
 
 ## Next steps
 
+- [Your Design, Our Logic](./your-design): cards on a phone, and a form with one question at a time
 - [Why Atscript UI](./why): when to choose it, and when not to
 - [Quick Start](./quick-start): a form on the page in five minutes
 - [Core Concepts](./): the words that this documentation uses

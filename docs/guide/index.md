@@ -1,10 +1,12 @@
 ---
-description: The words that the Atscript UI documentation uses - type and annotation, def and formData, the types map, component and handle, resolver, meta address, run and token.
+description: Atscript UI is logic first, with a look that you can replace. The words its documentation uses - type and annotation, def and formData, types map, root and parts, resolver, meta address, run and token.
 ---
 
 # Core Concepts
 
-These are the words the rest of the documentation uses. Each has its own page with the details.
+**Atscript UI is logic first; the look is yours.** Fields, labels, checks, errors, options, unsaved changes, queries, filters, sorting, pages, selection, actions, saved views and totals come from your types, and live in public composables, hooks and state. The components that ship with it are one look on top of them. Keep them, replace one field or cell, or write all the markup yourself: the logic stays the same.
+
+The words below are used in the rest of the documentation. Each has its own page with the details.
 
 ```text
  order.as ──▶ def ──────────────▶ form
@@ -54,7 +56,7 @@ The **types map** says which component shows which kind of field or cell: `text`
 
 ## Root and parts
 
-`<AsForm>` renders a whole form. Around a table there are two components: **`<AsTableRoot>`** holds its state, such as filters, sorting and rows, and renders no table. The **parts** inside it, such as `<AsTable>` and `<AsFilters>`, show that state. So you can leave out a part, move it, or [write your own](/tables/own-ui). See [The State of a Table](/tables/state). A form can be taken apart too: [A Form in Your Own Layout](/forms/own-ui).
+`<AsForm>` renders a whole form. Around a table there are two components: **`<AsTableRoot>`** holds its state, such as filters, sorting and rows, and renders no table. The **parts** inside it, such as `<AsTable>` and `<AsFilters>`, show that state. So you can leave out a part, move it, or [write your own](/tables/own-ui), such as cards on a phone. See [The State of a Table](/tables/state). A form can be taken apart too: [A Form in Your Own Layout](/forms/own-ui).
 
 ## Resolver
 

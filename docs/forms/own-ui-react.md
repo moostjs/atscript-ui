@@ -1,6 +1,7 @@
 ---
-description: Write every element of a React form yourself and keep the data, the rules and the errors from the package - with hooks for a field, an object, a list, and for numbers, dates and pickers.
+description: Write every element of a React form yourself, headless and without our components on the page - with hooks for the data, the rules and the errors - for a design system or a custom look.
 framework: react
+counterpart: /forms/own-ui-vue
 ---
 
 # Hooks Only with React

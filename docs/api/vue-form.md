@@ -92,7 +92,7 @@ A form without our markup, for your own `<form>`, is a component that calls [`us
 
 ### `<AsField>` {#asfield}
 
-One field, drawn by the component that `types` and `components` have for it.
+One field, drawn by the component that `types` and `components` have for it. It draws no element itself.
 
 | Prop          | Default  | Meaning                                                                                        |
 | ------------- | -------- | ---------------------------------------------------------------------------------------------- |
@@ -103,7 +103,7 @@ One field, drawn by the component that `types` and `components` have for it.
 | `removeLabel` | —        | The name of the remove button                                                                  |
 | `arrayIndex`  | —        | The index of the row, for `#2` in its label                                                    |
 
-Guide: [A Form in Your Own Layout](/forms/own-ui).
+Guides: [A Form in Your Own Layout](/forms/own-ui), [Only Your Markup](/forms/own-ui-vue).
 
 ### `<AsIterator>` {#asiterator}
 

@@ -195,6 +195,7 @@ const guideSidebar = [
     text: "Getting Started",
     items: [
       { text: "What Is Atscript UI", link: "/guide/what" },
+      { text: "Your Design, Our Logic", link: "/guide/your-design" },
       { text: "Why Atscript UI", link: "/guide/why" },
       { text: "Quick Start", link: "/guide/quick-start" },
       { text: "Core Concepts", link: "/guide/" },
@@ -295,6 +296,7 @@ const formsSidebar = [
       { text: "Your Own Array, Union or Tuple", link: "/forms/own-structures" },
       { text: "Collapsible Sections", link: "/forms/collapsible-sections" },
       { text: "A Form in Your Own Layout", link: "/forms/own-ui" },
+      vue("Only Your Markup with Vue", "/forms/own-ui-vue"),
       react("Hooks Only with React", "/forms/own-ui-react"),
       { text: "Sign-In Components", link: "/forms/aooth-components" },
       { text: "Passkeys", link: "/forms/passkeys" },
