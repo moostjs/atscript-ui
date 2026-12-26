@@ -17,7 +17,7 @@ export default defineConfig({
       entry: "/src/server.js",
       middleware: true,
       prefix: "/api",
-      ssrEntry: "/src/ssr.ts",
+      ssrEntry: "/src/entry-server.tsx",
       sourcemap: !online,
     }),
     // The decorators of the server, and JSX.
@@ -26,8 +26,6 @@ export default defineConfig({
   oxc: false,
   ssr: online
     ? { noExternal: true }
-    : {
-        noExternal: ["@moostjs/vite", "@atscript/vue-demo"],
-        external: ["vue", "react", "react-dom"],
-      },
+    : // No list of what to bundle: what it does not name would load a `moost` of its own.
+      { external: ["better-sqlite3", "vue", "react", "react-dom"] },
 });

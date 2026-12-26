@@ -31,8 +31,6 @@ export default defineConfig({
   oxc: false,
   ssr: online
     ? { noExternal: true }
-    : {
-        noExternal: ["@moostjs/vite"],
-        external: ["vue", "vue-router", "@vue/server-renderer"],
-      },
+    : // No list of what to bundle: what it does not name would load a `moost` of its own.
+      { external: ["better-sqlite3", "vue", "vue-router", "@vue/server-renderer"] },
 });

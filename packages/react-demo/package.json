@@ -39,6 +39,7 @@
     "@swc/core": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "better-sqlite3": "^12.6.2",
     "moost": "catalog:",
     "typescript": "catalog:",
     "unplugin-atscript": "catalog:",

@@ -591,6 +591,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
+      better-sqlite3:
+        specifier: ^12.6.2
+        version: 12.11.1
       moost:
         specifier: 'catalog:'
         version: 0.7.39
