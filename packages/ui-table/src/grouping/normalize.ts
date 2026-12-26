@@ -5,7 +5,7 @@ import {
   type PeriodUnit,
   type TotalFn,
 } from "@atscript/ui";
-import { totalKey } from "./grouping-to-url";
+import { levelKey, totalKey } from "./grouping-to-url";
 import type {
   DroppedGrouping,
   GroupingField,
@@ -18,8 +18,6 @@ import type {
 
 /** The number of rows. */
 export const ROW_COUNT: Readonly<GroupingTotal> = { fn: "count", field: "*" };
-
-const fieldKey = (by: GroupingField): string => `${by.field}:${by.period ?? ""}`;
 
 /** The columns the table can be grouped by: marked ones, a timestamp only with a period to use. */
 export function groupingDimensions(source: GroupingSource): ColumnDef[] {
@@ -83,7 +81,8 @@ export function defaultPeriod(column: ColumnDef): PeriodUnit | undefined {
 /**
  * A grouping in full, as the state of a table holds it: what is missing comes from the columns, and
  * what this user or the database does not have is left out and listed in `dropped` (`null` when
- * nothing is). Of an entry given twice the first stays. The input is never changed.
+ * nothing is). Of an entry given twice the first stays. A sort by a total that is not among these
+ * goes, and is listed only when the table does not have it. The input is never changed.
  */
 export function resolveGrouping(
   input: TableGroupingInput,
@@ -104,21 +103,25 @@ export function resolveGrouping(
       continue;
     }
     const level: GroupingField = period ? { field: asked.field, period } : { field: asked.field };
-    if (!by.has(fieldKey(level))) by.set(fieldKey(level), level);
+    if (!by.has(levelKey(level))) by.set(levelKey(level), level);
   }
 
   const totals = new Map<string, GroupingTotal>();
-  for (const { fn, field } of input.totals ?? defaultTotals(source)) {
+  const hasTotal = ({ fn, field }: GroupingTotal): boolean => {
     const column = columns.get(field);
-    const fns = column ? totalFnsOf(column, source) : [];
-    const isRowCount = fn === "count" && field === "*" && source.totals?.fns.includes(fn);
-    if (isRowCount || fns.includes(fn)) totals.set(totalKey({ fn, field }), { fn, field });
+    if (column) return totalFnsOf(column, source).includes(fn);
+    return fn === "count" && field === "*" && !!source.totals?.fns.includes(fn);
+  };
+  for (const { fn, field } of input.totals ?? defaultTotals(source)) {
+    if (hasTotal({ fn, field })) totals.set(totalKey({ fn, field }), { fn, field });
     else dropped.totals.push({ fn, field });
   }
 
   const grouping: TableGrouping = { by: [...by.values()], totals: [...totals.values()] };
   const { sort } = input;
-  if (sort?.total && !totals.has(totalKey(sort.total))) dropped.sort = copySort(sort);
+  if (sort?.total && !totals.has(totalKey(sort.total))) {
+    if (!hasTotal(sort.total)) dropped.sort = copySort(sort);
+  }
   // Ascending by the group itself is what a table without a sort does.
   else if (sort && (sort.total || sort.direction === "desc")) grouping.sort = copySort(sort);
 
@@ -139,7 +142,7 @@ const sortKey = (sort: GroupingSort | undefined): string =>
 export function sameGrouping(a: TableGrouping, b: TableGrouping): boolean {
   return (
     a === b ||
-    (sameList(a.by, b.by, fieldKey) &&
+    (sameList(a.by, b.by, levelKey) &&
       sameList(a.totals, b.totals, totalKey) &&
       sortKey(a.sort) === sortKey(b.sort))
   );

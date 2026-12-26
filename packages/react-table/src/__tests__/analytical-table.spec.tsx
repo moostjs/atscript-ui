@@ -12,7 +12,7 @@ import {
   type UseTableOptions,
 } from "../index";
 import { button, choose, click, press, render, settle } from "./helpers";
-import { salesServer } from "./sales";
+import { saleRows, salesServer } from "./sales";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -36,7 +36,7 @@ async function page(api: Api, { table: options, controls, ...props }: PageOption
       url: api.url,
       clientFactory: api.clientFactory,
       defaultGrouping: { by: ["country", "channel"], totals: [SUM, COUNT] },
-      blockQuery: true,
+      queryRows: false,
       ...options,
     });
     table = own;
@@ -123,6 +123,33 @@ describe("the groups", () => {
     expect(rowsOf(container)).toHaveLength(9);
     await click(button(container, "Close all"));
     expect(rowsOf(container)).toHaveLength(3);
+  });
+
+  it("open all at once, up to a limit, and say how to go on", async () => {
+    const rows = Array.from({ length: 60 }, (_, i) => ({
+      ...saleRows()[0]!,
+      id: i + 1,
+      country: `C${i}`,
+    }));
+    const { container } = await page(await salesServer(rows), {
+      pageSize: 100,
+      table: { defaultGrouping: { by: ["country", "channel", "soldAt"], totals: [COUNT] } },
+    });
+    const note = () => container.querySelector(".as-grouping-bar-note");
+    const opened = () => container.querySelectorAll("tbody [aria-expanded=true]").length;
+    expect(note()).toBeNull();
+    await click(button(container, "Open all"));
+    await settle();
+    expect(opened()).toBe(100);
+    const text = "Opened the first 100 groups. Press Open all again for more.";
+    expect(note()!.textContent).toBe(text);
+    expect(note()!.getAttribute("aria-hidden")).toBe("true");
+    expect(note()!.parentElement!.lastElementChild).toBe(note());
+    expect(container.querySelector("[role=status]")!.textContent).toBe(text);
+    await click(button(container, "Open all"));
+    await settle();
+    expect(opened()).toBe(120);
+    expect(note()).toBeNull();
   });
 
   it("show that a level is on its way without another row", async () => {
@@ -304,6 +331,43 @@ describe("what could not be loaded", () => {
     expect(document.activeElement).toBe(group(container, "empty"));
   });
 
+  it.each(["the table", "each level"])(
+    "is asked for again with 100 open groups, without a warning of a loop: %s",
+    async (what) => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      const rows = Array.from({ length: 100 }, (_, i) => ({
+        ...saleRows()[0]!,
+        id: i + 1,
+        country: `C${i}`,
+      }));
+      const api = await salesServer(rows);
+      const { container, table } = await page(api, {
+        pageSize: 100,
+        table: { defaultGrouping: { by: ["country", "channel"], totals: [COUNT] } },
+      });
+      if (what === "each level") api.gate.fail(new Error("Too slow"));
+      await click(button(container, "Open all"));
+      await typed();
+      if (what === "the table") {
+        expect(rowsOf(container)).toHaveLength(200);
+        api.gate.fail(new Error("Too slow"));
+        table.query();
+        await typed();
+        api.gate.fail(null);
+        await click(button(container, "Retry"));
+      } else {
+        expect(container.querySelectorAll("tbody [role=alert]")).toHaveLength(100);
+        api.gate.fail(null);
+        table.query();
+      }
+      await typed();
+      await typed();
+      expect(rowsOf(container)).toHaveLength(200);
+      expect(container.querySelector("[role=alert]")).toBeNull();
+      expect(logged).not.toHaveBeenCalled();
+    },
+  );
+
   it("says why there is no table at all, which no button helps", async () => {
     const api = await salesServer();
     api.meta.mockRejectedValue(new Error("No such table"));
@@ -344,6 +408,31 @@ describe("while numbers come", () => {
     expect(isBusy()).toEqual([null, false, true]);
   });
 
+  it("the totals come before the groups: they are not old, and stand below the empty rows", async () => {
+    const api = await salesServer();
+    const answer = api.aggregate.getMockImplementation()!;
+    let go = () => {};
+    const isOpen = new Promise<void>((resolve) => (go = resolve));
+    api.aggregate.mockImplementation(async (query, options) => {
+      if (JSON.stringify(query.controls).includes("country")) await isOpen;
+      return answer(query, options);
+    });
+    const { container } = await page(api);
+    expect(container.querySelectorAll("tbody .as-window-skeleton-row")).toHaveLength(5);
+    expect(container.querySelector("tfoot")).not.toBeNull();
+    expect(container.querySelector(".as-table-query-overlay")).toBeNull();
+    go();
+    await settle();
+    expect(shown(container)).toHaveLength(3);
+  });
+
+  it("says nothing where neither groups nor totals are chosen", async () => {
+    const { container } = await page(await salesServer(), {
+      table: { defaultGrouping: { by: [], totals: [] } },
+    });
+    expect(container.querySelector("tfoot, tbody tr, .as-table-empty")).toBeNull();
+  });
+
   it("says that nothing matches, and takes the filters away", async () => {
     const { container } = await page(await salesServer(), {
       table: { defaultFilters: { country: eq("XX") } },
@@ -372,6 +461,9 @@ describe("the rows of a group", () => {
         defaultFilters: { currency: eq("EUR") },
         defaultSearchTerm: "sale",
         defaultColumnNames: ["id", "revenue"],
+        defaultColumnWidths: { id: { w: "123px", d: "96px" } },
+        defaultSorters: [{ field: "revenue", direction: "desc" }],
+        forceSorters: [{ field: "id", direction: "asc" }],
         defaultGrouping: { by: ["country", { field: "soldAt", period: "month" }], totals: [COUNT] },
         timeZone: "Europe/Berlin",
       },
@@ -390,9 +482,10 @@ describe("the rows of a group", () => {
       const text = count === "1" ? "1 row" : `${count} rows`;
       expect(rows.querySelector(".as-group-rows-dialog-sub")!.textContent).toBe(text);
       const [query] = api.pages.mock.calls.at(-1)! as unknown as [Asked];
-      expect(query.controls.$search).toBe("sale");
+      expect(query.controls).toMatchObject({ $search: "sale", $sort: { id: 1, revenue: -1 } });
       const heads = [...rows.querySelectorAll("th[data-column-path]")];
       expect(heads.map((th) => th.getAttribute("data-column-path"))).toEqual(["id", "revenue"]);
+      expect(rows.innerHTML).toContain("width: 123px");
       press(rows, "Escape");
       await settle();
       expect(document.querySelector("[role=dialog]")).toBeNull();
@@ -410,7 +503,12 @@ describe("the rows of a group", () => {
       <AsTableRoot table={useAsGroupRowsTable({ search: "bolt", index: "names" })} />
     );
     await render(
-      <AsTableRoot url={api.url} clientFactory={api.clientFactory} defaultGrouping={{}} blockQuery>
+      <AsTableRoot
+        url={api.url}
+        clientFactory={api.clientFactory}
+        defaultGrouping={{}}
+        queryRows={false}
+      >
         {(state) => state.tableDef && <Rows />}
       </AsTableRoot>,
     );
@@ -703,7 +801,7 @@ describe("the settings", () => {
     unmount();
 
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const plain = await page(api, { table: { defaultGrouping: undefined, blockQuery: false } });
+    const plain = await page(api, { table: { defaultGrouping: undefined, queryRows: true } });
     plain.table.showConfigDialog("columns");
     expect((await dialog()).querySelectorAll("[role=tab]")).toHaveLength(3);
   });

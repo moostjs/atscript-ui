@@ -20,6 +20,7 @@ import {
 } from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsHeaders, AsSelectHeaderState } from "../types";
+import { Custom } from "./custom";
 import { useColumnCheck } from "./use-column-check";
 
 /** The widths of the columns. The columns are those of the cells of a row, in the same order. */
@@ -97,7 +98,7 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
   const { headerCell: Content } = useAsControls({ headerCell: AsTableHeaderCell });
   const label = useAsHeaderLabel(column);
   let content: ReactNode;
-  if (render) content = <Custom render={render} column={column} />;
+  if (render) content = <Custom render={render} state={{ column }} />;
   else if (!column.fixed) {
     content = (
       <Content
@@ -121,13 +122,6 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
     </th>
   );
 });
-
-/** A component around the app's function, so that it may use hooks. */
-const Custom = ({
-  render,
-  column,
-}: Pick<AsHeaderCellView, "column"> & { render: NonNullable<AsHeaders[string]> }) =>
-  render({ column });
 
 function SelectAll({
   grid,

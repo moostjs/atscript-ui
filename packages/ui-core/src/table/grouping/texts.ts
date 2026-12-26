@@ -66,9 +66,6 @@ const PERIOD_TEXTS: Record<PeriodUnit, string> = {
   year: "UI_GROUP_PERIOD_YEAR",
 };
 
-export const levelKey = ({ field, period }: GroupingField): string =>
-  period ? `${field}:${period}` : field;
-
 /** The words of groups and totals, in the language and the zone of the table. Reactive. */
 export interface GroupingTexts {
   t: (id: string, params?: Record<string, unknown>) => string;

@@ -91,6 +91,31 @@ test("56.4 a filter: a tap picks a value, and a tap outside closes the list", as
   await expect(list).toHaveCount(0);
 });
 
+test("56.4b a tap on the empty page closes a menu, the reason at a header and a dialog", async ({
+  page,
+}) => {
+  // Wide enough for a dialog with the page beside it.
+  await page.setViewportSize({ width: 820, height: 1100 });
+  await page.goto("/sales?$group=country,channel");
+  const table = page.getByTestId("sales-groups");
+  await expect(table.locator("tfoot")).toBeVisible();
+  const closes = async (popup: Locator) => {
+    await expect(popup).toBeVisible();
+    await page.touchscreen.tap(300, 5);
+    await expect(popup).toHaveCount(0);
+  };
+  await table.locator(".as-grouping-chip-btn").first().tap();
+  await closes(page.locator(".as-grouping-menu"));
+  // `force`: Playwright waits for one with `aria-disabled` to be enabled.
+  await table.locator("thead .as-th-btn-disabled").first().tap({ force: true });
+  await closes(page.locator(".as-row-actions-menu"));
+  await page.getByTitle("Groups", { exact: true }).tap();
+  await closes(page.getByRole("dialog"));
+  await gotoTable(page, "users");
+  await page.locator("thead .as-th-btn").first().tap();
+  await closes(page.locator(".as-column-menu-content"));
+});
+
 for (const path of ["orders-selection", "orders-window"]) {
   test(`56.5 a row of /${path} that cannot be selected: a tap on its checkbox shows why`, async ({
     page,

@@ -69,7 +69,7 @@ export function mountSales(
           {
             url: "/sales",
             clientFactory: () => sales.client,
-            blockQuery: true,
+            queryRows: false,
             timeZone: "Europe/Berlin",
             ...props,
           },

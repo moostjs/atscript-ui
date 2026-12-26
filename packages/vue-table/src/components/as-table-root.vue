@@ -168,7 +168,13 @@ const props = withDefaults(
       /** There when the request can be cancelled, as that of an export with a `signal`. */
       options?: { signal: AbortSignal },
     ) => Promise<PageResult<Record<string, unknown>>>;
+    /** Holds back every request, for rows and for totals, while it is `true`. Live. */
     blockQuery?: boolean;
+    /**
+     * `false`: the rows are never asked for, for a page that shows totals alone. These load as
+     * ever, also on a refresh and after an action. Live. Default `true`.
+     */
+    queryRows?: boolean;
     /**
      * The value a selected row is held as, e.g. its key. Default: the row itself, which is known by
      * its key (`@meta.id`): it stays selected after a refresh. Rows of a type without a key are
@@ -232,6 +238,7 @@ const props = withDefaults(
     queryOnMount: true,
     selectionPersistence: "trim",
     refreshOnAction: true,
+    queryRows: true,
     // Explicit: Vue casts an absent Boolean prop to `false`, which would
     // silently disable local sorting for every local-mode table.
     localSort: true,
@@ -423,6 +430,7 @@ const state = localMode
       // Getter, not a snapshot: a table mounted while blocked must start fetching
       // as soon as the host clears the flag.
       blockQuery: () => props.blockQuery === true,
+      queryRows: () => props.queryRows,
       blockSize: props.blockSize,
       dragReleaseDebounceMs: props.dragReleaseDebounceMs,
       clientFactory: props.clientFactory,
@@ -496,6 +504,7 @@ if (DEV && localMode) {
     ":filters": () => Object.keys(filtersModel.value).length > 0,
     ":grouping": () => !!groupingModel.value,
     ":blockQuery": () => props.blockQuery === true,
+    ":queryRows": () => props.queryRows === false,
     ":refreshOnAction": () => props.refreshOnAction === false,
     ":ignoreSortersWhenSearched": () => ignoreSortersWhenSearched.value,
     "v-model:urlQuery": () => urlQueryActive,

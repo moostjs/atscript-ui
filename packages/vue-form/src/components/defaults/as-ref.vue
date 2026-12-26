@@ -18,6 +18,7 @@ import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
 import AsListMark from "../internal/as-list-mark.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
+import { useOutsideTaps } from "../../composables/_outside-taps";
 
 const props = defineProps<TAsComponentProps & TAsInputmodeProps>();
 defineSlots<{
@@ -27,6 +28,7 @@ defineSlots<{
   "list-end"?: (props: TAsRefSlotProps) => unknown;
 }>();
 
+useOutsideTaps();
 const env = useValueHelpEnvironment();
 const picker = createRefPicker(useFormHandle(), useFieldScope(), props, env);
 onScopeDispose(picker.start());

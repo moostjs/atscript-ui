@@ -32,7 +32,7 @@ async function page(api: Api, children: ReactNode, options: UseTableOptions = {}
       url: api.url,
       clientFactory: api.clientFactory,
       defaultGrouping: { by: ["country"], totals: [SUM, COUNT] },
-      blockQuery: true,
+      queryRows: false,
       ...options,
     });
     table = own;
@@ -58,13 +58,17 @@ const typed = async () => {
 
 describe("AsNumbers", () => {
   it("shows the totals of the grouping, a line per currency", async () => {
-    const { container } = await page(await salesServer(), <AsNumbers className="mine" />);
+    const { container } = await page(await salesServer(), <AsNumbers className="mine" id="top" />);
     expect(lines(container)).toEqual([
       ["Revenue", "€2,464.00", "$212.00"],
       ["Rows", "24"],
     ]);
     const list = container.querySelector("dl")!;
-    expect([list.className, list.getAttribute("aria-busy")]).toEqual(["as-numbers mine", null]);
+    expect([list.className, list.id, list.getAttribute("aria-busy")]).toEqual([
+      "as-numbers mine",
+      "top",
+      null,
+    ]);
   });
 
   it("says where a number comes, keeps old ones, and asks again after an error", async () => {
@@ -153,7 +157,7 @@ describe("useTableTotals", () => {
           url={api.url}
           clientFactory={api.clientFactory}
           grouping={{ by: [], totals: [{ fn: "count", field: "*" }] }}
-          blockQuery
+          queryRows={false}
         >
           <Bars limit={limit} />
         </AsTableRoot>
@@ -237,7 +241,7 @@ describe("the requests", () => {
       url={api.url}
       clientFactory={api.clientFactory}
       defaultGrouping={{ by: ["country"], totals: [SUM, COUNT] }}
-      blockQuery
+      queryRows={false}
       {...options}
     >
       {all}
@@ -260,6 +264,23 @@ describe("the requests", () => {
     }
     // The numbers and the line of the table are one; the groups, and their amounts by currency.
     expect(counts).toEqual([4, 4]);
+  });
+
+  it("are held back by `blockQuery`, with the rows: nothing loads or is missing, then each goes once", async () => {
+    const api = await salesServer();
+    const { container, rerender } = await render(
+      root(api, { blockQuery: true, queryRows: undefined }),
+    );
+    await settle();
+    const asked = () => [api.aggregate, api.pages].map((one) => one.mock.calls.length);
+    expect(asked()).toEqual([0, 0]);
+    expect(
+      container.querySelectorAll("tbody tr, tfoot, [aria-busy], .as-table-empty, .as-numbers-line"),
+    ).toHaveLength(0);
+    await rerender(root(api, { blockQuery: false, queryRows: undefined }));
+    await settle();
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(asked()).toEqual([4, 1]);
   });
 
   it("are none without a grouping, or when it is taken away", async () => {
@@ -341,7 +362,7 @@ describe("the grouping of the app", () => {
         clientFactory: api.clientFactory,
         grouping: { by, totals: [COUNT] },
         onGroupingChange,
-        blockQuery: true,
+        queryRows: false,
       });
       return <AsTableRoot table={table}>{all}</AsTableRoot>;
     }

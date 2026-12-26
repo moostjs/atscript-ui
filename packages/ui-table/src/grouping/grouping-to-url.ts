@@ -1,9 +1,13 @@
-import type { GroupingTotal, TableGrouping } from "./types";
+import type { GroupingField, GroupingTotal, TableGrouping } from "./types";
 
 // A module of its own: every table that writes an address loads it.
 
 /** A total as text: `sum(revenue)`, `count(*)`. */
 export const totalKey = (total: GroupingTotal): string => `${total.fn}(${total.field})`;
+
+/** A level as text: `country`, `soldAt:month`. */
+export const levelKey = ({ field, period }: GroupingField): string =>
+  period ? `${field}:${period}` : field;
 
 /**
  * A grouping as the address has it: `$group=country,soldAt:month&$totals=sum(revenue),count(*)`,
@@ -11,7 +15,7 @@ export const totalKey = (total: GroupingTotal): string => `${total.fn}(${total.f
  */
 export function groupingToUrl({ by, totals, sort }: TableGrouping): string {
   const parts = [
-    `$group=${by.map((b) => name(b.field) + (b.period ? `:${b.period}` : "")).join()}`,
+    `$group=${by.map((level) => levelKey({ ...level, field: name(level.field) })).join()}`,
     `$totals=${totals.map(totalText).join()}`,
   ];
   if (sort) {

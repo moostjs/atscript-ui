@@ -133,11 +133,18 @@ export interface TableOptions {
   /** Auto-query when metadata loads (default: true). */
   queryOnMount?: boolean;
   /**
-   * When true, all triggers (query/queryNext/loadRange) early-return. Pass a
+   * When true, nothing is asked for, neither rows nor totals: all triggers
+   * (query/queryNext/loadRange) early-return. Pass a
    * getter to keep it reactive — the held-back query runs once when it flips
    * back to `false`.
    */
   blockQuery?: boolean | (() => boolean);
+  /**
+   * `false`: the rows are never asked for, for a page that shows totals alone. These load as ever,
+   * also with `query()` and after an action. A getter keeps it reactive: with `true` the rows load.
+   * Default `true`.
+   */
+  queryRows?: boolean | (() => boolean);
   /** Page-alignment unit for `loadRange` and the `queryNext` extension. */
   blockSize?: number;
   /** How long, in ms, a window table rests after a jump (a dragged scrollbar) before it asks for the rows there. */
@@ -302,6 +309,7 @@ export function createTable(
         timeZone: opts?.timeZone,
         weekStart: opts?.weekStart,
         blockQuery: opts?.blockQuery,
+        queryRows: opts?.queryRows,
         queryOnMount: opts?.queryOnMount,
         ignoreSortersWhenSearched:
           typeof opts?.ignoreSortersWhenSearched === "boolean"

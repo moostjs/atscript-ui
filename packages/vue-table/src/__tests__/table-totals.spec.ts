@@ -1,9 +1,13 @@
 // @vitest-environment happy-dom
+import type { SelectionQuery } from "@atscript/ui-table";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref, shallowRef } from "vue";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
 import AsNumbers from "../components/as-numbers.vue";
+import AsTableRoot from "../components/as-table-root.vue";
+import { useAsGroupRowsTable } from "../composables/use-as-group-rows-table";
+import { useAsGroupingBar } from "../composables/use-as-grouping-bar";
 import { useTableGroups } from "../composables/use-table-groups";
 import { useTableTotals } from "../composables/use-table-totals";
 import { mountSetup } from "./helpers";
@@ -186,6 +190,89 @@ describe("useTableGroups", () => {
     await settle();
     expect(texts()).toEqual(["EUR 60", "shop 20", "web 40", "JPY 30", "more"]);
   });
+});
+
+describe("useAsGroupingBar", () => {
+  it("has the chips, which the mouse drags, and writes the grouping", async () => {
+    const Own = defineComponent({
+      setup() {
+        const { chips, getChipProps, add, addable } = useAsGroupingBar();
+        return () => [
+          chips.value.map((chip) =>
+            h("i", getChipProps(chip), [chip.label, chip.dragging && "~", chip.drop && "|"]),
+          ),
+          h("button", { onClick: () => add(addable.value[0]!.path) }),
+        ];
+      },
+    });
+    const grouping = { by: ["country", "channel"], totals: [COUNT] };
+    const { wrapper, state } = mountSales(sales, { grouping }, () => h(Own));
+    await settle();
+    const texts = () => wrapper.findAll("i").map((chip) => chip.text());
+    const [country, channel] = wrapper.findAll("i");
+    await country!.trigger("dragstart");
+    await channel!.trigger("dragover", { clientX: 1 });
+    expect(texts()).toEqual(["Country~", "Channel|"]);
+    await channel!.trigger("drop");
+    expect(texts()).toEqual(["Channel", "Country"]);
+    await wrapper.get("button").trigger("click");
+    expect(state.grouping.value!.by).toHaveLength(3);
+  });
+});
+
+describe("useAsGroupRowsTable", () => {
+  it("is all a table with the rows of a group needs; another filter asks for others", async () => {
+    const rows = ref<SelectionQuery>({ search: "tea", index: "names", filter: { country: "DE" } });
+    const Rows = defineComponent({
+      setup() {
+        const table = useAsGroupRowsTable(rows);
+        return () => h(AsTableRoot as never, table.value as never);
+      },
+    });
+    const given = { grouping: {}, columnNames: ["id", "score"], resolveHref: (to: string) => to };
+    mountSales(sales, given, () => h(Rows));
+    await settle();
+    const asked = () => sales.pages.mock.lastCall![0];
+    expect(asked()).toMatchObject({
+      filter: { country: "DE" },
+      controls: { "$search:names": "tea", $select: ["id", "score"] },
+    });
+    rows.value = { ...rows.value, filter: { country: "FR" } };
+    await settle();
+    expect(asked()).toMatchObject({ filter: { country: "FR" } });
+    expect(sales.pages).toHaveBeenCalledTimes(2);
+  });
+
+  it("without an endpoint it says so", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const Rows = defineComponent({ setup: () => () => useAsGroupRowsTable({}) });
+    expect(() =>
+      mount(AsTableRoot as never, {
+        props: { rows: [], columns: [] } as never,
+        slots: { default: () => h(Rows) },
+      }),
+    ).toThrow("needs a table over a URL");
+    warn.mockRestore();
+  });
+});
+
+it("`blockQuery` holds back rows and totals: nothing loads or is missing, then each goes once", async () => {
+  const held = { grouping: { by: ["country"], totals: [COUNT] }, blockQuery: true };
+  const { wrapper, props } = mountSales(sales, { ...held, queryRows: undefined }, () => [
+    h(AsNumbers),
+    h(AsAnalyticalTable),
+  ]);
+  await settle();
+  const asked = () => [sales.aggregate, sales.pages].map((one) => one.mock.calls.length);
+  expect(asked()).toEqual([0, 0]);
+  expect(
+    wrapper.findAll("tbody tr, tfoot, [aria-busy], .as-table-empty, .as-numbers-line"),
+  ).toHaveLength(0);
+  props.blockQuery = false;
+  await settle();
+  expect(wrapper.findAll("tbody tr")).toHaveLength(5);
+  // Rows are asked for unless told otherwise.
+  expect(asked()).toEqual([2, 1]);
 });
 
 describe("<AsNumbers>", () => {

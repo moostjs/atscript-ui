@@ -2,6 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
+import { createColumnHandlers } from "@atscript/ui-core/table";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import type { ReactiveTableState, TAsTableControls } from "../types";
@@ -346,9 +347,11 @@ describe("the rows of a group", () => {
     const inner = wrapper.findAllComponents(AsTableRoot).at(-1)!.vm as unknown as {
       state: ReactiveTableState;
     };
-    expect(inner.state.searchTerm.value).toBe("tea");
-    inner.state.searchTerm.value = "";
-    expect(inner.state.searchTerm.value).toBe("tea");
+    const { onClearFilters } = createColumnHandlers(inner.state);
+    onClearFilters();
+    inner.state.query();
+    await settle();
+    expect(sales.pages.mock.lastCall![0]).toMatchObject({ controls: { $search: "tea" } });
   });
 
   it("a dialog of the app gets the group; `null` leaves the event alone", async () => {

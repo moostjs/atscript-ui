@@ -236,6 +236,7 @@ export interface TableStateOptions {
   queryOnMount?: boolean;
   blockSize?: number;
   blockQuery?: boolean | (() => boolean);
+  queryRows?: boolean | (() => boolean);
   forceFilters?: MaybeRefOrGetter<FilterExpr | undefined>;
   forceSorters?: MaybeRefOrGetter<SortControl[] | undefined>;
   alwaysSelected?: MaybeRefOrGetter<string[] | undefined>;
@@ -290,6 +291,7 @@ export function coreOptions(opts: TableStateOptions): Omit<TableCoreOptions, "cl
     query: {
       queryOnMount: opts.queryOnMount,
       blockQuery: opts.blockQuery,
+      queryRows: opts.queryRows,
       forceFilters: opts.forceFilters,
       forceSorters: opts.forceSorters,
       alwaysSelected: opts.alwaysSelected,

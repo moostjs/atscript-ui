@@ -83,7 +83,7 @@ const remote = (): UseTableOptions => ({
 const grouped = (): UseTableOptions => ({
   url: SALES.url,
   clientFactory: SALES.clientFactory,
-  blockQuery: true,
+  queryRows: false,
   grouping: { by: ["country", { field: "soldAt", period: "month" }] },
   onGroupingChange: () => {},
   filters: { channel: [{ type: "eq", value: ["web"] }] },

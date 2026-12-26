@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@atscript/ui";
 import { describe, expect, it } from "vitest";
 import { mockColumn } from "../__tests__/helpers";
-import { defaultTotals, resolveGrouping, sameGrouping, totalFnsOf } from "./normalize";
+import { defaultTotals, resolveGrouping, ROW_COUNT, sameGrouping, totalFnsOf } from "./normalize";
 import type { GroupingSource } from "./types";
 
 const measure = (path: string, over?: Partial<ColumnDef>) =>
@@ -98,6 +98,16 @@ describe("resolveGrouping", () => {
       ],
       sort: { total: { fn: "sum", field: "secret" }, direction: "desc" },
     });
+  });
+
+  it("a sort by a total that is not chosen goes, and nothing is missing", () => {
+    const totals = [{ fn: "min" as const, field: "price" }];
+    for (const total of [ROW_COUNT, { fn: "max" as const, field: "price" }]) {
+      expect(resolve({ totals, sort: { total, direction: "desc" } })).toStrictEqual({
+        grouping: { by: [], totals },
+        dropped: null,
+      });
+    }
   });
 
   it("a server without totals has no groups", () => {

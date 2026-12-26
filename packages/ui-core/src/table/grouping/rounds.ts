@@ -16,6 +16,8 @@ export interface Round {
   clock: PeriodClock;
   /** Names the clock, for the parts with periods. */
   clockKey: string;
+  /** Names the scope. */
+  scopeKey: string;
   /** Names the scope and the refresh: with another one, all numbers are old. */
   signature: string;
   epoch: string;
@@ -32,6 +34,8 @@ export interface RoundsOptions {
   isAwaited: () => boolean;
   /** Loads what is missing for the round; `null`: the table has no grouping, or not yet. */
   run: (round: Round | null) => void;
+  /** It has stopped for good, or the table is held back: cancels what is under way. */
+  drop: () => void;
 }
 
 /**
@@ -42,6 +46,7 @@ export interface RoundsOptions {
 export interface Rounds extends Unit {
   /** Starts a round now, with a change that still waits. */
   now: () => void;
+  isRunning: () => boolean;
 }
 
 export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Rounds {
@@ -51,8 +56,9 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
   /** The scope of the last round. */
   let last: string | undefined;
 
-  const read = () =>
-    grouped.ready.value
+  const read = () => {
+    if (grouped.isHeld.value) return HELD;
+    return grouped.ready.value
       ? {
           scope: selectionSignature(grouped.scope(opts.without?.())),
           typed: grouped.typed(),
@@ -61,10 +67,11 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
           also: opts.also(),
         }
       : null;
+  };
 
   function go(isSilent: boolean): void {
     later.cancel();
-    if (!isRunning || !grouped.ready.value) return;
+    if (!isRunning || grouped.isHeld.value || !grouped.ready.value) return;
     const scope = grouped.scope(opts.without?.());
     const clock = grouped.clock.value;
     const name = selectionSignature(scope);
@@ -75,6 +82,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
       scope,
       clock,
       clockKey: clockKeyOf(clock),
+      scopeKey: name,
       signature: `${epoch} ${name}`,
       epoch,
       silent,
@@ -84,27 +92,39 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
 
   return {
     now: () => go(false),
+    isRunning: () => isRunning,
     start() {
       isRunning = true;
+      grouped.explain();
+      /** What was read last, but for the time the table was held back. */
+      let prev: Exclude<ReturnType<typeof read>, typeof HELD> | undefined;
       const stop = watch(
         read,
-        (next, prev) => {
+        (next, before) => {
+          if (next === HELD) {
+            later.cancel();
+            opts.drop();
+            return;
+          }
+          const known = prev;
+          prev = next;
           if (!next) {
             later.cancel();
             last = undefined;
             opts.run(null);
             return;
           }
-          if (!prev) return go(false);
-          const isSame = next.clock === prev.clock && next.also === prev.also;
+          // Held back, a change has waited already, and what was under way is to be asked for again.
+          if (!known || before === HELD) return go(false);
+          const isSame = next.clock === known.clock && next.also === known.also;
           const { all, loud } = next.refreshes;
-          if (isSame && all === prev.refreshes.all) {
-            if (next.scope === prev.scope) return;
+          if (isSame && all === known.refreshes.all) {
+            if (next.scope === known.scope) return;
             // A filter of the app does not wait.
-            const isTyped = next.typed.some((model, i) => model !== prev.typed[i]);
+            const isTyped = next.typed.some((model, i) => model !== known.typed[i]);
             if (isTyped && !grouped.isRestoring()) return later();
           }
-          go(isSame && all !== prev.refreshes.all && loud === prev.refreshes.loud);
+          go(isSame && all !== known.refreshes.all && loud === known.refreshes.loud);
         },
         { immediate: true },
       );
@@ -112,10 +132,16 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
         isRunning = false;
         stop();
         later.cancel();
+        // Unless it starts again at once, as StrictMode does.
+        queueMicrotask(() => {
+          if (!isRunning) opts.drop();
+        });
       };
     },
   };
 }
+
+const HELD = "held";
 
 const clockKeyOf = ({ timeZone, weekStart }: PeriodClock): string =>
   `${timeZone ?? ""} ${weekStart ?? ""}`;

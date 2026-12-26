@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ColumnDef } from "@atscript/ui";
+import { shimmerDelay } from "@atscript/ui-core/table";
 import { computed } from "vue";
 import { ROW_POOL_CELL_STYLE } from "../../utils/row-pool";
-import { shimmerDelay } from "../../utils/shimmer";
 
 const props = defineProps<{
   columns: ColumnDef[];

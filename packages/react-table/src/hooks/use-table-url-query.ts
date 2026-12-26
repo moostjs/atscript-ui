@@ -80,7 +80,7 @@ function createBridge(
   let seen = first;
   // What another table wrote meanwhile: what this one writes has to keep it.
   let written: { search: string; at: number } | undefined;
-  const echoes = createEchoes(sameSearch);
+  let echoes = createEchoes(sameSearch);
   const query = computed(() => parseSearch(current.value));
   const self: OtherTable = {
     seen: () => seen,
@@ -88,6 +88,15 @@ function createBridge(
       written = { search, at: Date.now() };
       echoes.sent(search);
     },
+  };
+  /**
+   * Back or Forward ends what is on its way. The router may never render the address that was
+   * written just before, and `follow` hears of no change then.
+   */
+  const onBack = () => {
+    echoes = createEchoes(sameSearch);
+    written = undefined;
+    if (!sameSearch(seen, current.value)) current.value = seen;
   };
   const go = (how: "replace" | "push") => (to: { query: UrlQueryRecord }) => {
     const search = stringifySearch(to.query);
@@ -131,7 +140,11 @@ function createBridge(
     },
     join() {
       onThePage.add(self);
-      return () => void onThePage.delete(self);
+      window.addEventListener("popstate", onBack);
+      return () => {
+        onThePage.delete(self);
+        window.removeEventListener("popstate", onBack);
+      };
     },
   };
 }

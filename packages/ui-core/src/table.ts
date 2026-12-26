@@ -103,6 +103,7 @@ export {
 } from "./table/config-draft";
 export {
   createTableGroups,
+  nearestGroup,
   type FailedGroupsRow,
   type GroupRow,
   type MoreGroupsRow,
@@ -119,6 +120,7 @@ export {
   type TotalsRow,
 } from "./table/grouping/totals";
 export { type TotalCell, type TotalInfo, type TotalLine } from "./table/grouping/texts";
+export { queryFnOfGroup } from "./table/grouping/group-rows";
 export {
   createGroupingBar,
   type GroupingBar,
@@ -132,6 +134,7 @@ export {
   type LevelItem,
   type TotalItem,
 } from "./table/grouping/lists";
+export { shimmerDelay } from "./table/shimmer";
 export {
   createOrderableList,
   type OrderableItem,

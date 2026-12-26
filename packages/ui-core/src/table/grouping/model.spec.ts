@@ -123,7 +123,7 @@ describe("the model `grouping`", () => {
     }));
     const { state, load, sent } = await startSales(sales, {
       grouping: { by: ["country"] },
-      query: { fn: queryFn, blockQuery: false },
+      query: { fn: queryFn, queryRows: true },
     });
     createTableGroups(state).start();
     await load();
@@ -151,7 +151,7 @@ describe("the model `grouping`", () => {
     expect([state.dimensions.value, state.measures.value, sent]).toEqual([[], [], []]);
     expect([groups.loading.value, groups.isEmpty.value, groups.rows.value]).toEqual([
       false,
-      true,
+      false,
       [],
     ]);
     state.grouping.value = { by: [{ field: "country" }], totals: [] };

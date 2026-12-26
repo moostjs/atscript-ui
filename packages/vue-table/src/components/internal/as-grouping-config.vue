@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted, useTemplateRef } from "vue";
 import type { PeriodUnit } from "@atscript/ui";
 import { createGroupingLists, type LevelItem, type TotalItem } from "@atscript/ui-core/table";
 import type { TableGrouping } from "@atscript/ui-table";
@@ -14,6 +15,15 @@ const { t } = useAsTexts();
 const lists = createGroupingLists(useTableContext().state, model);
 const { levels, selectedLevels, totals, selectedTotals } = lists;
 
+const box = useTemplateRef("box");
+// Loaded after the dialog was opened, or its tab chosen: that has the focus until there is
+// something to give it to.
+onMounted(() => {
+  const el = box.value!;
+  if (document.activeElement !== el.closest("[role=dialog]")) return;
+  el.querySelector<HTMLElement>(".as-orderable-list-search")?.focus();
+});
+
 const PARTS = [
   { value: "by", text: "UI_GROUP_BY" },
   { value: "totals", text: "UI_GROUP_TOTALS" },
@@ -27,7 +37,7 @@ const onPeriod = (value: string, event: Event) =>
 </script>
 
 <template>
-  <div class="as-grouping-config">
+  <div ref="box" class="as-grouping-config">
     <div class="as-grouping-config-switch" role="group" :aria-label="t('UI_TABLE_GROUPS')">
       <button
         v-for="{ value, text } of PARTS"

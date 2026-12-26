@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { ColumnDef } from "@atscript/ui";
+import { shimmerDelay } from "@atscript/ui-core/table";
 import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
 import { cx } from "../class-names";
 import {
@@ -11,7 +12,6 @@ import {
   type UseAsWindowTableGridOptions,
 } from "../hooks";
 import type { AsTableRenderProps } from "./as-table";
-import { useShimmerDelay } from "./internal/shimmer";
 import { Table, useBodyWithFocus, useCellRenderers } from "./internal/table-body";
 import {
   SelectionBanner,
@@ -134,7 +134,7 @@ interface SkeletonRowProps {
 
 /** In place of a row that is loading, or that failed to: then it does not shimmer. */
 function SkeletonRow({ columns, height, hasSelect, withFiller, failed }: SkeletonRowProps) {
-  const delay = useShimmerDelay();
+  const [delay] = useState(shimmerDelay);
   return (
     <tr
       className={failed ? "as-window-empty-row" : "as-window-skeleton-row"}

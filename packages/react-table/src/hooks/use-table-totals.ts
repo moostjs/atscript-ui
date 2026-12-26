@@ -4,8 +4,7 @@ import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createTableGroups,
   createTableTotals,
-  type QueryFn,
-  type ReactiveTableState,
+  queryFnOfGroup,
   type TableGroupsOptions,
   type TableGroupsRow,
   type TableTotalsOptions,
@@ -15,9 +14,8 @@ import {
   type TotalNumber,
   type TotalsRow,
 } from "@atscript/ui-core/table";
-import { computed, shallowRef, type Ref } from "@atscript/ui-core/reactivity";
+import { computed } from "@atscript/ui-core/reactivity";
 import type { GroupingTotal, SelectionQuery } from "@atscript/ui-table";
-import type { Uniquery } from "@uniqu/core";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { useView } from "./plain";
@@ -90,9 +88,6 @@ export function useTableTotals(
 
 const keyOf = ({ key }: { key: string }) => key;
 
-/** The core does not tell it yet. */
-const NO_NOTE = shallowRef("");
-
 export interface UseTableGroupsOptions extends OrUndefined<TableGroupsOptions> {}
 
 export interface UseTableGroupsReturn {
@@ -119,9 +114,9 @@ export interface UseTableGroupsReturn {
   outdated: boolean;
   /** Why these could not be loaded; `refresh` asks again. Deeper levels have a row that says so. */
   error: Error | null;
-  /** Everything is loaded, and there is no group (with levels) or no total to show. */
+  /** Everything is loaded, and no row matches. Not where neither levels nor totals are chosen. */
   isEmpty: boolean;
-  /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has. */
+  /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has, or the `note`. */
   message: string;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
   note: string;
@@ -178,10 +173,8 @@ export function useTableGroups(
         same: { path: saysSame, cells: saysSame } as object,
       });
       const keepTotals = createKeepSame<TotalHeader>(keyOf);
-      const { note = NO_NOTE } = unit as { note?: Ref<string> };
       return {
         ...unit,
-        note,
         rows: computed(() => keepRows(unit.rows.value)),
         totals: computed(() => keepTotals(unit.totals.value)),
       };
@@ -214,24 +207,10 @@ export function useAsGroupsStatus(
  */
 export function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle {
   const core = useCore("useAsGroupRowsTable", table);
-  const { filter, search, index } = rows;
-  const latest = useLatest({ search, index });
+  const latest = useLatest(rows);
   const [options] = useState((): UseTableOptions => ({
     ...core.rowsTable?.(),
-    queryFn: search ? searching(core.state, () => latest.current) : undefined,
+    queryFn: queryFnOfGroup(core.state, () => latest.current),
   }));
-  return useTable({ ...options, forceFilters: filter });
-}
-
-/** Requests of `state` that look for a text too. */
-function searching(
-  state: ReactiveTableState,
-  what: () => Pick<SelectionQuery, "search" | "index">,
-): QueryFn {
-  return (query, page, size) => {
-    const { search, index } = what();
-    const name = index ? `$search:${index}` : "$search";
-    const asked = { ...query, controls: { ...query.controls, [name]: search } };
-    return state.fetchPage(asked as Uniquery, page, size) as ReturnType<QueryFn>;
-  };
+  return useTable({ ...options, forceFilters: rows.filter });
 }

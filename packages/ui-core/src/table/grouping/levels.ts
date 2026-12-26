@@ -1,6 +1,7 @@
 import type { PeriodUnit } from "@atscript/ui";
 import {
   defaultPeriod,
+  levelKey,
   reorderColumnNames,
   totalKey,
   type ColumnReorderPosition,
@@ -10,7 +11,6 @@ import {
 } from "@atscript/ui-table";
 import { computed, type ComputedRef, type Ref } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
-import { levelKey } from "./texts";
 
 /** A level with a name it keeps while its place and its period change: `soldAt`, `soldAt#2`. */
 export interface LevelEntry extends GroupingField {

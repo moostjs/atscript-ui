@@ -60,17 +60,22 @@ export default function Page() {
 function Sales() {
   const { search, hash } = useLocation();
   const navigate = useNavigate();
-  const urlQuery = useTableUrlQuery({
-    search,
-    replace: (next) => void navigate({ search: next, hash }, { replace: true }),
-  });
+  // Back undoes a step: another level, another order.
+  const urlQuery = useTableUrlQuery(
+    {
+      search,
+      replace: (next) => void navigate({ search: next, hash }, { replace: true }),
+      push: (next) => void navigate({ search: next, hash }),
+    },
+    { mode: "push" },
+  );
   const table = useTable({
     ...urlQuery,
     url: "/api/db/tables/sales",
     defaultGrouping: GROUPING,
     preset: PRESET,
     // Only a group shows single rows, in a table of their own.
-    blockQuery: true,
+    queryRows: false,
   });
   return (
     <AsTableRoot table={table} types={types} components={components}>
@@ -104,9 +109,7 @@ function Sales() {
         <div className="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
           <AsFilters />
         </div>
-        <div data-testid="sales-numbers">
-          <AsNumbers />
-        </div>
+        <AsNumbers data-testid="sales-numbers" />
         <div className="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
           <AsAnalyticalTable label="Sales by group" />
         </div>

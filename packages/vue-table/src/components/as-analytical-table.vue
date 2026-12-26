@@ -8,7 +8,7 @@ import type {
   TotalCell,
   TotalHeader,
 } from "@atscript/ui-core/table";
-import { createColumnHandlers } from "@atscript/ui-core/table";
+import { createColumnHandlers, nearestGroup, shimmerDelay } from "@atscript/ui-core/table";
 import {
   filledFilterCount,
   type GroupingTotal,
@@ -20,7 +20,6 @@ import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useNotLoaded } from "../composables/use-not-loaded";
 import { useTableGroups } from "../composables/use-table-groups";
 import { useTableContext } from "../composables/use-table-state";
-import { shimmerDelay } from "../utils/shimmer";
 import AsGroupingBar from "./internal/as-grouping-bar.vue";
 import AsSortIcon from "./internal/as-sort-icon.vue";
 import AsTableStatus from "./internal/as-table-status.vue";
@@ -84,9 +83,6 @@ const { rows, total, totals, depth, groupDirection, loading, outdated, isEmpty, 
 const { onClearFilters } = createColumnHandlers(state);
 
 const error = computed(() => groups.error.value ?? state.metadataError.value);
-const hasNothing = computed(
-  () => isEmpty.value && (depth.value > 0 || totals.value.length > 0) && !error.value,
-);
 const hasActiveFilters = computed(() => filledFilterCount(state.filters.value) > 0);
 
 const ariaSort = (direction: "asc" | "desc" | undefined) =>
@@ -113,8 +109,14 @@ const dialogProps = computed(
       "onUpdate:open": (value: boolean) => (isOpen.value = value),
       // Safari does not focus a button that is clicked, so the dialog does not know where from.
       onCloseAutoFocus(event: Event) {
-        event.preventDefault();
-        focusRow(opened.value?.row.key);
+        const { key } = opened.value!.row;
+        const nearest = nearestGroup(rows.value, opened.value!.row);
+        if (focusRow(nearest)) event.preventDefault();
+        else if (nearest !== key) {
+          // The group is gone. The header of the groups is always there.
+          event.preventDefault();
+          body.value?.closest("table")!.querySelector("button")!.focus();
+        }
       },
     },
 );
@@ -155,7 +157,9 @@ function openerOf(row: GroupRow) {
 const body = useTemplateRef("body");
 function focusRow(key: string | undefined) {
   const at = rows.value.findIndex((row) => row.key === key);
-  if (at >= 0) body.value?.children[at]?.querySelector("button")?.focus();
+  const button = at < 0 ? null : body.value?.children[at]?.querySelector("button");
+  button?.focus();
+  return !!button;
 }
 
 /** Waits for new groups and gives the first one the focus, unless the user has moved on. */
@@ -346,7 +350,7 @@ const lineProps = (
         </table>
         <AsTableStatus
           :query-error="error"
-          :is-empty="hasNothing"
+          :is-empty="isEmpty"
           :querying="loading"
           :columns="state.allColumns.value"
           :search-term="state.searchTerm.value"

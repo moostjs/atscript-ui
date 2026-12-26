@@ -249,6 +249,8 @@ export {
   totalFnsOf,
 } from "./grouping/normalize";
 export { totalKey } from "./grouping/grouping-to-url";
+/** @internal Shared with `@atscript/ui-core`. */
+export { levelKey } from "./grouping/grouping-to-url";
 export type { GroupingUrl, GroupingUrlReader } from "./grouping/grouping-url";
 export { applyGroupingUrl, readGroupingUrl } from "./grouping/grouping-url";
 export type { PeriodClock } from "./grouping/group-filter";

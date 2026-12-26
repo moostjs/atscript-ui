@@ -115,7 +115,6 @@ export {
 export {
   useAsGroupingBar,
   useAsGroupingConfig,
-  type AsGroupingChipView,
   type UseAsGroupingBarReturn,
   type UseAsGroupingConfigOptions,
   type UseAsGroupingConfigReturn,

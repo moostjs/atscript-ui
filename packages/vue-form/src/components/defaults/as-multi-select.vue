@@ -36,8 +36,10 @@ import { computed, ref, watch } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
+import { useOutsideTaps } from "../../composables/_outside-taps";
 
 const props = defineProps<TAsComponentProps<T[] | undefined>>();
+useOutsideTaps();
 
 // Optional fields with an undefined model use AsFieldShell's AsNoData
 // placeholder (same scalar-field behaviour as AsSelect/AsInput). Clicking
