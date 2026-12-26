@@ -38,6 +38,20 @@ export function noteStored(model: object, stored: { value: unknown }): void {
   storedModels.set(model, stored);
 }
 
+interface UnionAround {
+  field: FormUnionFieldDef;
+  /** Tells the union what an input of its variant is about to write ({@link noteOwnWrite}). */
+  noteWrite: (value: unknown) => void;
+  /** The user has left that input: a variant that has got no value is not there any more. */
+  leave: () => void;
+}
+
+/** The union by the field it shows for its variant ({@link UseAsUnionReturn.innerField}). */
+const unions = new WeakMap<FormFieldDef, UnionAround>();
+
+/** The union whose variant `field` stands for: its value is the union's. */
+export const unionOf = (field: FormFieldDef): UnionAround | undefined => unions.get(toRaw(field));
+
 /**
  * The variants of the objects and arrays a form shows, so that one keeps its variant while its
  * fields are edited and fail their rules: in the next row of an array too, or mounted again.
@@ -138,11 +152,18 @@ export function createUnionField(
   // matching component (AsObject for `def`-style, AsField for `itemField`-style).
   const innerField = computed<FormFieldDef | undefined>(() => {
     const variant = currentVariant.value;
-    if (!variant) return undefined;
-    const fieldName = unionField.value?.name ?? "";
-    if (variant.def) return { ...variant.def.rootField, path: "", name: fieldName };
-    if (variant.itemField) return { ...variant.itemField, path: "", name: "" };
-    return undefined;
+    const union = unionField.value;
+    const shown = variant?.def?.rootField ?? variant?.itemField;
+    if (!union || !shown) return undefined;
+    const field: FormFieldDef = { ...shown, path: "", name: variant?.def ? union.name : "" };
+    unions.set(field, {
+      field: union,
+      noteWrite: (value) => props.model && noteOwnWrite(toRaw(props.model), { value }),
+      leave() {
+        if (switchedOn) switchedOn.value = false;
+      },
+    });
+    return field;
   });
 
   function changeVariant(newIndex: number) {

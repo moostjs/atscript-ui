@@ -21,6 +21,7 @@ import {
   type StyleValue,
   type WritableComputedRef,
 } from "vue";
+import { useTypingHold } from "./_editing-hold";
 import { useFieldModel } from "./_field-model";
 import { toOpaque, type AsFieldPosition } from "./field-position";
 import { ACTION_HANDLER_KEY, FORM_DATA_KEY } from "./internal-keys";
@@ -197,6 +198,8 @@ function useFormField(
     replace(isHere ? model.value.state() : undefined);
   });
 
+  const hold = useTypingHold();
+
   const shownOrFixed = (name: string) => () => {
     const { fixed, shown } = model.value;
     // None after a function of the app threw in the first one.
@@ -215,6 +218,12 @@ function useFormField(
   for (const [name, isApart] of Object.entries(VALUES)) {
     if (!isApart) values[name] = computed(shownOrFixed(name));
   }
+  const isUnset = () => model.value.fixed.model.value == null;
+  // Emptied, an optional field is unset. Its input stays while the user is in it.
+  const switchedOn = shownOrFixed("switchedOn");
+  values.switchedOn = computed(
+    () => switchedOn() ?? ((hold.editing.value && isUnset()) || undefined),
+  );
 
   const attrs = computed<Record<string, unknown>>((last) => {
     const others = Object.entries(model.value.shown.value ?? {}).filter(([key]) => !PROPS.has(key));
@@ -229,9 +238,13 @@ function useFormField(
       get: () => model.value.fixed.model.value,
       set: (value) => {
         model.value.fixed.model.value = value;
+        hold.onEdit();
       },
     }),
-    onBlur: () => model.value.fixed.onBlur(),
+    onBlur: () => {
+      model.value.fixed.onBlur();
+      hold.onLeave();
+    },
     onAction,
     displayText: () => model.value.fixed.displayText(),
     attrs,

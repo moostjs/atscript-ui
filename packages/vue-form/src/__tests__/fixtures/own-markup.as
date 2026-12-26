@@ -160,3 +160,30 @@ export interface SettingsForm {
     @ui.form.action 'help', 'Ask us'
     help: ui.action
 }
+
+export interface EmptiedChoice {
+    @meta.label 'Choice'
+    choice?: string | number
+
+    @meta.label 'Note'
+    note?: string
+}
+
+export interface ControlsForm {
+    @meta.label 'Currency'
+    currency?: string
+
+    @meta.label 'Total'
+    @db.amount.minor.ref 'currency'
+    @expect.min 100
+    total?: number.int
+
+    @meta.label 'Weight'
+    weight: number
+
+    @meta.label 'City'
+    @ui.form.type 'select'
+    city?: string
+
+    cityName?: string
+}
