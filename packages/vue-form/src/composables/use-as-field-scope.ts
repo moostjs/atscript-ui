@@ -1,4 +1,5 @@
 import { createChildFields, type UseAsFieldScopeReturn } from "@atscript/ui-core/form";
+import { useScopeAt, type PositionOption } from "./field-position";
 import { useFormContext } from "./use-form-context";
 
 export type { TResolveFieldPropOptions, UseAsFieldScopeReturn } from "@atscript/ui-core/form";
@@ -10,8 +11,10 @@ export type { TResolveFieldPropOptions, UseAsFieldScopeReturn } from "@atscript/
  *
  * Returns plain functions — no internal computeds. Wrap calls in your own
  * `computed` to inherit reactivity over form data.
+ *
+ * `position`: that of the field they are in, in the component that calls `useAsField` for it.
  */
-export function useAsFieldScope(): UseAsFieldScopeReturn {
-  const { form, scope } = useFormContext("useAsFieldScope");
-  return createChildFields(form, scope);
+export function useAsFieldScope({ position }: PositionOption = {}): UseAsFieldScopeReturn {
+  const { form } = useFormContext("useAsFieldScope");
+  return createChildFields(form, useScopeAt(position));
 }

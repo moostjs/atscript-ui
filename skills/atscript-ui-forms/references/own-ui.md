@@ -1,4 +1,4 @@
-# Your own place for each field, your own dialog
+# Your own layout, only your markup, your own dialog
 
 `<AsForm>` puts the fields into its grid. With a `<form>` of your own you place each one. Data, rules and errors stay ours.
 
@@ -126,7 +126,33 @@ function OrderEnd() {
 | 7   | **While a request runs:** `loading` in the options (Vue `loading: () => props.saving`) refuses submits. If you lock the page with `inert`, `useAsBusyFocus` brings the focus back: Vue `useAsBusyFocus(() => root.value, () => props.saving)`, React `useAsBusyFocus(rootRef, saving)` with the ref on the element that is `inert`. |
 | 8   | **A type with `@ui.form.submit.hidden`:** show your button only while `submitHidden` is false (Vue `form.submitHidden.value`, React `useAsFormState()`). Enter follows by itself: in Vue only with `@submit.prevent="form.onSubmit"` without `()`, in React with `{...form.formProps}`.                                             |
 
-In React, a form without a single component of ours: [react-own-ui.md](react-own-ui.md).
+## No element of ours
+
+For a design system, or a look that has nothing of ours. **`<AsField>` draws no element itself**: it gives the props to your component from `types`. So give the form only your own ones, one for each kind of field, and no `createDefaultTypes()`:
+
+```ts fragment
+const types = { text: TextField, select: Choices, object: ObjectFields, array: ListFields };
+```
+
+- `TextField` without `<AsFieldShell>`: label, input, error and `v-show="!hidden"` are yours. Props: [customization.md](customization.md). An object puts an `<AsField>` for each field of `field.objectDef.fields`: [container-components.md](container-components.md). A list: `useAsArray()`: [structural-fields.md](structural-fields.md).
+- **Without `types` and `<AsField>`:** `useAsField(field)` in your component gives it the same: [vue-own-ui.md](vue-own-ui.md), [react-own-ui.md](react-own-ui.md).
+
+## One question at a time
+
+Render `<AsField>` for one question, with its path as `key`. "Next" is a submit button:
+
+```ts fragment
+// Vue: form.onSubmit(event); React: form.submit(), after event.preventDefault()
+const checked = form.onSubmit(event);
+const errors = checked.ok ? [] : checked.errors;
+if (errors.some(({ path }) => path === question)) return; // its error shows
+if (!isLast) showNext();
+else if (checked.ok) save(checked.data);
+```
+
+- **Leave out `emits.submit` / `onSubmit`** and save as above: optional questions can make the data valid before the last one.
+- After the change call `focusFirstField(formElement)`: Vue after `nextTick()`, React after `flushSync()`.
+- Whole example for both, with a table that becomes cards: https://ui.atscript.dev/guide/your-design.
 
 ## A dialog of your own
 

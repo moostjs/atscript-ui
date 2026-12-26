@@ -90,7 +90,7 @@ import { fieldDisplayText } from "./field-data";
 import { createOptionalField, isUnloadedRow, noteSwitch } from "./optional-field";
 import { afterPress } from "./press";
 import { isUnchangedField } from "./same-form";
-import { noteOwnWrite, noteStored } from "./union-field";
+import { noteOwnWrite, noteStored, unionOf } from "./union-field";
 import type { ValueHelpEnvironment } from "./value-help";
 import { createValueHelpOptions } from "./value-help-options";
 
@@ -513,6 +513,8 @@ export function createFieldModel(
     return value;
   }
 
+  const union = unionOf(props.field);
+
   // What a computed field shows until it has written it.
   let unwritten: ComputedRef<unknown> | undefined;
   function getModel() {
@@ -523,6 +525,7 @@ export function createFieldModel(
   function setModel(value: unknown) {
     const path = absolutePath.value;
     const before = getByPath(path);
+    union?.noteWrite(value);
     setByPath(path, value);
     // Controls write here, so this is an edit of the user. What the app, the server or a function
     // writes into the data does not pass here, and keeps the server's error. A container's edits:
@@ -543,7 +546,9 @@ export function createFieldModel(
     ? resolveOptionalMode(props.field, form.optional.mode.value)
     : undefined;
   const emptyOpts = { mode: optionalMode, edit: form.optional.edit.value, kept };
-  const emptied = emptiedValue(props.field, emptyOpts);
+  // What stands for a variant empties the union: an optional one is unset.
+  const unsetsUnion = !!union?.field.prop.optional;
+  const emptied = unsetsUnion ? undefined : emptiedValue(props.field, emptyOpts);
 
   // ── Declare all field properties ────────────────────────────
   let disabled: Flag;
@@ -815,7 +820,9 @@ export function createFieldModel(
   // ── Required marker (`isFieldRequired`) ──────
   // The `*` and `aria-required`: the value the input writes emptied is one the
   // validator refuses — never while the field shows read-only.
-  const refusesEmptied = isFieldRequired(props.field, { ...emptyOpts, readonly: false });
+  const refusesEmptied = union
+    ? isFieldRequired(union.field, { readonly: false, variant: props.field })
+    : isFieldRequired(props.field, { ...emptyOpts, readonly: false });
   const shownRequired: Flag = !refusesEmptied
     ? false
     : typeof givenReadonly === "boolean"
@@ -854,6 +861,7 @@ export function createFieldModel(
   function formRule(v: unknown) {
     const { inOptional } = props.field;
     if (inOptional && getByPath(buildPath(inOptional)) == null) return true;
+    if (unsetsUnion && v === undefined) return true;
     return validatorNow()(v, {
       get data() {
         return (
@@ -924,7 +932,10 @@ export function createFieldModel(
   }
   const onBlur = () => {
     field.onBlur();
-    afterPress(() => (optional.switchedOn.value = false));
+    afterPress(() => {
+      optional.switchedOn.value = false;
+      union?.leave();
+    });
     const current = model.value;
     if (takeEdited(current)) form.change("update", absolutePath.value, current);
   };

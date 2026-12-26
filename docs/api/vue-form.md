@@ -92,7 +92,7 @@ A form without our markup, for your own `<form>`, is a component that calls [`us
 
 ### `<AsField>` {#asfield}
 
-One field, drawn by the component that `types` and `components` have for it.
+One field, drawn by the component that `types` and `components` have for it. It draws no element itself.
 
 | Prop          | Default  | Meaning                                                                                        |
 | ------------- | -------- | ---------------------------------------------------------------------------------------------- |
@@ -117,7 +117,19 @@ Several fields, one `<AsField>` for each, without markup around them.
 | `levels`                               | —            | How many levels of nesting your markup stands for, as for [`provideAsNestedLevel()`](#provideasnestedlevel-levels). Read once |
 | `onRemove`, `canRemove`, `removeLabel` | —            | Passed to every field, for a row of a list whose fields stand without a section                                               |
 
-There is no component that only sets the position. `<AsField>` does it for its component, `pathPrefix` and `levels` do the rest. Guide: [Components That Hold Fields](/forms/container-components).
+Guide: [Components That Hold Fields](/forms/container-components).
+
+### `<AsFieldScope>` {#asfieldscope}
+
+Tells the fields inside where they are in the data. It draws nothing. `<AsField>` does it for its component. You need it around the fields of an object, a list, a tuple or a union that you draw with [`useAsField()`](#useasfield) alone.
+
+| Prop         | Default        | Meaning                                                                                                                                            |
+| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `position`   | the one around | `position` from [`useAsField()`](#useasfield)                                                                                                      |
+| `pathPrefix` | —              | A path to add, when the paths of the fields do not have it                                                                                         |
+| `levels`     | `0`            | How many levels of nesting your markup stands for. `1` when a tab takes the place of a section, so that the sections inside look as they do in one |
+
+The fields go into its default slot. The type of its props is `AsFieldScopeProps`. Guide: [Composables Only](/forms/own-ui-vue).
 
 ### `<AsCollapsible>` {#ascollapsible}
 
@@ -572,7 +584,50 @@ What `<AsField>` gives a component. Declare all of it, `defineProps<TAsComponent
 
 Guide: [What the control has to do](/forms/custom-components#the-props).
 
-### `useAsField()` {#useasfield-opts}
+### `useAsField()` {#useasfield}
+
+```typescript
+function useAsField<V = unknown>(
+  field: MaybeRefOrGetter<FormFieldDef<V> | FormFieldDef>,
+  options?: UseAsFormFieldOptions,
+): UseAsFormFieldReturn<V>;
+
+interface UseAsFormFieldOptions {
+  /** An error of your own. One in `errors` of the form wins over it. */
+  error?: MaybeRefOrGetter<string | undefined>;
+}
+
+interface UseAsFormFieldReturn<V = unknown> {
+  /** The value: `v-model="model"`. */
+  model: WritableComputedRef<V>;
+  /** Call it when the focus leaves the whole control. */
+  onBlur: () => void;
+  /** The value as text, for a field that is only read. */
+  displayText: () => string;
+  /** Runs an action: `onAction(formAction.id)`. */
+  onAction: (name: string) => void;
+  /** What `@ui.form.attr` says beside the props, such as `inputmode`: `v-bind="attrs"`. */
+  attrs: ComputedRef<Record<string, unknown>>;
+  /** The place of the fields inside this one. */
+  position: AsFieldPosition;
+  label: ComputedRef<string>;
+  error: ComputedRef<string | undefined>;
+  required: ComputedRef<boolean>;
+  hidden: ComputedRef<boolean>;
+  // … and so on: the props of a field component
+}
+```
+
+One field of the form for markup of your own, where `<AsField>` is not used. The field belongs to the form while the component is on the page. Pass a prop as a function, `useAsField(() => props.field)`, so that a row of a list that moves is followed. A field from [`fieldOf()`](#fieldof) brings the type of its value.
+
+It returns the [props of a field component](#tascomponentprops-v), **each value as a ref**, but for `onRemove`, `canRemove`, `removeLabel` and `arrayIndex`, which your own list knows. `position` is for [`<AsFieldScope>`](#asfieldscope) and for the [functions of fields that hold others](#composables-field-structure).
+
+- **Call it below `useAsForm()`**, in a component inside, not in the same one.
+- **For another field give the component a `:key`**, such as `field.path`. A list or an object stays at its first field without it, and development says so.
+
+Guide: [Composables Only](/forms/own-ui-vue).
+
+### `useAsField()` with a value of your own {#useasfield-opts}
 
 ```typescript
 function useAsField<TValue = any, TFormData = any, TContext = any>(
@@ -589,7 +644,7 @@ interface UseAsFieldReturn<TValue = any> {
 }
 ```
 
-Adds rules of your own to the form: for a control that the type does not know, or a second rule beside a field. For a field of the type take `<AsField>`, which gives a component all its props.
+Adds rules of your own to the form: for a control that the type does not know, or a second rule beside a field.
 
 #### `UseAsFieldOptions`
 
@@ -608,12 +663,17 @@ A field by its name, with the type of its value: `fieldOf(def, "total")`. Import
 
 ## Fields that hold others {#composables-field-structure}
 
-Call these in the component of the field. In a field that is disabled or read-only their functions do nothing.
+Call these in the component of the field. In a field that is disabled or read-only their functions do nothing. They throw for a field of another kind.
+
+In a component that has called [`useAsField()`](#useasfield) for the field itself, pass the `position` it returned. Development says so when the place is wrong.
 
 ### `useAsArray()` {#useasarray}
 
 ```typescript
-function useAsArray(field: FormArrayFieldDef, locked?: ComputedRef<boolean>): UseAsArrayReturn;
+function useAsArray(
+  field: MaybeRefOrGetter<FormFieldDef>,
+  options?: UseAsArrayOptions | ComputedRef<boolean>,
+): UseAsArrayReturn;
 
 interface UseAsArrayReturn {
   arrayValue: ComputedRef<unknown[]>;
@@ -640,12 +700,27 @@ interface UseAsArrayReturn {
 }
 ```
 
-`isArrayField(field)` of [`@atscript/ui`](/api/ui#type-guards) gives the type for `field`. `locked` says whether rows can be added and removed, in place of what the form and the field say. Guide: [Your Own Array, Union or Tuple](/forms/own-structures).
+#### `UseAsArrayOptions`
+
+| Option     | Default                      | Meaning                                                                                      |
+| ---------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `position` | the one around the component | `position` from `useAsField()` of the same field                                             |
+| `locked`   | what the form and field say  | Whether rows can be added and removed: a value, a ref or a function. `true`: they can not be |
+
+A `ComputedRef` in place of the options is `locked`. Guide: [Your Own Array, Union or Tuple](/forms/own-structures).
 
 ### `useAsTuple()` {#useastuple}
 
 ```typescript
-function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn;
+function useAsTuple(
+  field: MaybeRefOrGetter<FormFieldDef>,
+  options?: UseAsTupleOptions,
+): UseAsTupleReturn;
+
+interface UseAsTupleOptions {
+  /** `position` from `useAsField()` of the same field. */
+  position?: AsFieldPosition;
+}
 
 interface UseAsTupleReturn {
   /** One field for each position. */
@@ -664,7 +739,19 @@ interface UseAsTupleReturn {
 ### `useAsUnion()` {#useasunion}
 
 ```typescript
+/** In a component that `<AsField>` renders. */
 function useAsUnion(props: TAsComponentProps): UseAsUnionReturn;
+
+/** With `useAsField()`. */
+function useAsUnion(
+  field: MaybeRefOrGetter<FormFieldDef>,
+  options: UseAsUnionOptions,
+): UseAsUnionReturn;
+
+interface UseAsUnionOptions {
+  /** `position` from `useAsField()` of the same field. */
+  position: AsFieldPosition;
+}
 
 interface UseAsUnionReturn {
   unionField: ComputedRef<FormUnionFieldDef | undefined>;
@@ -677,6 +764,8 @@ interface UseAsUnionReturn {
   changeVariant: (newIndex: number) => void;
   /** The union is set. */
   optionalEnabled: ComputedRef<boolean>;
+  /** The user is in an input of the shape: keep it on the page, even if the union is empty. */
+  editing: Ref<boolean>;
 }
 ```
 
@@ -699,6 +788,11 @@ function variantLabel(variant: FormUnionVariant, t: UiT, text?: UserTextT): stri
 ## The place in the form {#composables-custom-container-renderers}
 
 ```typescript
+/** The place that `useAsField()` returns. There is nothing in it to read. */
+interface AsFieldPosition {
+  // …
+}
+
 /** Where the component is in the data: `"shipTo"`, `"lines.2"`; `""` at the root. */
 function useAsPath(): UseAsPathReturn;
 
@@ -712,6 +806,7 @@ function useAsLevel(): ComputedRef<number>;
 /** The ones of these fields that are not hidden, and no related row that was not loaded. */
 function useAsVisibleFields(
   fields: MaybeRefOrGetter<FormFieldDef[] | undefined>,
+  options?: { position?: AsFieldPosition },
 ): ComputedRef<FormFieldDef[]>;
 
 /** The number of errors at each path and below it. `undefined` outside of a form. */
@@ -729,10 +824,12 @@ interface UseAsTypeMapReturn {
 }
 ```
 
+`position` here, in `useAsData()`, `useAsFieldScope()` and `useAsOptionalField()` is that of the object around the fields, from [`useAsField()`](#useasfield) in the same component. Without it, the place around the component counts.
+
 ### `useAsData()` {#useasdata}
 
 ```typescript
-function useAsData(): UseAsDataReturn;
+function useAsData(options?: { position?: AsFieldPosition }): UseAsDataReturn;
 
 interface UseAsDataReturn {
   /** The whole data, without the container. */
@@ -768,7 +865,7 @@ For a component whose markup takes the place of a section, such as a tab: the se
 ### `useAsFieldScope()` {#useasfieldscope}
 
 ```typescript
-function useAsFieldScope(): UseAsFieldScopeReturn;
+function useAsFieldScope(options?: { position?: AsFieldPosition }): UseAsFieldScopeReturn;
 
 interface UseAsFieldScopeReturn {
   absolutePath: (field: FormFieldDef) => string;
@@ -796,7 +893,10 @@ const label = computed(() => resolveProp<string>(props.field, UI_FORM_FN_LABEL, 
 ### `useAsOptionalField()` {#useasoptionalfield-field}
 
 ```typescript
-function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldReturn;
+function useAsOptionalField(
+  field: FormFieldDef,
+  options?: { position?: AsFieldPosition },
+): UseAsOptionalFieldReturn;
 
 interface UseAsOptionalFieldReturn {
   /** It can be switched on and off. `false` for a related row in a stored record. */

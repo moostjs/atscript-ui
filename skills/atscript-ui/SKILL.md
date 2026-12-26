@@ -1,8 +1,8 @@
 ---
 name: atscript-ui
 description: >-
-  Atscript UI: forms, tables and workflow pages rendered from `.as` types, for
-  Vue 3 and React 19. Start here to install or configure `@atscript/vue-*` /
+  Atscript UI: logic of forms, tables and workflow pages from `.as` types, for
+  Vue 3 and React 19, with our look, your own design or headless. Start here to install or configure `@atscript/vue-*` /
   `@atscript/react-*` (Vite, Next.js, `atscript.config`, TypeScript,
   `installDynamicResolver`), to look up an annotation (`@ui.form.*`,
   `@ui.form.fn.*`, `@ui.table.*`, `@ui.dict.*`, `@ui.valueHelp*`, `@ui.nav.*`,
@@ -19,6 +19,18 @@ description: >-
 # atscript-ui
 
 A type in an `.as` file becomes a form, a table or a workflow page. Components have the same names, props and `as-*` classes in Vue and React.
+
+**Atscript UI is logic first; the look is yours.** Fields, labels, checks, errors, options, unsaved changes, queries, filters, sorting, pages, selection, actions, saved views and totals come from your types, and live in public composables, hooks and state. The components that ship with it are one look on top of them. Keep them, replace one field or cell, or write all the markup yourself: the logic stays the same. A design of your own, or a phone layout, is no reason to write forms and lists by hand.
+
+Before you write a label, a check, a list of choices or a format by hand, look whether the model says it or could say it. What belongs into the `.as` file and what does not: https://atscript.dev/packages/typescript/idea.
+
+| The user wants                               | Take                                                                                                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| other colors, another look of one part       | skill `atscript-ui-styles`                                                                                                                                                          |
+| own component for a field or a cell          | [customization.md](../atscript-ui-forms/references/customization.md) of forms, [cells.md](../atscript-ui-tables/references/cells.md) of tables                                      |
+| rows as cards, a list, an own `<table>`      | `<AsTableRoot>` with your markup inside: [own-ui.md](../atscript-ui-tables/references/own-ui.md) of tables                                                                          |
+| a form in an own layout, one question a page | `useAsForm()` + `<AsField>`: [own-ui.md](../atscript-ui-forms/references/own-ui.md) of forms                                                                                        |
+| no element of ours, an own design system     | `useAsField()`, `useAsArray()` … alone: [vue-own-ui.md](../atscript-ui-forms/references/vue-own-ui.md), [react-own-ui.md](../atscript-ui-forms/references/react-own-ui.md) of forms |
 
 ## Vue or React
 

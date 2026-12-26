@@ -226,7 +226,7 @@ It finds these tags:
 
 | Package               | Tags                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------ |
-| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsIterator`, `AsCollapsible`                                         |
+| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`                         |
 | `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker` |
 | `@atscript/vue-wf`    | `AsWfForm`                                                                                 |
 | `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`   |

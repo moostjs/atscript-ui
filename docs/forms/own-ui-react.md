@@ -1,6 +1,7 @@
 ---
-description: Write every element of a React form yourself and keep the data, the rules and the errors from the package - with hooks for a field, an object, a list, and for numbers, dates and pickers.
+description: Write every element of a React form yourself, headless and without our components on the page - with hooks for the data, the rules and the errors - for a design system or a custom look.
 framework: react
+counterpart: /forms/own-ui-vue
 ---
 
 # Hooks Only with React
@@ -188,6 +189,22 @@ function FormMessage() {
 ```
 
 An app needs one such component for each kind of field that it uses. When a form comes from a server, you do not know its fields by name: go through `def.fields`, and choose the component by `field.type`.
+
+## Focus the first error
+
+After a submit with errors, the focus should be at the first one. Your inputs have `aria-invalid`, and that finds it. Put `<div ref={root}>` around the fields, and add `onError`:
+
+```tsx fragment
+const root = useRef<HTMLDivElement>(null);
+const form = useAsForm({ def, formData, onSubmit: save, onError: focusFirstError });
+
+function focusFirstError() {
+  // the errors are on the page in the next frame
+  requestAnimationFrame(() => {
+    root.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  });
+}
+```
 
 ## Hooks for the hard parts
 

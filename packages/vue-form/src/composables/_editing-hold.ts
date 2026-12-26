@@ -1,4 +1,9 @@
-import { createEditingHold, type EditingHold } from "@atscript/ui-core/form";
+import {
+  createEditingHold,
+  createTypingHold,
+  type EditingHold,
+  type TypingHold,
+} from "@atscript/ui-core/form";
 import { inject, onScopeDispose, provide, ref, type InjectionKey, type Ref } from "vue";
 
 /**
@@ -8,8 +13,8 @@ import { inject, onScopeDispose, provide, ref, type InjectionKey, type Ref } fro
 const EDITING_HOLD_KEY: InjectionKey<Ref<boolean> | undefined> = Symbol("atui.editing-hold");
 
 /**
- * For a container that swaps its editor for a placeholder (AsUnion): whether
- * an input row below it has focus, fed by the {@link useEditingHold} rows.
+ * For a container that swaps its editor for a placeholder (`useAsUnion`): whether the user is in
+ * an input below it, fed by {@link useEditingHold} and {@link useTypingHold}.
  */
 export function provideEditingHold(): Ref<boolean> {
   const editing = ref(false);
@@ -26,6 +31,13 @@ export function useEditingHold(): EditingHold {
   const container = inject(EDITING_HOLD_KEY, undefined);
   provide(EDITING_HOLD_KEY, undefined);
   const hold = createEditingHold(container);
+  onScopeDispose(hold.start());
+  return hold;
+}
+
+/** The same for a field with markup of the app, by what its component writes and when it is left. */
+export function useTypingHold(): TypingHold {
+  const hold = createTypingHold(inject(EDITING_HOLD_KEY, undefined));
   onScopeDispose(hold.start());
   return hold;
 }

@@ -1,7 +1,7 @@
 import type { ClientFactory } from "@atscript/ui";
 import {
   createValueHelp,
-  type UseAsValueHelpOptions,
+  type UseAsValueHelpOptions as ValueHelpOptions,
   type UseAsValueHelpReturn,
   type ValueHelpEnvironment,
 } from "@atscript/ui-core/form";
@@ -12,10 +12,17 @@ import {
   onScopeDispose,
   type InjectionKey,
 } from "vue";
+import { useScopeAt, type PositionOption } from "./field-position";
 import { useAsTexts } from "./use-as-locale";
-import { useFieldScope, useFormHandle } from "./use-form-context";
+import { useFormHandle } from "./use-form-context";
 
-export type { UseAsValueHelpOptions, UseAsValueHelpReturn } from "@atscript/ui-core/form";
+export type { UseAsValueHelpReturn } from "@atscript/ui-core/form";
+
+/**
+ * With `position` of `useAsField(field)` the picker also knows whether the field itself is hidden:
+ * `useAsValueHelp({ info, model, onBlur, position })`.
+ */
+export interface UseAsValueHelpOptions extends ValueHelpOptions, PositionOption {}
 
 /** Vue inject key used by `AsForm` to publish a per-form `ClientFactory` override. */
 export const CLIENT_FACTORY_KEY: InjectionKey<ClientFactory> = Symbol("as-client-factory");
@@ -33,7 +40,7 @@ export function useValueHelpEnvironment(): ValueHelpEnvironment {
 export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpReturn {
   const help = createValueHelp(
     useFormHandle(),
-    useFieldScope(),
+    useScopeAt(options.position),
     options,
     useValueHelpEnvironment(),
   );

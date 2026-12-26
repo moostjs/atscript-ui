@@ -11,7 +11,7 @@ description: >-
   group, dashboard numbers (`<AsAnalyticalTable>`, `<AsNumbers>`, `useTableTotals`),
   charts, also with Chart.js (`<AsChart>`, `useTableChart`); CSV export; the table in the URL (`useTableUrlQuery`);
   saved views (`preset`), `useAppPrefs`; `queryFn`, `forceFilters`, local
-  `rows`; cards, own `<table>` and dialogs (`controls`); editing a row in a
+  `rows`; own design: cards on a phone, own `<table>` (headless), dialogs (`controls`); editing a row in a
   form. Out of scope: set-up and annotations (`atscript-ui`), forms
   (`atscript-ui-forms`), colors and classes (`atscript-ui-styles`), the server
   behind `/meta` and `@DbAction` (`atscript-db`).
@@ -20,6 +20,8 @@ description: >-
 # atscript-ui-tables
 
 `<AsTableRoot>` asks an address for the columns (`/meta`) and the rows (`/pages`) and holds what the user has chosen. `<AsTable>`, `<AsFilters>` and your own components inside it show that state and change it. You write no list of columns: the type on the server and the rights of the user give them.
+
+**The table is logic first; the look is yours.** Columns, queries, filters, sorting, pages, selection, actions, saved views and totals live in a public state, with composables and hooks around it. `<AsTable>` is one look on top of them. Keep it, replace one cell, or write all the markup yourself: the logic stays the same. A design of your own, or a phone layout, is no reason to write lists by hand. Cards, an own `<table>`: [own-ui.md](references/own-ui.md).
 
 The app's `package.json` decides: `@atscript/react-*` or `react` → read [react.md](references/react.md) too; `@atscript/vue-*` or `vue` → skip every `react*.md`. Packages, compiler, Vite: [getting-started.md](../atscript-ui/references/getting-started.md) of `atscript-ui`. A server for `/api/orders`, with the type `Order` of all examples here: [server.md](../atscript-ui/references/server.md) there. Every annotation: [annotations.md](../atscript-ui/references/annotations.md#tables) there.
 

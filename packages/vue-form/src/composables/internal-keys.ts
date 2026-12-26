@@ -33,7 +33,7 @@ import type { AsNestedSectionsStore } from "./use-as-nested-sections-store";
 //     `disabled` / `readonly` props) and, through isLocked, by
 //     useAsArray (its default lock), useAsTuple, useAsUnion and
 //     useAsOptionalField.
-//   HIDDEN_KEY -> provided by AsField, consumed by useAsField: the rules a
+//   HIDDEN_KEY -> provided by AsField and AsFieldScope, consumed by useAsField: the rules a
 //     control registers under a hidden field never run (AsField's own rule,
 //     the form validator's verdict, still does: its error goes to the banner).
 //   FORM_OPTIONAL_KEY -> useAsData (`optionalMode`, `edit`; useAsValueHelp
@@ -62,6 +62,11 @@ export const LOCK_KEY: InjectionKey<{
 // Whether a field is hidden — its own `@ui.form.hidden` / `@ui.form.fn.hidden`
 // or an enclosing field's — for what AsField renders.
 export const HIDDEN_KEY: InjectionKey<boolean | ComputedRef<boolean>> = Symbol("atui.hidden");
+
+// Whether the data has nothing here any more, an optional object switched off: what the fields
+// below compute is not written then. Provided by AsFieldScope, below which an app may keep them.
+export const GONE_KEY: InjectionKey<boolean | ComputedRef<boolean> | undefined> =
+  Symbol("atui.gone");
 
 // The form's optional mode (`<AsForm optional-mode>`; unset: the app-wide default) and
 // whether it edits a stored record (`FormDef.edit`).

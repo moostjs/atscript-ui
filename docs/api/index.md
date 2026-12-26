@@ -151,7 +151,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 `AsField` ([Vue](/api/vue-form#asfield), [React](/api/react-form#asfield)) ·
 [`AsFieldComponent`](/api/react-form#astypecomponents) (React) ·
 [`AsFieldComponents`](/api/react-form#astypecomponents) (React) ·
-[`AsFieldScope`](/api/react-form#asfieldscope) (React) ·
+[`AsFieldPosition`](/api/vue-form#composables-custom-container-renderers) (Vue) ·
+`AsFieldScope` ([Vue](/api/vue-form#asfieldscope), [React](/api/react-form#asfieldscope)) ·
+[`AsFieldScopeProps`](/api/vue-form#asfieldscope) (Vue) ·
 `AsFieldShell` ([Vue](/api/vue-form#asfieldshell), [React](/api/react-form#asfieldshell)) ·
 [`AsFieldShellState`](/api/react-form#asfieldshell) (React) ·
 [`asFieldShortcuts`](/api/ui-styles#by-component) ·
@@ -1061,7 +1063,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UseAsActionItemReturn`](/api/react-table-state#action-props) (React) ·
 [`useAsActionsToolbar`](/api/react-table-state#useasactionstoolbar) (React) ·
 `useAsArray` ([Vue](/api/vue-form#useasarray), [React](/api/react-form#useasarray)) ·
-[`UseAsArrayOptions`](/api/react-form) (React) ·
+`UseAsArrayOptions` ([Vue](/api/vue-form), [React](/api/react-form)) ·
 `UseAsArrayReturn` ([Vue](/api/vue-form#useasarray), [React](/api/react-form#useasarray)) ·
 `useAsBusyFocus` ([Vue](/api/vue-form-controls#useasbusyfocus-root-busy), [React](/api/react-form-controls#focus)) ·
 [`useAsCellComponents`](/api/react-table-state#useastablegrid) (React) ·
@@ -1105,7 +1107,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UseAsDualInputOptions`](/api/vue-form-controls) (Vue) ·
 [`UseAsDualInputReturn`](/api/vue-form-controls#useasdualinput) (Vue) ·
 `useAsErrorDismiss` ([Vue](/api/vue-form#composables-custom-container-renderers), [React](/api/react-form)) ·
-`useAsField` ([Vue](/api/vue-form#useasfield-opts), [React](/api/react-form#useasfield)) ·
+`useAsField` ([Vue](/api/vue-form#useasfield), [React](/api/react-form#useasfield)) ·
 `UseAsFieldOptions` ([Vue](/api/vue-form), [React](/api/react-form)) ·
 `UseAsFieldReturn` ([Vue](/api/vue-form#useasfield-opts), [React](/api/react-form#useasfield)) ·
 `useAsFieldScope` ([Vue](/api/vue-form#useasfieldscope), [React](/api/react-form#useasfieldscope)) ·
@@ -1125,6 +1127,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsFormContext`](/api/react-form#useasformcontext) (React) ·
 [`useAsFormDef`](/api/react-form#useasformdef) (React) ·
 [`UseAsFormDefOptions`](/api/react-form) (React) ·
+[`UseAsFormFieldOptions`](/api/vue-form#useasfield) (Vue) ·
+[`UseAsFormFieldReturn`](/api/vue-form#useasfield) (Vue) ·
 `UseAsFormOptions` ([Vue](/api/vue-form), [React](/api/react-form)) ·
 [`useAsFormPatch`](/api/vue-form#useasformpatch) (Vue) ·
 [`UseAsFormReturn`](/api/vue-form#useasformreturn) (Vue) ·
@@ -1206,12 +1210,12 @@ What only an adapter for another framework needs is not in this list: it stands 
 `UseAsTriStateCheckboxOptions` ([Vue](/api/vue-form-controls#useastristatecheckbox), [React](/api/react-form-controls#useastristatecheckbox)) ·
 `UseAsTriStateCheckboxReturn` ([Vue](/api/vue-form-controls#useastristatecheckbox), [React](/api/react-form-controls#useastristatecheckbox)) ·
 `useAsTuple` ([Vue](/api/vue-form#useastuple), [React](/api/react-form#useastuple)) ·
-[`UseAsTupleOptions`](/api/react-form#useastuple) (React) ·
+`UseAsTupleOptions` ([Vue](/api/vue-form#useastuple), [React](/api/react-form#useastuple)) ·
 `UseAsTupleReturn` ([Vue](/api/vue-form#useastuple), [React](/api/react-form#useastuple)) ·
 `useAsTypeMap` ([Vue](/api/vue-form#composables-custom-container-renderers), [React](/api/react-form)) ·
 `UseAsTypeMapReturn` ([Vue](/api/vue-form#composables-custom-container-renderers), [React](/api/react-form)) ·
 `useAsUnion` ([Vue](/api/vue-form#useasunion), [React](/api/react-form#useasunion)) ·
-[`UseAsUnionOptions`](/api/react-form#useasunion) (React) ·
+`UseAsUnionOptions` ([Vue](/api/vue-form#useasunion), [React](/api/react-form#useasunion)) ·
 `UseAsUnionReturn` ([Vue](/api/vue-form#useasunion), [React](/api/react-form#useasunion)) ·
 `useAsUnionVariant` ([Vue](/api/vue-form#useasunionvariant), [React](/api/react-form#useasunionvariant)) ·
 [`useAsValueAt`](/api/react-form) (React) ·

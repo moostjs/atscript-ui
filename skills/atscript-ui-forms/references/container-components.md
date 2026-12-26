@@ -137,11 +137,10 @@ import {
   useAsFocusFirstAfter,
   type TAsComponentProps,
 } from "@atscript/vue-form";
-import type { FormArrayFieldDef } from "@atscript/ui";
 import { useTemplateRef } from "vue";
 
 const props = defineProps<TAsComponentProps>();
-const list = useAsArray(props.field as FormArrayFieldDef);
+const list = useAsArray(props.field!);
 const { arrayValue, itemKeys, canAdd, canRemove } = list;
 const { rootRef, runAndFocusNew } = useAsFocusFirstAfter();
 const lines = useTemplateRef<HTMLElement>("lines");
@@ -246,6 +245,7 @@ PlainList.readsValue = false;
 | the one that shows | `localUnionIndex`                 | `currentIndex`                  |
 | switch             | `changeVariant(index)`            | the same                        |
 | it has a value     | `optionalEnabled`                 | `isSet`                         |
+| the user is in it  | `editing`                         | the same                        |
 | its fields         | `innerField`                      | `innerField`, `position`        |
 
 The fields of the shape, with a `key` of its index:

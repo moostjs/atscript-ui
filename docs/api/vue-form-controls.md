@@ -267,6 +267,7 @@ The dictionary of a reference, for a picker of your own. Always pick with `selec
 | `open`     | —                           | A ref that says whether the list shows. When a field that narrows the list changes, an open one searches at once, a closed one when it opens |
 | `limit`    | `20`                        | Rows in one search                                                                                                                           |
 | `readonly` | —                           | A function: while it returns `true`, no rows are asked for                                                                                   |
+| `position` | the place of the component  | `position` from [`useAsField()`](/api/vue-form#useasfield), so that a picker of your own markup asks nothing while its field is hidden       |
 | `hidden`   | whether the field is hidden | A function: while it returns `true`, nothing is asked for                                                                                    |
 
 A column or a fill that the user may not read is left out, and development names it in the console.

@@ -6,7 +6,7 @@ description: Your own component for a list, a choice between shapes, or a fixed 
 
 Lists, unions and tuples are sections in the form. You can show them in another way, and still use our functions that add a line, find the shape of a stored value, or keep to the limits of the type.
 
-How to register a component is in [What You Can Replace](./customization#one-field).
+How to register a component is in [What You Can Replace](./customization#one-field). `<AsField>` then tells it where in the data it is. A component that calls `useAsField()` itself passes the `position` on: [Composables Only](./own-ui-vue#a-list) with Vue, [Hooks Only](./own-ui-react#a-list) with React.
 
 ## A line of a list {#an-item}
 
@@ -139,11 +139,10 @@ import {
   useAsFocusFirstAfter,
   type TAsComponentProps,
 } from "@atscript/vue-form";
-import type { FormArrayFieldDef } from "@atscript/ui";
 import { useTemplateRef } from "vue";
 
 const props = defineProps<TAsComponentProps>();
-const list = useAsArray(props.field as FormArrayFieldDef);
+const list = useAsArray(props.field!);
 const { arrayValue, itemKeys, canAdd, canRemove } = list;
 const { rootRef, runAndFocusNew } = useAsFocusFirstAfter();
 const lines = useTemplateRef<HTMLElement>("lines");
@@ -416,7 +415,7 @@ ShapeChoice.readsValue = false;
 :::
 
 - A stored value opens with [its shape](./unions#variant-detection), and what was typed in a shape is there again after switching back.
-- For shapes that are single values, such as `string | number`, show `innerField` with `<AsField>`.
+- For shapes that are single values, such as `string | number`, show `innerField` with `<AsField>`. In an optional union, `editing` keeps the input on the page while the user empties it: `optionalEnabled || editing` in Vue, `isSet || editing` in React.
 - `variantLabel()` is the name of a shape in the language of the app, with a number in front: "1. Card". The example takes the number away.
 
 ## A tuple {#a-tuple}
@@ -447,10 +446,9 @@ export interface Parcel {
 <!-- src/OneLine.vue -->
 <script setup lang="ts">
 import { AsField, useAsTuple, type TAsComponentProps } from "@atscript/vue-form";
-import type { FormTupleFieldDef } from "@atscript/ui";
 
 const props = defineProps<TAsComponentProps>();
-const { itemFields } = useAsTuple(props.field as FormTupleFieldDef);
+const { itemFields } = useAsTuple(props.field!);
 </script>
 
 <template>

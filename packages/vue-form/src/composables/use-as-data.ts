@@ -1,5 +1,6 @@
 import { createFieldData, type UseAsDataReturn } from "@atscript/ui-core/form";
-import { useFieldScope, useFormHandle } from "./use-form-context";
+import { useScopeAt, type PositionOption } from "./field-position";
+import { useFormHandle } from "./use-form-context";
 
 export type { UseAsDataReturn } from "@atscript/ui-core/form";
 
@@ -10,7 +11,10 @@ export type { UseAsDataReturn } from "@atscript/ui-core/form";
  *
  * Call sites get a `ComputedRef` so they can compose it directly with
  * other reactive primitives without an extra `computed()` wrapper.
+ *
+ * `position`: where `siblingValue` and `setSibling` are, in the component that calls `useAsField`
+ * for the field around them.
  */
-export function useAsData(): UseAsDataReturn {
-  return createFieldData(useFormHandle(), useFieldScope());
+export function useAsData({ position }: PositionOption = {}): UseAsDataReturn {
+  return createFieldData(useFormHandle(), useScopeAt(position));
 }
