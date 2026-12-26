@@ -78,7 +78,7 @@ export function ChosenList({ lists, of }: ChosenListProps) {
   }
   function showUsual() {
     flushSync(totals.addUsual);
-    box.current!.querySelector<HTMLElement>("[data-as-row] > .as-chosen-list-btn")?.focus();
+    box.current!.querySelector<HTMLElement>(".as-chosen-list-item > .as-chosen-list-btn")?.focus();
   }
 
   return (

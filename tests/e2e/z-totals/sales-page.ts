@@ -119,13 +119,16 @@ export const chartOf = (page: Page, by: "month" | "country"): Locator =>
 /** The button of the demo that draws it in another way. */
 export const kind = (page: Page, by: "month" | "country", name: string): Locator =>
   page.getByRole("group", { name: `Chart by ${by}` }).getByRole("button", { name });
+/** The points of a chart. A select among its tools has options too. */
+export const points = (chart: Locator, options?: { selected: boolean }): Locator =>
+  chart.getByRole("listbox").getByRole("option", options);
 export const point = (chart: Locator, name: string): Locator =>
   chart.getByRole("option", { name: new RegExp(`^${name}:`, "u") });
 /** The points as they are read: `FR: €240,777.32`. */
 export const bars = (chart: Locator): Promise<string[]> =>
-  chart
-    .getByRole("option")
-    .evaluateAll((options) => options.map((option) => option.getAttribute("aria-label")!));
+  points(chart).evaluateAll((options) =>
+    options.map((option) => option.getAttribute("aria-label")!),
+  );
 export const sumOf = async (chart: Locator): Promise<number> =>
   (await bars(chart)).reduce((all, name) => all + amount(name.split(":")[1]!), 0);
 /** The point that the head names. */

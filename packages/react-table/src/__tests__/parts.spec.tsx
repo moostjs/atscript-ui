@@ -101,6 +101,7 @@ it("a pointer drags the rows of the settings by their grips", async () => {
   const settings = await dialog();
   await settle();
   const list = settings.querySelector("[role=listbox]")!;
+  expect(list.getAttribute("aria-label")).toBe("Columns");
   const rows = () => [...list.querySelectorAll("[role=option]")];
   const order = () => rows().map((row) => row.textContent);
   const before = order();

@@ -109,6 +109,7 @@ function Settings() {
         )}
         <Tabs.Content value="columns" className="as-config-tab-content">
           <Fields
+            label={t("UI_TABLE_COLUMNS")}
             columns={allColumns}
             value={columns}
             onChange={(next) => draft.set({ columns: next })}
@@ -124,6 +125,7 @@ function Settings() {
         </Tabs.Content>
         <Tabs.Content value="filters" className="as-config-tab-content">
           <Fields
+            label={t("UI_TABLE_FILTERS")}
             columns={draft.filterableColumns}
             value={filters}
             onChange={(next) => draft.set({ filters: next })}
