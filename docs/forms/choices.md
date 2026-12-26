@@ -113,6 +113,33 @@ The type is still a text, and a server accepts any text for it. If only these va
 
 On a `number` with `@ui.form.type 'select'` the values are stored as numbers: write them as texts here, `'1'`. Options that depend on other fields come from a [function](./dynamic-fields#options), and options from a table are a [picker](./references).
 
+### Options in groups {#groups}
+
+An option that your app computes can have a `group`. A dropdown and radio buttons show its options under that heading:
+
+```atscript
+@meta.label 'City'
+@ui.form.fn.options '(v, data, context) => context.cities'
+city: ui.select
+```
+
+```typescript
+// in the context of the form
+const cities = [
+  { key: "ams", label: "Amsterdam", group: "Netherlands" },
+  { key: "ber", label: "Berlin", group: "Germany" },
+  { key: "ham", label: "Hamburg", group: "Germany" },
+  { key: "other", label: "Somewhere else" },
+];
+```
+
+- **The order is that of your list.** A group stands where its first option does. Its other options follow there, also when the list has them further down.
+- An option without a `group` stays where it is, between the groups.
+- The heading is translated [as the labels are](./dynamic-fields#texts-in-the-users-language).
+- An input for [several values](#multi-select) shows the options without the headings.
+
+An input of your own gets the groups from [`groupOptions()`](/api/ui-forms#groupoptions).
+
 ## Several values {#multi-select}
 
 A list of fixed values is one input with a dropdown. The chosen ones show inside it:

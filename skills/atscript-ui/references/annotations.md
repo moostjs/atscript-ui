@@ -59,7 +59,7 @@ Need [`installDynamicResolver()`](getting-started.md#styles-and-start). On a fie
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `hidden`, `disabled`, `readonly`                                          | `true`                                                                       |
 | `value`                                                                   | start value; with `@meta.readonly` it follows at each change                 |
-| `options`                                                                 | texts or `{ key, label, description? }[]`                                    |
+| `options`                                                                 | texts or `{ key, label, description?, group? }[]`                            |
 | `label`, `description`, `hint`, `placeholder`                             | text                                                                         |
 | `classes`, `styles`                                                       | text or object; **added** to the fixed ones                                  |
 | `attr 'name', '(v) => …'` ×n                                              | value of one prop                                                            |

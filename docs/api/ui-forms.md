@@ -654,6 +654,8 @@ type TFormEntryOptions =
       value?: string | number | boolean;
       /** A sentence that explains the option, shown by radio buttons. */
       description?: string;
+      /** The heading that the option stands under. */
+      group?: string;
     }
   | string;
 ```
@@ -681,6 +683,34 @@ function parseStaticOptions(value: unknown, t?: UserTextT): TFormEntryOptions[];
 ::: warning Store `optionValue()`, not the key
 A key is always a text. A select over `1 | 2` that stores `"1"` is refused at the submit.
 :::
+
+### `groupOptions()` {#groupoptions}
+
+```typescript
+function groupOptions(options: readonly TFormEntryOptions[] | undefined): OptionGroup[];
+
+interface OptionGroup {
+  /** The heading. Missing for options without a group. */
+  group?: string;
+  options: TFormEntryOptions[];
+}
+```
+
+The options in the parts that a list shows. A group stands where its first option does and has all its options, in their order. Options without a group stay where they are, between the groups. When no option has a group, the result is one part without a heading; for no options it is `[]`.
+
+```typescript
+groupOptions([
+  "Anywhere",
+  { key: "ber", label: "Berlin", group: "Germany" },
+  { key: "ams", label: "Amsterdam", group: "Netherlands" },
+  { key: "ham", label: "Hamburg", group: "Germany" },
+]);
+// [
+//   { options: ["Anywhere"] },
+//   { group: "Germany", options: [Berlin, Hamburg] },
+//   { group: "Netherlands", options: [Amsterdam] },
+// ]
+```
 
 ### `extractLiteralOptions()` {#extractliteraloptions}
 
