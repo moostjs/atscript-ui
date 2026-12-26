@@ -234,7 +234,6 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-th-label",
     "as-th-label-fn",
     "as-th-reorderable",
-    "as-th-resizing",
     "as-th-sort",
     "as-th-sort-idle",
     "as-vh-empty",

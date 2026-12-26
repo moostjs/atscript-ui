@@ -10,7 +10,8 @@ import { focusRing } from "./_shared";
  * - Each row has its level in `--as-group-level` (0 = top), for the indent.
  */
 export const asAnalyticalTableShortcuts = defineShortcuts({
-  "as-analytical-table-wrap": "flex flex-col flex-1 min-h-0 min-w-0 gap-$s",
+  // Fills a flex column, or a plain box with a height. On a page without one it is as high as its content.
+  "as-analytical-table-wrap": "flex flex-col flex-1 h-full min-h-0 min-w-0 gap-$s",
   // What gets the focus scrolls out from under the sticky cells.
   "as-analytical-table-scroll":
     "scroll-pt-[3em] scroll-pb-[5em] scroll-pl-[12em] sm:scroll-pl-[20em]",
