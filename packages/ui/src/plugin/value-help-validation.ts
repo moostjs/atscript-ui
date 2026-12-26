@@ -242,9 +242,9 @@ interface TLiteral {
 const BOOLEAN_VALUES = ["true", "false"] as const;
 
 /**
- * Collects the values of a pure literal union or a `boolean` (`'true'` / `'false'`), or
- * of an array of one; `null` / `undefined` members (`boolean | null`) have none. `false`
- * when the host is anything else, `undefined` when it cannot be resolved.
+ * Collects the values of a literal, a `boolean` (`'true'` / `'false'`), a union that has one, or
+ * of an array of these; other members (`null`, `string.day` beside `'not_yet'`) have none. `false`
+ * when the host has no value at all, `undefined` when it cannot be resolved.
  */
 function collectLiterals(
   def: SemanticNode | undefined,
@@ -262,17 +262,15 @@ function collectLiterals(
       if (text === undefined) return false;
       out.push({ text, def: leaf.def, doc: leaf.doc });
     } else if (leaf.def.entity === "array") {
-      const ok = collectLiterals(leaf.def.getDefinition(), leaf.doc, out, depth + 1);
-      if (ok === false) return false;
-      if (ok === undefined) unresolved = true;
+      if (collectLiterals(leaf.def.getDefinition(), leaf.doc, out, depth + 1) === undefined) {
+        unresolved = true;
+      }
     } else if (leaf.def.entity === "primitive" && primitiveBaseType(leaf.def) === "boolean") {
       for (const text of BOOLEAN_VALUES) out.push({ text });
-    } else if (!isEmptyLeaf(leaf.def)) {
-      return false;
     }
   }
   if (unresolved) return undefined;
-  // only `null` / `undefined` members: nothing to label
+  // nothing to label
   return out.length > start;
 }
 
@@ -1094,11 +1092,11 @@ export function validateLiteralLabel(token: Token, args: Token[], doc: AtscriptD
   const pure = collectHostLiterals(host, doc, found);
   const literals = found.map((l) => l.text);
 
-  // LL1: the host is a pure literal union or a boolean (or an array of one)
+  // LL1: the host has a literal value or is a boolean (or an array of these)
   if (pure === false) {
     errors.push({
       message:
-        "@ui.literalLabel requires a union of literal values or a boolean (or an array of one)",
+        "@ui.literalLabel requires a type with a literal value or a boolean (or an array of one)",
       severity: ERROR,
       range: token.range,
     });

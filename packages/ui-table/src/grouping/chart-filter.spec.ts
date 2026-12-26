@@ -1,0 +1,115 @@
+import type { ColumnDef } from "@atscript/ui";
+import { describe, expect, it } from "vitest";
+import { mockColumn } from "../__tests__/helpers";
+import type { FilterCondition, FilterConditionType } from "../filters/filter-types";
+import {
+  chosenValues,
+  hasRanges,
+  isOnePeriod,
+  isSameValue,
+  rangeConditions,
+  rangesOfConditions,
+  valueConditions,
+} from "./chart-filter";
+import { periodRange } from "./group-filter";
+
+// The rows these filters find, in a real database: `chart.spec.ts` in `ui-core`.
+
+const berlin = { timeZone: "Europe/Berlin", weekStart: 1 };
+const is = (type: FilterConditionType, ...value: FilterCondition["value"]): FilterCondition => ({
+  type,
+  value,
+});
+const column = (over: Partial<ColumnDef>) =>
+  mockColumn("x", { filterable: true, nullable: true, valueKind: "string", ...over });
+const text = column({});
+const soldAt = column({ type: "datetime", valueKind: "timestamp" });
+
+describe("a value", () => {
+  const kinds: [string, ColumnDef, unknown[]][] = [
+    ["text", text, ["DE", "", null, "a,b"]],
+    ["number", column({ type: "number", valueKind: "number" }), [0, -1.5, null]],
+    ["decimal", column({ type: "number", valueKind: "decimal" }), ["9.50"]],
+    ["boolean", column({ type: "boolean", valueKind: "boolean" }), [true, false, null]],
+    ["day", column({ type: "date", valueKind: "date" }), ["2026-10-05"]],
+    ["instant", column({ type: "datetime", valueKind: "isoDate" }), ["2026-10-05T10:00:00.000Z"]],
+  ];
+  it.each(kinds)("%s: what is written is read back", (_, col, values) => {
+    for (const value of values) {
+      expect(chosenValues(col, valueConditions(col, value)!)).toEqual([value]);
+    }
+  });
+
+  it("without a filter that finds exactly it there is none", () => {
+    expect(valueConditions(column({ filterable: false }), "DE")).toBeUndefined();
+    expect(valueConditions(column({ nullable: false }), null)).toBeUndefined();
+    expect(valueConditions(text, ["a"])).toBeUndefined();
+    // Another way to write the time than the one the filter compares with.
+    const instant = column({ type: "datetime", valueKind: "isoDate" });
+    expect(valueConditions(instant, "2026-10-05T10:00:00Z")).toBeUndefined();
+  });
+
+  it("only plain choices are values", () => {
+    expect(chosenValues(text, [is("eq", "DE"), is("null"), is("eq", "")])).toEqual(["DE", null]);
+    for (const other of [is("contains", "D"), is("ne", "DE"), is("bw", "A", "D"), is("notNull")]) {
+      expect(chosenValues(text, [is("eq", "DE"), other])).toBeUndefined();
+    }
+    expect(chosenValues(column({ type: "date", valueKind: "date" }), [is("eq", "2026-10")])).toBe(
+      undefined,
+    );
+  });
+
+  it("a decimal is the same with other zeros, a text is not", () => {
+    const decimal = column({ valueKind: "decimal" });
+    expect(isSameValue(decimal, "9.5", "9.50")).toBe(true);
+    expect(isSameValue(text, "9.5", "9.50")).toBe(false);
+  });
+});
+
+describe("a period", () => {
+  const write = (label: string, unit: Parameters<typeof periodRange>[1], clock = berlin) =>
+    rangeConditions(soldAt, [periodRange(label, unit, clock)], clock);
+
+  it("in the words of the filter bar", () => {
+    expect(write("2026-03-01", "month")).toEqual([is("eq", "2026-03")]);
+    expect(write("2026-03-29", "day")).toEqual([is("eq", "2026-03-29")]);
+    expect(write("2025-12-29", "week")).toEqual([is("bw", "2025-12-29", "2026-01-04")]);
+    expect(write("2026-10-01", "quarter")).toEqual([is("bw", "2026-10-01", "2026-12-31")]);
+    expect(write("2026-01-01", "year")).toEqual([is("bw", "2026-01-01", "2026-12-31")]);
+    expect(write("2026-03-29T03:00", "hour")).toEqual([
+      is("bw", "2026-03-29T03:00", "2026-03-29T03:59"),
+    ]);
+  });
+
+  it("the hour that comes twice has no words", () => {
+    expect(write("2026-10-25T02:00", "hour")).toBeUndefined();
+    expect(write("2026-10-25T03:00", "hour")).toBeDefined();
+  });
+
+  it("is told from other ranges, also in relative words", () => {
+    const isMonth = (...conditions: FilterCondition[]) =>
+      isOnePeriod(soldAt, conditions, "month", berlin);
+    expect(isMonth(is("eq", "2026-03"))).toBe(true);
+    expect(isMonth(is("bw", "2026-03-01", "2026-03-31"))).toBe(true);
+    expect(isMonth(is("eq", "month"))).toBe(true);
+    expect(isMonth(is("eq", "year"))).toBe(false);
+    expect(isMonth(is("eq", "2026-03"), is("eq", "2026-05"))).toBe(false);
+    expect(isMonth(is("null"))).toBe(false);
+    expect(isMonth(is("gte", "2026-03"))).toBe(false);
+    const week = [is("bw", "2026-03-02", "2026-03-08")];
+    expect(isOnePeriod(soldAt, week, "week", berlin)).toBe(true);
+    expect(isOnePeriod(soldAt, week, "week", { ...berlin, weekStart: 7 })).toBe(false);
+  });
+
+  it("covers what is all inside", () => {
+    const ranges = rangesOfConditions(
+      soldAt,
+      [is("eq", "2026-03"), is("eq", "2026-04"), is("ne", "2026-04-10")],
+      berlin,
+    )!;
+    expect(ranges).toHaveLength(2);
+    expect(hasRanges(ranges, [periodRange("2026-03-01", "month", berlin)])).toBe(true);
+    expect(hasRanges(ranges, [periodRange("2026-04-01", "month", berlin)])).toBe(false);
+    expect(hasRanges(ranges, [])).toBe(false);
+  });
+});

@@ -322,19 +322,36 @@ describe("<AsNumbers>", () => {
     expect(alert.text()).toContain("The totals could not be loaded.");
     expect(alert.get(".as-analytical-table-note-text").attributes("title")).toBe("no such luck");
     sales.gate.fail(null);
-    await alert.get("button").trigger("click");
+    const button = alert.get<HTMLElement>("button");
+    button.element.focus();
+    await button.trigger("click");
     await settle();
     expect(text(wrapper)).toEqual([{ label: "Score", lines: ["–"] }]);
+    // The button is gone: the numbers have its focus.
+    expect(document.activeElement).toBe(wrapper.get("dl").element);
+  });
+
+  it("keeps the room of the most lines while a filter leaves fewer currencies", async () => {
+    const grouping = { totals: [{ fn: "sum", field: "revenue" }, COUNT] };
+    const { wrapper, state } = mountSales(sales, { grouping }, () => h(AsNumbers));
+    await settle();
+    const room = () => wrapper.findAll("dd").map((dd) => dd.attributes("style"));
+    expect(room()).toEqual(["--as-numbers-lines: 3;", "--as-numbers-lines: 1;"]);
+    state.filters.value = { isPaid: eq("true") };
+    state.query();
+    await settle();
+    expect(text(wrapper)[0]!.lines).toHaveLength(2);
+    expect(room()).toEqual(["--as-numbers-lines: 3;", "--as-numbers-lines: 1;"]);
   });
 
   it("the slot gets what a number needs", async () => {
     const { wrapper } = mountSales(sales, { grouping: { totals: [SCORE] } }, () =>
       h(AsNumbers, null, {
-        default: ({ label, fn, lines, column, total, loading }: Record<string, any>) =>
-          `${label}|${fn}|${lines.length}|${column.path}|${total.fn}|${loading}`,
+        default: ({ label, fn, lines, lineCount, column, total, loading }: Record<string, any>) =>
+          `${label}|${fn}|${lines.length}/${lineCount}|${column.path}|${total.fn}|${loading}`,
       }),
     );
     await settle();
-    expect(wrapper.get(".as-numbers-item").text()).toBe("Score||1|score|sum|false");
+    expect(wrapper.get(".as-numbers-item").text()).toBe("Score||1/1|score|sum|false");
   });
 });

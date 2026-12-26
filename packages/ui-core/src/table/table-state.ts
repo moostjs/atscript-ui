@@ -1311,14 +1311,19 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   );
 
   /**
-   * The filter / search / index of the query the table would send now; `without`: the field whose
-   * filter by the user is left out, as a chart by this field wants it.
+   * The filter / search / index of the query the table would send now; `without` and `instead`: see
+   * `GroupedSource.scope`.
    */
-  function currentSelectionQuery(without?: string) {
+  function currentSelectionQuery(without?: string, instead?: readonly FilterCondition[]) {
     const model = queryModel.value;
     let { filters, residual } = model;
     warnStripped();
-    if (without !== undefined) {
+    if (without !== undefined && instead) {
+      // In its place among the others: a scope is the same only with the same order.
+      if (instead.length > 0 || filters[without]) {
+        filters = { ...filters, [without]: [...instead] };
+      }
+    } else if (without !== undefined) {
       const { [without]: _, ...others } = filters;
       filters = others;
       residual = residual.filter((expr) => filterExprFields(expr).some((f) => f !== without));
@@ -1498,6 +1503,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const groupedReady = computed(
     () => grouping.value !== null && allColumns.value.length > 0 && gatesOpen() && isGroupedAsked(),
   );
+  const settledFilters = shallowRef(0);
   const grouped: GroupedSource = {
     isOn: groupingModel.isOn,
     explain: groupingModel.explain,
@@ -1515,6 +1521,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     scope: currentSelectionQuery,
     clock: computed(() => ({ timeZone: timeZone.value, weekStart: weekStart.value })),
     typed: () => [filters.value, residualFilters.value, searchTerm.value],
+    settled: settledFilters,
+    settleFilters() {
+      settledFilters.value++;
+    },
     isRestoring: () => hydratingFromUrl,
     refreshes,
     resolve(input) {
@@ -2292,13 +2302,25 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // ── Watchers that schedule queries ──────────────────────────────────────
   // Filter / search are noisy — debounce the actual query but flag mustRefresh
   // + reset pagination synchronously so the pagination watcher doesn't double-fire.
-  onChange([() => filters.value, () => residualFilters.value, () => searchTerm.value], () => {
-    if (leftToHydration()) return;
-    if (!queryDetected) return;
-    mustRefresh.value = true;
-    resetPagination();
-    debouncedFilterQuery();
-  });
+  // A writer whose change is finished says so (`grouped.settleFilters`): then the query goes now.
+  onChange(
+    [
+      () => filters.value,
+      () => residualFilters.value,
+      () => searchTerm.value,
+      () => settledFilters.value,
+    ],
+    ([filter, residual, search, settled], [wasFilter, wasResidual, wasSearch, wasSettled]) => {
+      if (leftToHydration()) return;
+      if (!queryDetected) return;
+      if (filter !== wasFilter || residual !== wasResidual || search !== wasSearch) {
+        mustRefresh.value = true;
+        resetPagination();
+        debouncedFilterQuery();
+      }
+      if (settled !== wasSettled && mustRefresh.value) scheduleQuery();
+    },
+  );
 
   // The query scope is live: a host that derives the forced filter / sorters
   // from a route or a picker changes them on the mounted table, and the zone

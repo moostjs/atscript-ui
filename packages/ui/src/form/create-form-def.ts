@@ -39,16 +39,17 @@ import {
   UI_TYPE,
   UI_LITERAL_LABEL,
 } from "../shared/annotation-keys";
-import { isPureLiteralUnion } from "../value-help/extract-literals";
+import { isPureLiteralUnion, literalLabel } from "../value-help/extract-literals";
 import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
 import { foreignKeyPaths, isRelatedRow, isSkippedNavField } from "./skipped-nav";
 import { parentPrefix } from "./path-utils";
-import { scalarFieldType } from "./field-type";
+import { dateTypeOfTags, fixedValueOf, scalarFieldType } from "./field-type";
 import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
 import { isNumberValue } from "../shared/exact-number";
-import { minorAmountOf } from "./measurement";
+import { amountInfo, minorAmountOf } from "./measurement";
+import { toMainUnit } from "./amount";
 
 /** Options for {@link createFormDef}. */
 export interface CreateFormDefOptions {
@@ -728,12 +729,22 @@ export function buildUnionVariants(typeDef: TAtscriptAnnotatedType): FormUnionVa
 
 /**
  * A scalar field inside `outer` (an array item, a union variant) also takes `outer`'s
- * `@ui.literalLabel` labels — `flags: boolean[]`, `active: boolean | null`.
+ * `@ui.literalLabel` labels — `flags: boolean[]`, `active: boolean | null`; so do the fixed
+ * values of a union in an array — `(string.day | 'open')[]`.
  */
 function labelledBy(field: FormFieldDef, outer: TAtscriptAnnotatedType): FormFieldDef {
+  if (!outer.metadata.has(UI_LITERAL_LABEL)) return field;
   // `field.prop` is still unset on a recursive field that is being built (never a scalar)
-  if (field.prop?.type.kind === "" && outer.metadata.has(UI_LITERAL_LABEL)) {
+  if (field.prop?.type.kind === "") {
     field.labelsFrom = outer;
+  } else if (field.prop && isUnionField(field)) {
+    field.unionVariants.forEach((variant, i) => {
+      const label = variant.fixedValue !== undefined && literalLabel(variant.fixedValue, [outer]);
+      if (!label) return;
+      Object.assign(variant, { label: `${i + 1}. ${label}`, labelText: label });
+      delete variant.labelCode;
+      variant.itemField!.labelsFrom = outer;
+    });
   }
   return field;
 }
@@ -764,7 +775,7 @@ function createUnionVariants(typeDef: TAtscriptAnnotatedType, write: TWrite): Fo
   const variants: FormUnionVariant[] = [];
 
   for (const item of items) {
-    const v = createVariant(item, write);
+    const v = createVariant(item, typeDef, write);
     if (v.itemField) amountsOf(labelledBy(v.itemField, typeDef), typeDef);
     // The union's own constraints apply to its branches, as the validator applies them: an
     // `@expect.array.uniqueItems` nullable array (`T[] | null`) refuses a duplicate too.
@@ -784,8 +795,12 @@ function createUnionVariants(typeDef: TAtscriptAnnotatedType, write: TWrite): Fo
   return variants;
 }
 
-/** Creates a single union variant from an annotated type item. */
-function createVariant(def: TAtscriptAnnotatedType, write: TWrite): FormUnionVariant {
+/** Creates a single union variant from `def`, an item of `union`. */
+function createVariant(
+  def: TAtscriptAnnotatedType,
+  union: TAtscriptAnnotatedType,
+  write: TWrite,
+): FormUnionVariant {
   const kind = def.type.kind;
 
   if (kind === "object") {
@@ -802,11 +817,15 @@ function createVariant(def: TAtscriptAnnotatedType, write: TWrite): FormUnionVar
   // Primitive (final or phantom)
   if (kind === "") {
     const dt = def.type.designType as string;
+    const isDay = dateTypeOfTags(def.type.tags) === "date";
+    const fixedValue = fixedValueOf(def);
     return {
-      ...typeLabel(dt === "phantom" ? "item" : dt),
+      ...((fixedValue !== undefined && fixedLabel(fixedValue, def, union)) ||
+        typeLabel(isDay ? "date" : dt === "phantom" ? "item" : dt)),
       type: def,
       itemField: createFieldDef("", def, write),
       designType: dt,
+      ...(fixedValue !== undefined && { fixedValue }),
     };
   }
 
@@ -816,6 +835,28 @@ function createVariant(def: TAtscriptAnnotatedType, write: TWrite): FormUnionVar
     type: def,
     itemField: createFieldDef("", def, write),
   };
+}
+
+/**
+ * The name of a fixed value, an item `def` of `union`: its `@ui.literalLabel` (the union's own
+ * first), else the `@meta.label` of its type, else the value, as an option of a dropdown shows it:
+ * "Yes" / "No" for `true` / `false`, an amount in the main unit. `undefined` for `''`.
+ */
+function fixedLabel(
+  value: string | number | boolean,
+  def: TAtscriptAnnotatedType,
+  union: TAtscriptAnnotatedType,
+): Pick<FormUnionVariant, "label" | "labelText" | "labelCode"> | undefined {
+  const text =
+    literalLabel(value, [def, union]) || (getFieldMeta(def, META_LABEL) as string | undefined);
+  if (text) return { label: text, labelText: text };
+  if (typeof value === "boolean") {
+    const labelCode = value ? "UI_YES" : "UI_NO";
+    return { label: AS_UI_MESSAGES[labelCode], labelCode };
+  }
+  const digits = amountInfo(minorAmountOf(def) ?? minorAmountOf(union)).minorDigits;
+  const label = (digits !== undefined && toMainUnit(value, digits)) || String(value);
+  return label ? { label } : undefined;
 }
 
 /**

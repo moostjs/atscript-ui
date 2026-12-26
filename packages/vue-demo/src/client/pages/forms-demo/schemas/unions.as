@@ -204,6 +204,9 @@ type WebhookSubscriber = {
     endpoint: Endpoint
 }
 
+@meta.label 'Not yet'
+type NotYet = 'not_yet'
+
 @meta.label 'Unions Showcase'
 @meta.description 'Each field demonstrates a different union-matching scenario, from pure literals to discriminated objects.'
 @ui.form.submit.text 'Save'
@@ -217,6 +220,11 @@ export interface UnionsShowcaseForm {
     @meta.label 'Quantity or label'
     @meta.description 'Heterogeneous primitive union. Picker toggles between numeric and text input; the validator distinguishes which variant matches the current value.'
     qty: string | number
+
+    // 2b. One fixed value beside a day — chosen in the picker, no input.
+    @meta.label 'Delivery'
+    @meta.description 'A day, or one fixed word while there is none. The picker writes the word; there is nothing to type.'
+    delivery: NotYet | string.day
 
     // 3. Object variants of different shapes — required-prop fingerprint
     //    distinguishes Person from Company.

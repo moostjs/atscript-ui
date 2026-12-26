@@ -1,10 +1,10 @@
 ---
-description: From an empty folder to a form on the page in five minutes, with Vue or React - describe an order in an .as file, render it, submit it.
+description: From an empty folder to a form on the page, with Vue or React - describe an order in an .as file, render it, submit it.
 ---
 
 # Quick Start
 
-You describe an order in an `.as` file and get a form for it: inputs, a list of lines, rules, error messages and a button. It takes about five minutes.
+You describe an order in an `.as` file and get a form for it: inputs, a list of lines, rules, error messages and a button.
 
 You need Node.js 22.12 or newer.
 
@@ -100,7 +100,7 @@ export interface OrderLine {
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Lines'
     @ui.form.label.singular 'line'

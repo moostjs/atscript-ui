@@ -34,7 +34,7 @@ The app's `package.json` decides: `@atscript/react-*` or `react` → read [react
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Pieces'
     @expect.min 1, 'At least one'
@@ -111,6 +111,7 @@ export function OrderForm({ save }: { save: (order: Order) => void }) {
 | Show, lock or compute a field from others; dependent options; values of the page in a function                   | [dynamic-fields.md](references/dynamic-fields.md)                                        |
 | Pick a customer; list that depends on another field; a pick fills fields; dialog with a table; tokens            | [pickers.md](references/pickers.md)                                                      |
 | **An edit page**: load, save, conflict, server errors, whole component                                           | [canonical-example.md](references/canonical-example.md)                                  |
+| **Unfinished work, drafts, "go on later"**, autosave, a question before leaving the page                         | [form-change-tracking.md](references/form-change-tracking.md#keep-unfinished-work)       |
 | Dirty state, undo, what a patch holds, conflicts in detail, marks at changed fields                              | [form-change-tracking.md](references/form-change-tracking.md)                            |
 | Own input for a field, own number / date / picker input, value outside of the type                               | [customization.md](references/customization.md)                                          |
 | Own markup for an object, tabs, a list, its rows, a union, a tuple; a section with buttons in its header         | [container-components.md](references/container-components.md)                            |

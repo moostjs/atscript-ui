@@ -27,6 +27,8 @@ const de: Record<string, string> = {
   Red: "Rot",
   "Dark blue": "Dunkelblau",
   Open: "Offen",
+  Closed: "Geschlossen",
+  "Not paid yet.": "Noch nicht bezahlt.",
   EUR: "€",
   "per month": "pro Monat",
   "phone number": "Telefonnummer",
@@ -51,7 +53,9 @@ describe("@ui.* texts in a served type", () => {
     const p = value.type.props;
     expect(p.name.metadata["ui.form.placeholder"]).toBe("Ihr Name");
     expect(p.name.metadata["ui.form.hint"]).toBe("Wie im Reisepass");
-    expect(p.status.metadata["ui.literalLabel"]).toEqual([{ value: "open", label: "Offen" }]);
+    expect(p.status.metadata["ui.literalLabel"]).toEqual([
+      { value: "open", label: "Offen", description: "Noch nicht bezahlt." },
+    ]);
     expect(p.price.metadata["ui.form.prefix"]).toBe("€");
     expect(p.price.metadata["ui.form.suffix"]).toBe("pro Monat");
     expect(p.phones.metadata["ui.form.label.singular"]).toBe("Telefonnummer");
@@ -70,6 +74,26 @@ describe("@ui.* texts in a served type", () => {
     expect(value.type.props.color.metadata["ui.form.options"]).toEqual([
       { label: "Rot", value: "Red" },
       { label: "Dunkelblau", value: "blue" },
+    ]);
+  });
+
+  it("translates the label, the description and the group of a computed option", () => {
+    const { value, texts } = served();
+    const appTexts = createUiTexts({ locale: () => "de" });
+    appTexts.merge("de", texts);
+    const { props } = deserializeAnnotatedType(value as never).type as unknown as {
+      props: Map<string, TAtscriptAnnotatedType>;
+    };
+    const scope = { v: undefined, data: {}, context: {}, entry: undefined, t: appTexts.t };
+    const options = new DynamicFieldResolver().resolveFieldProp(
+      props.get("computed")!,
+      "ui.form.fn.options",
+      undefined,
+      scope,
+    );
+    expect(options).toEqual([
+      { key: "open", label: "Offen", description: "Noch nicht bezahlt." },
+      { key: "x", label: "X", group: "Geschlossen" },
     ]);
   });
 

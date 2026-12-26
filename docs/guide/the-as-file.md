@@ -46,7 +46,7 @@ export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
     @ui.form.grid.colSpan 'half'
-    due: string.date
+    due: string.day
 
     @meta.label 'Total'
     @db.amount.currency 'EUR'
@@ -80,16 +80,16 @@ export interface Order {
 
 Much needs no annotation. The [type of a field](https://atscript.dev/packages/typescript/primitives) decides which input it gets, and which rules hold:
 
-| Type                              | In a form                             |
-| --------------------------------- | ------------------------------------- |
-| `string`, `number`, `decimal`     | an input for text or numbers          |
-| `string.email`, `string.url`      | a text input that checks the format   |
-| `string.date`, `number.timestamp` | an input for a date, or date and time |
-| `boolean`                         | a checkbox                            |
-| `'open' \| 'paid'`                | a select                              |
-| `string[]`, `OrderLine[]`         | a list with buttons to add and remove |
-| another interface                 | a section with its fields             |
-| `note?: …`                        | the field may stay empty              |
+| Type                             | In a form                             |
+| -------------------------------- | ------------------------------------- |
+| `string`, `number`, `decimal`    | an input for text or numbers          |
+| `string.email`, `string.url`     | a text input that checks the format   |
+| `string.day`, `number.timestamp` | an input for a date, or date and time |
+| `boolean`                        | a checkbox                            |
+| `'open' \| 'paid'`               | a select                              |
+| `string[]`, `OrderLine[]`        | a list with buttons to add and remove |
+| another interface                | a section with its fields             |
+| `note?: …`                       | the field may stay empty              |
 
 All of them: [Field Types](/forms/field-types), and for tables [Built-in Cells](/tables/cells).
 

@@ -5,6 +5,9 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import { moostVite } from "@moostjs/vite";
 
+// `pnpm run bundle` (scripts/bundle.mjs): the server runs without a `node_modules`.
+const online = process.env.VITE_DEMO_ONLINE === "1";
+
 export default defineConfig({
   server: { port: Number(process.env.PORT ?? 3200) },
   plugins: [
@@ -16,6 +19,7 @@ export default defineConfig({
       middleware: true,
       prefix: "/api",
       ssrEntry: "/src/entry-server.ts",
+      sourcemap: !online,
     }),
     swc.vite(),
   ],
@@ -25,8 +29,10 @@ export default defineConfig({
     },
   },
   oxc: false,
-  ssr: {
-    noExternal: ["@moostjs/vite"],
-    external: ["vue", "vue-router", "@vue/server-renderer"],
-  },
+  ssr: online
+    ? { noExternal: true }
+    : {
+        noExternal: ["@moostjs/vite"],
+        external: ["vue", "vue-router", "@vue/server-renderer"],
+      },
 });

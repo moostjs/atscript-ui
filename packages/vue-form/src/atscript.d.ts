@@ -40,6 +40,7 @@ declare global {
     "emit.jsonSchema": boolean
     "emit.compiledValidator": boolean
     "db.table": string
+    "db.writeOnly": boolean
     "db.default": string | number | boolean
     "db.default.uuid": boolean
     "db.default.increment": boolean
@@ -122,7 +123,7 @@ declare global {
     "ui.valueHelp.column": (string)[]
     "ui.valueHelp.label": { field: string, arrangement?: string }
     "ui.valueHelp.distinct": boolean
-    "ui.literalLabel": ({ value: string, label: string })[]
+    "ui.literalLabel": ({ value: string, label: string, description?: string })[]
     "ui.valueLabel": { field: string, arrangement?: string }
     "ui.dict.label": string | true
     "ui.dict.descr": boolean
@@ -136,6 +137,6 @@ declare global {
     "ui.array.add.label": string
     "ui.array.remove.label": string
   }
-  type AtscriptPrimitiveTags = "never" | "string" | "email" | "phone" | "date" | "isoDate" | "uuid" | "url" | "ipv4" | "ipv6" | "ip" | "char" | "required" | "trimmed" | "number" | "positive" | "negative" | "single" | "double" | "int" | "int8" | "int16" | "int32" | "int64" | "uint8" | "byte" | "uint16" | "port" | "uint32" | "uint64" | "timestamp" | "created" | "updated" | "decimal" | "long" | "boolean" | "true" | "false" | "null" | "void" | "undefined" | "unknown" | "phantom" | "ui" | "action" | "paragraph" | "select" | "radio" | "checkbox"
+  type AtscriptPrimitiveTags = "never" | "string" | "email" | "phone" | "date" | "day" | "isoDate" | "uuid" | "url" | "ipv4" | "ipv6" | "ip" | "char" | "required" | "trimmed" | "number" | "positive" | "negative" | "single" | "double" | "int" | "int8" | "int16" | "int32" | "int64" | "uint8" | "byte" | "uint16" | "port" | "uint32" | "uint64" | "timestamp" | "created" | "updated" | "decimal" | "long" | "boolean" | "true" | "false" | "null" | "void" | "undefined" | "unknown" | "phantom" | "ui" | "action" | "paragraph" | "select" | "radio" | "checkbox"
 }
 // prettier-ignore-end

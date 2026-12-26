@@ -50,7 +50,7 @@ Set-up of packages, compiler and Vite: [getting-started.md](references/getting-s
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Pieces'
     @expect.min 1, 'At least one'

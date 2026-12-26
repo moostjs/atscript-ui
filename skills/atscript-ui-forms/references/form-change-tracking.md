@@ -74,6 +74,26 @@ A field that the form computes shows as changed when the stored value is another
 
 A list is one field here: one of the two wins as a whole. Rows of a related table are merged one by one. In Vue a bare row in place of `{ value: row }` changes nothing.
 
+## Keep unfinished work
+
+There is no draft feature: where unfinished work is kept is the app's decision (browser, or a table of the app with owner, key and JSON). Do not look for one, and **do not build your own diff**. Store two things as JSON while `isDirty`: `base`, the record as it was loaded, and `data`, the data of the form. Later, with `row` read today, **in this order**:
+
+| Step                       | Vue                                                           | React, `useLayoutEffect` once for 2 and 3                        |
+| -------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1. data back into the form | `formData.value = kept.data`                                  | `useAsFormDef(Order, { data: kept?.data ?? row, mode: "edit" })` |
+| 2. what it was made from   | `form.value.rebase({ value: kept.base })`                     | `form.rebase(kept.base)`                                         |
+| 3. merge with today's row  | `const { conflicts } = form.value.rebaseOnto({ value: row })` | `const { conflicts } = form.rebaseOnto(row)`                     |
+
+- **Without step 2 the data counts as loaded**: `isDirty` is `false`, the patch `{}`, and the work is lost without a word.
+- **The form does not give out its base.** Keep a copy of your own (Vue: `deepClone(row)`, as the form changes its data in place), and renew it: after `rebase(sent)` it is `sent`, after `rebaseOnto(fresh)` it is `fresh`.
+- Store about a second after the last change, and at unmount. `isDirty` is `false` → delete what is kept: this covers save, undo and `revert()`.
+- **Take typed secrets out before storing** (`@db.writeOnly`), and put the user's id into the key. On a server the owner comes from the session, never from the request.
+- Store `data`, not `getPatch()`: no form reads a patch back.
+- A new record: the base is the start data of the form, and step 3 falls away.
+- A question before leaving: `onBeforeRouteLeave(() => !form.value?.isDirty || confirm("…"))` of vue-router, `useBlocker(() => form.getState().isDirty)` of react-router; for a closed tab `beforeunload` with `event.preventDefault()`.
+
+Complete pages for both: https://ui.atscript.dev/forms/keep-unfinished.
+
 ## The version
 
 `@db.column.version` in the type → the patch has `$cas: { version: 3 }`; when the row has another one, the server saves nothing and the client throws `VersionMismatchError`. **No check** when the row was loaded without its version, or with `getPatch({ cas: false })`. Without a version `update()` of a deleted row returns `matchedCount: 0` and no error; with one it is a `ClientError` with status `404`.

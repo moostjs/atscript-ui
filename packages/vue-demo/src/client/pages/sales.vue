@@ -2,6 +2,7 @@
 import { useRoute, useRouter } from "vue-router";
 import {
   AsAnalyticalTable,
+  AsChart,
   AsFilters,
   AsNumbers,
   AsPresetPicker,
@@ -14,8 +15,9 @@ import {
 import { useMe } from "../api/use-me";
 import { createDemoTableComponents, createDemoTableTypes } from "../types/demo-table-types";
 
-// A table with totals: numbers on top, groups below, both over the filters of one table. Only a
-// group shows single rows, in a table of their own: `:query-rows="false"`.
+// A table with totals: numbers on top, then charts, then groups, all over the filters of one table.
+// A click in a chart sets such a filter. Only a group shows single rows, in a table of their own:
+// `:query-rows="false"`.
 const types = createDemoTableTypes();
 const components = createDemoTableComponents();
 const grouping: TableGroupingInput = {
@@ -96,6 +98,14 @@ const { loaded } = useMe();
             <AsFilters />
           </div>
           <AsNumbers data-testid="sales-numbers" />
+          <div class="as-page-charts shrink-0" data-testid="sales-charts">
+            <AsChart
+              :by="{ field: 'soldAt', period: 'month' }"
+              total="revenue"
+              data-testid="sales-chart-month"
+            />
+            <AsChart by="country" total="revenue" :limit="5" data-testid="sales-chart-country" />
+          </div>
           <div class="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
             <AsAnalyticalTable label="Sales by group" />
           </div>

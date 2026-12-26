@@ -5,9 +5,12 @@ import { conditionToExpr } from "./condition-to-expr";
 import type { FilterCondition } from "./filter-types";
 import {
   addDays,
+  type CalendarPeriod,
+  calendarPeriodOf,
   formatDay,
   parseTemporal,
   type ParsedTemporal,
+  type PeriodContext,
   periodContext,
   periodOf,
   wallTimeOf,
@@ -29,27 +32,60 @@ export type ConditionEncoder = (
 
 type TemporalEncoding = Extract<ValueEncoding, "epoch" | "iso" | "date" | "dateText">;
 
+type Bound = number | string;
+
+/** The period of one value on a column: what lies in it, before it and after it. */
+interface Bounds {
+  /** From its start on. */
+  from: Record<string, Bound>;
+  /** Before its start. */
+  before: Record<string, Bound>;
+  /** Up to its end. */
+  until: Record<string, Bound>;
+  /** After its end. */
+  after: Record<string, Bound>;
+}
+
+const boundsOf = (start: Bound, end: Bound): Bounds => ({
+  from: { $gte: start },
+  before: { $lt: start },
+  until: { $lt: end },
+  after: { $gte: end },
+});
+
+/** The last day of four digits: the one after it would be compared as a text, and is before it. */
+const LAST_DAY = "9999-12-31";
+
 /**
- * The `[start, end)` bounds in storage form. A `date` column stores calendar
- * days, so an instant's precision is cut to its day and `end` is the day
- * after the last one the period touches.
+ * The bounds of a period in storage form. A `date` column stores calendar
+ * days: a value that names days is taken as it is, without a time zone; a
+ * moment is cut to its day.
  */
 function encodePeriod(
   encoding: TemporalEncoding,
-  { start, end }: TemporalPeriod,
-  tz: string | undefined,
-): { s: number | string; e: number | string } {
-  switch (encoding) {
-    case "epoch":
-      return { s: start, e: end };
-    case "iso":
-      return { s: new Date(start).toISOString(), e: new Date(end).toISOString() };
-    default:
-      return {
-        s: formatDay(wallTimeOf(start, tz)),
-        e: formatDay(addDays(wallTimeOf(end - 1, tz), 1)),
-      };
+  value: ParsedTemporal,
+  ctx: PeriodContext,
+): Bounds {
+  if (encoding === "date" || encoding === "dateText") {
+    return dayBounds(calendarPeriodOf(value, ctx) ?? daysOf(periodOf(value, ctx), ctx.tz));
   }
+  const { start, end } = periodOf(value, ctx);
+  return encoding === "epoch"
+    ? boundsOf(start, end)
+    : boundsOf(new Date(start).toISOString(), new Date(end).toISOString());
+}
+
+/** The days a moment touches on the zone's clock. */
+const daysOf = ({ start, end }: TemporalPeriod, tz: string | undefined): CalendarPeriod => ({
+  first: wallTimeOf(start, tz),
+  next: addDays(wallTimeOf(end - 1, tz), 1),
+});
+
+function dayBounds({ first, next }: CalendarPeriod): Bounds {
+  const bounds = boundsOf(formatDay(first), formatDay(next));
+  return next.y > 9999
+    ? { ...bounds, until: { $lte: LAST_DAY }, after: { $gt: LAST_DAY } }
+    : bounds;
 }
 
 const isEpoch = (v: unknown) => typeof v === "number";
@@ -65,7 +101,6 @@ function encodeTemporalCondition(
   now: number,
 ): FilterExpr | undefined {
   if (cond.type === "null" || cond.type === "notNull") return undefined;
-  const tz = opts.timeZone;
   const ctx = periodContext(opts, now);
   const [a, b] = cond.value;
 
@@ -82,26 +117,26 @@ function encodeTemporalCondition(
   // A plain string column may hold date-times: a time of day is not cut to its day.
   const keepsTime = encoding === "dateText";
   if (keepsTime && hasTimeOfDay(first)) return undefined;
-  const A = encodePeriod(encoding, periodOf(first, ctx), tz);
+  const A = encodePeriod(encoding, first, ctx);
 
   switch (cond.type) {
     case "eq":
-      return { [field]: { $gte: A.s, $lt: A.e } } as FilterExpr;
+      return { [field]: { ...A.from, ...A.until } } as FilterExpr;
     case "ne":
-      return { $or: [{ [field]: { $lt: A.s } }, { [field]: { $gte: A.e } }] } as FilterExpr;
+      return { $or: [{ [field]: A.before }, { [field]: A.after }] } as FilterExpr;
     case "lt":
-      return { [field]: { $lt: A.s } } as FilterExpr;
+      return { [field]: A.before } as FilterExpr;
     case "lte":
-      return { [field]: { $lt: A.e } } as FilterExpr;
+      return { [field]: A.until } as FilterExpr;
     case "gt":
-      return { [field]: { $gte: A.e } } as FilterExpr;
+      return { [field]: A.after } as FilterExpr;
     case "gte":
-      return { [field]: { $gte: A.s } } as FilterExpr;
+      return { [field]: A.from } as FilterExpr;
     case "bw": {
       const last = parseTemporal(b);
       if (!last || (keepsTime && hasTimeOfDay(last))) return undefined;
-      const B = encodePeriod(encoding, periodOf(last, ctx), tz);
-      return { [field]: { $gte: A.s, $lt: B.e } } as FilterExpr;
+      const B = encodePeriod(encoding, last, ctx);
+      return { [field]: { ...A.from, ...B.until } } as FilterExpr;
     }
     default:
       return undefined;

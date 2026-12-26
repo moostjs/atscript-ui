@@ -14,7 +14,7 @@ A form works with its own button. When your page has a button somewhere else, tw
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Note'
     note?: string

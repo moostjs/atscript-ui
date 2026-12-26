@@ -228,6 +228,7 @@ On a form with changes it replaces them. The next patch then has the old version
 
 ## Next steps
 
+- [Keep Unfinished Work](./keep-unfinished): close the form, and go on another day.
 - [What the Patch Holds](./patch-rules): what goes out for lists, objects and secrets.
 - [Errors from the Server](./errors): a save that is refused for another reason.
 - [Submit, Reset and Load from Code](./form-control): lock the form, submit it from a button elsewhere.

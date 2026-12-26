@@ -8,16 +8,15 @@
 
 📚 **Documentation:** [ui.atscript.dev](https://ui.atscript.dev)
 
-Type-driven table components for Vue 3 — virtualized tables, filter dialogs, column config, preset persistence, all wired from an atscript-annotated `.as` type.
+Type-driven table components for Vue 3 — sorting, filters, column settings, saved views, selection, actions, totals and charts, all from an atscript-annotated `.as` type.
 
 Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Built on [`@atscript/ui`](../ui) and [`@atscript/ui-table`](../ui-table).
 
 ## What it provides
 
-- `<AsTable>`, `<AsTableRoot>`, `<AsFilters>` — tier-1 components users tag in templates
-- Default cell renderers (`AsCellDate`, `AsCellNumber`, `AsCellArray`, …) and dialogs (`AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`) under `@atscript/vue-table/as-*` subpaths
-- Window-virtualized variant (`<AsWindowTable>`) backed by `@tanstack/vue-virtual`
-- Composable: `useAsTable` — provides the model-driven state contract documented in the root CLAUDE.md
+- `<AsTableRoot>` runs a table and renders no rows; `<AsTable>`, `<AsWindowTable>` (one scrollbar over all rows, only those in view are in the page), `<AsAnalyticalTable>` (totals per group), `<AsNumbers>`, `<AsChart>`, `<AsFilters>`, `<AsTableActions>` and `<AsPresetPicker>` go inside it
+- Default cell renderers (`AsCellDate`, `AsCellNumber`, `AsCellArray`, …) and dialogs (`AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, …), which you can replace one by one; each is also at `@atscript/vue-table/as-*`
+- Composables for markup of your own: `useTableContext` (the state of the table around it, and the functions that change it), `useTableRenderer`, `useTableTotals`, `useTableChart`, …
 
 ## Install
 

@@ -30,6 +30,7 @@ import { TaskBoardController } from "./controllers/task-board.controller";
 import { AuditLogController } from "./controllers/audit-log.controller";
 import { WfStatesController } from "./controllers/wf-states.controller";
 import { PresetsController } from "./controllers/presets.controller";
+import { HealthController } from "./controllers/health.controller";
 import { TestController } from "./controllers/test.controller";
 import { WorkflowsController } from "./controllers/workflows.controller";
 import { LoginWorkflow } from "./workflows/auth/login.workflow";
@@ -54,6 +55,7 @@ import { auditInterceptor } from "./auth/audit";
 import { latencyInterceptor } from "./interceptors/latency";
 import type { ArbacDbScope } from "@aooth/arbac-moost";
 import type { DemoUserAttrs } from "./auth/arbac-scope";
+import { ONLINE } from "../online";
 
 const arbac = new MoostArbac<DemoUserAttrs, ArbacDbScope>();
 registerDemoRoles(arbac);
@@ -65,7 +67,9 @@ app.setProvideRegistry(createProvideRegistry([MoostArbac, () => arbac]));
 // replace registry (see aooth e2e-demo).
 app.setReplaceRegistry(createReplaceRegistry([ArbacUserProviderToken, DemoArbacUserProvider]));
 const PORT = Number(process.env.PORT ?? 3200);
-void app.adapter(new MoostHttp()).listen(PORT);
+// Online a body has at most 1 MB: no page of the demo sends more.
+const http = new MoostHttp(ONLINE ? { requestLimits: { maxInflated: 1_048_576 } } : {});
+void app.adapter(http).listen(PORT);
 app.adapter(new MoostWf());
 // `validationErrorTransform()` (CATCH_ERROR priority) catches ValidatorError
 // throws from the global `validatorPipe()` during arg-resolve — controller-
@@ -78,6 +82,7 @@ app.applyGlobalInterceptors(validationErrorTransform(), auditInterceptor, latenc
 // against their compiled .as schemas.
 app.applyGlobalPipes(validatorPipe());
 app.registerControllers(
+  HealthController,
   AuthController,
   MeController,
   WorkflowsController,
@@ -118,8 +123,9 @@ app.registerControllers(
 // `DEMO_TEST_MODE=1`. Set by `tests/e2e/global-setup.ts` so the e2e
 // `resetSeed()` helper can wipe + reseed the demo db on the live connection
 // without unlinking the file underneath the dev server (which would flip
-// better-sqlite3 to read-only mid-flight). Never wire this in production.
-if (process.env.DEMO_TEST_MODE === "1") {
+// better-sqlite3 to read-only mid-flight). The online version is built
+// without it.
+if (import.meta.env.VITE_DEMO_ONLINE !== "1" && process.env.DEMO_TEST_MODE === "1") {
   app.registerControllers(TestController);
 }
 void app.init();

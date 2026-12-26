@@ -107,6 +107,12 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsCellTypeComponents`](/api/react-table#createdefaultcelltypes) (React) ·
 `AsCellUnion` ([Vue](/api/vue-table#createdefaultcelltypes), [React](/api/react-table#createdefaultcelltypes)) ·
 [`AsCellView`](/api/react-table-state#useasrowcells) (React) ·
+`AsChart` ([Vue](/api/vue-table#aschart), [React](/api/react-table#aschart)) ·
+`AsChartBars` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
+`AsChartColumns` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
+`AsChartDrawingProps` ([Vue](/api/vue-table#tastablecontrols), [React](/api/react-table#aschart)) ·
+[`AsChartHeadState`](/api/react-table#aschart) (React) ·
+[`asChartShortcuts`](/api/ui-styles#by-component) ·
 `AsCheckbox` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`asCheckboxRadioShortcuts`](/api/ui-styles#by-component) ·
 `AsCollapsible` ([Vue](/api/vue-form#ascollapsible), [React](/api/react-form#ascollapsible)) ·
@@ -346,6 +352,16 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`cellDate`](/api/ui-table#cell-text) ·
 [`CellLocale`](/api/vue-table#providecelllocale) (Vue) ·
 [`CellTextOptions`](/api/ui-table#celltextoptions) ·
+`ChartName` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
+`chartNames` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
+`ChartPoint` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+`ChartRef` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+[`chartScale`](/api/ui-table#chartscale) ·
+[`ChartScale`](/api/ui-table#chartscale) ·
+[`ChartScaleOptions`](/api/ui-table#chartscale) ·
+[`ChartShown`](/api/vue-table-state#useaschartshown) (Vue) ·
+`ChartTick` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+`ChartType` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`classOf`](/api/react-form) (React) ·
 [`clearKeepingFocus`](/api/react-form-controls#focus) (React) ·
 [`clearTableCache`](/api/vue-table-state) (Vue) ·
@@ -518,6 +534,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`formatCellText`](/api/ui-table#cell-text) ·
 [`formatDecimalForDisplay`](/api/ui-values#formatdecimalfordisplay) ·
 [`FormatDecimalOptions`](/api/ui-values) ·
+[`formatFieldValue`](/api/ui-table#formatfieldvalue) ·
 [`formatFilterCondition`](/api/ui-table#parsecolumnfilterinput) ·
 [`formatFilterExpr`](/api/ui-table#formatfilterexpr) ·
 [`formatIndexedLabelParts`](/api/ui-forms#formatindexedlabelparts) ·
@@ -579,6 +596,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`GroupingUrlReader`](/api/ui-table-url#readgroupingurl) ·
 [`groupInteger`](/api/ui-values#decimal-parts) ·
 [`groupKey`](/api/ui-table#groupfilter) ·
+[`groupOptions`](/api/ui-forms#groupoptions) ·
 `GroupRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`GroupStep`](/api/ui-table#groupfilter) ·
 [`groupText`](/api/ui-table#groupfilter)
@@ -688,6 +706,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`omitSkippedNavFields`](/api/ui-forms#formpayload) ·
 [`onMetaCacheReset`](/api/ui-clients#resetmetacache) ·
 [`onValueHelpTexts`](/api/ui-value-help#onvaluehelptexts) ·
+[`optDescription`](/api/ui-forms#resolveoptions) ·
+[`OptionGroup`](/api/ui-forms#groupoptions) ·
 [`optionLabel`](/api/ui-forms#resolveoptions) ·
 [`optionValue`](/api/ui-forms#resolveoptions) ·
 [`optKey`](/api/ui-forms#resolveoptions) ·
@@ -706,6 +726,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`parseStaticOptions`](/api/ui-forms#resolveoptions) ·
 `PeriodChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`PeriodClock`](/api/ui-table#groupfilter) ·
+[`periodSeries`](/api/ui-table#chartscale) ·
 [`PeriodUnit`](/api/ui-tables#tabletotalssupport) ·
 [`pickedConditions`](/api/ui-table#condition-helpers) ·
 [`pickedValues`](/api/ui-table#condition-helpers) ·
@@ -848,6 +869,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 ### T
 
 [`TableActionsModel`](/api/ui-tables#tableactionsmodel) ·
+`TableChartOptions` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`TableContext`](/api/vue-table-state#usetablecontext) (Vue) ·
 [`TableDef`](/api/ui-tables#tabledef) ·
 [`TableGrouping`](/api/ui-table#tablegrouping) ·
@@ -898,6 +920,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `TFormRule` ([Vue](/api/vue-form), [React](/api/react-form)) ·
 [`TFormValidatorCallOptions`](/api/ui-forms) ·
 [`TFormValueResolver`](/api/ui-forms#createformvalueresolver) ·
+[`tickText`](/api/ui-table#chartscale) ·
 [`TModelRoute`](/api/ui-tables#buildmodelroutes) ·
 [`toCsv`](/api/ui-table#tocsv) ·
 [`toDate`](/api/ui-values#todate) ·
@@ -915,6 +938,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TotalItem`](/api/react-table-state#useasgroupingconfig) (React) ·
 [`totalKey`](/api/ui-table#resolvegrouping) ·
 `TotalLine` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
+[`TotalMeasure`](/api/ui-table#chartscale) ·
 `TotalNumber` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`TotalsGroup`](/api/ui-table#loadtotals) ·
 [`TotalsInput`](/api/ui-table#loadtotals) ·
@@ -1043,6 +1067,10 @@ What only an adapter for another framework needs is not in this list: it stands 
 `UseAsArrayReturn` ([Vue](/api/vue-form#useasarray), [React](/api/react-form#useasarray)) ·
 `useAsBusyFocus` ([Vue](/api/vue-form-controls#useasbusyfocus-root-busy), [React](/api/react-form-controls#focus)) ·
 [`useAsCellComponents`](/api/react-table-state#useastablegrid) (React) ·
+`useAsChartList` ([Vue](/api/vue-table-state#useaschartlist), [React](/api/react-table-state#useaschartlist)) ·
+`UseAsChartListOptions` ([Vue](/api/vue-table-state#useaschartlist), [React](/api/react-table-state#useaschartlist)) ·
+`useAsChartShown` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
+[`UseAsChartShownReturn`](/api/react-table-state#useaschartshown) (React) ·
 [`useAsChipRow`](/api/react-table-state#dialog-hooks) (React) ·
 [`useAsColumnMenu`](/api/react-table-state#useascolumnmenu) (React) ·
 [`useAsColumnStyles`](/api/react-table-state#useastablegrid) (React) ·
@@ -1220,6 +1248,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UserTextT`](/api/ui-values#usertext) ·
 `useTable` ([Vue](/api/vue-table-state#usetable), [React](/api/react-table-state#usetable)) ·
 `useTableActions` ([Vue](/api/vue-table-state#usetableactions), [React](/api/react-table-state#usetableactions)) ·
+`useTableChart` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`useTableComponent`](/api/vue-table#usetablecomponent) (Vue) ·
 `useTableContext` ([Vue](/api/vue-table-state#usetablecontext), [React](/api/react-table-state#usetablecontext)) ·
 [`useTableContextOptional`](/api/vue-table-state#usetablecontext) (Vue) ·

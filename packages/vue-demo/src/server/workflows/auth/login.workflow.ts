@@ -3,10 +3,12 @@ import { Workflow, Step, WorkflowSchema, WorkflowParam, useWfFinished } from "@m
 import { WfAction, WfInput, finishWf, useAtscriptWf, type WfFinished } from "@atscript/moost-wf";
 import { usersTable, rolesTable } from "../../db";
 import { verifyPassword } from "../../auth/password";
+import { restoreDemoAccount } from "../../auth/demo-accounts";
+import { newOtp } from "../../auth/otp";
 import { SessionService } from "../../auth/session.service";
 import {
   SESSION_COOKIE,
-  SESSION_MAX_AGE_SEC,
+  sessionCookieAttrs,
   type SessionPayload,
 } from "../../auth/session-payload";
 import { LoginForm, MfaPincodeForm, RecoveryForm } from "../forms/login-form.as";
@@ -55,6 +57,7 @@ export class LoginWorkflow {
       throw loginForm.requireInput();
     }
 
+    await restoreDemoAccount(input.username, input.password);
     const user = (await usersTable.findOne({
       filter: { username: input.username },
     })) as {
@@ -89,7 +92,7 @@ export class LoginWorkflow {
     ctx.roleName = role.name as SessionPayload["roleName"];
     ctx.mfaEnabled = !!user.mfaEnabled;
     if (ctx.mfaEnabled) {
-      ctx.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      ctx.otpCode = newOtp();
       // Dispatch the OTP inline instead of via `outletEmail` — an email outlet
       // would pause the workflow (the client would see `{sent:true}` instead of the
       // next form). We only want the MFA step to pause for input.
@@ -145,12 +148,7 @@ export class LoginWorkflow {
       cookies: {
         [SESSION_COOKIE]: {
           value: token,
-          options: {
-            httpOnly: true,
-            sameSite: "Lax",
-            path: "/",
-            maxAge: SESSION_MAX_AGE_SEC, // seconds (wooks >= 0.8)
-          },
+          options: sessionCookieAttrs(),
         },
       },
     });

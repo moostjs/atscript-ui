@@ -9,11 +9,14 @@ export {
 } from "./extract-literals";
 export { extractValueHelp, valueHelpKey } from "./extract-ref";
 export {
+  groupOptions,
   optKey,
+  optDescription,
   optLabel,
   optionLabel,
   parseStaticOptions,
   resolveOptions,
+  type OptionGroup,
 } from "./resolve-options";
 export {
   ValueHelpClient,

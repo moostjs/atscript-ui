@@ -205,8 +205,8 @@ export interface TableDef {
 
 /**
  * Scalar storage kind of a column's value — what the server's filter guard
- * checks. `string` / `date` / `isoDate` are `string`, `string.date` and
- * `string.isoDate`; `timestamp` is `number.timestamp` (epoch ms); `decimal`
+ * checks. `date` is `string.day` and `string.date`, `isoDate` is
+ * `string.isoDate`, `string` any other text; `timestamp` is `number.timestamp` (epoch ms); `decimal`
  * and `long` hold exact numbers as text.
  */
 export type ColumnValueKind =

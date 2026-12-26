@@ -300,6 +300,7 @@ export interface NullableColumns {
     at: number.timestamp | null
     reviewed: string.isoDate | null
     due: string.date | null
+    born: string.day | null
     count: number | null
     note: string | null
     tagged: 'a' | 'b' | null
@@ -313,6 +314,7 @@ export interface ValueKinds {
     tsCreated: number.timestamp.created
     tsOptional?: number.timestamp
     dateStr: string.date
+    dayStr: string.day
     isoStr: string.isoDate
     intNum: number.int
     @expect.int

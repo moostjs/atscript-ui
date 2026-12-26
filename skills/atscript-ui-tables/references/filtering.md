@@ -10,14 +10,14 @@ All that the server lists as filterable in `/meta`. Lists and objects that SQL s
 
 The type gives the kind of input:
 
-| Type                                                | Input                                                                                                                                            |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `string`                                            | text: contains, begins, ends, equals, a pattern, between                                                                                         |
-| `number`, `decimal`, `long`                         | number                                                                                                                                           |
-| `number.timestamp`, `string.isoDate`, `string.date` | days, with a calendar; the first two with a time on request                                                                                      |
-| `'open' \| 'paid'`, `boolean`                       | list of the values, with their `@ui.literalLabel`                                                                                                |
-| `@db.rel.FK`, `@ui.valueHelp`                       | list of the other table's rows with their label. Needs `@db.http.path` and a controller there. If the user may not read it: an input for the key |
-| `@ui.valueHelp.distinct` on a `string` or `number`  | the values that the column has. Needs `@db.http.path` on **this** table, else there is no list                                                   |
+| Type                                                              | Input                                                                                                                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `string`                                                          | text: contains, begins, ends, equals, a pattern, between                                                                                         |
+| `number`, `decimal`, `long`                                       | number                                                                                                                                           |
+| `number.timestamp`, `string.isoDate`, `string.day`, `string.date` | days, with a calendar; the first two with a time on request                                                                                      |
+| `'open' \| 'paid'`, `boolean`                                     | list of the values, with their `@ui.literalLabel`                                                                                                |
+| `@db.rel.FK`, `@ui.valueHelp`                                     | list of the other table's rows with their label. Needs `@db.http.path` and a controller there. If the user may not read it: an input for the key |
+| `@ui.valueHelp.distinct` on a `string` or `number`                | the values that the column has. Needs `@db.http.path` on **this** table, else there is no list                                                   |
 
 - A date in a plain `number` or `string` is not known as one: use the right type, or `@ui.table.type 'date'` on a number in milliseconds.
 - `@ui.type 'select'` turns the list of another table into checkboxes, up to 200 rows.
@@ -74,7 +74,7 @@ state.addFilterField("total"); // shows its input, too
 
 ## Days and time zones
 
-A day becomes two moments in the time zone of the table: `timeZone` of the root, else that of the cells ([cells.md](cells.md#language-and-time-zone)), else the browser. "This week" begins by the language of the cells; `weekStart` (`1` Monday to `7` Sunday) says it for sure. A `string.date` is the same day everywhere. `string.isoDate` is compared as a text: store UTC (`…Z`), a value with an offset is found on the wrong day.
+A day becomes two moments in the time zone of the table: `timeZone` of the root, else that of the cells ([cells.md](cells.md#language-and-time-zone)), else the browser. "This week" begins by the language of the cells; `weekStart` (`1` Monday to `7` Sunday) says it for sure. A `string.day` is the same day everywhere. `string.isoDate` is compared as a text: store UTC (`…Z`), a value with an offset is found on the wrong day.
 
 ## Conditions no field can hold
 

@@ -1,11 +1,16 @@
 import { nextTick, type Unit, type WatchOptions } from "../reactivity";
 import { createWatcher } from "../units";
 
+// The menu of a union's variants is the control of a variant with one fixed value, which has no
+// input: only then it has the `id` of one.
+const FIXED_VALUE_SELECTOR = ".as-variant-trigger[id]:not([disabled])";
+
 // Excludes checkbox/radio/buttons/<summary>: those should be reached via Tab, not auto-focused.
 const FOCUSABLE_SELECTOR = [
   "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled])",
   "select:not([disabled])",
   "textarea:not([disabled])",
+  FIXED_VALUE_SELECTOR,
 ].join(",");
 
 /** Run an action, then focus the first focusable input descendant of `scope`. */
@@ -58,6 +63,7 @@ const FIELD_CONTROL_SELECTOR = [
   "input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]):not([readonly])",
   "select",
   "textarea:not([readonly])",
+  FIXED_VALUE_SELECTOR,
 ].join(",");
 
 /** Focus the first of `controls` that takes it (`tabindex="-1"` skipped); `true` once one did. */

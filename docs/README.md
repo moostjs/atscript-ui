@@ -104,7 +104,7 @@ So write an example that a reader can copy as a whole:
   the frontmatter: `package: "@atscript/ui"`. Several pages can share a package.
 - **Exports.** Each export is named on one of the pages of its package. A mention is enough, such as a line
   "For adapters". `Use…Options` or `as*Shortcuts`, in backticks, stands for all names like it. Exports marked
-  `@internal` are not asked for.
+  `@internal`, at their declaration or at the `export { … }` of `src/index.ts`, are not asked for.
 - **Signatures** are ` ```typescript ` blocks: interfaces, types, functions, constants. All members are there,
   or the comment `// …` says that it is a part. Code that runs is skipped, and so is a block with the word
   `fragment`.

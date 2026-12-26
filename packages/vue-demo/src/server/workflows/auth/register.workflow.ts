@@ -3,10 +3,11 @@ import { Workflow, Step, WorkflowSchema, WorkflowParam, useWfFinished } from "@m
 import { WfInput, useAtscriptWf, type WfFinished } from "@atscript/moost-wf";
 import { usersTable, rolesTable } from "../../db";
 import { hashPassword } from "../../auth/password";
+import { newOtp } from "../../auth/otp";
 import { SessionService } from "../../auth/session.service";
 import {
   SESSION_COOKIE,
-  SESSION_MAX_AGE_SEC,
+  sessionCookieAttrs,
   type SessionPayload,
 } from "../../auth/session-payload";
 import { RegisterForm, OtpForm } from "../forms/register-form.as";
@@ -59,7 +60,7 @@ export class RegisterWorkflow {
     ctx.email = input.email;
     ctx.passwordHash = pw.hash;
     ctx.passwordSalt = pw.salt;
-    ctx.otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    ctx.otpCode = newOtp();
     // Dispatch OTP inline — using outletEmail would pause the workflow and the
     // client would receive `{sent:true}` instead of the next form.
     // eslint-disable-next-line no-console
@@ -123,12 +124,7 @@ export class RegisterWorkflow {
       cookies: {
         [SESSION_COOKIE]: {
           value: token,
-          options: {
-            httpOnly: true,
-            sameSite: "Lax",
-            path: "/",
-            maxAge: SESSION_MAX_AGE_SEC, // seconds (wooks >= 0.8)
-          },
+          options: sessionCookieAttrs(),
         },
       },
     });

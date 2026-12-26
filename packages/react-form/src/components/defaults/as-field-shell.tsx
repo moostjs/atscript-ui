@@ -66,6 +66,30 @@ export function AsFieldShell(props: AsFieldShellProps) {
   const { chromeless, renderHeader, renderStatus } = props;
   const state: AsFieldShellState = { isDirty, statusId, error, hint };
   const label = !chromeless && labelParts;
+  // A variant with one fixed value (`'not_yet'`): nothing to type, so the picker is the control of
+  // the field. It can always be unset: there is no input to empty.
+  const isFixed =
+    props.children == null &&
+    !!variant &&
+    variant.variants[variant.currentIndex]?.fixedValue !== undefined;
+  const showClear =
+    shell.showOptionalClear ||
+    (isFixed && !!props.optional && shell.editable && !props.hideOptionalClear);
+  const labelId = `${inputId}-label`;
+  const pickerControl = isFixed
+    ? {
+        id: inputId,
+        "aria-labelledby": label ? `${labelId} ${inputId}` : undefined,
+        "aria-invalid": !!error || undefined,
+        "aria-describedby": props.ariaDescribedBy,
+      }
+    : undefined;
+  const labelText = label && (
+    <>
+      {label.base}
+      {label.suffix && <span className="as-field-label-index">&nbsp;{label.suffix}</span>}
+    </>
+  );
   const unset = () => void clearKeepingFocus(() => onToggleOptional?.(false), rootRef.current);
   const enable = () => runAndFocus(() => onToggleOptional?.(true));
   const showFooter = error || isDirty || (!showPlaceholder && (hint || formAction || renderStatus));
@@ -77,30 +101,33 @@ export function AsFieldShell(props: AsFieldShellProps) {
       style={hiddenStyle(props.hidden, props.style)}
       data-dirty={isDirty ? "" : undefined}
     >
-      {(renderHeader || label || shell.showRemove || shell.showOptionalClear || variant) && (
+      {(renderHeader || label || shell.showRemove || showClear || variant) && (
         <div className="as-field-header-row">
           <div className="as-field-header-content">
             {renderHeader
               ? renderHeader(state)
-              : label && (
+              : label &&
+                (isFixed ? (
+                  <span id={labelId} className="as-field-label">
+                    {labelText}
+                  </span>
+                ) : (
                   <label htmlFor={inputId} className="as-field-label">
-                    {label.base}
-                    {label.suffix && (
-                      <span className="as-field-label-index">&nbsp;{label.suffix}</span>
-                    )}
+                    {labelText}
                   </label>
-                )}
+                ))}
             {variant && (
-              <AsVariantPicker variant={variant} path={props.path} disabled={!shell.editable} />
+              <AsVariantPicker
+                variant={variant}
+                path={props.path}
+                disabled={!shell.editable}
+                control={pickerControl}
+              />
             )}
           </div>
-          {(shell.showOptionalClear || shell.showRemove) && (
+          {(showClear || shell.showRemove) && (
             <div className="as-field-header-actions">
-              {shell.showOptionalClear ? (
-                <AsOptionalClear onClear={unset} />
-              ) : (
-                <AsRemoveButton {...props} />
-              )}
+              {showClear ? <AsOptionalClear onClear={unset} /> : <AsRemoveButton {...props} />}
             </div>
           )}
         </div>
@@ -120,9 +147,11 @@ export function AsFieldShell(props: AsFieldShellProps) {
         />
       ) : (
         <>
-          <div className="as-field-input-row" {...shell.inputRowProps}>
-            {props.children}
-          </div>
+          {!isFixed && (
+            <div className="as-field-input-row" {...shell.inputRowProps}>
+              {props.children}
+            </div>
+          )}
           {props.afterInput}
         </>
       )}

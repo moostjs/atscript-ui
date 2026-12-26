@@ -2,6 +2,24 @@ import { allowTableAction, allowTableRead, allowTableWrite, defineRole } from "@
 import type { TProjection } from "@aooth/arbac";
 import type { ArbacDbScope, MoostArbac } from "@aooth/arbac-moost";
 import type { DemoUserAttrs } from "./arbac-scope";
+import { ONLINE } from "../../online";
+
+/** All resources but `users`. */
+const ADMIN_RESOURCES = [
+  "roles",
+  "categories",
+  "attribute_values",
+  "products",
+  "customers",
+  "orders",
+  "cities",
+  "offices",
+  "payments",
+  "sales",
+  "tasks",
+  "audit_log",
+  "wf_states",
+];
 
 /**
  * Logical action groups mapped onto the HTTP method names emitted by
@@ -105,12 +123,18 @@ const DECLARATIVE_ACTIONS = [
   allowTableAction<DemoUserAttrs, ArbacDbScope>("customers", ["view-orders"]),
 ];
 
-const adminRole = defineRole<DemoUserAttrs, ArbacDbScope>()
-  .id("admin")
+const adminBuilder = defineRole<DemoUserAttrs, ArbacDbScope>().id("admin");
+if (ONLINE) {
+  // Every visitor can be the admin, and one may have registered with a password used elsewhere:
+  // the hashes stay on the server.
+  for (const resource of ADMIN_RESOURCES) adminBuilder.allow(resource, "**");
+  adminBuilder.allow("users", "**", () => ({ projection: { password: 0, salt: 0 } }));
+} else {
   // Admin can do any action on any resource; scope-less allow contributes the
   // `{}` universe sentinel = no row/column narrowing.
-  .allow("*", "**")
-  .build();
+  adminBuilder.allow("*", "**");
+}
+const adminRole = adminBuilder.build();
 
 const managerRole = defineRole<DemoUserAttrs, ArbacDbScope>()
   .id("manager")

@@ -1,15 +1,16 @@
 ---
-description: Show the totals of a table in your own cards, in a chart where a click sets the filter, or in your own table of groups - with useTableTotals and useTableGroups for Vue and React.
+description: Show the totals of a table in your own cards and lists, or in your own table of groups that open - with useTableTotals and useTableGroups for Vue and React.
 ---
 
 # Totals in Your Own Design
 
-Cards, charts and tables of your own, with the numbers of a [table with totals](./totals). You write the elements. `useTableTotals()` and `useTableGroups()` give you the numbers as finished texts, and do the hard part: the queries, one amount for each currency, periods in the time zone of the user, loading, errors, and new numbers after each change of a filter.
+Cards, lists and tables of your own, with the numbers of a [table with totals](./totals). You write the elements. `useTableTotals()` and `useTableGroups()` give you the numbers as finished texts, and do the hard part: the queries, one amount for each currency, periods in the time zone of the user, loading, errors, and new numbers after each change of a filter.
 
 | You want                                           | Take                                    |
 | -------------------------------------------------- | --------------------------------------- |
 | a number in a card of yours                        | [`useTableTotals()`](#cards)            |
-| a chart                                            | [`useTableTotals({ by })`](#charts)     |
+| a chart                                            | [Your Own Chart](./own-charts)          |
+| the best five countries, several totals for each   | [`useTableTotals({ by })`](#by-a-field) |
 | groups that open, in your own markup               | [`useTableGroups()`](#groups)           |
 | a bar of yours to choose the groups                | [`useAsGroupingBar()`](#choose)         |
 | our table, but another look of a group or a number | [slots, and functions in React](#parts) |
@@ -112,77 +113,40 @@ function SalesCards() {
 - **`lines` has one entry for each currency or unit.** `line.text` is ready to show: `€20,880.50`, in the language of the user. The number itself is `line.entry?.value`: a text for a `decimal`, so that no cent is lost.
 - Without `totals` you get those of the table, as the user has chosen them.
 - After a change of a filter the old numbers stay until the new ones are there. `outdated` is `true` in between: pale them, for example.
+- **Keep the height.** With one currency left, a card with four lines would shrink, and all below it would move. `number.lineCount` says how many lines to keep room for: `min-height: calc(var(--lines) * 1lh)`, for example.
 - Parts of a page that ask for the same totals share one request.
 
-## A chart that filters {#charts}
+## One row for each value {#by-a-field}
 
-With `by` you get one row for each value of a field. This chart is plain HTML. A click on a bar filters the page by this country, and a second click takes the filter away:
+With `by` you get a row for each value of a field, for a list such as the five best countries. Each row has all the totals that you ask for:
 
 ::: vue
 
 ```vue
-<!-- src/CountryChart.vue -->
+<!-- src/TopCountries.vue -->
 <script setup lang="ts">
-import { computed } from "vue";
-import { useTableContext, useTableTotals, type GroupingTotal } from "@atscript/vue-table";
+import { useTableTotals, type GroupingTotal } from "@atscript/vue-table";
 
 const parcels: GroupingTotal = { fn: "sum", field: "parcels" };
-
-const { state } = useTableContext();
 const { rows, error, refresh } = useTableTotals({
   by: "country",
-  totals: [parcels],
+  totals: [parcels, { fn: "sum", field: "revenue" }],
   sort: { total: parcels, direction: "desc" },
-  limit: 10,
-  ownFilter: false, // [!code highlight]
+  limit: 5,
 });
-
-const bars = computed(() => {
-  const chosen = state.filters.value.country?.[0];
-  const all = rows.value.map(({ key, text, value, cells }) => {
-    const line = cells[0]?.lines[0];
-    const isChosen = value === null ? chosen?.type === "null" : chosen?.value[0] === value;
-    return { key, text, value, isChosen, label: line?.text, size: Number(line?.entry?.value ?? 0) };
-  });
-  const largest = Math.max(1, ...all.map((bar) => bar.size));
-  return all.map((bar) => ({ ...bar, width: `${(bar.size / largest) * 100}%` }));
-});
-
-function choose({ value, isChosen }: { value: unknown; isChosen: boolean }) {
-  if (isChosen) state.removeFieldFilter("country");
-  else if (value === null) state.setFieldFilter("country", [{ type: "null", value: [] }]);
-  else state.setFieldFilter("country", [{ type: "eq", value: [String(value)] }]);
-}
 </script>
 
 <template>
   <p v-if="error" role="alert">
-    The chart did not load. <button type="button" @click="refresh">Try again</button>
+    The list did not load. <button type="button" @click="refresh">Try again</button>
   </p>
-  <ul v-else aria-label="Parcels by country">
-    <li v-for="bar in bars" :key="bar.key">
-      <button type="button" :aria-pressed="bar.isChosen" @click="choose(bar)">
-        {{ bar.text }}: {{ bar.label }}
-        <span class="bar" :style="{ width: bar.width }" />
-      </button>
+  <ol v-else>
+    <li v-for="row in rows" :key="row.key">
+      {{ row.text }}: {{ row.cells[0]?.lines[0]?.text }} parcels,
+      <span v-for="line in row.cells[1]?.lines" :key="line.key">{{ line.text }}&nbsp;</span>
     </li>
-  </ul>
+  </ol>
 </template>
-
-<style scoped>
-button {
-  width: 100%;
-  text-align: start;
-}
-.bar {
-  display: block;
-  height: 0.5em;
-  background: currentColor;
-}
-[aria-pressed="true"] {
-  font-weight: bold;
-}
-</style>
 ```
 
 :::
@@ -190,153 +154,47 @@ button {
 ::: react
 
 ```tsx
-// src/country-chart.tsx
-import {
-  useTableContext,
-  useTableState,
-  useTableTotals,
-  type GroupingTotal,
-} from "@atscript/react-table";
+// src/top-countries.tsx
+import { useTableTotals, type GroupingTotal } from "@atscript/react-table";
 
 const PARCELS: GroupingTotal = { fn: "sum", field: "parcels" };
 
-export function CountryChart() {
-  const table = useTableContext();
-  const chosen = useTableState((state) => state.filters.country?.[0]);
+export function TopCountries() {
   const { rows, error, refresh } = useTableTotals({
     by: "country",
-    totals: [PARCELS],
+    totals: [PARCELS, { fn: "sum", field: "revenue" }],
     sort: { total: PARCELS, direction: "desc" },
-    limit: 10,
-    ownFilter: false, // [!code highlight]
+    limit: 5,
   });
-
-  const bars = rows.map(({ key, text, value, cells }) => {
-    const line = cells[0]?.lines[0];
-    const isChosen = value === null ? chosen?.type === "null" : chosen?.value[0] === value;
-    return { key, text, value, isChosen, label: line?.text, size: Number(line?.entry?.value ?? 0) };
-  });
-  const largest = Math.max(1, ...bars.map((bar) => bar.size));
-
-  function choose({ value, isChosen }: { value: unknown; isChosen: boolean }) {
-    if (isChosen) table.removeFieldFilter("country");
-    else if (value === null) table.setFieldFilter("country", [{ type: "null", value: [] }]);
-    else table.setFieldFilter("country", [{ type: "eq", value: [String(value)] }]);
-  }
-
   if (error) {
     return (
       <p role="alert">
-        The chart did not load. <button onClick={refresh}>Try again</button>
+        The list did not load. <button onClick={refresh}>Try again</button>
       </p>
     );
   }
   return (
-    <ul aria-label="Parcels by country">
-      {bars.map((bar) => (
-        <li key={bar.key}>
-          <button
-            aria-pressed={bar.isChosen}
-            onClick={() => choose(bar)}
-            style={{ width: "100%", textAlign: "start", fontWeight: bar.isChosen ? "bold" : "" }}
-          >
-            {bar.text}: {bar.label}
-            <span
-              style={{
-                display: "block",
-                height: "0.5em",
-                width: `${(bar.size / largest) * 100}%`,
-                background: "currentColor",
-              }}
-            />
-          </button>
+    <ol>
+      {rows.map(({ key, text, cells }) => (
+        <li key={key}>
+          {text}: {cells[0]?.lines[0]?.text} parcels,{" "}
+          {cells[1]?.lines.map((line) => line.text).join(" ")}
         </li>
       ))}
-    </ul>
+    </ol>
   );
 }
 ```
 
 :::
 
-- **`ownFilter: false` keeps the other bars.** The chart then ignores the user's filter on its own field. Without it, a click on Germany would leave a chart with one bar. Filters on other fields count, and so do [those of your page](./forced-scope).
-- **Everything else on the page follows**, because the click writes the filter of the table: the numbers, the groups, the filter bar, the address.
+- **`cells` has one entry for each total**, in the order of `totals`. `lines` in it has one for each currency.
+- `value` is the value of the group: `"DE"`, the first day of a period, `null` for the rows without a country.
 - `limit` is 50 if you do not say it, and 100 at most. `more` tells whether there are others.
-- `value` is `null` for the rows without a country.
+- A sort by an amount needs one currency, as [in the table](./totals#currencies).
+- **`ownFilter: false`** leaves out the user's filter on the field `by`: the list keeps all countries when the user has chosen one.
 
-### With a chart library {#chart-library}
-
-A library draws; you give it a list of points. `rows` is that list, one entry for each month:
-
-::: vue
-
-```vue
-<!-- src/ParcelsByMonth.vue -->
-<script setup lang="ts">
-import { computed } from "vue";
-import { useTableTotals } from "@atscript/vue-table";
-
-const { rows } = useTableTotals({
-  by: { field: "soldAt", period: "month" },
-  totals: [{ fn: "sum", field: "parcels" }],
-});
-
-const points = computed(() =>
-  rows.value.map(({ value, text, cells }) => ({
-    date: String(value), // "2026-03-01"
-    label: text, // "March 2026"
-    parcels: Number(cells[0]?.lines[0]?.entry?.value ?? 0),
-  })),
-);
-</script>
-
-<template>
-  <!-- Your chart takes the place of this list. -->
-  <ul>
-    <li v-for="point in points" :key="point.date">{{ point.label }}: {{ point.parcels }}</li>
-  </ul>
-</template>
-```
-
-:::
-
-::: react
-
-```tsx
-// src/parcels-by-month.tsx
-import { useTableTotals } from "@atscript/react-table";
-
-export function ParcelsByMonth() {
-  const { rows } = useTableTotals({
-    by: { field: "soldAt", period: "month" },
-    totals: [{ fn: "sum", field: "parcels" }],
-  });
-
-  const points = rows.map(({ value, text, cells }) => ({
-    date: String(value), // "2026-03-01"
-    label: text, // "March 2026"
-    parcels: Number(cells[0]?.lines[0]?.entry?.value ?? 0),
-  }));
-
-  // Your chart takes the place of this list.
-  return (
-    <ul>
-      {points.map((point) => (
-        <li key={point.date}>
-          {point.label}: {point.parcels}
-        </li>
-      ))}
-    </ul>
-  );
-}
-```
-
-:::
-
-- **`value` is the first day of the period**, `text` its name in the language of the user.
-- **`cells` has one entry for each total**, in the order of `totals`.
-- **`lines` has one entry for each currency**: in a chart, a line of its own. `entry.refs` says which one it is: `{ currency: "EUR" }`. A line without an `entry` is a currency that this month does not have.
-- **A month without sales is missing.** `bucketSeries()` of Atscript DB gives you all months between two, to [fill the gaps](https://db.atscript.dev/api/calendar-buckets#filling-gaps).
+**For a chart, take [`useTableChart()`](./own-charts).** It adds what a chart needs: months without sales, "Others", one currency at a time, and a click that filters. `useTableTotals()` is for a picture with several totals, or several currencies, side by side.
 
 ## Groups in your own table {#groups}
 
@@ -813,5 +671,6 @@ In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the sam
 ## Next steps
 
 - [Totals per Group](./totals): marks, currencies, periods and limits
+- [Your Own Chart](./own-charts): any drawing, with our data and filters
 - [The State of a Table](./state): change the filters from your code
 - [Your Own Table UI](./own-ui): the same for the rows

@@ -129,7 +129,7 @@ A column with `filterable: false` can still take "is empty". Ask `isColumnFilter
 ```typescript
 type ColumnValueKind =
   | "string" // string
-  | "date" // string.date, "2026-10-05"
+  | "date" // string.day and string.date, "2026-10-05"
   | "isoDate" // string.isoDate, a text with date and time
   | "number" // number
   | "integer" // number.int, and other whole numbers
@@ -153,6 +153,8 @@ type PeriodUnit = "hour" | "day" | "week" | "month" | "quarter" | "year";
 interface TableTotalsSupport {
   fns: readonly TotalFn[];
   periods: readonly PeriodUnit[];
+  /** It can also read the first and the last row of a group. For our charts; there is nothing to choose. */
+  firstLast?: boolean;
 }
 ```
 

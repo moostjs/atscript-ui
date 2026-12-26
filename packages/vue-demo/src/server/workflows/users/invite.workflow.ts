@@ -17,7 +17,7 @@ import { useSession } from "../../auth/use-session";
 import { SessionService } from "../../auth/session.service";
 import {
   SESSION_COOKIE,
-  SESSION_MAX_AGE_SEC,
+  sessionCookieAttrs,
   type SessionPayload,
 } from "../../auth/session-payload";
 import { InviteStartForm, InviteAcceptForm } from "../forms/invite-form.as";
@@ -147,12 +147,7 @@ export class InviteWorkflow {
       cookies: {
         [SESSION_COOKIE]: {
           value: token,
-          options: {
-            httpOnly: true,
-            sameSite: "Lax",
-            path: "/",
-            maxAge: SESSION_MAX_AGE_SEC, // seconds (wooks >= 0.8)
-          },
+          options: sessionCookieAttrs(),
         },
       },
     });

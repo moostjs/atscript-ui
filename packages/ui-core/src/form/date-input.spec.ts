@@ -219,15 +219,57 @@ describe.each(["America/New_York", "Asia/Tokyo"])(
       expect(commit("nullableIso", "datetime", "2026-12-04T09:30")).toBe(at);
     });
 
-    it("a string.date commits the day under any input, a T | null of one too", () => {
+    it("a string.date or string.day commits the day under any input, a T | null of one too", () => {
       // near midnight: the local day, never the UTC one
-      expect(commit("momentOfDay", "datetime", "2026-12-04T00:30")).toBe("2026-12-04");
-      expect(commit("momentOfDay", "datetime", "2026-12-04T23:30")).toBe("2026-12-04");
+      for (const field of ["momentOfDay", "momentOfRealDay"] as const) {
+        expect(commit(field, "datetime", "2026-12-04T00:30")).toBe("2026-12-04");
+        expect(commit(field, "datetime", "2026-12-04T23:30")).toBe("2026-12-04");
+      }
       expect(commit("nullableDay", "date", "2026-12-04")).toBe("2026-12-04");
+      expect(commit("nullableRealDay", "date", "2026-12-04")).toBe("2026-12-04");
     });
 
     it("a plain string keeps the input's own text", () => {
       expect(commit("plain", "datetime", "2026-12-04T09:30")).toBe("2026-12-04T09:30");
+    });
+  },
+);
+
+// Apia went over the date line at the end of 29 December 2011: its clock has no 30th.
+describe.each(["Pacific/Auckland", "America/Los_Angeles", "UTC", "Pacific/Apia"])(
+  "createDateInput — a string.day is the same day, TZ=%s",
+  (zone) => {
+    beforeAll(() => vi.stubEnv("TZ", zone));
+    afterAll(() => vi.unstubAllEnvs());
+
+    it.each([
+      "2026-04-04",
+      "2026-04-05",
+      "2026-04-06",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-09-28",
+      "2026-03-07",
+      "2026-03-08",
+      "2026-03-09",
+      "2026-10-31",
+      "2026-11-01",
+      "2026-11-02",
+      "2026-01-01",
+      "2026-12-31",
+      "2028-02-29",
+      "2011-12-30",
+      "0026-12-31",
+    ])("%s", (day) => {
+      const live = ref<number | string | null | undefined>(undefined);
+      const input = createDateInput({
+        modelValue: () => live.value,
+        kind: "date",
+        prop: TextDateKinds.type.props.get("nullableRealDay")!,
+        onCommit: (value) => (live.value = value),
+      });
+      input.setFromInput(day);
+      expect([live.value, input.displayValue.value]).toEqual([day, day]);
     });
   },
 );

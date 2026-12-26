@@ -25,9 +25,18 @@ export interface Round {
   silent: boolean;
 }
 
+/** What names a round for these rows. */
+export function roundOf(
+  scope: SelectionQuery,
+  epoch: string,
+): Pick<Round, "scope" | "scopeKey" | "signature"> {
+  const scopeKey = selectionSignature(scope);
+  return { scope, scopeKey, signature: `${epoch} ${scopeKey}` };
+}
+
 export interface RoundsOptions {
-  /** The field whose filter by the user is left out. */
-  without?: () => string | undefined;
+  /** Which rows; by default those of the table. */
+  scope?: () => SelectionQuery;
   /** What else the part loads by, as text. */
   also: () => string;
   /** The user waits for numbers: a silent refresh in between is not silent. */
@@ -41,7 +50,7 @@ export interface RoundsOptions {
 /**
  * Tells a part of a table with totals when to load: once the table is ready, then with each change
  * of the scope, of the clock and of what the part shows, and with each refresh. A filter or a search
- * being typed waits, as it does for the rows.
+ * being typed waits, as it does for the rows, until it is said to be finished.
  */
 export interface Rounds extends Unit {
   /** Starts a round now, with a change that still waits. */
@@ -52,6 +61,7 @@ export interface Rounds extends Unit {
 export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Rounds {
   const { grouped } = state;
   const share = requestShareOf(state);
+  const scopeOf = opts.scope ?? (() => grouped.scope());
   let isRunning = false;
   /** The scope of the last round. */
   let last: string | undefined;
@@ -60,8 +70,9 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
     if (grouped.isHeld.value) return HELD;
     return grouped.ready.value
       ? {
-          scope: selectionSignature(grouped.scope(opts.without?.())),
+          scope: selectionSignature(scopeOf()),
           typed: grouped.typed(),
+          settled: grouped.settled.value,
           clock: clockKeyOf(grouped.clock.value),
           refreshes: grouped.refreshes.value,
           also: opts.also(),
@@ -72,10 +83,10 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
   function go(isSilent: boolean): void {
     later.cancel();
     if (!isRunning || grouped.isHeld.value || !grouped.ready.value) return;
-    const scope = grouped.scope(opts.without?.());
+    const scope = scopeOf();
     const clock = grouped.clock.value;
-    const name = selectionSignature(scope);
     const epoch = `${grouped.refreshes.value.all}.${share.refreshes}`;
+    const { scopeKey: name, signature } = roundOf(scope, epoch);
     const silent = isSilent && name === last && !opts.isAwaited();
     last = name;
     opts.run({
@@ -83,7 +94,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
       clock,
       clockKey: clockKeyOf(clock),
       scopeKey: name,
-      signature: `${epoch} ${name}`,
+      signature,
       epoch,
       silent,
     });
@@ -119,10 +130,12 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
           const isSame = next.clock === known.clock && next.also === known.also;
           const { all, loud } = next.refreshes;
           if (isSame && all === known.refreshes.all) {
-            if (next.scope === known.scope) return;
+            const isSettled = next.settled !== known.settled;
+            // Settled, a change of before may still wait here.
+            if (next.scope === (isSettled ? last : known.scope)) return;
             // A filter of the app does not wait.
             const isTyped = next.typed.some((model, i) => model !== known.typed[i]);
-            if (isTyped && !grouped.isRestoring()) return later();
+            if (isTyped && !isSettled && !grouped.isRestoring()) return later();
           }
           go(isSame && all !== known.refreshes.all && loud === known.refreshes.loud);
         },
@@ -143,7 +156,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
 
 const HELD = "held";
 
-const clockKeyOf = ({ timeZone, weekStart }: PeriodClock): string =>
+export const clockKeyOf = ({ timeZone, weekStart }: PeriodClock): string =>
   `${timeZone ?? ""} ${weekStart ?? ""}`;
 
 const DEFAULT_GROUPS = 50;

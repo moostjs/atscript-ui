@@ -84,7 +84,9 @@ The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup
 ## Totals
 
 - [Totals per Group](./totals): the revenue by country, channel and month, down to the single rows
-- [Totals in Your Own Design](./own-totals): the same numbers in your cards, charts and tables
+- [Charts](./charts): bars, columns, lines with a trend, donuts; a click filters the page
+- [Totals in Your Own Design](./own-totals): the same numbers in your cards, lists and tables
+- [Your Own Chart](./own-charts): any chart library, with our data and filters
 
 ## Actions and selection
 

@@ -88,6 +88,7 @@ describe("isSameField", () => {
     const relabel = (json: any) => {
       const { role, contact } = json.type.props;
       role.metadata["ui.literalLabel"][0].label = "Chef";
+      role.metadata["ui.literalLabel"][0].description = "Darf alles.";
       role.metadata["ui.form.hint"] = "Hinweis";
       contact.type.items[1].metadata["meta.label"] = "Anruf";
     };

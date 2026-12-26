@@ -120,6 +120,16 @@ export {
   type UseAsGroupingConfigReturn,
 } from "./use-as-grouping";
 
+export {
+  useAsChartList,
+  useAsChartShown,
+  useTableChart,
+  type UseAsChartListOptions,
+  type UseAsChartListReturn,
+  type UseAsChartShownReturn,
+  type UseTableChartReturn,
+} from "./use-table-chart";
+
 // Actions
 export {
   actionTriggerProps,

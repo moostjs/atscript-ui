@@ -35,7 +35,7 @@ export interface TasksTable {
     spent: number
 
     @meta.label 'Due on'
-    dueOn?: string.date
+    dueOn?: string.day
 
     @meta.label 'Reviewed at'
     reviewedAt?: string.isoDate

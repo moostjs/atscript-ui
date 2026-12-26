@@ -4,6 +4,7 @@ import { AsWfForm } from "@atscript/vue-wf";
 import { createDemoTypes } from "../types/demo-types";
 import { useMe } from "../api/use-me";
 import { sharedFetch } from "../api/fetch";
+import { ONLINE_NOTE } from "../../online";
 
 const router = useRouter();
 const { refresh } = useMe();
@@ -32,6 +33,9 @@ async function onFinished() {
             </p>
           </div>
         </div>
+        <p v-if="ONLINE_NOTE" class="text-callout text-current/60 m-0" data-testid="online-note">
+          {{ ONLINE_NOTE }}
+        </p>
         <AsWfForm
           path="/api/wf"
           name="api/auth/login"

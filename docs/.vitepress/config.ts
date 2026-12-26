@@ -283,6 +283,7 @@ const formsSidebar = [
     items: [
       { text: "Change Tracking", link: "/forms/change-tracking" },
       { text: "Save and Conflicts", link: "/forms/saving-edits" },
+      { text: "Keep Unfinished Work", link: "/forms/keep-unfinished" },
       { text: "Mark Changed Fields", link: "/forms/changed-marks" },
       { text: "What the Patch Holds", link: "/forms/patch-rules" },
     ],
@@ -352,7 +353,9 @@ const tablesSidebar = [
     text: "Totals",
     items: [
       { text: "Totals per Group", link: "/tables/totals" },
+      { text: "Charts", link: "/tables/charts" },
       { text: "Totals in Your Own Design", link: "/tables/own-totals" },
+      { text: "Your Own Chart", link: "/tables/own-charts" },
     ],
   },
   {

@@ -41,7 +41,6 @@ import {
 } from "../value-help/extract-literals";
 import { extractValueHelp } from "../value-help/extract-ref";
 import type { UiT } from "../i18n/ui-texts";
-import type { ValueHelpInfo } from "../value-help/types";
 import { columnTotalsOf, totalsSupportOf } from "./totals";
 import type {
   ColumnDef,
@@ -99,19 +98,15 @@ export function createTableDef(
     // `fetchableFields` below so they remain valid `@ui.table.selectWith` targets.
     if (getFieldMeta(prop, UI_TABLE_EXCLUDE) !== undefined) continue;
 
-    const options = extractFieldLiteralOptions(prop, t);
-    const valueHelpInfo = extractValueHelp(prop);
-    let distinct: ColumnDef["distinct"];
-    if (!valueHelpInfo && !options && fieldMeta.groupable && fieldMeta.filterable) {
+    const column = buildColumn(path, prop, fieldMeta, t);
+    if (!column.valueHelpInfo && !column.options && fieldMeta.groupable && fieldMeta.filterable) {
       // Distinct-values picker: opt-in per field, served by this table's own controller.
       const url = type.metadata.get(DB_HTTP_PATH) as string | undefined;
       if (getFieldMeta(prop, UI_VALUE_HELP_DISTINCT) !== undefined) {
-        if (url) distinct = { url, field: path };
+        if (url) column.distinct = { url, field: path };
         else unlisted.push(path);
       }
     }
-
-    const column = buildColumn(path, prop, fieldMeta, { options, valueHelpInfo, distinct });
     columns.push(Object.assign(column, columnTotalsOf(prop, fieldMeta, column.valueKind, totals)));
   }
 
@@ -147,21 +142,19 @@ export function createTableDef(
 }
 
 /**
- * One column, its capabilities from `/meta`: a view's host-computed field
+ * The column of one field: what `prop` says, with the capabilities of `fieldMeta`
+ * (none without a `/meta`: `fieldColumn`). A view's host-computed field
  * (`@db.compute.host`) is served `sortable: false, filterable: false`, so it
  * shows as a plain read-only column.
  */
-function buildColumn(
+export function buildColumn(
   path: string,
   prop: TAtscriptAnnotatedType,
-  fieldMeta: FieldMeta,
-  resolved: {
-    options?: LiteralOption[];
-    valueHelpInfo?: ValueHelpInfo;
-    distinct?: ColumnDef["distinct"];
-  },
+  fieldMeta: Partial<FieldMeta>,
+  t?: UiT,
 ): ColumnDef {
-  const { options, valueHelpInfo, distinct } = resolved;
+  const options = extractFieldLiteralOptions(prop, t);
+  const valueHelpInfo = extractValueHelp(prop);
   const maxLengthMeta = getFieldMeta(prop, EXPECT_MAX_LENGTH) as
     | { length: number; message?: string }
     | undefined;
@@ -202,7 +195,6 @@ function buildColumn(
     options,
     valueHelpInfo,
     ...(valueLabel && { valueLabel }),
-    ...(distinct && { distinct }),
     ...measurement,
   };
 }
@@ -347,13 +339,16 @@ function inferDisplayType(prop: TAtscriptAnnotatedType, literalOpts?: LiteralOpt
   return "text";
 }
 
+/** What a text column stores, by the date type its tags name. */
+const TEXT_KINDS = { date: "date", datetime: "isoDate", text: "string" } as const;
+
 /** The kind of one scalar leaf, or `undefined` for a non-scalar / unknown design type. */
 function scalarValueKind(prop: TAtscriptAnnotatedType): ColumnValueKind | undefined {
   const final = prop.type as TAtscriptTypeFinal;
   const tags = final.tags;
   switch (final.designType) {
     case "string":
-      return tags?.has("isoDate") ? "isoDate" : tags?.has("date") ? "date" : "string";
+      return TEXT_KINDS[dateTypeOfTags(tags) ?? "text"];
     case "number":
       if (tags?.has("timestamp")) return "timestamp";
       return isIntegerNumber(prop) ? "integer" : "number";

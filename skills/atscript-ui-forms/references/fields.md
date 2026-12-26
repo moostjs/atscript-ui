@@ -10,7 +10,7 @@
 | `number.int`, `long` with `@db.amount.minor`              | `decimal`, two parts                                                                 | cents: `1999` for a typed `19.99` ([below](#amounts-in-cents)) |
 | `long`                                                    | `text`                                                                               | text of digits                                                 |
 | `boolean`                                                 | `checkbox`                                                                           | `true`, `false`                                                |
-| `string.date`                                             | `date`                                                                               | `"2027-01-15"`, the same day for everybody                     |
+| `string.day`                                              | `date`                                                                               | `"2027-01-15"`, the same day for everybody                     |
 | `string.isoDate`, `number.timestamp`                      | `datetime`, in the zone of the user                                                  | `"2027-01-15T09:30:00.000Z"`, milliseconds                     |
 | `'open' \| 'paid'`, `1 \| 2`                              | `select`                                                                             | the value itself                                               |
 | `('road' \| 'air')[]`, `string[]` with options            | `multiselect`                                                                        | list of the values                                             |
@@ -23,7 +23,7 @@
 `@ui.form.type 'textarea'` takes another one: `text`, `textarea`, `password`, `number`, `decimal`, `select`, `radio`, `checkbox`, `multiselect`, `tags`, `date`, `datetime`, `time`, `paragraph`, `action`. The type of the data stays, so take one that can hold it.
 
 - A `number.timestamp` with `'date'` shows only the day. `'time'` on a `string` stores `"09:30"`.
-- A `string.date` with an `@expect.pattern` for another format needs `'text'`.
+- A plain day is a `string.day`: `2027-01-15`, only days that exist. `string.date` has the same input and also accepts `01/15/2027`, `15-01-2027`, `15 January 2027`; with an `@expect.pattern` for another format it needs `'text'`.
 - Phone keyboard: `@ui.form.attr 'inputmode', 'text'` (a price below zero: the iPhone keyboard for amounts has no minus), `'numeric'` for codes.
 
 **How a component is found:** `@ui.form.component` in `components`, else `@ui.form.type` / `@ui.type` in `types`, else the kind of the table above in `types`. Nothing found: "No component for type …" on the page. A name that `components` lacks falls back to the usual input, with a message in development.
@@ -41,6 +41,8 @@ export interface Order {
 
     @meta.label 'Shipping'
     @ui.form.type 'radio'
+    @ui.literalLabel 'road', 'By road', 'Three days.' // a radio shows the sentence below the label
+    @ui.literalLabel 'air', 'By air', 'Tomorrow.'
     shipping?: 'road' | 'air'
 
     // not in the type: any text passes on the server
@@ -65,6 +67,8 @@ export interface Order {
 - **A required choice starts with its first value**, and the user may not notice. Force a choice with `?`, or with `ui.select` and `@meta.required`, which starts empty.
 - An optional select has an empty entry. A chosen radio cannot be taken back.
 - Labels hold in forms, tables, filters and exports. On a named type (`export type Status = …`) they hold for each field of it. `boolean`: `'true'`, `'false'`.
+- The sentence of a value (third argument) shows only at radios. A field with a new label keeps the sentence of its type; `''` takes it away. An option of your own has it as `description`.
+- Headings in a select or radio: `group` on the options of your own (`@ui.form.fn.options`, `{ key: "ber", label: "Berlin", group: "Germany" }`), not for the values of a type. A group stands where its first option does; options without one stay in place. A multiselect lists them without headings.
 - On a `number` with `@ui.form.type 'select'` the options are stored as numbers; write them as texts.
 - Tags: Enter, a comma or leaving the input adds the text; a pasted `red, blue` makes two. `tags` on a field that is no list does not compile. A plain `string[]` is a list with one input for each item.
 - Options that depend on other fields: [dynamic-fields.md](dynamic-fields.md#other-options). Options from a table: [pickers.md](pickers.md).

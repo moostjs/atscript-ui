@@ -250,16 +250,21 @@ describe("createDistinctPager", () => {
       return (aggregate.mock.calls[0]?.[0] as { filter: unknown } | undefined)?.filter;
     }
 
-    it.each(["owner", "seen", "city"] as const)("`%s`: by the beginning", async (field) => {
-      expect(await searched(field, "20")).toEqual({ [field]: { $regex: "/^20/i" } });
-    });
+    it.each(["owner", "seen", "built", "city"] as const)(
+      "`%s`: by the beginning",
+      async (field) => {
+        expect(await searched(field, "20")).toEqual({ [field]: { $regex: "/^20/i" } });
+      },
+    );
 
     it("without `$regex` by the whole value; a text that is none asks nothing", async () => {
       expect(await searched("city", " Bonn ", EXACT)).toEqual({ city: "Bonn" });
       expect(await searched("owner", OWNER, EXACT)).toEqual({ owner: OWNER });
       expect(await searched("owner", "5a1a", EXACT)).toBeUndefined();
-      expect(await searched("seen", "2026-02-28", EXACT)).toEqual({ seen: "2026-02-28" });
-      expect(await searched("seen", "2026-02-30", EXACT)).toBeUndefined();
+      for (const field of ["seen", "built"] as const) {
+        expect(await searched(field, "2026-02-28", EXACT)).toEqual({ [field]: "2026-02-28" });
+        expect(await searched(field, "2026-02-30", EXACT)).toBeUndefined();
+      }
     });
 
     it("a number by its value; a column that compares nothing asks nothing", async () => {

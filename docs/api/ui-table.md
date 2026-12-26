@@ -669,6 +669,23 @@ A table has them ready, in `textOptions` of its state.
 | `t`         | the language of the app | The texts for Yes and No                                                                                      |
 | `valueText` | none                    | `(column, value) => ValueText \| undefined`: the text for a code, from [its dictionary](/tables/value-labels) |
 
+### `formatFieldValue()` {#formatfieldvalue}
+
+```typescript
+function formatFieldValue(
+  type: TAtscriptAnnotatedType,
+  path: string,
+  row: object,
+  options?: CellTextOptions,
+): string;
+```
+
+The text that a table shows for a field, without a table, a column or a request: `formatFieldValue(Invoice, "amount", row, { locale: "nl-NL" })` is `"€ 1.234,56"`. It works on a server. `type` is the type that you import from the `.as` file, `row` the whole row. Guide: [The same text in a mail](/tables/cells#without-a-table).
+
+- `path` can lead into objects, related rows and lists: `"address.city"`, `"lines.0.amount"`, `"tags.0"`.
+- `t` words the labels of the type too. A type that [a server has translated](/api/ui-values#deserializeservedtype) keeps its labels.
+- It throws for a path that the type does not have. A missing value is `""`.
+
 ## Groups and totals {#groups}
 
 The functions behind a [table with totals](/tables/totals). In a page, `useTableTotals()` and `useTableGroups()` do all of it: for [Vue](/api/vue-table-state#totals) and [React](/api/react-table-state#totals).
@@ -828,6 +845,112 @@ function totalText(
   opts?: CellTextOptions,
 ): string;
 ```
+
+### `chartScale()`, `tickText()`, `periodSeries()` {#chartscale}
+
+```typescript
+/** An axis with zero in it, for a chart. Places and lengths are in percent. */
+function chartScale(values: readonly (number | null)[], options?: ChartScaleOptions): ChartScale;
+
+interface ChartScaleOptions {
+  /** The axis ends at the farthest values, not at round ones. There are no ticks then. */
+  isExact?: boolean;
+  /** No ticks between two whole numbers. */
+  isWhole?: boolean;
+}
+interface ChartScale {
+  /** Round numbers at equal distances, zero among them. */
+  ticks: number[];
+  /** The place of zero. */
+  zero: number;
+  placeOf: (value: number) => number;
+  /** Where the bar of a value begins, at its smaller end, and how long it is. */
+  barOf: (value: number | null) => { start: number; share: number };
+}
+
+/** A short text for a tick: `"€1.2M"`, `"1.2K kg"`. */
+function tickText(value: number, measure: TotalMeasure, locale?: string): string;
+interface TotalMeasure {
+  currency?: string;
+  unit?: string;
+  /** The digits of an amount that is stored in cents. */
+  minorDigits?: number;
+  isWhole?: boolean;
+}
+
+/** All periods from the first to the last one, such as `"2026-01-01"` to `"2026-12-01"`. `undefined`: more than `max`. */
+function periodSeries(
+  first: string,
+  last: string,
+  unit: PeriodUnit,
+  clock: PeriodClock,
+  max: number,
+): string[] | undefined;
+```
+
+The axis of our [charts](/tables/charts), for a chart outside of a table. Inside of one, `useTableChart()` for [Vue](/api/vue-table-state#usetablechart) and [React](/api/react-table-state#usetablechart) has all of it done.
+
+### `chartLine()`, `chartSlices()`, `chartTrend()` {#chartline}
+
+```typescript
+/** The points of a chart as a line. */
+function chartLine(points: readonly ChartShapePoint[]): ChartLine;
+interface ChartLine {
+  /** For one `<path>`: all pieces of two points and more. Empty for none. */
+  path: string;
+  /** From one gap to the next. */
+  pieces: ChartNode[][];
+  /** Every point with a value. `isSingle`: it stands between two gaps, and no line shows it. */
+  dots: (ChartNode & { isSingle: boolean })[];
+  /** Up to 24 points: there is room for all dots. */
+  hasAllDots: boolean;
+}
+interface ChartNode {
+  /** Of the point. */
+  key: string;
+  x: number;
+  y: number;
+}
+
+/** The slices of a pie, or of a ring: a `hole` of `0.6` has 60% of the radius. */
+function chartSlices(
+  points: readonly { key: string; part: number | null }[],
+  hole?: number,
+): ChartSlice[];
+interface ChartSlice {
+  /** Of the point. */
+  key: string;
+  /** Degrees, clockwise from the top. */
+  from: number;
+  to: number;
+  path: string;
+}
+
+/** The straight line nearest to the points. `undefined` when fewer than three count. */
+function chartTrend<T extends ChartShapePoint>(
+  points: readonly T[],
+  /** The line goes over this point, but it does not count. */
+  isLeftOut?: (point: T) => boolean,
+): ChartTrendLine | undefined;
+interface ChartTrendLine {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  /** The change from one point to the next. */
+  perStep: number;
+}
+
+/** What they read of a `ChartPoint`. */
+interface ChartShapePoint {
+  key: string;
+  size: number | null;
+  /** Of its bar, as `barOf()` of the scale gives them. */
+  start: number;
+  share: number;
+  isEmptyGroup?: boolean;
+}
+```
+
+All places are in percent, with `y` from the top, so they fit an SVG with `viewBox="0 0 100 100"`. A point whose `part` is `0` or `null` has no slice. Guide: [The shapes of a line and a ring](/tables/own-charts#shapes).
 
 What the address says about the groups is in [Table State in the URL](/api/ui-table-url#readgroupingurl).
 

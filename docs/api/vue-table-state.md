@@ -431,7 +431,7 @@ The parts of our filter bar and dialogs have no composables of their own. Replac
 
 ## Groups and totals {#totals}
 
-For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guide: [Totals in Your Own Design](/tables/own-totals).
+For a table with a [`grouping`](/tables/totals#grouping); `{}` is enough. Guides: [Totals in Your Own Design](/tables/own-totals), [Your Own Chart](/tables/own-charts).
 
 ### `useTableTotals()` {#usetabletotals}
 
@@ -443,13 +443,13 @@ Totals over all rows, or with `by` one row for each group. They follow the filte
 
 #### `TableTotalsOptions`
 
-| Option      | Default                 | Meaning                                                                                                                  |
-| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `by`        | none                    | `"country"`, or `{ field: "soldAt", period: "week" }`                                                                    |
-| `totals`    | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`                                                                                      |
-| `limit`     | `50`                    | With `by`: how many groups. At most 100                                                                                  |
-| `sort`      | by the group            | With `by`: `{ total, direction }`                                                                                        |
-| `ownFilter` | `true`                  | `false`: the user's filter on the field `by` does not count, so that a [chart](/tables/own-totals#charts) keeps its bars |
+| Option      | Default                 | Meaning                                                                                                                                   |
+| ----------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`        | none                    | `"country"`, or `{ field: "soldAt", period: "week" }`                                                                                     |
+| `totals`    | those of the `grouping` | `[{ fn: "sum", field: "revenue" }]`                                                                                                       |
+| `limit`     | `50`                    | With `by`: how many groups. At most 100                                                                                                   |
+| `sort`      | by the group            | With `by`: `{ total, direction }`                                                                                                         |
+| `ownFilter` | `true`                  | `false`: the user's filter on the field `by` does not count, so that a [list by this field](/tables/own-totals#by-a-field) keeps its rows |
 
 #### `UseTableTotalsReturn`
 
@@ -485,6 +485,8 @@ interface TotalInfo {
 interface TotalNumber extends TotalInfo {
   /** One for each currency or unit, "–" without any value. Empty before the first numbers. */
   lines: TotalLine[];
+  /** How many lines to keep room for, so that nothing below moves when a filter leaves fewer currencies. */
+  lineCount: number;
   loading: boolean;
 }
 interface TotalLine {
@@ -509,6 +511,151 @@ interface TotalCell {
   lines: TotalLine[];
 }
 ```
+
+### `useTableChart()` {#usetablechart}
+
+```typescript
+function useTableChart(options: MaybeRefOrGetter<TableChartOptions>): UseTableChartReturn;
+```
+
+All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
+
+| Member                         | Holds                                                                                                                                               |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                              |
+| `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                 |
+| `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                |
+| `trend`                        | With the option `trend`: `ChartTrend`, the [straight line](/tables/charts#trend) over columns or a line. Else, or with too few periods, `undefined` |
+| `whole`                        | All points together, with "Others": `ChartWhole`. `undefined` where they do not add up: averages, or amounts below zero                             |
+| `title`, `period`              | `"Revenue by week"`, `"week"`: the period in use, which can be longer than the one you asked for                                                    |
+| `choose(point)`, `clear()`     | Filters the table by a point, and takes back one that is chosen; takes the choice back                                                              |
+| `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                             |
+| `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. Empty for plain numbers                                                 |
+| `refLabel`                     | The label of the field with the currency or unit                                                                                                    |
+| `more`                         | There are older periods than the first one: more than 60 years                                                                                      |
+| `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                   |
+| `outdated`                     | The same, and old points are there meanwhile                                                                                                        |
+| `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                    |
+| `isEmpty`                      | It has loaded, and no row matches                                                                                                                   |
+| `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                               |
+
+```typescript
+interface ChartPoint {
+  /** For your list: it stays with its value. */
+  key: string;
+  /** `"DE"`, `"2026-03-01"` for a month, `null` for the rows without a value, `undefined` for "Others". */
+  value: unknown;
+  /** `"March 2026"` */
+  text: string;
+  /** `"€6,900.00"`, or "no value". */
+  label: string;
+  /** The number to draw with; `null` for no value. */
+  size: number | null;
+  /** The smaller end of the bar, and its length, in percent of the axis. */
+  start: number;
+  share: number;
+  /** The filter of the table chooses it. */
+  isChosen: boolean;
+  /** "Others". */
+  isRest: boolean;
+  /** The rows without a value, or with an empty text. */
+  isEmptyGroup: boolean;
+  /** `false` for "Others", and where no filter can say it. */
+  canChoose: boolean;
+  /** Percent of the whole, not rounded; `null` where the points do not add up to one. */
+  part: number | null;
+  /** `"44%"`, `"<1%"`, or empty. */
+  partText: string;
+  /** `{ value: "6900", refs: { currency: "EUR" } }`, as the server gave it. */
+  entry: TotalEntry | undefined;
+}
+interface ChartTick {
+  value: number;
+  /** `"€1.2M"` */
+  text: string;
+  /** In percent of the axis. */
+  place: number;
+}
+/** A currency or a unit. */
+interface ChartRef {
+  value: string;
+  text: string;
+}
+/** The straight line nearest to the periods. */
+interface ChartTrend {
+  /** Its ends, in percent of the drawing from the left and from the top. */
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  /** The change from one period to the next, in euros also for an amount in cents. */
+  perStep: number;
+  /** `"Trend: +€1,234.00 per month"` */
+  label: string;
+}
+interface ChartWhole {
+  value: number;
+  /** `"€512,300.00"` */
+  label: string;
+}
+type ChartType = "bars" | "columns" | "line" | "donut" | "pie";
+```
+
+### `useAsChartList()` {#useaschartlist}
+
+```typescript
+function useAsChartList(options: UseAsChartListOptions): UseAsChartListReturn;
+
+interface UseAsChartListOptions {
+  /** The element with the points. */
+  list: Readonly<Ref<HTMLElement | null>>;
+  /** What `useTableChart()` gives. */
+  chart: Pick<UseTableChartReturn, "points" | "ref" | "choose"> & {
+    type: Readonly<Ref<ChartType>>;
+  };
+  /** That of `useAsChartShown()`. */
+  show?: ChartShown["show"];
+}
+```
+
+The points of your own drawing as a list box: one stop of the Tab key, arrow keys inside, and a finger that slides over narrow columns. Guide: [Keyboard and screen readers](/tables/own-charts#accessibility).
+
+| Member                                                      | What it is                                                                                                                                                                                    |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listProps`                                                 | For the element around the points, with `v-bind="listProps"`. Give it a name: `aria-labelledby`                                                                                               |
+| `getOptionProps(point)`                                     | For the `<button>` of a point. The buttons stand in the order of `points`, and nothing else in the list has the role `option`                                                                 |
+| `onSliceClick`, `onSlicePointermove`, `onSlicePointerleave` | For the `<svg>` with the slices of a ring, as its `@click`, `@pointermove` and `@pointerleave`. Each slice needs the `key` of its point as `data-key`. They do what the rows of the legend do |
+
+The keys go by `type`: left and right for `"columns"` and `"line"`, up and down for the others, where the list is a column of bars or a legend. Pass another `type` when your drawing lies the other way.
+
+### `useAsChartShown()`, `chartNames()` {#useaschartshown}
+
+```typescript
+function useAsChartShown(points: MaybeRefOrGetter<readonly ChartPoint[]>): ChartShown;
+
+interface ChartShown {
+  /** The point under the pointer or with the focus, else the chosen one if there is only one. */
+  shown: ComputedRef<ChartPoint | null>;
+  /** The pointer or the focus is on this point; `null`: on none. */
+  show: (point: Pick<ChartPoint, "key"> | null) => void;
+}
+
+/** The names that have room below columns or a line. `isLong`: one has more than 14 letters. */
+function chartNames(points: readonly Pick<ChartPoint, "key" | "text">[]): {
+  names: ChartName[];
+  isLong: boolean;
+};
+interface ChartName {
+  key: string;
+  text: string;
+  /** Leave out 3 first when the chart is narrow, then 2. */
+  rank: 1 | 2 | 3;
+  /** The first and the last name. */
+  edge: "start" | "end" | undefined;
+  /** The middle of its column, in percent. */
+  at: number;
+}
+```
+
+`shown` is the point to write out above the chart. Hand `show` to `useAsChartList()`.
 
 ### `useTableGroups()` {#usetablegroups}
 

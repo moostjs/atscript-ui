@@ -10,6 +10,9 @@
 //                                                          primitive → variant
 //                                                          picker switches
 //                                                          input type)
+//   - delivery:    `'not_yet' | string.day`                (a fixed value →
+//                                                          no input, the
+//                                                          picker alone)
 //   - customer:    `Person | Company`                     (object fingerprint;
 //                                                          no discriminator)
 //   - notification?: `Email|Sms|Push`                     (optional, 3 obj
@@ -283,6 +286,39 @@ test.describe("Section 29 — unions demo", () => {
     await input.blur();
     const preview = await readPreview(page);
     expect(preview.qty).toBe("hello");
+  });
+
+  // ── 2b. A fixed value beside a day (delivery) ───────────────────────
+
+  test("delivery: the word is chosen by keyboard, without an input; the day comes back", async ({
+    page,
+  }) => {
+    const delivery = variantSection(page, "Delivery");
+    // Its name for a screen reader: the label, then the choice.
+    const word = section(page).getByRole("button", { name: "Delivery Not yet", exact: true });
+    await expect(word).toBeVisible();
+    await expect(delivery.locator("input")).toHaveCount(0);
+    expect((await readPreview(page)).delivery).toBe("not_yet");
+
+    await word.focus();
+    await page.keyboard.press("Enter");
+    await expect(delivery.locator(".as-dropdown-item")).toHaveText(["1. Not yet", "2. Date"]);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const day = section(page).getByLabel(labelRegex("Delivery"));
+    await expect(day).toBeFocused();
+    await expect(day).toHaveAttribute("type", "date");
+    await day.fill("2026-05-01");
+    expect((await readPreview(page)).delivery).toBe("2026-05-01");
+
+    await switchVariant(page, "Delivery", "Not yet");
+    await expect(word).toBeFocused();
+    await expect(delivery.locator("input")).toHaveCount(0);
+    expect((await readPreview(page)).delivery).toBe("not_yet");
+
+    await switchVariant(page, "Delivery", "Date");
+    await expect(day).toHaveValue("2026-05-01");
   });
 
   // ── 3. Object variants by required-prop fingerprint (customer) ──────

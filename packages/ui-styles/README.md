@@ -8,20 +8,20 @@
 
 📚 **Documentation:** [ui.atscript.dev](https://ui.atscript.dev)
 
-Shared UnoCSS preset, shortcuts, icon loader, per-component class safelist, and pre-built CSS for [`@atscript/vue-form`](../vue-form), [`@atscript/vue-table`](../vue-table), and [`@atscript/vue-wf`](../vue-wf), and for the React packages with the same components ([`@atscript/react-form`](../react-form), [`@atscript/react-table`](../react-table), [`@atscript/react-wf`](../react-wf)).
+Shared UnoCSS preset, shortcuts, icon loader, per-component class safelist, and pre-built CSS for the components of [`@atscript/vue-form`](../vue-form), [`@atscript/vue-table`](../vue-table), [`@atscript/vue-wf`](../vue-wf) and [`@atscript/vue-aooth`](../vue-aooth), and of the React packages, which have the same class names ([`@atscript/react-form`](../react-form), [`@atscript/react-table`](../react-table), [`@atscript/react-wf`](../react-wf), [`@atscript/react-aooth`](../react-aooth)).
 
 > **This README is contributor-oriented.** It covers what the package ships, why each piece exists, and the load-bearing decisions that shape the code. End-user installation and usage docs live at [ui.atscript.dev/styling](https://ui.atscript.dev/styling/).
 
 ## What this package ships
 
-- **`asPresetVunor(opts)`** — the consumer-facing UnoCSS preset. Returns `Preset[]` with vunor's preset, an icons preset, shortcuts merged across `form` / `table` / `wf` / `common`, and a custom **Extractor** that pulls per-component class lists into the consumer's CSS bundle without any `node_modules` filesystem scan.
+- **`asPresetVunor(opts)`** — the consumer-facing UnoCSS preset. Returns `Preset[]` with vunor's preset, an icons preset, shortcuts merged across `form` / `table` / `wf` / `aooth` / `common`, and a custom **Extractor** that pulls per-component class lists into the consumer's CSS bundle without any `node_modules` filesystem scan.
 - **`createAsBaseUnoConfig(opts)`** — same presets + shortcuts as `asPresetVunor` but **without** the extractor. Internal scripts only (see Decision 13).
 - **`allShortcuts`** + per-area exports (`formShortcuts`, `tableShortcuts`, `wfShortcuts`, `commonShortcuts`, `aoothShortcuts`) — direct access to the shortcut maps.
-- **`createIconsLoader(opts)`** — Node-only Iconify loader (local `.icons/` dir + on-disk API cache) used by `scripts/bake-icons.ts`; exported so consumers can drive their own `presetIcons()` instance. There is no `asIconsPreset` export — the baked `i-as-*` collection is registered inside `asPresetVunor()` and switched off with `icons: false`.
+- **`createIconsLoader(opts)`** — Node-only Iconify loader (local `.icons/` dir + on-disk API cache), so that consumers can drive their own `presetIcons()` instance. There is no `asIconsPreset` export — the baked `i-as-*` collection is registered inside `asPresetVunor()` and switched off with `icons: false`.
 - **`bakedIcons`** — the baked `name → <svg>` map behind the `i-as-*` collection.
-- **Generated safelist** at [`src/generated/component-classes.ts`](src/generated/component-classes.ts) — committed (Decision 12). Re-export public API: `componentClasses`, `helperAliases`, `componentPackages`, `getComponentClasses(...)`, `getHelperClasses(...)`.
+- **Generated safelist** at [`src/generated/component-classes.ts`](src/generated/component-classes.ts) — committed (Decision 12). Re-export public API: `componentClasses`, `componentCompanions`, `helperAliases`, `componentPackages`, `getComponentClasses(...)`, `getHelperClasses(...)`.
 - **Pre-built CSS** at `dist/css/{all,form,table,wf,aooth}.css` — for non-UnoCSS consumers (Decision 5). Default theme only; cannot be themed or filtered.
-- **`AsResolver()`** at the `@atscript/ui-styles/vite` subpath — `unplugin-vue-components` resolver that maps `As*` PascalCase tags to the matching per-component subpath (`@atscript/vue-{form,table,wf}/<as-name>`). Tag-only — composables must be imported explicitly. Driven by `componentPackages` from the generated module, so new components are picked up automatically.
+- **`AsResolver()`** at the `@atscript/ui-styles/vite` subpath — `unplugin-vue-components` resolver that maps the tags of primary components (`<AsForm>`, `<AsTable>`) to their subpath (`@atscript/vue-{form,table,wf,aooth}/<as-name>`). Swappable defaults (`AsInput`) and composables are imported explicitly. Driven by `primaryComponents` and `componentPackages` of the generated module, so new components are picked up automatically.
 
 ### Bringing your own icons preset
 
@@ -101,7 +101,7 @@ Don't collapse these. Don't make the build scripts depend on the extractor.
 
 ### `AsResolver` — `componentPackages` is the single source of truth
 
-The resolver in [`src/vite.ts`](src/vite.ts) does **not** maintain its own dispatch table. It looks up every `As*` tag in `componentPackages` and forms `${PKG_TO_NPM[pkg]}/${kebab}`. When a new public component lands in any vue-\* package, the extraction script picks it up, `componentPackages` regenerates, and the resolver routes to it on the next build — no resolver edits needed.
+The resolver in [`src/vite.ts`](src/vite.ts) does **not** maintain its own dispatch table. It takes an `As*` tag that is in `primaryComponents`, looks up its package in `componentPackages`, and forms `${PKG_TO_NPM[pkg]}/${kebab}`. When a new primary component lands in any vue-\* package, the extraction script picks it up, `componentPackages` regenerates, and the resolver routes to it on the next build — no resolver edits needed.
 
 `unplugin-vue-components` is wired as an **optional** peerDependency. Consumers who don't auto-import (use explicit `import { AsForm } from "@atscript/vue-form"` everywhere) don't need to install it; consumers who do auto-import already have it.
 
@@ -136,7 +136,7 @@ Caveats:
 
 ## Generated artifacts
 
-- [`src/generated/component-classes.ts`](src/generated/component-classes.ts) — committed to git (Decision 12). Three maps + two helper functions. Regenerate with `pnpm extract-classes`. CI must run the script and fail on drift; PRs that change `.vue` templates without regenerating will be flagged.
+- [`src/generated/component-classes.ts`](src/generated/component-classes.ts) — committed to git (Decision 12). Four maps, the set of primary components and two helper functions. Regenerate with `pnpm extract-classes`, which `build` runs too, and commit the result with the change of the template: CI does not compare the two. A test fails when a shortcut is in no component of the list.
 - `dist/css/{all,form,table,wf,aooth}.css` — gitignored build artifacts, shipped via the published tarball through `files: ["dist"]`. Built by `pnpm build-css`.
 
 ## Build pipeline
@@ -144,16 +144,17 @@ Caveats:
 ```bash
 pnpm --filter @atscript/ui-styles run build
 # expands to:
-pnpm extract-classes && vp pack && pnpm build-css
+pnpm bake-icons && pnpm extract-classes && vp pack && pnpm build-css
 ```
 
-- `extract-classes` (`scripts/extract-component-classes.ts`) — walks vue-form/table/wf source files, runs UnoCSS, emits `src/generated/component-classes.ts`. Reads source on disk; **does not** consume their `dist/`. A clean checkout can run this even before vue-\* packages are built (Decision 8).
+- `bake-icons` (`scripts/bake-icons.ts`) — writes the SVGs of the `i-as-*` icons into `src/generated/baked-icons.ts`.
+- `extract-classes` (`scripts/extract-component-classes.ts`) — walks the source files of vue-form/table/wf/aooth, runs UnoCSS, emits `src/generated/component-classes.ts`. Reads source on disk; **does not** consume their `dist/`. A clean checkout can run this even before vue-\* packages are built (Decision 8).
 - `vp pack` — bundles two TS entry points: `src/index.ts` (the main surface) and `src/vite.ts` (the `AsResolver`). Output: `dist/{index,vite}.{mjs,cjs,d.mts,d.cts}`.
-- `build-css` (`scripts/build-css.ts`) — uses `createAsBaseUnoConfig()` (Decision 13) plus `componentClasses` + `componentPackages` from the generated module to emit the four CSS files. Output is byte-deterministic across runs.
+- `build-css` (`scripts/build-css.ts`) — uses `createAsBaseUnoConfig()` (Decision 13) plus `componentClasses` + `componentPackages` from the generated module to emit the five CSS files. Output is byte-deterministic across runs.
 
 ## Iterating on shortcuts
 
-The playground and demo configs do not source-scan `vue-{form,table,wf}/src/**`. Editing a shortcut and seeing it reflected in the playground requires `@atscript/ui-styles` to be in watch mode:
+The demo apps do not source-scan `vue-{form,table,wf,aooth}/src/**`. Seeing an edited shortcut in them requires `@atscript/ui-styles` to be in watch mode:
 
 ```bash
 # terminal 1

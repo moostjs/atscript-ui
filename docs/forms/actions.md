@@ -52,12 +52,19 @@ const types = createDefaultTypes();
 const { def, formData } = createAsFormDef(Order);
 const form = ref<AsFormExposed<typeof formData>>();
 
+const kept = localStorage.getItem("order"); // from the last time
+if (kept) formData.value = JSON.parse(kept);
+
 function save(order: Order) {
   console.log("order", order);
+  localStorage.removeItem("order");
 }
-function act(name: string, draft: Partial<Order>) {
-  if (name === "save-draft") localStorage.setItem("draft", JSON.stringify(draft));
-  if (name === "discard") void form.value!.reset();
+function act(name: string, order: Partial<Order>) {
+  if (name === "save-draft") localStorage.setItem("order", JSON.stringify(order));
+  if (name === "discard") {
+    localStorage.removeItem("order");
+    void form.value!.reset();
+  }
 }
 </script>
 
@@ -73,17 +80,27 @@ function act(name: string, draft: Partial<Order>) {
 ```tsx
 // src/order-form.tsx
 import { AsForm, createDefaultTypes, useAsForm, useAsFormDef } from "@atscript/react-form";
+import { useState } from "react";
 import { Order } from "./order.as";
 
 const types = createDefaultTypes();
 
 export function OrderForm({ save }: { save: (order: Order) => void }) {
-  const { def, formData } = useAsFormDef(Order);
-  const form = useAsForm({ def, formData, onSubmit: save, onAction: act });
+  // from the last time
+  const [kept] = useState<Order>(() => JSON.parse(localStorage.getItem("order") ?? "null"));
+  const { def, formData } = useAsFormDef(Order, { data: kept ?? undefined });
+  const form = useAsForm({ def, formData, onSubmit: submit, onAction: act });
 
-  function act(name: string, draft: Partial<Order>) {
-    if (name === "save-draft") localStorage.setItem("draft", JSON.stringify(draft));
-    if (name === "discard") void form.reset();
+  function submit(order: Order) {
+    save(order);
+    localStorage.removeItem("order");
+  }
+  function act(name: string, order: Partial<Order>) {
+    if (name === "save-draft") localStorage.setItem("order", JSON.stringify(order));
+    if (name === "discard") {
+      localStorage.removeItem("order");
+      void form.reset();
+    }
   }
 
   return <AsForm form={form} types={types} />;
@@ -93,8 +110,10 @@ export function OrderForm({ save }: { save: (order: Order) => void }) {
 :::
 
 ::: warning An action does not check the data
-It hands over whatever the user has typed, also with fields that are missing or wrong. That is right for a draft. For everything else check the data first, at the latest on your server.
+It hands over whatever the user has typed, also with fields that are missing or wrong. That is right for unfinished work. For everything else check the data first, at the latest on your server.
 :::
+
+This is enough for a new order in one browser. To go on with an order that is **stored already**, which somebody else may change meanwhile, or to keep the work without a button: [Keep Unfinished Work](./keep-unfinished).
 
 The data is [normalized](./validation#normalized-before-validation) like that of a submit, and has no [rows of related tables](./nested-objects#related-rows).
 

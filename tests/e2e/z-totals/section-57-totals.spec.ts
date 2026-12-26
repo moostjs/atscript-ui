@@ -543,7 +543,9 @@ test("57.20 a user who may see nothing to group by or to total reads so, without
     "There are no totals to show for you here.",
   );
   await settled(page);
-  await expect(page.locator(".as-grouping-bar, .as-numbers, .as-analytical-table")).toHaveCount(0);
+  await expect(
+    page.locator(".as-grouping-bar, .as-numbers, .as-chart, .as-analytical-table"),
+  ).toHaveCount(0);
   const dialog = await openConfigDialog(page, "groups");
   await expect(dialog.locator(".as-config-tab-summary")).toContainText("0 of 0");
   expect(errors).toEqual([]);

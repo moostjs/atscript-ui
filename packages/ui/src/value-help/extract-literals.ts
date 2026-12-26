@@ -20,6 +20,15 @@ export interface LiteralOption {
   key: string;
   label: string;
   value: string | number | boolean;
+  /** The sentence that explains it (`@ui.literalLabel`'s third argument); no key without one. */
+  description?: string;
+}
+
+/** An entry of `@ui.literalLabel`. */
+interface LiteralLabel {
+  value: string;
+  label: string;
+  description?: string;
 }
 
 /**
@@ -43,7 +52,8 @@ export const DEFAULT_BOOLEAN_LABELS: Readonly<Record<"true" | "false", string>> 
  * into union items and produces synthetic unions containing both individual
  * literals and the original union type as nested items.
  *
- * `text` translates the `@ui.literalLabel` labels (the literals themselves are data).
+ * `text` translates the `@ui.literalLabel` labels and descriptions (the literals themselves
+ * are data).
  */
 export function extractLiteralOptions(
   prop: TAtscriptAnnotatedType,
@@ -64,22 +74,29 @@ export function extractLiteralOptions(
   if (digits !== undefined) {
     for (const option of result) option.label = toMainUnit(option.value, digits) ?? option.label;
   }
-  // `@ui.literalLabel`: a label per literal, raw text otherwise.
+  // `@ui.literalLabel`: a label per literal, raw text otherwise, and its description.
   // `mergeStrategy: "append"` lists the referenced type's labels first, then the prop's own,
   // so the later entry of a Map wins: for the same literal the prop's label overrides the type's.
   // `outer` is the array prop whose element type this is (`tags: Tag[]`): its own labels
-  // are the prop's and win over the element type's.
+  // are the prop's and win over the element type's. A description is replaced only by another
+  // one: a prop that relabels a literal keeps the type's, and `''` takes it away.
   const labels = [prop, outer].flatMap(
     (node) =>
       userText(
         UI_LITERAL_LABEL,
-        node?.metadata.get(UI_LITERAL_LABEL) as { value: string; label: string }[] | undefined,
+        node?.metadata.get(UI_LITERAL_LABEL) as LiteralLabel[] | undefined,
         text,
       ) ?? [],
   );
   if (labels.length) {
-    const byValue = new Map(labels.map((l) => [l.value, l.label]));
-    for (const option of result) option.label = byValue.get(option.key) ?? option.label;
+    const byValue = new Map(result.map((option) => [option.key, option]));
+    for (const { value, label, description } of labels) {
+      const option = byValue.get(value);
+      if (!option) continue;
+      option.label = label;
+      if (description) option.description = description;
+      else if (description === "") delete option.description;
+    }
   }
   return result;
 }
@@ -99,6 +116,16 @@ export function extractFieldLiteralOptions(
     return extractLiteralOptions((prop.type as TAtscriptTypeArray).of, prop, t, text);
   }
   return extractLiteralOptions(prop, undefined, t, text);
+}
+
+/** The `@ui.literalLabel` of `value` on one of `nodes`: a later one counts more. */
+export function literalLabel(
+  value: string | number | boolean,
+  nodes: readonly TAtscriptAnnotatedType[],
+): string | undefined {
+  return nodes
+    .flatMap((node) => (node.metadata.get(UI_LITERAL_LABEL) as LiteralLabel[] | undefined) ?? [])
+    .findLast((entry) => entry.value === String(value))?.label;
 }
 
 /** A `null` / `undefined` member of a union (`T | null`): no value of its own. */

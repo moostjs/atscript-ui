@@ -102,7 +102,7 @@ export interface Order {
 
     @meta.label 'Due'
     @ui.table.width '12em'
-    due: string.date
+    due: string.day
 }
 ```
 

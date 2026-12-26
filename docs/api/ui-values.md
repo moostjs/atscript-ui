@@ -298,7 +298,7 @@ function fieldText<K extends keyof AtscriptMetadata>(
 function fieldText(prop: TAtscriptAnnotatedType, key: string, t?: UserTextT): unknown;
 ```
 
-A text that you wrote into a type, in the language of the user. `fieldText()` reads the annotation of a field, such as `META_LABEL`. `userText()` takes a value that you have already. `t` comes from `useAsModelTexts()`. An annotation that is no text, such as a width, comes back as it is. Guide: [Texts of Your Types](/guide/i18n-types#in-your-own-components).
+A text that you wrote into a type, in the language of the user. `fieldText()` reads the annotation of a field, such as `META_LABEL`. `userText()` takes a value that you have already. `t` comes from `useAsModelTexts()`. An annotation that is no text, such as a width, comes back as it is. Guide: [Texts of Your Types](/guide/i18n-types#in-your-own-components). For the value of a field as text there is [`formatFieldValue()`](/api/ui-table#formatfieldvalue).
 
 ### `deserializeServedType()`, `markServedType()` {#deserializeservedtype}
 

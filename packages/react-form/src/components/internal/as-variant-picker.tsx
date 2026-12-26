@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { variantLabel, type FormUnionVariant } from "@atscript/ui";
 import { focusReplacementAfter } from "@atscript/ui-core/form";
 import {
@@ -21,11 +22,14 @@ export function AsVariantPicker({
   variant: { variants, currentIndex, changeVariant },
   path,
   disabled,
+  control,
 }: {
   variant: AsUnionVariant;
   /** The path of the union: the section of the variant picked is opened. */
   path: string;
   disabled?: boolean;
+  /** Attributes of the button, where it is the control of the field: a fixed value has no input. */
+  control?: ComponentProps<"button"> | undefined;
 }) {
   const { t } = useAsLocale();
   const labelOf = useVariantLabel();
@@ -42,6 +46,7 @@ export function AsVariantPicker({
   return (
     <div ref={ref} className="as-dropdown">
       <button
+        {...control}
         type="button"
         className="as-variant-trigger"
         disabled={disabled}

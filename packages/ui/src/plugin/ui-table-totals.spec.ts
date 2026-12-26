@@ -180,11 +180,15 @@ describe("@ui.table.period diagnostics", () => {
       await table(`
     @db.column.dimension
     @ui.table.period 'month'
-    day: string.date
+    date: string.date
+    @db.column.dimension
+    @ui.table.period 'month'
+    day: string.day
     @db.column.dimension
     @ui.table.period 'year'
     year: number`),
     ).toEqual([
+      "@ui.table.period requires a number.timestamp field, got string",
       "@ui.table.period requires a number.timestamp field, got string",
       "@ui.table.period requires a number.timestamp field, got number",
     ]);

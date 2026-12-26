@@ -210,6 +210,25 @@ The totals over all rows, as [large numbers](/tables/totals#numbers).
 | `children`  | ours                    | A function that gets one [`TotalNumber`](/api/react-table-state#usetabletotals) and returns its content |
 | `className` | —                       | For the outer element, next to our class                                                                |
 
+### `<AsChart>` {#aschart}
+
+A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
+
+| Prop          | Default                     | Meaning                                                                                                                                                                                                                         |
+| ------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`          | required                    | `"country"`, or `{ field: "soldAt", period: "week" }`                                                                                                                                                                           |
+| `total`       | the first of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`                                                                                                                                                            |
+| `type`        | by the field                | `"columns"` for periods, else `"bars"`. Also `"line"`, `"donut"` and `"pie"`: see [Which type](/tables/charts#types)                                                                                                            |
+| `trend`       | `false`                     | A dashed [trend line](/tables/charts#trend) over columns or a line                                                                                                                                                              |
+| `limit`       | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. It does nothing for periods                                                                                                                                         |
+| `label`       | `"Revenue by country"`      | Another title                                                                                                                                                                                                                   |
+| `children`    | ours, by the `type`         | `(drawing) => …`: another [drawing](/tables/own-charts#drawing). Gets `AsChartDrawingProps`: `chart` (what [`useTableChart()`](/api/react-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` |
+| `renderHead`  | ours                        | `({ title, id, shown, refs, ref, setRef })`: the content of the head (type `AsChartHeadState`). The title in it needs the `id`                                                                                                  |
+| `renderEmpty` | ours                        | `()`: when nothing matches                                                                                                                                                                                                      |
+| `className`   | —                           | For the `<figure>`, next to our class. It takes other attributes too                                                                                                                                                            |
+
+A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
+
 ### `<AsFilters>` {#asfilters}
 
 The filter bar: one input for each filter field. It has no element of its own.
@@ -327,6 +346,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `sortersConfig`                                                                     | `AsSortersConfigProps`   | `columns`, `forceSorters`, `value`, `onChange(sorters)`                                                                                                                                                                                                        |
 | `groupingConfig`                                                                    | `AsGroupingConfigProps`  | `value` (a [`TableGrouping`](/api/ui-table#tablegrouping)), `onChange(grouping)`, `part` (`"by"` or `"totals"`), `onPartChange(part)`                                                                                                                          |
 | `groupRowsDialog`                                                                   | `AsGroupRowsDialogProps` | `open`, `onOpenChange(open)`, `row`, `filter`, `onCloseAutoFocus(event)`, which puts the focus back on the group                                                                                                                                               |
+| `chart`                                                                             | `AsChartDrawingProps`    | `chart`, `type`, `labelledby`, `shown`, `show(point)`, `trendId` (the element with the text of the trend, for `aria-describedby` of the list): see [Another drawing](/tables/own-charts#drawing)                                                               |
 | `filterDialog`, `configDialog`, `confirmDialog`, `actionFormDialog`, `presetDialog` | —                        | None. A dialog reads the table and is on the page all the time: see [Dialogs](/api/react-table-state#dialog-hooks)                                                                                                                                             |
 
 Guides: [Dialogs, menus and controls](/tables/customization#controls-map-controls), [Dialogs of Your Own](/tables/own-dialogs).
@@ -345,6 +365,7 @@ They work inside a table, on their own or around yours:
 | `AsResidualFilter`                                                                            | The chip of a condition no field can hold                                                                                |
 | `AsFilterDialog`, `AsConfigDialog`, `AsPresetDialog`, `AsConfirmDialog`, `AsActionFormDialog` | The dialogs. A table loads them when they are needed. One given in `controls` is there from the start                    |
 | `AsGroupRowsDialog`                                                                           | The [rows of a group](/tables/totals#rows). It takes the props of `groupRowsDialog` above                                |
+| `AsChartBars`, `AsChartColumns`, `AsChartLine`, `AsChartPie`                                  | The drawings of a [chart](/tables/charts). `AsChartPie` is for a donut too. They take the props of `chart` above         |
 
 ## Cells
 

@@ -8,13 +8,13 @@
 
 📚 **Documentation:** [ui.atscript.dev](https://ui.atscript.dev)
 
-Moost controller + `.as` schema for persisting the presets of [`@atscript/vue-table`](../vue-table) and [`@atscript/react-table`](../react-table) on the server.
+Moost controller + `.as` schema that store the presets (saved views) of [`@atscript/vue-table`](../vue-table) and [`@atscript/react-table`](../react-table) on the server.
 
 Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 
 ## What it provides
 
-- A drop-in Moost controller exposing CRUD endpoints for table presets (per-user, per-table)
+- `AsPresetsController`, a Moost controller to extend: you tell it who is signed in, it reads, saves and deletes the views of this user, and those that others have published
 - The `.as` schema and DB record for preset storage, backed by [`@atscript/moost-db`](https://github.com/moostjs/atscript-db)
 - Wire-compatible with the preset payload that [`@atscript/ui-table`](../ui-table) serializes
 

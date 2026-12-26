@@ -31,7 +31,7 @@ import { Address } from './address'
 export interface Order {
     @meta.label 'Due'
     @meta.required 'When is it due?'
-    due: string.date
+    due: string.day
 
     @meta.label 'Ship to'
     shipTo: Address

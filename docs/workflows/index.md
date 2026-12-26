@@ -79,7 +79,7 @@ The server part runs on [Moost](https://moost.org/wf/), with `@atscript/moost-wf
 
 | I want to                                  | Page                                                                                               |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Build one in ten minutes                   | [Quick Start](/workflows/hello-world)                                                              |
+| Build one, step by step                    | [Quick Start](/workflows/hello-world)                                                              |
 | Write steps, branches and the endpoint     | [Write the Workflow](/workflows/server-authoring)                                                  |
 | Check an answer and send the form back     | [Form Input & Errors](/workflows/form-input)                                                       |
 | Add buttons such as "Back" or "Save"       | [Actions](/workflows/actions)                                                                      |
