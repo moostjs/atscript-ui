@@ -418,6 +418,7 @@ ShapeChoice.readsValue = false;
 - A stored value opens with [its shape](./unions#variant-detection), and what was typed in a shape is there again after switching back.
 - For shapes that are single values, such as `string | number`, show `innerField` with `<AsField>`.
 - `variantLabel()` is the name of a shape in the language of the app, with a number in front: "1. Card". The example takes the number away.
+- A shape that is [one fixed value](./unions#fixed-values), such as `'not_yet'`, has a `fixedValue`. Show no input for it: `changeVariant()` has written the value. In Vue it is `unionField.value?.unionVariants[localUnionIndex.value]?.fixedValue`, in React `variants[currentIndex]?.fixedValue`; for any other shape it is `undefined`.
 
 ## A tuple {#a-tuple}
 

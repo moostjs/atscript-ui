@@ -98,6 +98,7 @@ One shape at a time, with a menu for the others, named by `@meta.label` of the t
 - **Give each shape a literal field** (`kind: 'card'`), hidden. Then a stored value opens as the right shape also when it is incomplete, and messages stand at their fields, not at the whole union.
 - What was typed in a shape is there again after switching back, but **only the shape on the screen is sent**.
 - `string | null` is a union: write `note?: string`. `'open' | 'paid'` is a select.
+- **A day or a word:** `deliveredOn: string.day | NotYet` with `@meta.label 'Not yet' export type NotYet = 'not_yet'`. A fixed value beside other types is an entry of the menu without an input: choosing it writes the value. Several are one entry each. Name: `@ui.literalLabel` at the field or the type, else `@meta.label` of the type, else the value.
 
 ## Tuples
 
