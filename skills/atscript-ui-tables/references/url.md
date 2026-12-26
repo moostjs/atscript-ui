@@ -108,6 +108,7 @@ What the table cannot read or use is dropped, the rest applies: the user sees **
 
 Other keys (`?tab=history`) stay where they are. Two cases need an option of `useTableUrlQuery` (Vue: third argument, React: second):
 
+- **A filter that is too long**: above 6,000 characters the longest filter is left out of the address, and the field says "Too long for the link." The table keeps it. A saved view can hold it.
 - **A key of yours that is also a column**, `?status=open` for tabs: the table takes it for a filter and removes it with the filter. `{ preserveKeys: ["status"] }` (or a function) keeps it yours. Limit the rows by it with `forceFilters`: `{ status: route.query.status }`. A filter of the user on that column then works, but is not in the address.
 - **Two tables on one page**: `{ prefix: "orders" }`, `{ prefix: "customers" }`. All keys then begin with it: `orders.status=open`. Saved links without it no longer work.
 

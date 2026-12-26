@@ -68,7 +68,7 @@ it("picked: two days are two values", async () => {
   await settle();
   field.selected.value = field.rows.value.map(field.rowValueFn);
   await settle();
-  expect(sent()).toEqual({ $or: [{ due: "2026-10-05" }, { due: "2026-10-07" }] });
+  expect(sent()).toEqual({ due: { $in: ["2026-10-05", "2026-10-07"] } });
 });
 
 it("in the dialog: on this day, and the quick filters of one day", () => {

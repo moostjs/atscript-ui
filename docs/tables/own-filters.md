@@ -158,6 +158,87 @@ export function FilterInput(props: AsFilterInputProps) {
 
 In the same way, `filterField` replaces a whole field of the bar, and `filterValueHelp` the list of values in the dialog.
 
+## Your input that takes a pasted list {#pasted-list}
+
+`useAsFilterField(column)` is what our inputs in the bar are made of. With it, an input of yours takes [many values at once](./filtering#paste-many-values), and needs one line for it in its paste event:
+
+::: vue
+
+```vue
+<!-- src/NumbersFilter.vue -->
+<script setup lang="ts">
+import type { ColumnDef } from "@atscript/ui";
+import { useAsFilterField } from "@atscript/vue-table";
+
+const props = defineProps<{ column: ColumnDef }>();
+const { search, setSearch, commitTyped, paste, pasteResult, undoPaste } = useAsFilterField(
+  () => props.column,
+);
+
+function onPaste(event: ClipboardEvent) {
+  if (paste(event.clipboardData?.getData("text") ?? "")) event.preventDefault(); // [!code highlight]
+}
+</script>
+
+<template>
+  <input
+    :aria-label="column.label"
+    :value="search"
+    @input="setSearch(($event.target as HTMLInputElement).value)"
+    @keydown.enter.prevent="commitTyped()"
+    @paste="onPaste"
+  />
+  <span role="status">{{ pasteResult?.message }}</span>
+  <button v-if="pasteResult?.canUndo" type="button" @click="undoPaste">Undo</button>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/numbers-filter.tsx
+import { useAsFilterField, type ColumnDef } from "@atscript/react-table";
+
+export function NumbersFilter({ column }: { column: ColumnDef }) {
+  const { search, setSearch, commitTyped, paste, pasteResult, undoPaste } =
+    useAsFilterField(column);
+  return (
+    <>
+      <input
+        aria-label={column.label}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") commitTyped();
+        }}
+        onPaste={(event) => {
+          if (paste(event.clipboardData.getData("text"))) event.preventDefault(); // [!code highlight]
+        }}
+      />
+      <span role="status">{pasteResult?.message}</span>
+      {pasteResult?.canUndo && (
+        <button type="button" onClick={() => undoPaste()}>
+          Undo
+        </button>
+      )}
+    </>
+  );
+}
+```
+
+:::
+
+- `paste` gives `false` for a text that is one value, "New York". The browser then pastes it as ever.
+- Read the event, as here, and not the text of the input afterwards: a browser drops the line breaks of a column of cells, and makes `123` of `1 2 3` in an input with `type="number"`.
+- What fits no value is in the input afterwards, and in `pasteResult.rest`. Enter reads it again.
+- `pasteResult.canUseAsOne` offers `pasteAsOne()`: the filter then looks for the text as it was, `a; b`.
+- `onPasteKey(event)` in the event for a key undoes the paste with Ctrl+Z or Cmd+Z.
+- `linkNote` says that the filter is [too long for the address](./url-state#too-long).
+
+In a dialog of yours, `filter.paste(index, text)` does the same for the condition at `index`, and `filter.pasteNote` is the message. To only take a text apart, there is [`splitFilterValues()`](/api/ui-table#splitfiltervalues).
+
 ## A dialog {#a-dialog}
 
 `useTableFilter` holds a **copy** of the filter of one column. The user edits the copy, and only `apply()` writes it into the table. The example uses `Modal` from [Dialogs of Your Own](./own-dialogs):

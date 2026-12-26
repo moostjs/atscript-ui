@@ -204,6 +204,11 @@ function rangesOfOperand(operand: unknown, kind: TimeKind): TimeRanges | undefin
 }
 
 function rangesOfOp(op: string, value: unknown, kind: TimeKind): TimeRanges | undefined {
+  if ((op === "$in" || op === "$nin") && Array.isArray(value)) {
+    const each = value.map((one) => rangesOfOp(op === "$in" ? "$eq" : "$ne", one, kind));
+    if (!each.every((one) => one !== undefined)) return undefined;
+    return op === "$in" ? joinRanges(each.flat()) : each.reduce(commonRanges, ALL_TIME);
+  }
   const time = timeOfValue(kind, value);
   if (!time) return undefined;
   const { start: from, end: next } = time;

@@ -566,12 +566,13 @@ What only an adapter for another framework needs is not in this list: it stands 
 `FieldValueAt` ([React](/api/react-form#re-exports), [ui](/api/ui-forms#fieldof)) ·
 [`filledFilterCount`](/api/ui-table#condition-helpers) ·
 [`FilterableColumn`](/api/ui-table#conditions-per-type) ·
-[`FilterChip`](/api/react-table-state) (React) ·
+`FilterChip` ([Vue](/api/vue-table-state#useasfilterfield), [React](/api/react-table-state)) ·
 [`FilterCondition`](/api/ui-table#fieldfilters) ·
 [`FilterConditionType`](/api/ui-table#fieldfilters) ·
 [`FilterDialogChip`](/api/react-table-state) (React) ·
 [`FilterDialogTab`](/api/react-table-state) (React) ·
 [`filterExprKey`](/api/ui-table#formatfilterexpr) ·
+`FilterPasteResult` ([Vue](/api/vue-table-state#useasfilterfield), [React](/api/react-table-state)) ·
 [`filtersToUniqueryFilter`](/api/ui-table#filterstouniqueryfilter) ·
 [`FiltersToUniqueryOptions`](/api/ui-table) ·
 [`filterTokenLabel`](/api/ui-table#condition-helpers) ·
@@ -940,6 +941,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`sparkLine`](/api/ui-table#sparkline) ·
 [`SparkLine`](/api/ui-table#sparkline) ·
 [`splitDecimalString`](/api/ui-values#decimal-parts) ·
+[`splitFilterValues`](/api/ui-table#splitfiltervalues) ·
+[`SplitFilterValues`](/api/ui-table#splitfiltervalues) ·
 [`stableStringify`](/api/ui-table-presets#presets-dirty-detection) ·
 [`STANDARD_PRESET_ID`](/api/ui-table-presets#presets-id-helpers) ·
 [`stateToUrlQueryRecord`](/api/ui-table-url#statetourlqueryrecord) ·
@@ -1217,7 +1220,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UseAsFieldShellReturn`](/api/react-form#useasfieldshell-props) (React) ·
 [`useAsFilterBar`](/api/react-table-state#filter-parts) (React) ·
 [`useAsFilterDialog`](/api/react-table-state#filter-parts) (React) ·
-[`useAsFilterField`](/api/react-table-state#filter-parts) (React) ·
+`useAsFilterField` ([Vue](/api/vue-table-state#useasfilterfield), [React](/api/react-table-state#filter-parts)) ·
 [`UseAsFilterFieldReturn`](/api/react-table-state#filter-parts) (React) ·
 [`useAsFilterInput`](/api/react-table-state#filter-parts) (React) ·
 [`useAsFilterValues`](/api/react-table-state#filter-parts) (React) ·

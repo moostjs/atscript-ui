@@ -42,6 +42,12 @@ export {
   defaultCondition,
 } from "./filters/filter-input-format";
 
+// ── Pasted values ───────────────────────────────────────────
+export type { SplitFilterValues } from "./filters/split-values";
+export { splitFilterValues } from "./filters/split-values";
+// Internal: shared with `@atscript/ui-core`.
+export { isTypedForm, readFilterValue } from "./filters/split-values";
+
 // ── Filters to Uniquery ─────────────────────────────────────
 export type { FiltersToUniqueryOptions } from "./filters/filters-to-uniquery";
 export { filtersToUniqueryFilter } from "./filters/filters-to-uniquery";
@@ -217,6 +223,13 @@ export {
 export { parseSearch, stringifySearch } from "./query/search-string";
 // Internal: the echo guards of the URL.
 export { sameSearch, sameUrlQuery, tableSpelling } from "./query/same-query";
+/** @internal Shared with `@atscript/ui-core`. */
+export {
+  encodedLength,
+  MAX_QUERY_LENGTH,
+  queryLength,
+  urlQueryThatFits,
+} from "./query/query-length";
 export {
   URL_SNAPSHOT_KEY,
   gateOwns,

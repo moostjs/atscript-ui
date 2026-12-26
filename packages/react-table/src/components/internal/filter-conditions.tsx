@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { ColumnDef } from "@atscript/ui";
+import { CONDITION_ROWS, MORE_ROWS } from "@atscript/ui-core/table";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { conditionLabel, type FilterConditionType } from "@atscript/ui-table";
 import { useAsControls, type AsConditionKeys, type UseTableFilterReturn } from "../../hooks";
@@ -15,15 +17,23 @@ export function FilterConditions({ column, filter, keys }: FilterConditionsProps
   const { t } = useAsLocale();
   const { filterInput: Input } = useAsControls({ filterInput: AsFilterInput });
   const { conditions, availableConditions, filterType, hint, shortcuts } = filter;
+  const [rowLimit, setRowLimit] = useState(CONDITION_ROWS);
   if (!filterType) return null;
+  const hiddenCount = conditions.length - rowLimit;
   const only = conditions.length <= 1;
   const said = hint && <p className="as-filter-hint">{hint}</p>;
   if (availableConditions.length === 0) return said;
   return (
     <>
       {said}
-      {conditions.map((condition, index) => (
-        <div key={keys.keyOf(index)} className="as-filter-condition-row">
+      {conditions.slice(0, rowLimit).map((condition, index) => (
+        <div
+          key={keys.keyOf(index)}
+          className="as-filter-condition-row"
+          onPasteCapture={(event) => {
+            if (filter.paste(index, event.clipboardData.getData("text"))) event.preventDefault();
+          }}
+        >
           <select
             className="as-filter-condition-select"
             value={condition.type}
@@ -58,9 +68,31 @@ export function FilterConditions({ column, filter, keys }: FilterConditionsProps
           </button>
         </div>
       ))}
-      <button type="button" className="as-filter-add-condition" onClick={filter.addCondition}>
-        {t("UI_FILTER_ADD_CONDITION")}
-      </button>
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className="as-filter-add-condition"
+          onClick={() => setRowLimit(rowLimit + MORE_ROWS)}
+        >
+          {t("UI_FILTER_SHOW_MORE", { count: Math.min(hiddenCount, MORE_ROWS) })}
+        </button>
+      )}
+      <div>
+        <button
+          type="button"
+          className="as-filter-add-condition"
+          onClick={() => {
+            // The new one is the last.
+            setRowLimit(Math.max(rowLimit, conditions.length + 1));
+            filter.addCondition();
+          }}
+        >
+          {t("UI_FILTER_ADD_CONDITION")}
+        </button>
+        <p role="status" className="as-filter-note">
+          {filter.pasteNote}
+        </p>
+      </div>
       {shortcuts.length > 0 && (
         <div className="as-filter-shortcuts">
           <span className="as-filter-shortcuts-label">{t("UI_FILTER_QUICK")}</span>

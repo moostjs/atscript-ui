@@ -160,6 +160,13 @@ export interface UseTableFilterReturn {
   removeCondition: (index: number) => void;
   updateCondition: (index: number, update: Partial<FilterCondition>) => void;
   applyShortcut: (shortcut: TemporalShortcut) => void;
+  /**
+   * Adds each value of a pasted text (cells of a spreadsheet, a list) to the condition at `index`,
+   * when that is an "equals" or a "not equals"; `false`: it is one value, for the browser to paste.
+   */
+  paste: (index: number, text: string) => boolean;
+  /** What the last paste did, in words. */
+  pasteNote: string | undefined;
   /** Goes back to the applied filter. */
   reset: () => void;
   /** Empties the copy. */

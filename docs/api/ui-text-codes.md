@@ -112,6 +112,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_TABLE_SELECTED_MATCHING`     | `All {count} matching rows are selected.`                                                                   |
 | `UI_TABLE_SELECT_ALL_MATCHING`   | `Select all {count} matching`                                                                               |
 | `UI_TABLE_LOAD_FAILED`           | `Failed to load values`                                                                                     |
+| `UI_TABLE_QUERY_TOO_LONG`        | `The filters are too long for the server. Remove some values.`                                              |
 | `UI_TABLE_NO_MATCHING`           | `No matching values`                                                                                        |
 | `UI_TABLE_NO_MATCH_SEARCH`       | `No entries match {term}. Try a different search.`                                                          |
 | `UI_TABLE_NO_MATCH_FILTERS`      | `No entries match the current filters.`                                                                     |
@@ -352,83 +353,101 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Filters
 
-| Code                          | English text                                          |
-| ----------------------------- | ----------------------------------------------------- |
-| `UI_FILTER_TITLE`             | `Filter`                                              |
-| `UI_FILTER_DESCRIPTION`       | `Build the filter conditions applied to this column.` |
-| `UI_FILTER_VALUES`            | `Values`                                              |
-| `UI_FILTER_CONDITIONS`        | `Conditions`                                          |
-| `UI_FILTER_APPLIED_ONE`       | `{count} condition applied`                           |
-| `UI_FILTER_APPLIED`           | `{count} conditions applied`                          |
-| `UI_FILTER_SEE_ALL`           | `See All ({count})`                                   |
-| `UI_FILTER_OPEN_DIALOG`       | `Open filter dialog (F4)`                             |
-| `UI_FILTER_DATE_PLACEHOLDER`  | `YYYY-MM-DD`                                          |
-| `UI_FILTER_VALUE_PLACEHOLDER` | `Value...`                                            |
-| `UI_FILTER_FROM`              | `From`                                                |
-| `UI_FILTER_TO`                | `To`                                                  |
-| `UI_FILTER_PICK_TIME`         | `Pick a time`                                         |
-| `UI_FILTER_CLEAR_VALUE`       | `Clear value`                                         |
-| `UI_FILTER_ADD_CONDITION`     | `+ Add condition`                                     |
-| `UI_FILTER_REMOVE_CONDITION`  | `Remove condition`                                    |
-| `UI_FILTER_QUICK`             | `Quick:`                                              |
-| `UI_FILTER_SHOW_FILTERS`      | `Show filters`                                        |
-| `UI_FILTER_HIDE_FILTERS`      | `Hide filters`                                        |
-| `UI_FILTER_CUSTOM`            | `Custom filter`                                       |
-| `UI_FILTER_REMOVE_CUSTOM`     | `Remove custom filter`                                |
-| `UI_FILTER_ONE_CURRENCY`      | `Filter by one currency first`                        |
-| `UI_FILTER_COND_EQ`           | `equals`                                              |
-| `UI_FILTER_COND_NE`           | `not equals`                                          |
-| `UI_FILTER_COND_GT`           | `greater than`                                        |
-| `UI_FILTER_COND_GTE`          | `greater or equal`                                    |
-| `UI_FILTER_COND_LT`           | `less than`                                           |
-| `UI_FILTER_COND_LTE`          | `less or equal`                                       |
-| `UI_FILTER_COND_CONTAINS`     | `contains`                                            |
-| `UI_FILTER_COND_STARTS`       | `starts with`                                         |
-| `UI_FILTER_COND_ENDS`         | `ends with`                                           |
-| `UI_FILTER_COND_BW`           | `between`                                             |
-| `UI_FILTER_COND_NULL`         | `is empty`                                            |
-| `UI_FILTER_COND_NOT_NULL`     | `is not empty`                                        |
-| `UI_FILTER_COND_REGEX`        | `matches pattern`                                     |
-| `UI_FILTER_DATE_EQ`           | `on`                                                  |
-| `UI_FILTER_DATE_NE`           | `not on`                                              |
-| `UI_FILTER_DATE_LT`           | `before`                                              |
-| `UI_FILTER_DATE_LTE`          | `on or before`                                        |
-| `UI_FILTER_DATE_GT`           | `after`                                               |
-| `UI_FILTER_DATE_GTE`          | `on or after`                                         |
-| `UI_FILTER_CHIP`              | `{field} {condition} {value}`                         |
-| `UI_FILTER_CHIP_EMPTY`        | `{field}: empty`                                      |
-| `UI_FILTER_CHIP_NOT_EMPTY`    | `{field}: not empty`                                  |
-| `UI_FILTER_CHIP_BETWEEN`      | `{field}: {from} – {to}`                              |
-| `UI_FILTER_CHIP_COUNT`        | `{field}: {count} conditions`                         |
-| `UI_FILTER_CHIP_IN`           | `{field} is one of {values}`                          |
-| `UI_FILTER_CHIP_NOT_IN`       | `{field} is none of {values}`                         |
-| `UI_FILTER_CHIP_SOME`         | `{field} has some ({filter})`                         |
-| `UI_FILTER_CHIP_NONE`         | `{field} has none ({filter})`                         |
-| `UI_FILTER_CHIP_ANY`          | `any`                                                 |
-| `UI_FILTER_CHIP_NOT`          | `not ({filter})`                                      |
-| `UI_FILTER_AND`               | `and`                                                 |
-| `UI_FILTER_OR`                | `or`                                                  |
-| `UI_FILTER_EMPTY`             | `empty`                                               |
-| `UI_FILTER_NOT_EMPTY`         | `not empty`                                           |
-| `UI_FILTER_ON_DATE`           | `on {date}`                                           |
-| `UI_FILTER_IN_MONTH`          | `in {date}`                                           |
-| `UI_FILTER_NOT_ON_DATE`       | `not on {date}`                                       |
-| `UI_FILTER_BEFORE_DATE`       | `before {date}`                                       |
-| `UI_FILTER_ON_OR_BEFORE_DATE` | `on or before {date}`                                 |
-| `UI_FILTER_AFTER_DATE`        | `after {date}`                                        |
-| `UI_FILTER_ON_OR_AFTER_DATE`  | `on or after {date}`                                  |
-| `UI_FILTER_TODAY`             | `today`                                               |
-| `UI_FILTER_YESTERDAY`         | `yesterday`                                           |
-| `UI_FILTER_DAYS_AGO`          | `{count} days ago`                                    |
-| `UI_FILTER_THIS_WEEK`         | `this week`                                           |
-| `UI_FILTER_LAST_WEEK`         | `last week`                                           |
-| `UI_FILTER_WEEKS_AGO`         | `{count} weeks ago`                                   |
-| `UI_FILTER_THIS_MONTH`        | `this month`                                          |
-| `UI_FILTER_LAST_MONTH`        | `last month`                                          |
-| `UI_FILTER_MONTHS_AGO`        | `{count} months ago`                                  |
-| `UI_FILTER_THIS_YEAR`         | `this year`                                           |
-| `UI_FILTER_LAST_YEAR`         | `last year`                                           |
-| `UI_FILTER_YEARS_AGO`         | `{count} years ago`                                   |
+| Code                          | English text                                                    |
+| ----------------------------- | --------------------------------------------------------------- |
+| `UI_FILTER_TITLE`             | `Filter`                                                        |
+| `UI_FILTER_DESCRIPTION`       | `Build the filter conditions applied to this column.`           |
+| `UI_FILTER_VALUES`            | `Values`                                                        |
+| `UI_FILTER_CONDITIONS`        | `Conditions`                                                    |
+| `UI_FILTER_APPLIED_ONE`       | `{count} condition applied`                                     |
+| `UI_FILTER_APPLIED`           | `{count} conditions applied`                                    |
+| `UI_FILTER_SEE_ALL`           | `See All ({count})`                                             |
+| `UI_FILTER_OPEN_DIALOG`       | `Open filter dialog (F4)`                                       |
+| `UI_FILTER_DATE_PLACEHOLDER`  | `YYYY-MM-DD`                                                    |
+| `UI_FILTER_VALUE_PLACEHOLDER` | `Value...`                                                      |
+| `UI_FILTER_FROM`              | `From`                                                          |
+| `UI_FILTER_TO`                | `To`                                                            |
+| `UI_FILTER_PICK_TIME`         | `Pick a time`                                                   |
+| `UI_FILTER_CLEAR_VALUE`       | `Clear value`                                                   |
+| `UI_FILTER_ADD_CONDITION`     | `+ Add condition`                                               |
+| `UI_FILTER_REMOVE_CONDITION`  | `Remove condition`                                              |
+| `UI_FILTER_QUICK`             | `Quick:`                                                        |
+| `UI_FILTER_SHOW_FILTERS`      | `Show filters`                                                  |
+| `UI_FILTER_HIDE_FILTERS`      | `Hide filters`                                                  |
+| `UI_FILTER_CUSTOM`            | `Custom filter`                                                 |
+| `UI_FILTER_REMOVE_CUSTOM`     | `Remove custom filter`                                          |
+| `UI_FILTER_ONE_CURRENCY`      | `Filter by one currency first`                                  |
+| `UI_FILTER_VALUES_COUNT`      | `{count} values`                                                |
+| `UI_FILTER_NOT_IN_LINK`       | `Too long for the link.`                                        |
+| `UI_FILTER_NOT_IN_LINK_SAVE`  | `Too long for the link. Save it as a view to keep or share it.` |
+| `UI_FILTER_PASTE_ADDED_ONE`   | `{count} value added`                                           |
+| `UI_FILTER_PASTE_ADDED`       | `{count} values added`                                          |
+| `UI_FILTER_PASTE_REST_ONE`    | `{count} does not fit: {values}`                                |
+| `UI_FILTER_PASTE_REST`        | `{count} do not fit: {values}`                                  |
+| `UI_FILTER_PASTE_UNKNOWN_ONE` | `{count} is not in the list: {values}`                          |
+| `UI_FILTER_PASTE_UNKNOWN`     | `{count} are not in the list: {values}`                         |
+| `UI_FILTER_PASTE_KNOWN_ONE`   | `{count} was there already`                                     |
+| `UI_FILTER_PASTE_KNOWN`       | `{count} were there already`                                    |
+| `UI_FILTER_PASTE_UNCHECKED`   | `Not compared with the list`                                    |
+| `UI_FILTER_PASTE_CHECKING`    | `Looking the values up…`                                        |
+| `UI_FILTER_PASTE_TOO_MANY`    | `{count} values are too many. A filter takes {max}.`            |
+| `UI_FILTER_PASTE_TOO_LONG`    | `{count} values are too long for one request. Paste fewer.`     |
+| `UI_FILTER_PASTE_UNDO`        | `Undo`                                                          |
+| `UI_FILTER_PASTE_WHOLE`       | `Use as one value`                                              |
+| `UI_FILTER_SHOW_MORE`         | `Show {count} more`                                             |
+| `UI_FILTER_COND_EQ`           | `equals`                                                        |
+| `UI_FILTER_COND_NE`           | `not equals`                                                    |
+| `UI_FILTER_COND_GT`           | `greater than`                                                  |
+| `UI_FILTER_COND_GTE`          | `greater or equal`                                              |
+| `UI_FILTER_COND_LT`           | `less than`                                                     |
+| `UI_FILTER_COND_LTE`          | `less or equal`                                                 |
+| `UI_FILTER_COND_CONTAINS`     | `contains`                                                      |
+| `UI_FILTER_COND_STARTS`       | `starts with`                                                   |
+| `UI_FILTER_COND_ENDS`         | `ends with`                                                     |
+| `UI_FILTER_COND_BW`           | `between`                                                       |
+| `UI_FILTER_COND_NULL`         | `is empty`                                                      |
+| `UI_FILTER_COND_NOT_NULL`     | `is not empty`                                                  |
+| `UI_FILTER_COND_REGEX`        | `matches pattern`                                               |
+| `UI_FILTER_DATE_EQ`           | `on`                                                            |
+| `UI_FILTER_DATE_NE`           | `not on`                                                        |
+| `UI_FILTER_DATE_LT`           | `before`                                                        |
+| `UI_FILTER_DATE_LTE`          | `on or before`                                                  |
+| `UI_FILTER_DATE_GT`           | `after`                                                         |
+| `UI_FILTER_DATE_GTE`          | `on or after`                                                   |
+| `UI_FILTER_CHIP`              | `{field} {condition} {value}`                                   |
+| `UI_FILTER_CHIP_EMPTY`        | `{field}: empty`                                                |
+| `UI_FILTER_CHIP_NOT_EMPTY`    | `{field}: not empty`                                            |
+| `UI_FILTER_CHIP_BETWEEN`      | `{field}: {from} – {to}`                                        |
+| `UI_FILTER_CHIP_COUNT`        | `{field}: {count} conditions`                                   |
+| `UI_FILTER_CHIP_IN`           | `{field} is one of {values}`                                    |
+| `UI_FILTER_CHIP_NOT_IN`       | `{field} is none of {values}`                                   |
+| `UI_FILTER_CHIP_SOME`         | `{field} has some ({filter})`                                   |
+| `UI_FILTER_CHIP_NONE`         | `{field} has none ({filter})`                                   |
+| `UI_FILTER_CHIP_ANY`          | `any`                                                           |
+| `UI_FILTER_CHIP_NOT`          | `not ({filter})`                                                |
+| `UI_FILTER_AND`               | `and`                                                           |
+| `UI_FILTER_OR`                | `or`                                                            |
+| `UI_FILTER_EMPTY`             | `empty`                                                         |
+| `UI_FILTER_NOT_EMPTY`         | `not empty`                                                     |
+| `UI_FILTER_ON_DATE`           | `on {date}`                                                     |
+| `UI_FILTER_IN_MONTH`          | `in {date}`                                                     |
+| `UI_FILTER_NOT_ON_DATE`       | `not on {date}`                                                 |
+| `UI_FILTER_BEFORE_DATE`       | `before {date}`                                                 |
+| `UI_FILTER_ON_OR_BEFORE_DATE` | `on or before {date}`                                           |
+| `UI_FILTER_AFTER_DATE`        | `after {date}`                                                  |
+| `UI_FILTER_ON_OR_AFTER_DATE`  | `on or after {date}`                                            |
+| `UI_FILTER_TODAY`             | `today`                                                         |
+| `UI_FILTER_YESTERDAY`         | `yesterday`                                                     |
+| `UI_FILTER_DAYS_AGO`          | `{count} days ago`                                              |
+| `UI_FILTER_THIS_WEEK`         | `this week`                                                     |
+| `UI_FILTER_LAST_WEEK`         | `last week`                                                     |
+| `UI_FILTER_WEEKS_AGO`         | `{count} weeks ago`                                             |
+| `UI_FILTER_THIS_MONTH`        | `this month`                                                    |
+| `UI_FILTER_LAST_MONTH`        | `last month`                                                    |
+| `UI_FILTER_MONTHS_AGO`        | `{count} months ago`                                            |
+| `UI_FILTER_THIS_YEAR`         | `this year`                                                     |
+| `UI_FILTER_LAST_YEAR`         | `last year`                                                     |
+| `UI_FILTER_YEARS_AGO`         | `{count} years ago`                                             |
 
 ## Date shortcuts
 

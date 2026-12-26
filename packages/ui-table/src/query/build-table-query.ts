@@ -1,7 +1,10 @@
 import { mergeFilters, type SortControl } from "@atscript/ui";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
 import type { FieldFilters } from "../filters/filter-types";
-import { filtersToUniqueryFilter } from "../filters/filters-to-uniquery";
+import {
+  filtersToUniqueryFilter,
+  type FiltersToUniqueryOptions,
+} from "../filters/filters-to-uniquery";
 import type { ConditionEncoder } from "../filters/value-encoder";
 import { encodeFilterExpr } from "../filters/encode-expr";
 import { mergeSorters } from "./merge-sorters";
@@ -32,6 +35,8 @@ export interface BuildTableQueryOptions {
    * to `forceFilters`, which the app authors as Uniquery.
    */
   encodeCondition?: ConditionEncoder;
+  /** Whether the server takes a list on a field of `filters`; by default it does. */
+  takesList?: FiltersToUniqueryOptions["takesList"];
   /**
    * Residual filter conditions — AND-ed conjuncts the field-filter model
    * cannot hold (a cross-field `$or`, a second range on one field, …). AND'd
@@ -69,7 +74,7 @@ export function buildTableQuery(opts: BuildTableQueryOptions): Uniquery {
   const now = Date.now();
   const filter = mergeFilters(
     opts.forceFilters,
-    filtersToUniqueryFilter(opts.filters, { encode, now }),
+    filtersToUniqueryFilter(opts.filters, { encode, now, takesList: opts.takesList }),
     ...(opts.residualFilters ?? []).map((expr) =>
       encode ? encodeFilterExpr(expr, encode, now) : expr,
     ),

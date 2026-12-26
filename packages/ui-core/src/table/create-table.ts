@@ -128,6 +128,12 @@ export interface TableOptions {
    * Default: from the cell locale's language, else Monday.
    */
   weekStart?: MaybeRefOrGetter<number | undefined>;
+  /**
+   * How many characters the address of a request may have, with that of the page: a query travels
+   * in it. Pasted values that would make it longer are refused. `Infinity` for a `queryFn` that
+   * sends the query another way. Default: 13,000.
+   */
+  maxQueryLength?: number;
   /** Override the default query function. */
   queryFn?: QueryFn;
   /** Auto-query when metadata loads (default: true). */
@@ -308,6 +314,7 @@ export function createTable(
         alwaysSelected: opts?.alwaysSelected,
         timeZone: opts?.timeZone,
         weekStart: opts?.weekStart,
+        maxQueryLength: opts?.maxQueryLength,
         blockQuery: opts?.blockQuery,
         queryRows: opts?.queryRows,
         queryOnMount: opts?.queryOnMount,

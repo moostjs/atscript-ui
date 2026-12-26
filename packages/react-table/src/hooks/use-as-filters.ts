@@ -13,6 +13,7 @@ import {
   type FilterChip,
   type FilterDialogChip,
   type FilterDialogTab,
+  type FilterPasteResult,
 } from "@atscript/ui-core/table";
 import {
   formatColumnValue,
@@ -91,6 +92,8 @@ export function useAsResidualFilter(
   };
 }
 
+type KeyModifiers = Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+
 export interface UseAsFilterFieldReturn {
   /** The conditions, as chips. */
   chips: FilterChip[];
@@ -104,8 +107,28 @@ export interface UseAsFilterFieldReturn {
   /** The typed text. */
   search: string;
   setSearch: (text: string) => void;
-  /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false`: it is none. */
+  /**
+   * Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`), or each value of a list that
+   * is no condition (`1, 2, 3` in a number column); `false`: it is neither.
+   */
   commitTyped: () => boolean;
+  /**
+   * Adds each value of a pasted text (cells of a spreadsheet, a list) as an "equals", in place of
+   * the text in the input; what does not fit is left there. `false`: it is one value, for the
+   * browser to paste. For the input:
+   * `onPaste={(e) => paste(e.clipboardData.getData("text")) && e.preventDefault()}`.
+   */
+  paste: (text: string) => boolean;
+  /** What the last paste did, until the filter or the text is changed. */
+  pasteResult: FilterPasteResult | undefined;
+  /** Takes the pasted values away again; `false`: there are none. */
+  undoPaste: () => boolean;
+  /** Filters by the pasted text as one value; `false`: it cannot be one. */
+  pasteAsOne: () => boolean;
+  /** For the `onKeyDown` of the input: Ctrl+Z right after a paste undoes it. `true`: it was that. */
+  onPasteKey: (event: Pick<KeyboardEvent, "key" | "preventDefault"> & KeyModifiers) => boolean;
+  /** Why a link to the page lacks this filter: it is too long. */
+  linkNote: string | undefined;
   /**
    * What to do before the column takes a value: amounts stored in the smallest unit of a currency
    * per row (`@db.amount.minor.ref`) need rows in one currency. For the placeholder of the input.
@@ -223,6 +246,8 @@ export interface UseAsFilterDialogReturn {
   /** The first ones of them, and how many are left out. */
   visibleChips: FilterDialogChip[];
   hiddenChipCount: number;
+  /** Shows 100 more. */
+  showMoreChips: () => void;
   /** Writes the copy and closes the dialog. */
   apply: () => void;
   cancel: () => void;

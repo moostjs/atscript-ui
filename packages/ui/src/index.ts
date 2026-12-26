@@ -395,6 +395,8 @@ export {
   onValueHelpTexts,
   displayValue,
 } from "./value-help";
+/** @internal Shared with `@atscript/ui-core`. */
+export { knownValueHelpCodes } from "./value-help";
 export type {
   ValueHelpSource,
   ValueHelpSourceOptions,

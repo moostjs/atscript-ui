@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import { conditionLabel, type FilterCondition, type FilterConditionType } from "@atscript/ui-table";
-import { createConditionKeys } from "@atscript/ui-core/table";
+import { CONDITION_ROWS, createConditionKeys, MORE_ROWS } from "@atscript/ui-core/table";
 import { useTableComponent } from "../../composables/use-table-component";
 import type { TableFilterModel } from "../../composables/use-table-filter";
 import { useAsTexts } from "@atscript/vue-form/locale";
@@ -25,16 +26,37 @@ const {
   shortcuts,
   addCondition,
   updateCondition,
+  paste,
+  pasteNote,
 } = props.filter;
 const { t } = useAsTexts();
 
 const { keyOf, remove, applyShortcut } = createConditionKeys(props.filter);
+
+const rowLimit = ref(CONDITION_ROWS);
+const shown = computed(() => conditions.value.slice(0, rowLimit.value));
+const hiddenCount = computed(() => conditions.value.length - shown.value.length);
+
+function add() {
+  // The new one is the last.
+  rowLimit.value = Math.max(rowLimit.value, conditions.value.length + 1);
+  addCondition();
+}
+
+function onPaste(index: number, event: ClipboardEvent) {
+  if (paste(index, event.clipboardData?.getData("text") ?? "")) event.preventDefault();
+}
 </script>
 
 <template>
   <p v-if="hint" class="as-filter-hint">{{ hint }}</p>
   <template v-if="availableConditions.length > 0">
-    <div v-for="(cond, index) in conditions" :key="keyOf(index)" class="as-filter-condition-row">
+    <div
+      v-for="(cond, index) in shown"
+      :key="keyOf(index)"
+      class="as-filter-condition-row"
+      @paste.capture="onPaste(index, $event)"
+    >
       <select
         class="as-filter-condition-select"
         :value="cond.type"
@@ -70,9 +92,20 @@ const { keyOf, remove, applyShortcut } = createConditionKeys(props.filter);
       </button>
     </div>
 
-    <button type="button" class="as-filter-add-condition" @click="addCondition">
-      {{ t("UI_FILTER_ADD_CONDITION") }}
+    <button
+      v-if="hiddenCount > 0"
+      type="button"
+      class="as-filter-add-condition"
+      @click="rowLimit += MORE_ROWS"
+    >
+      {{ t("UI_FILTER_SHOW_MORE", { count: Math.min(hiddenCount, MORE_ROWS) }) }}
     </button>
+    <div>
+      <button type="button" class="as-filter-add-condition" @click="add">
+        {{ t("UI_FILTER_ADD_CONDITION") }}
+      </button>
+      <p role="status" class="as-filter-note">{{ pasteNote }}</p>
+    </div>
   </template>
 
   <div v-if="shortcuts.length > 0" class="as-filter-shortcuts">

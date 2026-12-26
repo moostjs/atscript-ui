@@ -13,6 +13,7 @@ import {
 } from "@atscript/ui-table";
 import { createWatcher, startUnits } from "../units";
 import { createConditionFormat } from "./condition-format";
+import { createFilterPaste, type FilterPaste } from "./filter-paste";
 import { createDistinctPicker, optionRows, valueColumn } from "./distinct-picker";
 import type { TableEnv } from "./table-state";
 import type { ReactiveTableState } from "./types";
@@ -22,13 +23,18 @@ type Row = Record<string, unknown>;
 
 /** Values a dropdown shows; the dialog has the rest. */
 const SHOWN = 10;
+/** Chips of single values; more values are one chip. */
+const VALUE_CHIPS = 10;
 const SEARCH_DEBOUNCE_MS = 500;
 
-/** One condition of the filter, as a chip. */
+/** One condition of the filter, as a chip; more than 10 values are one chip ("200 values"). */
 export interface FilterChip {
   key: string;
   label: string;
+  /** The first one, for several values. */
   condition: FilterCondition;
+  /** How many values the chip stands for, when these are several. */
+  count?: number;
 }
 
 /**
@@ -39,7 +45,8 @@ export interface FilterChip {
  * The picker is the one at the creation: make a new field when `state.valuePickers.mode` or the
  * UI locale changes.
  */
-export interface FilterField extends Unit {
+export interface FilterField
+  extends Unit, Pick<FilterPaste, "pasteResult" | "undoPaste" | "pasteAsOne" | "onPasteKey"> {
   /** Whether there is a dropdown. */
   hasPicker: boolean;
   /** The typed text is searched for by the server, not in the rows at hand. */
@@ -50,8 +57,20 @@ export interface FilterField extends Unit {
   setSearch: (text: string) => void;
   /** Whether `rows` are not those of the typed text yet: it waits to be searched for, or is. */
   pending: ComputedRef<boolean>;
-  /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false` when it is none. */
+  /**
+   * Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`), or each value of a list that
+   * is no condition (`1, 2, 3` in a number column); `false` when it is neither.
+   */
   commitTyped: () => boolean;
+  /**
+   * Adds each value of a pasted text (cells of a spreadsheet, a list) as an "equals", in place of
+   * the text in the input; what does not fit is left there. `false`: it is one value, for the
+   * browser to paste. For the `paste` event of the input:
+   * `if (paste(event.clipboardData.getData("text"))) event.preventDefault()`.
+   */
+  paste: (text: string) => boolean;
+  /** Why a link to the page lacks this filter: it is too long. */
+  linkNote: ComputedRef<string | undefined>;
   /**
    * What to do before the column takes a value, else `undefined`: amounts stored in the smallest
    * unit need one currency (`@db.amount.minor.ref`). For the placeholder of the input.
@@ -114,15 +133,32 @@ export function createFilterField(
   const hint = computed(() => (spec.value.locked ? t("UI_FILTER_ONE_CURRENCY") : undefined));
 
   // ── Chips and picked values ───────────────────────────────
-  const chips = computed<FilterChip[]>(() =>
-    conditions()
-      .filter(isFilled)
-      .map((condition, i) => ({
+  const chips = computed<FilterChip[]>(() => {
+    const filled = conditions().filter(isFilled);
+    const count = filled.filter(isSimpleEq).length;
+    const joins = count > VALUE_CHIPS;
+    const out: FilterChip[] = [];
+    let isJoined = false;
+    for (const [i, condition] of filled.entries()) {
+      if (joins && isSimpleEq(condition)) {
+        if (isJoined) continue;
+        isJoined = true;
+        out.push({
+          key: "values",
+          label: t("UI_FILTER_VALUES_COUNT", { count }),
+          condition,
+          count,
+        });
+        continue;
+      }
+      out.push({
         key: `${condition.type}:${i}:${String(condition.value[0] ?? "")}`,
         label: format.formatCondition(column(), condition),
         condition,
-      })),
-  );
+      });
+    }
+    return out;
+  });
 
   // As the picker's typed values: an old `"true"` shows picked.
   const picked = (from: FilterCondition[]) => pickedValues(pickerColumn(), from);
@@ -142,10 +178,26 @@ export function createFilterField(
     if (mine === searches) answeredText.value = text;
   }
   const searchServer = debounce(() => void ask(listedFor()), SEARCH_DEBOUNCE_MS);
-  function setSearch(text: string) {
+  function writeSearch(text: string) {
     search.value = text;
     picking.value = "";
     if (serverSearch) searchServer();
+  }
+
+  const pasted = createFilterPaste(
+    {
+      column,
+      conditions,
+      setConditions,
+      search: () => search.value,
+      setSearch: writeSearch,
+      onAdded: () => (open.value = false),
+    },
+    state,
+  );
+  function setSearch(text: string) {
+    writeSearch(text);
+    pasted.typed(text);
   }
 
   function matching(from: Row[]): Row[] {
@@ -156,16 +208,17 @@ export function createFilterField(
     );
   }
 
-  const units: Unit[] = [];
+  const units: Unit[] = [pasted];
   if (dictionary) units.push(dictionary);
   if (mode) {
     units.push(
       createWatcher(selected, (values) => {
+        // Not a pick: the filter has changed. A paste leaves in the input what does not fit.
+        if (arraysEqual(values, picked(conditions()))) return;
         if (search.value) {
           picking.value = search.value;
           search.value = "";
         }
-        if (arraysEqual(values, picked(conditions()))) return;
         const others = conditions().filter((c) => !isSimpleEq(c));
         setConditions([...pickedConditions(values), ...others]);
       }),
@@ -204,6 +257,11 @@ export function createFilterField(
     );
   }
 
+  function removeChip(chip: FilterChip) {
+    const isIn = (c: FilterCondition) => (chip.count ? isSimpleEq(c) : c === chip.condition);
+    setConditions(conditions().filter((c) => !isIn(c)));
+  }
+
   const inner = dictionary?.table.state;
   const columns = options || distinct ? [valueColumn(false, t)] : [];
   const rows = computed<Row[]>(() => {
@@ -224,9 +282,22 @@ export function createFilterField(
     hint,
     locked: computed(() => spec.value.locked && spec.value.conditions.length === 0),
     pending: computed(() => serverSearch && listedFor() !== answeredText.value),
+    paste: (text) => !spec.value.locked && pasted.paste(text),
+    pasteResult: pasted.pasteResult,
+    undoPaste: pasted.undoPaste,
+    pasteAsOne: pasted.pasteAsOne,
+    onPasteKey: pasted.onPasteKey,
+    linkNote: computed(() => {
+      if (!state.urlLeftOut.value.includes(column().path)) return undefined;
+      return t(
+        state.preset.available.value ? "UI_FILTER_NOT_IN_LINK_SAVE" : "UI_FILTER_NOT_IN_LINK",
+      );
+    }),
     commitTyped() {
+      if (pasted.isAsking() || (pasted.isCorrecting() && pasted.commitList())) return true;
       const parsed = parseColumnFilterInput(search.value, pickerColumn());
       if (!parsed) {
+        if (pasted.commitList()) return true;
         // The hint shows again in place of the text.
         if (hint.value) setSearch("");
         return false;
@@ -238,13 +309,12 @@ export function createFilterField(
       setSearch("");
       return true;
     },
-    removeChip(chip) {
-      setConditions(conditions().filter((c) => c !== chip.condition));
-    },
+    removeChip,
     removeLast(all) {
       if (search.value !== "" || chips.value.length === 0) return;
       // Bound to an event as it is, the event comes in here: that is no `true`.
-      setConditions(all === true ? [] : conditions().filter(isFilled).slice(0, -1));
+      if (all === true) setConditions([]);
+      else removeChip(chips.value.at(-1)!);
     },
     clear() {
       state.removeFieldFilter(column().path);

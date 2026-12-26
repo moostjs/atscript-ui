@@ -92,6 +92,21 @@ In an input of the bar, Enter turns the text into a condition, shown as a chip. 
 
 With the keyboard, Backspace in the empty input removes the last chip, together with Ctrl or Cmd all of them, and F4 opens the dialog.
 
+### Paste many values {#paste-many-values}
+
+Nobody types 200 order numbers. A user copies them in a spreadsheet or a mail and pastes them into the input: each becomes a value of its own, and the filter finds the rows that have one of them.
+
+- **Cells of a spreadsheet:** every cell of the copied block is a value, over all rows and columns. Empty cells are left out.
+- **A list in one line:** semicolons separate the values. In a column of numbers, dates, ids or values to choose from, commas and spaces do too: `101, 102, 103`. In a text column they do not, so "New York" and "Smith, John" stay one value.
+
+Below the input stands what became of it, "24 values added", with a button that takes them back. Ctrl+Z or Cmd+Z right after the paste does the same. What is no value of the column stays in the input: the user corrects it and presses Enter. Codes of a [reference](./filter-pickers#dictionary-bindings) are looked up first, and one that does not exist stays there, too.
+
+From the 11th value on, the field shows one chip, "24 values". A click on it opens the dialog, where the user can remove single ones. In the dialog a pasted list makes a condition for each value, also with "is not": all rows except these.
+
+::: warning How many values fit
+A filter takes 5,000 values. But the server gets the filter in the address of a request, and that has a limit, too: about 1,600 numbers of seven digits, or 300 UUIDs, together with everything else that is filtered. A paste that is too long for it is refused, with a message, and the text stays in the input. A [function of your own](./query-function#path-b-custom-queryfn) that sends the filter in another way sets `maxQueryLength` to `Infinity`.
+:::
+
 ### Amounts in cents {#amounts-in-cents}
 
 For an amount that is [stored in cents](/forms/locale#cents), the user types what the cells show: `>=19.99`. Your code and the address have the stored number: `{ type: "gte", value: ["1999"] }` and `total>=1999`.

@@ -123,4 +123,30 @@ describe("createUrlQuerySync", () => {
     await settle();
     expect(apply.mock.calls).toEqual([["status=new"]]);
   });
+
+  it("leaves a filter out that an address is too short for, and Back brings it again", async () => {
+    const { sync, init, state, urlQuery } = setup("");
+    sync.start();
+    init();
+    await settle();
+    const names = Array.from({ length: 900 }, (_, i) => ({
+      type: "eq" as const,
+      value: [`name-${i}`],
+    }));
+    state.filters.value = { status: [{ type: "eq", value: ["active"] }], name: names };
+    await settle();
+    expect(urlQuery.value).toBe("status=active&$snapshot");
+    expect(state.urlLeftOut.value).toEqual(["name"]);
+    expect(state.filters.value.name).toHaveLength(900);
+    const long = urlQuery.value;
+
+    state.filters.value = { status: [{ type: "eq", value: ["closed"] }] };
+    await settle();
+    expect(state.urlLeftOut.value).toEqual([]);
+    urlQuery.value = long;
+    await settle();
+    expect(state.filters.value.name).toEqual(names);
+    expect(state.filters.value.status).toEqual([{ type: "eq", value: ["active"] }]);
+    expect(state.urlLeftOut.value).toEqual(["name"]);
+  });
 });

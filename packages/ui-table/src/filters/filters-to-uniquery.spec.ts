@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filtersToUniqueryFilter } from "./filters-to-uniquery";
+import { createColumnValueEncoder } from "./value-encoder";
 import type { FieldFilters } from "./filter-types";
 
 describe("filtersToUniqueryFilter", () => {
@@ -105,7 +106,7 @@ describe("filtersToUniqueryFilter", () => {
 
   // ── Combination logic ─────────────────────────────────────
 
-  it("OR's multiple inclusion conditions for same field", () => {
+  it("sends several values of a field as one list", () => {
     const filters: FieldFilters = {
       status: [
         { type: "eq", value: ["active"] },
@@ -113,11 +114,46 @@ describe("filtersToUniqueryFilter", () => {
       ],
     };
     expect(filtersToUniqueryFilter(filters)).toEqual({
+      status: { $in: ["active", "pending"] },
+    });
+    // A column of a service that knows no list.
+    const takesList = (field: string) => field !== "status";
+    expect(filtersToUniqueryFilter(filters, { takesList })).toEqual({
       $or: [{ status: "active" }, { status: "pending" }],
     });
   });
 
-  it("AND's multiple exclusion conditions for same field", () => {
+  it("keeps the other conditions beside the list, which has the place of the first value", () => {
+    const filters: FieldFilters = {
+      n: [
+        { type: "gt", value: [9] },
+        { type: "eq", value: [1] },
+        { type: "null", value: [] },
+        { type: "eq", value: [2] },
+      ],
+    };
+    expect(filtersToUniqueryFilter(filters)).toEqual({
+      $or: [{ n: { $gt: 9 } }, { n: { $in: [1, 2] } }, { n: { $exists: false } }],
+    });
+  });
+
+  it("a day is a range, and stays one", () => {
+    const encode = createColumnValueEncoder([{ path: "on", type: "date", valueKind: "date" }]);
+    const filters: FieldFilters = {
+      on: [
+        { type: "eq", value: ["2026-10-05"] },
+        { type: "eq", value: ["2026-10-06"] },
+      ],
+    };
+    expect(filtersToUniqueryFilter(filters, { encode })).toEqual({
+      $or: [
+        { on: { $gte: "2026-10-05", $lt: "2026-10-06" } },
+        { on: { $gte: "2026-10-06", $lt: "2026-10-07" } },
+      ],
+    });
+  });
+
+  it("sends several excluded values of a field as one list", () => {
     const filters: FieldFilters = {
       status: [
         { type: "ne", value: ["deleted"] },
@@ -125,7 +161,7 @@ describe("filtersToUniqueryFilter", () => {
       ],
     };
     expect(filtersToUniqueryFilter(filters)).toEqual({
-      $and: [{ status: { $ne: "deleted" } }, { status: { $ne: "archived" } }],
+      status: { $nin: ["deleted", "archived"] },
     });
   });
 
@@ -164,7 +200,7 @@ describe("filtersToUniqueryFilter", () => {
     };
     expect(filtersToUniqueryFilter(filters)).toEqual({
       $and: [
-        { $or: [{ status: "active" }, { status: "pending" }] },
+        { status: { $in: ["active", "pending"] } },
         { name: { $regex: "/john/i" } },
         { name: { $ne: "admin" } },
       ],

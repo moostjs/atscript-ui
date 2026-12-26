@@ -41,6 +41,7 @@ export { readsField, resolveValueHelp, resetValueHelpCache } from "./resolve";
 export type { ResolvedValueHelp } from "./resolve";
 export { loadValueHelpTexts, onValueHelpTexts, valueHelpText } from "./texts";
 export type { ValueHelpTextOptions } from "./texts";
+export { knownValueHelpCodes } from "./known-codes";
 export { valueHelpColumns, valueHelpSource } from "./source";
 export type { ValueHelpSource, ValueHelpSourceOptions } from "./source";
 export { displayValue } from "./display-value";

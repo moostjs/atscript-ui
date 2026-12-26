@@ -222,6 +222,12 @@ export type {
 } from "@atscript/ui-table";
 export type { ColumnDef, PeriodUnit, TotalFn } from "@atscript/ui";
 export { useTableFilter, type TableFilterModel } from "./composables/use-table-filter";
+export {
+  useAsFilterField,
+  type FilterChip,
+  type FilterPasteResult,
+  type UseAsFilterFieldReturn,
+} from "./composables/use-as-filter-field";
 // The words of filter chips; `draft` ones read only known texts
 export { useConditionFormat } from "./composables/use-condition-format";
 // The picker table over a binding's dictionary, for a custom filter or picker

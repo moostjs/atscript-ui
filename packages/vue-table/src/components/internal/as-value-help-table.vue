@@ -35,6 +35,10 @@ const props = defineProps<{
   /** The selected values (`"multi"`), kept as the selection model of the table. */
   selection?: Ref<unknown[]>;
   clientFactory?: ClientFactory;
+  /** Picks the values of a text pasted into the search box; `false`: a text to search for. */
+  paste?: (text: string, setSearch: (text: string) => void) => boolean;
+  /** What the last paste did. */
+  note?: string;
 }>();
 const emit = defineEmits<{ pick: [row: Row] }>();
 const { t } = useAsTexts();
@@ -71,6 +75,11 @@ onScopeDispose(toolbar.start());
 const { searchable, showFilters, hasFilterFields, hasActiveFilters, recordCount } = toolbar;
 const { searchTerm } = innerState;
 
+function onPaste(event: ClipboardEvent) {
+  const text = event.clipboardData?.getData("text") ?? "";
+  if (props.paste?.(text, (next) => (searchTerm.value = next))) event.preventDefault();
+}
+
 function onSearchInput(event: Event) {
   searchTerm.value = (event.target as HTMLInputElement).value;
 }
@@ -88,6 +97,7 @@ function onSearchInput(event: Event) {
           :placeholder="t('UI_SEARCH_PLACEHOLDER')"
           autocomplete="off"
           @input="onSearchInput"
+          @paste="onPaste"
           @keydown="navBridge.onKeydown($event)"
         />
       </div>
@@ -105,6 +115,7 @@ function onSearchInput(event: Event) {
         {{ recordCount === undefined ? "" : t("UI_TABLE_RECORDS", { count: recordCount }) }}
       </span>
     </div>
+    <p v-if="paste" role="status" class="as-filter-value-help-note">{{ note }}</p>
     <div v-if="info && showFilters" class="as-filter-value-help-filters">
       <AsFilters />
       <div class="as-spacer" />

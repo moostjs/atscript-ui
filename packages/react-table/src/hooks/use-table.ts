@@ -193,6 +193,11 @@ export interface UseTableOptions<TRow extends Record<string, any> = AsRow>
   timeZone?: string | undefined;
   /** The first day of a week for `week` filters, 1 for Monday to 7. Default: the locale's. */
   weekStart?: number | undefined;
+  /**
+   * How many characters the address of a request may have, with that of the page. Pasted values
+   * that would make it longer are refused. Default: 13,000.
+   */
+  maxQueryLength?: number | undefined;
   /** Holds back every request, for rows and for totals, while it is `true`. */
   blockQuery?: boolean | undefined;
   /**
@@ -412,6 +417,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
           forceSorters: () => live.forceSorters,
           alwaysSelected: () => live.alwaysSelected,
           weekStart: () => live.weekStart,
+          maxQueryLength: options.maxQueryLength,
           blockQuery: () => live.blockQuery === true,
           queryRows: () => live.queryRows !== false,
           refreshOnAction: () => live.refreshOnAction !== false,
@@ -443,6 +449,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
         forceSorters: live.forceSorters,
         timeZone: live.timeZone,
         weekStart: live.weekStart,
+        maxQueryLength: options.maxQueryLength,
       });
       return { state, unit: together(...units), client: remote.client, functions, rowsTable };
     };
@@ -598,6 +605,7 @@ const NEEDS_SERVER = [
   "forceSorters",
   "alwaysSelected",
   "weekStart",
+  "maxQueryLength",
   "blockQuery",
   "queryRows",
   "refreshOnAction",

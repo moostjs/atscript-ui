@@ -121,6 +121,7 @@ export type {
   ExportWay,
   FailedGroupsRow,
   FilterChip,
+  FilterPasteResult,
   FilterDialogChip,
   FilterDialogTab,
   AddableField,

@@ -336,19 +336,49 @@ function useTableFilter(
 
 A copy of the filter of one column, for a dialog. Guide: [A dialog](/tables/own-filters#a-dialog).
 
-| Member                                                                       | What it is                                                                                                                                  |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `column`                                                                     | The column to pass to the input for a value: for an [amount in cents](/tables/filtering#amounts-in-cents) it has the digits of the currency |
-| `hint`                                                                       | What the user has to do first, "Filter by one currency first", or `undefined`                                                               |
-| `filterType`, `availableConditions`, `defaultCondition`                      | What the column can be filtered by                                                                                                          |
-| `shortcuts`, `applyShortcut(shortcut)`                                       | Today, last week and so on, for a date                                                                                                      |
-| `pickerMode`                                                                 | Where the values to choose from come from: `"dictionary"`, `"options"`, `"distinct"`, or `undefined` for none                               |
-| `picked`                                                                     | The chosen values, to read and write                                                                                                        |
-| `conditions`                                                                 | The others, at least one empty one, to read and write                                                                                       |
-| `addCondition()`, `removeCondition(index)`, `updateCondition(index, change)` | Change them                                                                                                                                 |
-| `filledCount`                                                                | How many have a value                                                                                                                       |
-| `reset()`, `clear()`                                                         | Starts again with the filter of the table, or with none                                                                                     |
-| `apply()`                                                                    | Writes it into the table                                                                                                                    |
+| Member                                                                       | What it is                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `column`                                                                     | The column to pass to the input for a value: for an [amount in cents](/tables/filtering#amounts-in-cents) it has the digits of the currency            |
+| `hint`                                                                       | What the user has to do first, "Filter by one currency first", or `undefined`                                                                          |
+| `filterType`, `availableConditions`, `defaultCondition`                      | What the column can be filtered by                                                                                                                     |
+| `shortcuts`, `applyShortcut(shortcut)`                                       | Today, last week and so on, for a date                                                                                                                 |
+| `pickerMode`                                                                 | Where the values to choose from come from: `"dictionary"`, `"options"`, `"distinct"`, or `undefined` for none                                          |
+| `picked`                                                                     | The chosen values, to read and write                                                                                                                   |
+| `conditions`                                                                 | The others, at least one empty one, to read and write                                                                                                  |
+| `addCondition()`, `removeCondition(index)`, `updateCondition(index, change)` | Change them                                                                                                                                            |
+| `paste(index, text)`, `pasteNote`                                            | Adds each value of a [pasted list](/tables/filtering#paste-many-values) to an "equals" or "not equals", and says what it did. `false`: it is one value |
+| `filledCount`                                                                | How many have a value                                                                                                                                  |
+| `reset()`, `clear()`                                                         | Starts again with the filter of the table, or with none                                                                                                |
+| `apply()`                                                                    | Writes it into the table                                                                                                                               |
+
+### `useAsFilterField()` {#useasfilterfield}
+
+```typescript
+function useAsFilterField(column: MaybeRefOrGetter<ColumnDef>): UseAsFilterFieldReturn;
+```
+
+One input of the filter bar, for markup of your own inside of a table. It writes the filter of the column, and the table loads by itself. Guide: [Your input that takes a pasted list](/tables/own-filters#pasted-list).
+
+| Member                                                                                                     | What it is                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search`, `setSearch(text)`                                                                                | The typed text                                                                                                                                                                                     |
+| `commitTyped()`                                                                                            | Makes a condition, or several, of it. `false` if it is none                                                                                                                                        |
+| `hint`, `locked`                                                                                           | While an [amount in cents](/tables/filtering#amounts-in-cents) takes no value                                                                                                                      |
+| `paste(text)`                                                                                              | Adds each value of a pasted list. `false` if the text is one value                                                                                                                                 |
+| `pasteResult`                                                                                              | `FilterPasteResult`: `message`; `added`, how many; `rest`, what does not fit; `refused`, when they were too many; `canUndo` and `canUseAsOne`. `undefined` once the filter or the text has changed |
+| `undoPaste()`, `pasteAsOne()`                                                                              | Take the values away again, or look for the text as it was                                                                                                                                         |
+| `onPasteKey(event)`                                                                                        | For `keydown`: Ctrl+Z or Cmd+Z right after a paste undoes it. `true` if it did                                                                                                                     |
+| `linkNote`                                                                                                 | Says that the filter is [too long for the address](/tables/url-state#too-long)                                                                                                                     |
+| `chips`                                                                                                    | `FilterChip[]`: `key`, `label`, `condition`, and `count` for one that stands for more than ten values                                                                                              |
+| `removeChip(chip)`, `removeLast()`, `clear()`                                                              | Remove one, the last one, all                                                                                                                                                                      |
+| `hasPicker`                                                                                                | Whether there is a list of values                                                                                                                                                                  |
+| `open`, `openPicker()`                                                                                     | Whether it is open, to read and write                                                                                                                                                              |
+| `columns`, `rows`, `matching(rows)`, `rowValueFn(row)`                                                     | What it shows, and which rows fit the typed text                                                                                                                                                   |
+| `selected`                                                                                                 | The chosen values, to read and write                                                                                                                                                               |
+| `loadingMetadata`, `serverSearch`, `pending`, `querying`, `queryError`, `noMatches`, `count`, `countLabel` | How far the list is                                                                                                                                                                                |
+| `openDialog()`                                                                                             | Opens the filter dialog of the column                                                                                                                                                              |
+
+It keeps the source of the values and the language it was made with. Give your component a `:key` of `state.valuePickers.mode(column)` when that can change.
 
 ### `useDistinctPicker()` {#usedistinctpicker}
 
@@ -435,6 +465,8 @@ interface TableValuePickers {
   filterColumn: (column: ColumnDef) => ColumnDef;
   /** The values of a column, page by page. */
   distinctPager: (column: ColumnDef) => DistinctPager;
+  /** Which of these codes the other table has, as text: `"7"` for `7`. Rejects when it cannot be read. */
+  knownCodes: (info: ValueHelpInfo, values: readonly unknown[]) => Promise<Set<string>>;
   /** A request of yours has failed. After a 4xx the column has no list any more. */
   decline: (info: ValueHelpInfo, err: unknown) => void;
 }

@@ -44,7 +44,7 @@ const TABLE_KEY = "__as_table";
 /** What a second table over the same rows needs, such as that with the rows of a group. */
 export interface TableSource extends Pick<
   TableOptions,
-  "metaKey" | "displayColumns" | "alwaysSelected" | "weekStart" | "resolveHref"
+  "metaKey" | "displayColumns" | "alwaysSelected" | "weekStart" | "maxQueryLength" | "resolveHref"
 > {
   url: string;
 }

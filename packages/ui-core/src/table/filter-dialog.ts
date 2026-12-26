@@ -16,6 +16,10 @@ export interface FilterDialogChip {
 
 /** Chips shown before "+N more". */
 const CHIP_LIMIT = 10;
+/** Conditions shown before "Show more". */
+export const CONDITION_ROWS = 20;
+/** Chips and conditions that "more" adds. */
+export const MORE_ROWS = 100;
 
 /**
  * The dialog that edits one column's filter (`state.filterDialogColumn`): a draft of it, which
@@ -29,6 +33,8 @@ export interface FilterDialog extends Unit {
   chips: ComputedRef<FilterDialogChip[]>;
   visibleChips: ComputedRef<FilterDialogChip[]>;
   hiddenChipCount: ComputedRef<number>;
+  /** Shows 100 more of them. */
+  showMoreChips: () => void;
   apply: () => void;
   cancel: () => void;
 }
@@ -41,6 +47,7 @@ export function createFilterDialog(state: ReactiveTableState): FilterDialog {
   const { picked, conditions } = filter;
   const hasPicker = computed(() => !!filter.pickerMode.value);
   const activeTab = ref<FilterDialogTab>("value-help");
+  const chipLimit = ref(CHIP_LIMIT);
 
   const chips = computed(() => {
     const out: FilterDialogChip[] = [];
@@ -69,6 +76,7 @@ export function createFilterDialog(state: ReactiveTableState): FilterDialog {
     createSeedOnOpen(
       () => column.value,
       () => {
+        chipLimit.value = CHIP_LIMIT;
         activeTab.value = hasPicker.value ? "value-help" : "conditions";
       },
     ),
@@ -78,8 +86,9 @@ export function createFilterDialog(state: ReactiveTableState): FilterDialog {
     hasPicker,
     activeTab,
     chips,
-    visibleChips: computed(() => chips.value.slice(0, CHIP_LIMIT)),
-    hiddenChipCount: computed(() => Math.max(0, chips.value.length - CHIP_LIMIT)),
+    visibleChips: computed(() => chips.value.slice(0, chipLimit.value)),
+    hiddenChipCount: computed(() => Math.max(0, chips.value.length - chipLimit.value)),
+    showMoreChips: () => (chipLimit.value += MORE_ROWS),
     apply() {
       filter.apply();
       state.closeFilterDialog();

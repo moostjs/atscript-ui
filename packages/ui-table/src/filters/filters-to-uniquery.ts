@@ -32,6 +32,36 @@ export interface FiltersToUniqueryOptions {
    * defaults to `Date.now()` (read once per call).
    */
   now?: number;
+  /**
+   * Whether the server takes a list (`$in`, `$nin`) on `field`; by default it does. Without one,
+   * the values are sent one by one: `a=1^a=2`.
+   */
+  takesList?: (field: string, op: "$in" | "$nin") => boolean;
+}
+
+/**
+ * Several values of `items` that equal (`$in`), or do not (`$nin`), as one list in the place of
+ * the first: a query travels in an address, and a list is much shorter.
+ */
+function joinValues(
+  field: string,
+  items: FilterExpr[],
+  op: "$in" | "$nin",
+  takesList: FiltersToUniqueryOptions["takesList"],
+): FilterExpr[] {
+  const values: unknown[] = [];
+  let first = -1;
+  const others = items.filter((expr, at) => {
+    const operand = (expr as Record<string, unknown>)[field];
+    const value = op === "$in" ? operand : (operand as { $ne?: unknown } | undefined)?.$ne;
+    // A date is a range, a pattern an operator.
+    if (value === undefined || typeof value === "object") return true;
+    if (first < 0) first = at;
+    values.push(value);
+    return false;
+  });
+  if (values.length < 2 || takesList?.(field, op) === false) return items;
+  return others.toSpliced(first, 0, { [field]: { [op]: values } } as FilterExpr);
 }
 
 /**
@@ -40,6 +70,7 @@ export interface FiltersToUniqueryOptions {
  * Combination logic:
  * - Per field: inclusion (positive) conditions are OR'd, exclusion (negative) conditions are AND'd.
  * - Across fields: all groups are AND'd at the top level.
+ * - Several values that equal are one list (`$in`), as are several that do not (`$nin`).
  *
  * Returns `undefined` when no filled conditions exist.
  */
@@ -67,8 +98,12 @@ export function filtersToUniqueryFilter(
       }
     }
 
-    if (inclusions) pushGroup(topGroups, inclusions, "$or");
-    if (exclusions) pushGroup(topGroups, exclusions, "$and");
+    if (inclusions) {
+      pushGroup(topGroups, joinValues(field, inclusions, "$in", opts?.takesList), "$or");
+    }
+    if (exclusions) {
+      pushGroup(topGroups, joinValues(field, exclusions, "$nin", opts?.takesList), "$and");
+    }
   }
 
   if (topGroups.length === 0) return undefined;
