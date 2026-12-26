@@ -245,7 +245,6 @@ PlainList.readsValue = false;
 | the one that shows | `localUnionIndex`                 | `currentIndex`                  |
 | switch             | `changeVariant(index)`            | the same                        |
 | it has a value     | `optionalEnabled`                 | `isSet`                         |
-| the user is in it  | `editing`                         | the same                        |
 | its fields         | `innerField`                      | `innerField`, `position`        |
 
 The fields of the shape, with a `key` of its index:

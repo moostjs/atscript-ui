@@ -149,6 +149,7 @@ function FormMessage() {
 | 4   | A field that you leave out is still checked: show `hiddenErrors`.                                                                                                                                                                                                              |
 | 5   | A form from a server: go through `def.fields` with `key={field.path}` and choose the component by `field.type`.                                                                                                                                                                |
 | 6   | After a reset the fields start anew with `key={useAsFormState().mountKey}` around them.                                                                                                                                                                                        |
+| 7   | An optional input with a "Not set" of yours: show it while `isSet \|\| switchedOn`, else the input goes while the user empties it.                                                                                                                                             |
 
 ## Focus the first error
 

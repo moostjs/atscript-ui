@@ -37,15 +37,20 @@ const searchOf = ({ search, index }: SelectionQuery) =>
 
 /**
  * The first `limit` groups in the order of `sort`, and all others as one (`rest`), which the database
- * totals: an average cannot be made of those of the groups. A rest of one group is that group. With
- * very long names there are fewer groups, as the request for the rest has to name them.
+ * totals: an average cannot be made of those of the groups. A rest of one group is that group, unless
+ * there are more than `max` then. With very long names there are fewer groups, as the request for the
+ * rest has to name them.
  */
 export async function loadTopGroups(
   source: TotalsSource,
-  { limit, ...input }: ChartInput & { limit: number },
+  { limit, max = Infinity, ...input }: ChartInput & { limit: number; max?: number },
   run: Run,
 ): Promise<{ groups: TotalsGroup[]; rest?: TotalsGroup }> {
-  const { groups, more } = await loadTotals(source, { ...input, limit: limit + 1 }, run);
+  const { groups, more } = await loadTotals(
+    source,
+    { ...input, limit: Math.min(limit + 1, max) },
+    run,
+  );
   if (!more) return { groups };
   const { by, scope, sort: _, ...others } = input;
   const shown = addressParts(groups.slice(0, limit))[0]!;

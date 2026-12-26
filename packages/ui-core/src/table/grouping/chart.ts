@@ -195,6 +195,8 @@ interface AskedChart extends Asked {
   /** Without what only the numbers can rule out. */
   type: ChartType;
   limit: number;
+  /** So many points at most, beside "Others". */
+  max?: number;
   /** The fields with the currency and the unit of the total. */
   refFields: string[];
 }
@@ -293,6 +295,8 @@ export function createTableChart(
       by,
       total,
       limit: isRound ? Math.min(limit, MAX_SLICES) : limit,
+      // Only where it matters: else a ring and bars with the same limit have the same points.
+      max: isRound && limit >= MAX_SLICES ? MAX_SLICES : undefined,
       refFields: column ? measureRefs(column) : [],
     };
     const ref = out.refFields.length > 0 ? askedRef.value : undefined;
@@ -352,7 +356,7 @@ export function createTableChart(
     asked: () => asked.value,
     async load(what, round, ask) {
       const source = state.tableDef.value!;
-      const { by, total, limit, refFields } = what;
+      const { by, total, limit, max, refFields } = what;
       // At the start with a choice, by a link: in another currency the chosen point may be missing.
       const isStart = own.value.isChoice && askedRef.value === undefined && firstRef === undefined;
       const [refs, ofChosen] = await Promise.all([
@@ -373,7 +377,8 @@ export function createTableChart(
       const common = { scope, totals: [total], clock, settled: refFields };
       if (!by.period) {
         const sort = { total, direction: "desc" as const };
-        return { ...page, ...(await loadTopGroups(source, { ...common, by, sort, limit }, ask)) };
+        const input = { ...common, by, sort, limit, max };
+        return { ...page, ...(await loadTopGroups(source, input, ask)) };
       }
       const key = periodKey(round.scopeKey, round.clockKey, by, ref?.value);
       const from = { ...by, period: periods.value.get(key) ?? by.period };
