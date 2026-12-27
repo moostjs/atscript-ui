@@ -4,6 +4,7 @@ import {
   type AsComponentName,
   componentClasses,
   componentCompanions,
+  componentPackages,
   getComponentClasses,
   helperAliases,
 } from "../generated/component-classes";
@@ -191,6 +192,69 @@ describe("createAsExtractor", () => {
         out,
         helperAliases.createDefaultTypes.flatMap((n) => componentClasses[n]),
       );
+    });
+  });
+
+  describe("a list of components", () => {
+    const LIST = ["as-chart-bars", "as-config-dialog", "as-ref-picker"] as const;
+    const allOf = (pkg: string) =>
+      expand(Object.keys(componentPackages).filter((name) => componentPackages[name] === pkg));
+
+    it("what <AsTableRoot> does not show has no styles", () => {
+      const out = run(`import { AsTableRoot, AsTable, AsFilters } from "@atscript/vue-table";`)!;
+      expect(out).toEqual(expand(["as-table-root", "as-table", "as-filters"]));
+      for (const name of ["as-chart-bars", "as-chart-pie", "as-ref-picker"]) {
+        expect(componentClasses[name].some((one) => out.has(one) && one.startsWith(name))).toBe(
+          false,
+        );
+      }
+    });
+
+    it.each([
+      ["a named import", (pkg: string) => `import { AsChartBars } from "${pkg}";`],
+      ["a renamed import", (pkg: string) => `import { AsChartBars as Bars } from "${pkg}";`],
+      ["a named export", (pkg: string) => `export { AsChartBars } from "${pkg}";`],
+      ["a renamed export", (pkg: string) => `export { AsChartBars as Bars } from "${pkg}";`],
+      ["a list of the app", () => `import { AsChartBars } from "./our-parts";`],
+      ["a list of the app in a package", () => `import { AsChartBars as B } from "@acme/ui";`],
+      ["a tag of a list", () => `import * as Ui from "@acme/ui"; <Ui.AsChartBars />`],
+    ])("%s brings the styles of the one it names", (_, code) => {
+      for (const pkg of ["@atscript/vue-table", "@atscript/react-table"]) {
+        expect(run(code(pkg))).toEqual(expand(["as-chart-bars"]));
+      }
+    });
+
+    it.each([
+      ["import *", (pkg: string) => `import * as Tables from "${pkg}"; use(Tables[name]);`],
+      ["export *", (pkg: string) => `export * from "${pkg}";`],
+      ["export * as", (pkg: string) => `export * as Tables from '${pkg}';`],
+      ["a minified export *", (pkg: string) => `export*from"${pkg}";`],
+      ["a dynamic import", (pkg: string) => `const all = await import("${pkg}");`],
+      ["a dynamic import with then", (pkg: string) => `import("${pkg}").then((all) => all[name])`],
+      ["a dynamic import with a comment", (pkg: string) => `import(/* @vite-ignore */ '${pkg}')`],
+      ["a require", (pkg: string) => `const all = require("${pkg}");`],
+    ])("%s brings the styles of the whole package", (_, code) => {
+      for (const framework of ["vue", "react"]) {
+        const out = run(code(`@atscript/${framework}-table`));
+        expect(out).toEqual(allOf("table"));
+        for (const name of LIST) expectAllOf(out, componentClasses[name]);
+        expect(run(code(`@atscript/${framework}-form`))).toEqual(allOf("form"));
+      }
+    });
+
+    it("excludeComponents wins over a whole package", () => {
+      const out = run(`export * from "@atscript/vue-table";`, {
+        excludeComponents: ["as-chart-bars"],
+      })!;
+      expect(out.has("as-chart-bars")).toBe(false);
+      expectAllOf(out, componentClasses["as-chart-pie"]);
+    });
+
+    it("a type brings no package", () => {
+      const pkg = `import("@atscript/vue-table")`;
+      expect(run(`let kpi: ${pkg}.TableState; let all: typeof ${pkg};`)).toBeUndefined();
+      expect(run(`import type * as Tables from "@atscript/vue-table";`)).toBeUndefined();
+      expect(run(`const bars: typeof ${pkg}["AsChartBars"];`)).toEqual(expand(["as-chart-bars"]));
     });
   });
 

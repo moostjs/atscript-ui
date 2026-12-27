@@ -18,7 +18,9 @@ Each component is a file of its own, and a bundler leaves out what is not import
 
 ## CSS with UnoCSS
 
-Only styles of components that UnoCSS finds are made: by an import, a tag, or a call of `createDefaultTypes()`, `createDefaultCellTypes()`, `createDefaultControls()` in a file that `content.pipeline.include` covers. A component brings the styles of everything it may show, so `<AsTableRoot>` brings those of its dialogs.
+Only styles of components that UnoCSS finds are made: by their name (`AsForm`, in an import, a tag or `Forms.AsForm`), `<as-form>`, the path of their file, or a call of `createDefaultTypes()`, `createDefaultCellTypes()`, `createDefaultControls()` in a file that `content.pipeline.include` covers. A component brings the styles of everything it may show, so `<AsTableRoot>` brings those of its dialogs. Charts, tiles, the table with totals and the export only come when they are named.
+
+`import * as`, `export *` and `import("…")` of a whole package bring the styles of all its components: name what you need, or import its file.
 
 `excludeComponents` leaves components out. **It wins over every import and tag in the whole app**: name only what no page shows.
 
@@ -27,12 +29,12 @@ Only styles of components that UnoCSS finds are made: by an import, a tag, or a 
 presets: asPresetVunor({ excludeComponents: ["as-config-dialog", "as-preset-dialog"] }),
 ```
 
-| Your app                                 | Exclude                                                                                                                                                                                                                                                 |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| never opens the dialogs of a table       | `as-config-dialog`, `as-filter-dialog`, `as-preset-dialog`, `as-action-form-dialog`, `as-group-rows-dialog`: about a quarter of the styles of a table                                                                                                   |
-| shows its own list in `<AsTableRoot>`    | these four, and of `as-table-header-cell`, `as-table-cell-value`, `as-row-actions`, `as-column-menu`, `as-filter-field`, `as-filter-input`, `as-cell-array`, `as-cell-date`, `as-cell-json`, `as-cell-number`, `as-cell-union` those that no page shows |
-| has cells of its own in `<AsTable>`      | the replaced `as-cell-…`; keep `as-table-cell-value` and `as-row-actions`                                                                                                                                                                               |
-| has workflows with few kinds of fields   | the fields that no form shows: `as-array`, `as-union`, `as-tuple`, `as-ref`, … A shorter `types` map does not do it: `<AsWfForm>` brings the styles of all fields                                                                                       |
-| replaced a built-in component everywhere | that component                                                                                                                                                                                                                                          |
+| Your app                                 | Exclude                                                                                                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| never opens the dialogs of a table       | `as-config-dialog`, `as-filter-dialog`, `as-preset-dialog`, `as-action-form-dialog`: more than half of the styles of a table                                      |
+| shows its own list in `<AsTableRoot>`    | the same dialogs: the styles of the cells and the header go with them                                                                                             |
+| has cells of its own in `<AsTable>`      | the replaced `as-cell-…`; keep `as-table-cell-value` and `as-row-actions`                                                                                         |
+| has workflows with few kinds of fields   | the fields that no form shows: `as-array`, `as-union`, `as-tuple`, `as-ref`, … A shorter `types` map does not do it: `<AsWfForm>` brings the styles of all fields |
+| replaced a built-in component everywhere | that component                                                                                                                                                    |
 
 Keep `as-confirm-dialog`: actions with a question use it. The names are typed (`AsComponentName`). The pre-built stylesheets cannot be reduced: take the one for your package ([prebuilt-css.md](../../atscript-ui-styles/references/prebuilt-css.md)).

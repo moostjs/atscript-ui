@@ -173,11 +173,13 @@ The second form helps in a test runner or a dev server that would load the whole
 
 With [UnoCSS](https://unocss.dev) in your [setup](./installation#unocss), only the styles of components that you use are generated. A component counts as used when one of these stands in a file that UnoCSS reads:
 
-- an import of it, by name or by its file
-- its tag, `<AsForm>`
+- its name, such as `AsForm` in an import, in a tag or in `Forms.AsForm`
+- its tag with dashes, `<as-form>`, or its file, `"@atscript/vue-form/as-form"`
 - a call of `createDefaultTypes()`, `createDefaultCellTypes()` or `createDefaultControls()`
 
-A component brings the styles of all that it may show. `<AsTableRoot>` brings those of its dialogs, although their code loads later: the stylesheet is finished before anybody opens one.
+A component brings the styles of all that it may show. `<AsTableRoot>` brings those of its dialogs, although their code loads later: the stylesheet is finished before anybody opens one. Charts, tiles, the table with totals and the export have theirs only in an app that names them.
+
+`import * as Tables from "…"`, `export * from "…"` and `import("…")` of a whole package do not say what you use, so they bring the styles of all its components. For a table that is a third more. Name what you need, or import its file: `import("@atscript/vue-table/as-chart")`.
 
 The [pre-built files](/styling/prebuilt-css) cannot be reduced this way.
 
@@ -204,13 +206,13 @@ export default defineConfig({
 
 The names are those of the components, with dashes; your editor completes them. What only an excluded component would show goes too. What another one still shows stays.
 
-| Your app                                          | Exclude                                                                                                                                                                                                                                                         |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| never opens the dialogs of a table                | `as-config-dialog`, `as-filter-dialog`, `as-preset-dialog`, `as-action-form-dialog`, `as-group-rows-dialog`: about a quarter of the styles of a table                                                                                                           |
-| shows its own list or cards in `<AsTableRoot>`    | these dialogs, and `as-table-header-cell`, `as-table-cell-value`, `as-row-actions`, `as-column-menu`, `as-filter-field`, `as-filter-input`, `as-cell-array`, `as-cell-date`, `as-cell-json`, `as-cell-number`, `as-cell-union`, as far as you show none of them |
-| has its own cells in `<AsTable>`                  | the `as-cell-…` names that you replaced. Keep `as-table-cell-value` and `as-row-actions`, unless you replaced them too                                                                                                                                          |
-| has workflows whose forms use few kinds of fields | the fields that no form shows, such as `as-array`, `as-union`, `as-tuple`, `as-ref`                                                                                                                                                                             |
-| replaced a built-in component everywhere          | that component, such as `as-input` or `as-filter-dialog`                                                                                                                                                                                                        |
+| Your app                                          | Exclude                                                                                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| never opens the dialogs of a table                | `as-config-dialog`, `as-filter-dialog`, `as-preset-dialog`, `as-action-form-dialog`: more than half of the styles of a table |
+| shows its own list or cards in `<AsTableRoot>`    | the same dialogs. The styles of the cells and the header go with them                                                        |
+| has its own cells in `<AsTable>`                  | the `as-cell-…` names that you replaced. Keep `as-table-cell-value` and `as-row-actions`, unless you replaced them too       |
+| has workflows whose forms use few kinds of fields | the fields that no form shows, such as `as-array`, `as-union`, `as-tuple`, `as-ref`                                          |
+| replaced a built-in component everywhere          | that component, such as `as-input` or `as-filter-dialog`                                                                     |
 
 Keep `as-confirm-dialog`: actions with a question use it.
 
