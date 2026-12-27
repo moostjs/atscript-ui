@@ -173,6 +173,12 @@ export const asksFor = {
 export const routeOf = (isIt: (url: string) => boolean) => (url: URL) =>
   url.pathname.startsWith("/api/") && isIt(decodeURIComponent(url.href));
 
+/** The demo itself says of an answer 5xx in a dialog; it goes away by itself in this test. */
+export const dismissServerErrors = (page: Page): Promise<void> => {
+  const dialog = page.getByRole("dialog").filter({ hasText: "Server error" });
+  return page.addLocatorHandler(dialog, () => dialog.getByText("Dismiss").click());
+};
+
 /** The requests of the page to its API from now on, as they can be read. */
 export function requestsOf(page: Page): string[] {
   const urls: string[] = [];

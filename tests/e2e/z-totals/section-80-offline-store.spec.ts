@@ -7,6 +7,7 @@ import { type BrowserContext, expect, type Page, test } from "../fixtures";
 import { authFileFor, commitPillInput, type DemoRole, gotoTable, pillByLabel } from "../helpers";
 import {
   asksFor,
+  dismissServerErrors,
   gotoSales,
   groupsAt,
   kpis,
@@ -168,15 +169,16 @@ test("80.3 totals: tiles, charts and groups for a filter that was never asked, a
   await online.context.close();
 });
 
-for (const [name, isIt, isOffline] of [
-  ["everything", () => true, true],
-  ["the key figures alone", asksFor.tiles, false],
+for (const [name, isIt] of [
+  ["everything", () => true],
+  ["the key figures alone", asksFor.tiles],
 ] as const) {
   test(`80.6 a proxy answers 502 to ${name}: the numbers of the device, and few requests`, async ({
     browser,
   }) => {
     test.setTimeout(60_000);
     const { context, page } = await open(browser, "admin");
+    await dismissServerErrors(page);
     await gotoSales(page);
     await kept(page, "sales", "shippingCost");
     await kept(page, "sales", "meta");
@@ -188,17 +190,16 @@ for (const [name, isIt, isOffline] of [
     await refresh.click();
     await page.waitForTimeout(15_000);
     test.info().annotations.push({ type: "requests", description: String(asked.length) });
-    // Once for each part. Offline, the question after 0, 2 and 7 seconds.
-    expect(asked.length).toBeLessThan(18);
+    // Once for each part, then the question, or the key figures and the question, after 2 and 7 s.
+    expect(asked.length).toBeLessThan(22);
     await expect(page.locator(".as-offline-note")).toHaveCount(1);
     await expect(noteText(page)).toHaveText(NOTE);
     expect(await kpis(page).locator(".as-kpi").allInnerTexts()).toEqual(tiles);
     await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 
     await context.unroute(bad);
-    // A part that failed alone comes with the next refresh.
-    if (!isOffline) await refresh.click();
-    await expect(page.locator(".as-offline-note")).toHaveCount(0, { timeout: 15_000 });
+    // By itself, after the next pause.
+    await expect(page.locator(".as-offline-note")).toHaveCount(0, { timeout: 25_000 });
     await settled(page);
     await context.close();
   });

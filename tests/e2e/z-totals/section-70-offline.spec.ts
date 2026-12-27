@@ -18,6 +18,7 @@ import {
   gotoSales,
   groupsAt,
   asksFor,
+  dismissServerErrors,
   kpis,
   requestsOf,
   routeOf,
@@ -274,6 +275,7 @@ for (const [part, gone] of [
       part === "tiles"
         ? kpis(page)
         : page.getByTestId("sales-page").getByTestId("sales-chart-country");
+    await dismissServerErrors(page);
     const isIt = routeOf(asksFor[part]);
     await page.route(isIt, (route) =>
       part === "tiles" ? route.fulfill({ status: 502, body: "Bad gateway" }) : route.abort(),
