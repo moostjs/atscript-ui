@@ -38,7 +38,7 @@ for (const width of [1280, 1024, 768]) {
     await gotoSales(page);
     const dialog = await openConfigDialog(page, "groups");
     const rows = chosen(dialog);
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(7);
     for (const size of [13, 14, 16, 18, 20]) {
       await setTextSize(page, size);
       for (const row of await rows.all()) expect(await emWide(nameIn(row))).toBeGreaterThan(4.4);
@@ -56,9 +56,11 @@ test("66.2 a long name takes one line and ends with …, the mouse shows it in f
   await gotoSales(page);
   await setTextSize(page, 16);
   const dialog = await openConfigDialog(page, "groups");
-  const row = chosen(dialog).last();
+  // Totals alone: it has no columns to speak of.
+  await expect(dialog).toHaveAccessibleDescription(/^Choose the groups and totals/u);
+  const row = chosen(dialog).filter({ hasText: "Revenue" });
   const height = (await row.boundingBox())!.height;
-  const long = "Rows of all sales with and without a discount";
+  const long = "Revenue of all sales with and without a discount";
   await nameIn(row).evaluate((el, text) => (el.textContent = text), long);
   expect((await row.boundingBox())!.height).toBe(height);
   expect(await isCut(nameIn(row))).toBe(true);
@@ -152,3 +154,31 @@ for (const [name, options] of Object.entries(SCREENS)) {
     });
   });
 }
+
+test("66.7 what the browser draws in a control is dark in dark mode, whatever the page says", async ({
+  page,
+}) => {
+  await page.goto("/forms-demo/dates");
+  await page.addStyleTag({ content: ":root { color-scheme: normal !important }" });
+  const date = page.locator("input[type=date]").first();
+  const scheme = () => date.evaluate((el) => getComputedStyle(el).colorScheme);
+  await page.evaluate(() => document.documentElement.classList.remove("dark"));
+  expect(await scheme()).toBe("normal");
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  expect(await scheme()).toBe("dark");
+});
+
+test("66.8 a number with an error keeps its red border under the mouse", async ({ page }) => {
+  await page.goto("/forms-demo/measurements");
+  await page.locator("form button[type=submit]").first().click();
+  for (const kind of [".as-number", ".as-decimal"]) {
+    const field = page.locator(`${kind}.error`).first();
+    const border = () => field.evaluate((el) => getComputedStyle(el).borderTopColor);
+    await expect(field).toBeVisible();
+    await page.mouse.move(0, 0);
+    const red = await border();
+    await field.hover();
+    await page.waitForTimeout(250);
+    expect(await border(), kind).toBe(red);
+  }
+});

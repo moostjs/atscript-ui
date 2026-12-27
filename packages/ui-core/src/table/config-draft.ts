@@ -47,9 +47,7 @@ export interface ConfigDraft extends Unit {
 
 /** What the settings dialog is for, as the code of a UI text: totals alone have no columns. */
 export const configDescription = (tabs: readonly ConfigTab[]): string =>
-  tabs.includes("columns")
-    ? "UI_TABLE_SETTINGS_DESCRIPTION"
-    : "UI_TABLE_SETTINGS_TOTALS_DESCRIPTION";
+  tabs.includes("columns") ? "UI_TABLE_SETTINGS_DESCRIPTION" : "UI_GROUP_SETTINGS_DESCRIPTION";
 
 export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
   const columnsNow = () => [...state.columnNames.value];

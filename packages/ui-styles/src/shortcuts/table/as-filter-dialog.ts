@@ -70,7 +70,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-condition-row": {
     "": "grid grid-cols-[11.5em_minmax(0,1fr)_minmax(var(--v-fingertip-xs),auto)] gap-$s items-center",
     // On a phone the value has a line of its own.
-    [narrower(27)]:
+    [narrower(25)]:
       "grid-cols-[minmax(0,1fr)_minmax(var(--v-fingertip-xs),auto)] [&>:nth-child(2)]:row-start-2 [&>:nth-child(2)]:col-span-2",
   },
   "as-filter-condition-select": `scope-primary layer-0 i8-bare h-fingertip-m px-$s pr-[1.75em] min-w-0 cursor-pointer appearance-none ${nativeDark}`,

@@ -134,8 +134,6 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_TABLE_SETTINGS: "Table Settings",
   UI_TABLE_SETTINGS_DESCRIPTION:
     "Choose which columns are visible, which fields appear in the filter bar, and the sort order of the table.",
-  UI_TABLE_SETTINGS_TOTALS_DESCRIPTION:
-    "Choose the groups and totals of the table, and which fields appear in the filter bar.",
   UI_TABLE_COLUMNS: "Columns",
   UI_TABLE_FILTERS: "Filters",
   UI_TABLE_SORTERS: "Sorters",
@@ -169,6 +167,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_GROUP_ADD: "Add group",
   /** The name of the bar and of its tab in the settings. */
   UI_GROUP_SETTINGS: "Groups and totals",
+  UI_GROUP_SETTINGS_DESCRIPTION:
+    "Choose the groups and totals of the table, and which fields appear in the filter bar.",
   /** Above the fields that can be added in the settings. */
   UI_GROUP_ADD_LEVEL: "Add a level",
   UI_GROUP_ADD_TOTAL: "Add a total",

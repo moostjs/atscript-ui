@@ -44,7 +44,7 @@ export const asPageShortcuts = defineShortcuts({
   // Two charts side by side, below each other where they would get too narrow for their texts. Those
   // of one line are equally high.
   "as-page-charts": {
-    "": "grid gap-$m min-w-0 max-md:grid-cols-1 grid-cols-[repeat(auto-fit,minmax(min(100%,max(17em,50%_-_2em)),1fr))]",
+    "": "grid gap-$m min-w-0 max-md:grid-cols-1 grid-cols-[repeat(auto-fill,minmax(min(100%,max(17em,50%_-_2em)),1fr))]",
     // Without their frames more room keeps them apart.
     "[&:is(.as-no-card,.as-no-card_*)]:": "gap-x-$xl gap-y-$l",
   },

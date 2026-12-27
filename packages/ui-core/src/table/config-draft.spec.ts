@@ -23,7 +23,7 @@ it("a dialog without the tab of the columns does not speak of them", () => {
   expect(configDescription(["columns", "filters", "sorters"])).toBe(
     "UI_TABLE_SETTINGS_DESCRIPTION",
   );
-  expect(configDescription(["groups", "filters"])).toBe("UI_TABLE_SETTINGS_TOTALS_DESCRIPTION");
+  expect(configDescription(["groups", "filters"])).toBe("UI_GROUP_SETTINGS_DESCRIPTION");
 });
 
 describe("createConfigDraft", () => {
