@@ -4,6 +4,7 @@ import {
   type AsComponentName,
   componentClasses,
   componentCompanions,
+  componentPackages,
   helperAliases,
 } from "./generated/component-classes";
 import { kebabize } from "./kebab";
@@ -28,6 +29,13 @@ export interface AsExtractorOptions {
   excludeComponents?: AsComponentName[];
 }
 
+const OUR_PACKAGE = String.raw`["'\x60]@atscript/(?:vue|react)-(form|table|wf|aooth)["'\x60]`;
+const WHOLE_PACKAGE = [
+  String.raw`(?:import|export)\s*\*\s*(?:as\s+[\w$]+\s*)?from\s*${OUR_PACKAGE}`,
+  // Not in a type, `import("…").AsKpi` or `typeof import("…")`: there is a name, or nothing to show.
+  String.raw`(?<!typeof\s|[.\w$])(?:import|require)\s*\((?:\s|/\*[^*]*\*/)*${OUR_PACKAGE}(?!\s*,?\s*\)\s*(?:\[|\.\s*(?!then\b|catch\b|finally\b)))`,
+].map((source) => new RegExp(source, "g"));
+
 export function createAsExtractor(opts: AsExtractorOptions = {}): Extractor {
   const exclude = new Set<string>(opts.excludeComponents ?? []);
   const helperNames = Object.keys(helperAliases);
@@ -44,11 +52,11 @@ export function createAsExtractor(opts: AsExtractorOptions = {}): Extractor {
       if (!code) return undefined;
 
       // Cheap short-circuit: if none of the discriminating substrings are
-      // present, no pattern can match. Saves five regex passes on the typical
+      // present, no pattern can match. Saves the regex passes on the typical
       // module that has nothing to do with atscript.
       if (
         !code.includes("@atscript/") &&
-        !code.includes("<As") &&
+        !/(?<![\w$])As[A-Z]/.test(code) &&
         !code.includes("<as-") &&
         !helperNames.some((name) => code.includes(name))
       ) {
@@ -69,17 +77,20 @@ export function createAsExtractor(opts: AsExtractorOptions = {}): Extractor {
       ))
         addClassesFor(name);
 
-      for (const [, names] of code.matchAll(
-        /import\s*(?:type\s*)?\{([^}]+)\}\s*from\s*['"]@atscript\/(?:vue|react)-(?:form|table|wf|aooth)['"]/g,
-      )) {
-        for (const ident of names.split(",")) {
-          const name = ident.trim().split(/\s+as\s+/)[0];
-          if (/^As[A-Z]/.test(name)) addClassesFor(kebabize(name));
+      // By name wherever it stands: an import, also of a list of the app that has it from us, a
+      // tag, `Tables.AsTable`, `const { AsTable } = await import("…")`. Other names have no classes.
+      for (const [name] of code.matchAll(/(?<![\w$])As[A-Z]\w*/g)) addClassesFor(kebabize(name));
+
+      // `import * as Tables`, `export *` and `import("…")` do not say which: all of the package.
+      for (const pattern of WHOLE_PACKAGE) {
+        for (const [, pkg] of code.matchAll(pattern)) {
+          for (const name of Object.keys(componentPackages)) {
+            if (componentPackages[name] === pkg) addClassesFor(name);
+          }
         }
       }
 
-      for (const [, name] of code.matchAll(/<(as-[\w-]+|As[A-Z][\w]*)/g))
-        addClassesFor(name.startsWith("As") ? kebabize(name) : name);
+      for (const [, name] of code.matchAll(/<(as-[\w-]+)/g)) addClassesFor(name);
 
       if (helperPattern) {
         for (const [, helper] of code.matchAll(helperPattern)) {

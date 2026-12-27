@@ -3,6 +3,7 @@ import type { AggregateQuery, FilterExpr } from "@uniqu/core";
 import { describe, expect, it } from "vitest";
 import { mockColumn } from "../__tests__/helpers";
 import {
+  canReverse,
   loadTotals,
   planTotals,
   totalSortIssue,
@@ -160,6 +161,54 @@ describe("totalSortIssue", () => {
     const sort = { total: REVENUE, direction: "desc" as const };
     const { first } = planTotals(source, input({ totals: [REVENUE], by: { field: "city" }, sort }));
     expect(first!.controls.$sort).toEqual({ city: 1 });
+  });
+});
+
+describe("canReverse", () => {
+  /** Groups `0`, `1`, … with these totals of `field`; a list for several currencies. */
+  const can = (values: unknown[], field = "revenue", fn: "sum" | "min" | "count" = "sum") => {
+    const total = { fn, field };
+    const groups = values.map((value, i) => ({
+      path: [{ field: "city", value: String(i) }],
+      totals: {
+        [`${fn}(${field})`]: (Array.isArray(value) ? value : [value]).map((one) => ({
+          value: one,
+        })),
+      },
+    }));
+    return canReverse(source, groups, total);
+  };
+  const named = (...values: unknown[]) =>
+    canReverse(
+      source,
+      values.map((value) => ({ path: [{ field: "city", value }], totals: {} })),
+    );
+
+  it("by the group: not with one that has no value", () => {
+    expect(named("Ulm", "Bonn", "")).toBe(true);
+    expect(named(2, 1, 0)).toBe(true);
+    expect(named(false, true)).toBe(true);
+    expect(named("Ulm", null)).toBe(false);
+    expect(named(undefined, "Ulm")).toBe(false);
+  });
+
+  it("by a total: only by numbers, each of which stands once", () => {
+    expect(can(["10", "9.5", "-9.5", "0"])).toBe(true);
+    expect(can([3, 2.5, 1, 0], "a_b")).toBe(true);
+    expect(can([3, 2, 1], "*", "count")).toBe(true);
+    expect(can([3, 2, 2], "*", "count")).toBe(false);
+    expect(can(["9.50", "9.5"])).toBe(false);
+    expect(can(["0", "-0.0"])).toBe(false);
+    expect(can([0, -0], "a_b")).toBe(false);
+    expect(can(["1", null])).toBe(false);
+    expect(can([["1", "2"], "3"])).toBe(false);
+    expect(can([[], "3"])).toBe(false);
+    // `Ulm` and `ulm` are equal in some databases.
+    expect(can(["Ulm", "ulm"], "city", "min")).toBe(false);
+  });
+
+  it("what is alone has no order", () => {
+    expect([named(), named(null), can([null])]).toEqual([true, true, true]);
   });
 });
 

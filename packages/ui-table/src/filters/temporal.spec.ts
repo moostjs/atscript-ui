@@ -4,6 +4,7 @@ import {
   resolveTemporalPeriod,
   temporalKind,
   temporalShortcuts,
+  wallTimeOf,
   zonedWallTimeToEpoch,
 } from "./temporal";
 
@@ -242,5 +243,57 @@ describe("temporalInputValue", () => {
     );
     expect(temporalInputValue("2026-10-05T14:30", "day", BERLIN)).toBe("2026-10-05");
     expect(temporalInputValue("nope", "day")).toBeUndefined();
+  });
+});
+
+describe("wallTimeOf", () => {
+  const ZONES = ["Europe/Berlin", "America/St_Johns", "Australia/Lord_Howe", "Asia/Gaza", "UTC"];
+  const clockIn = (timeZone: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+    });
+  const read = (format: Intl.DateTimeFormat, at: number) =>
+    Object.fromEntries(format.formatToParts(at).map(({ type, value }) => [type, Number(value)]));
+
+  it.each(ZONES)("reads the clock of %s at every hour of a year, and at each change", (zone) => {
+    const format = clockIn(zone);
+    let changes = 0;
+    let before: number | undefined;
+    const check = (at: number) => {
+      const { year, month, day, hour, minute } = read(format, at);
+      expect(wallTimeOf(at, zone), new Date(at).toISOString()).toEqual({
+        y: year,
+        m: month,
+        d: day,
+        h: hour,
+        mi: minute,
+        s: 0,
+      });
+      return Date.UTC(year!, month! - 1, day, hour, minute) - at;
+    };
+    const HOUR = 3_600_000;
+    for (let at = Date.UTC(2026, 0, 1); at < Date.UTC(2027, 0, 1); at += HOUR) {
+      const offset = check(at);
+      if (before !== undefined && offset !== before) {
+        changes++;
+        for (let minute = -60; minute <= 60; minute++) check(at + minute * 60_000);
+      }
+      before = offset;
+    }
+    expect(changes > 0).toBe(zone !== "UTC");
+  });
+
+  it("asks the slow formatter once for the moments of a day", () => {
+    const asked = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts");
+    const day = Date.UTC(2031, 6, 1);
+    for (let i = 0; i < 1000; i++) wallTimeOf(day + i * 86_000, "Europe/Vienna");
+    expect(asked.mock.calls.length).toBeLessThanOrEqual(2);
+    asked.mockRestore();
   });
 });

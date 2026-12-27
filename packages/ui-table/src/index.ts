@@ -310,7 +310,7 @@ export { partText, sumOfValues } from "./grouping/chart-shapes";
 /** @internal Shared with `@atscript/ui-core`. */
 export { changeText, totalMeasure } from "./grouping/group-text";
 /** @internal Shared with `@atscript/ui-core`. */
-export { onlyValueOf } from "./grouping/totals-query";
+export { canReverse, onlyValueOf } from "./grouping/totals-query";
 /** @internal Shared with `@atscript/ui-core`. */
 export { chartNumber } from "./grouping/chart-scale";
 /** @internal Shared with `@atscript/ui-core`. */

@@ -1,5 +1,6 @@
 import { stableValueKey, type ColumnDef } from "@atscript/ui";
 import {
+  canReverse,
   groupFilter,
   groupKey,
   levelKey,
@@ -14,7 +15,14 @@ import {
   type TotalsGroup,
   type TotalSortIssue,
 } from "@atscript/ui-table";
-import { computed, ref, type ComputedRef, type Unit } from "../../reactivity";
+import {
+  computed,
+  createKeepSame,
+  ref,
+  saysSame,
+  type ComputedRef,
+  type Unit,
+} from "../../reactivity";
 import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
 import { createGroupLinks, type LinkOfGroup } from "./group-links";
@@ -131,7 +139,10 @@ export interface TotalHeader extends TotalRow {
  */
 export interface TableGroups<R extends TableGroupsOrSingleRow = TableGroupsRow>
   extends Unit, SearchNotePart {
-  /** What there is to see, from the top: a flat list. Empty while `error` is there. */
+  /**
+   * What there is to see, from the top: a flat list, each row the same object while it says the
+   * same. Empty while `error` is there.
+   */
   rows: ComputedRef<R[]>;
   /**
    * The totals over all rows, in the order of `totals`; `null` before they are loaded, with an
@@ -263,6 +274,7 @@ interface Level {
 }
 
 const TOP = groupKey([]);
+const keyOf = ({ key }: { key: string }) => key;
 
 function drop(level: Level | undefined): void {
   level?.load?.abort.abort();
@@ -344,14 +356,17 @@ export function createTableGroups(
     const grouping = state.grouping.value;
     if (!grouping) return null;
     const { by, totals, sort } = grouping;
-    const what = JSON.stringify([totals.map(totalKey).toSorted(), sort]);
-    return { by, totals, sort, what, keys: by.map(levelKey) };
+    const sortedBy = sort?.total && totalKey(sort.total);
+    const what = JSON.stringify([totals.map(totalKey).toSorted(), sortedBy]);
+    const direction = sort?.direction ?? "asc";
+    return { by, totals, sort, direction, what, keys: by.map(levelKey) };
   });
 
-  function signatureOf(depth: number): string {
+  function signatureOf(depth: number, direction = plan.value!.direction): string {
     const { by, keys, what } = plan.value!;
     const hasPeriod = by.slice(0, depth + 1).some((level) => level.period);
-    return [round!.signature, hasPeriod ? round!.clockKey : "", what, keys[depth]].join(" ");
+    const clock = hasPeriod ? round!.clockKey : "";
+    return [round!.signature, clock, what, keys[depth], direction].join(" ");
   }
 
   /** A silent refresh shows where there are no numbers yet that could stay. */
@@ -360,7 +375,7 @@ export function createTableGroups(
   /** Whether the user waits for the numbers of a level. */
   function isOutdated(level: Level): boolean {
     if (!round || grouped.isHeld.value || isSilent(level)) return false;
-    return level.signature !== signatureOf(level.path.length);
+    return level.signature !== signatureOf(level.path.length) && !canTurn(level);
   }
 
   /** The level in a group, if it is the one the grouping has there. */
@@ -401,7 +416,10 @@ export function createTableGroups(
     for (const [key, level] of levels) {
       const depth = level.path.length;
       if (visible.has(level)) continue;
-      if (next && levelIn(key, depth) && level.signature === signatureOf(depth)) continue;
+      if (next && levelIn(key, depth)) {
+        turn(level);
+        if (level.signature === signatureOf(depth)) continue;
+      }
       drop(level);
       levels.delete(key);
     }
@@ -461,6 +479,7 @@ export function createTableGroups(
         levels.set(at, level);
       }
       const signature = signatureOf(depth);
+      turn(level);
       if (level.signature !== signature) {
         if (level.load?.signature !== signature) load(level, signature);
         if (level.signature !== signature) return;
@@ -482,6 +501,26 @@ export function createTableGroups(
     if (!total) return false;
     const place = { scope: round!.scope, parent, settled: line.settled(round!) };
     return totalSortIssue(state.tableDef.value!, total, place) !== undefined;
+  }
+
+  /**
+   * Where only the direction is another one and all groups are there, they are the answer of the
+   * server the other way round: nothing is asked for.
+   */
+  function canTurn(level: Level): boolean {
+    const { sort, direction } = plan.value!;
+    if (level.more || level.error) return false;
+    const before = signatureOf(level.path.length, direction === "asc" ? "desc" : "asc");
+    if (level.signature !== before) return false;
+    // Sorted by the group in place of the total, in both directions.
+    if (needsLine(level.path) || level.unsettledFor === level.signature) return false;
+    const groups = level.groups.map(({ group }) => group);
+    return canReverse(state.tableDef.value!, groups, sort?.total);
+  }
+  function turn(level: Level): void {
+    if (!canTurn(level)) return;
+    level.groups.reverse();
+    level.signature = signatureOf(level.path.length);
   }
 
   /** A refresh or a sort does not take back the "more" of the user; another filter does. */
@@ -571,7 +610,9 @@ export function createTableGroups(
 
   const rounds = createRounds(state, {
     also: () =>
-      plan.value ? JSON.stringify([plan.value.what, plan.value.keys, singles.key()]) : "",
+      plan.value
+        ? JSON.stringify([plan.value.what, plan.value.direction, plan.value.keys, singles.key()])
+        : "",
     isAwaited: () => all.loading.value || visibleLevels().some(isOutdated),
     run,
     drop() {
@@ -617,6 +658,13 @@ export function createTableGroups(
     return all.totals.value.length > 0 && all.rows.value.length === 0;
   });
 
+  /** One group that opens changes no other row, so a component of another one renders nothing. */
+  const keepRows = createKeepSame<TableGroupsOrSingleRow>(keyOf, {
+    same: { path: saysSame, cells: saysSame, facts: saysSame } as object,
+  });
+  const keepTotals = createKeepSame<TotalHeader>(keyOf, {
+    same: { fns: saysSame, previous: saysSame, next: saysSame } as object,
+  });
   const rows = computed(() => {
     void version.value;
     const out: TableGroupsOrSingleRow[] = [];
@@ -672,7 +720,7 @@ export function createTableGroups(
       }
     };
     visit(TOP, 0, "");
-    return out;
+    return keepRows(out);
   });
 
   const note = computed(() => {
@@ -718,6 +766,8 @@ export function createTableGroups(
   const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
 
   function rowsOf(path: readonly GroupStep[]): SelectionQuery {
+    // Another filter may leave all rows as they are.
+    void version.value;
     const { scope, clock } = round ?? { scope: grouped.scope(), clock: grouped.clock.value };
     const filter = mergeFilters(scope.filter, groupFilter(path, clock));
     return { ...scope, ...(filter && { filter }) };
@@ -736,11 +786,13 @@ export function createTableGroups(
       return { cells, isTall: linesOf(cells) > TALL };
     }),
     totals: computed(() =>
-      lists.totals.rows.value.map((info) => {
-        const issue = sortIssueOf(info.total);
-        const reason = texts.sortIssue(issue);
-        return { ...info, direction: directionOf(info.total), issue, reason };
-      }),
+      keepTotals(
+        lists.totals.rows.value.map((info) => {
+          const issue = sortIssueOf(info.total);
+          const reason = texts.sortIssue(issue);
+          return { ...info, direction: directionOf(info.total), issue, reason };
+        }),
+      ),
     ),
     depth: computed(() => plan.value?.by.length ?? 0),
     groupDirection: computed(() => directionOf()),

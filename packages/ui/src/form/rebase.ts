@@ -6,13 +6,13 @@ import {
   type FormDiffOptions,
   type FormFieldChange,
   buildFormDiff,
-  deepEqual,
   matchRows,
   rowKey,
   rowKeyProps,
 } from "./diff";
 import { visitRefAmounts, withDigits } from "./amount";
 import { deepClone } from "./clone";
+import { deepEqual } from "./deep-equal";
 import { isPathDirty } from "./dirty";
 import { resolveOriginalProp } from "./create-form-def";
 import { deleteByPath, getByPath, isPlainObject, setByPath } from "./path-utils";

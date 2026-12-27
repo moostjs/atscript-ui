@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { enableAutoUnmount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { defineComponent, h, nextTick, ref, shallowRef } from "vue";
 import { createColumnHandlers } from "@atscript/ui-core/table";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
 import AsKpis from "../components/as-kpis.vue";
+import AsGroupLine from "../components/internal/as-group-line.vue";
+import AsGroupSingleRow from "../components/internal/as-group-single-row.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import type { ReactiveTableState, TAsTableControls } from "../types";
 import {
@@ -705,6 +707,118 @@ describe("the slots", () => {
       slots: { empty: ({ hasActiveFilters }: any) => `nothing ${hasActiveFilters}` },
     });
     expect(wrapper.get(".as-table-empty").text()).toBe("nothing false");
+  });
+});
+
+describe("a row renders alone", () => {
+  const inside = { groupRows: "inside" };
+  const shownRows = (wrapper: VueWrapper) =>
+    wrapper.findAllComponents(AsGroupSingleRow).map((one) => (one.props() as { row: object }).row);
+  /** What stands in the rows is what they would render now. */
+  async function expectFresh(wrapper: VueWrapper) {
+    const before = wrapper.get("tbody").html();
+    for (const row of wrapper.findAllComponents(AsGroupLine)) row.vm.$forceUpdate();
+    for (const row of wrapper.findAllComponents(AsGroupSingleRow)) row.vm.$forceUpdate();
+    await nextTick();
+    expect(wrapper.get("tbody").html()).toBe(before);
+  }
+
+  it("a group that opens or closes renders no other, and a refresh with the same numbers none", async () => {
+    const group = vi.fn(({ text }: any) => text);
+    const { wrapper, state } = await setup(byCountry, { slots: { group } });
+    const rendered = () => new Set(group.mock.calls.splice(0).map(([{ text }]) => text));
+    rendered();
+    await press(wrapper.element, "DE");
+    expect(rendered()).toEqual(new Set(["DE", "shop", "web"]));
+    await press(wrapper.element, "FR");
+    expect(rendered()).toEqual(new Set(["FR", "shop", "web"]));
+    await press(wrapper.element, "DE");
+    expect(rendered()).toEqual(new Set(["DE"]));
+    await expectFresh(wrapper);
+    rendered();
+    const asked = sales.aggregate.mock.calls.length;
+    state.query({ silent: true });
+    await settle();
+    expect(sales.aggregate.mock.calls.length).toBeGreaterThan(asked);
+    expect(rendered()).toEqual(new Set());
+  });
+
+  it("rows below a group stay open, and as they are, while another one opens", async () => {
+    const { wrapper } = await setup(
+      { by: ["channel"], totals: [REVENUE, COUNT] },
+      { props: inside },
+    );
+    await press(wrapper.element, "web");
+    const shown = lines(wrapper);
+    const first = shownRows(wrapper);
+    expect(first).toHaveLength(5);
+    await press(wrapper.element, "shop");
+    const now = shownRows(wrapper);
+    expect(now).toHaveLength(10);
+    expect(first.every((row) => now.includes(row))).toBe(true);
+    expect(lines(wrapper)).toEqual(expect.arrayContaining(shown));
+    await expectFresh(wrapper);
+    await press(wrapper.element, "shop");
+    expect(lines(wrapper)).toEqual(shown);
+  });
+
+  it("turned round, the groups move and render nothing", async () => {
+    // As a template has it: the same function when the page around the table renders again.
+    const group = Object.assign(
+      vi.fn(({ text }: any) => [h("b", text)]),
+      { _n: true },
+    );
+    const { wrapper, state } = await setup(
+      { by: ["channel"], totals: [COUNT] },
+      { slots: { group } },
+    );
+    const before = lines(wrapper);
+    group.mockClear();
+    state.grouping.value = { ...state.grouping.value!, sort: { direction: "desc" } };
+    await settle();
+    expect(lines(wrapper)).toEqual(before.toReversed());
+    expect(group).not.toHaveBeenCalled();
+    await expectFresh(wrapper);
+  });
+
+  it("the filter and the address of a group follow the table, also when no number changes", async () => {
+    const props = { groupRows: { open: "page", href: "/orders" } };
+    const rows = ({ text, filter, href }: any) => `${text} ${JSON.stringify(filter)} ${href}`;
+    const own = await setup({ by: ["channel"], totals: [COUNT] }, { props, slots: { rows } });
+    const link = await setup({ by: ["channel"], totals: [COUNT] }, { props });
+    for (const { wrapper, state } of [own, link]) {
+      const before = lines(wrapper);
+      // All rows have more.
+      state.filters.value = { score: [{ type: "gt", value: [-1000] }] };
+      await settle();
+      const numbers = (all: string[]) => all.map((line) => line.split("|").at(-1));
+      expect(numbers(lines(wrapper))).toEqual(numbers(before));
+      await expectFresh(wrapper);
+    }
+    expect(lines(own.wrapper).every((line) => line.includes("-1000"))).toBe(true);
+    const links = link.wrapper.findAll("tbody a").map((a) => a.attributes("href"));
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((href) => href!.includes("score>-1000"))).toBe(true);
+  });
+
+  it("follows a slot that is another function, comes or goes", async () => {
+    const slots = shallowRef<Record<string, unknown>>({});
+    const { wrapper } = mountSales(sales, { grouping: byCountry }, () =>
+      h(AsAnalyticalTable as never, null, slots.value as never),
+    );
+    await settle();
+    const de = () => lines(wrapper)[2];
+    expect(de()).toBe("DE|24");
+    slots.value = { group: ({ text }: any) => `<${text}>` };
+    await nextTick();
+    expect(de()).toBe("<DE>|24");
+    slots.value = { group: ({ text }: any) => `(${text})`, total: ({ text }: any) => `${text} x` };
+    await nextTick();
+    expect(de()).toBe("(DE)|24 x");
+    // One that gives nothing leaves our text.
+    slots.value = { group: () => [] };
+    await nextTick();
+    expect(de()).toBe("DE|24");
   });
 });
 

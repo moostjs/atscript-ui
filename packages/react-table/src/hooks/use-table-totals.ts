@@ -221,16 +221,8 @@ export function useTableGroups(
         state,
         () => live as TableGroupsOptions & { singleRows: SingleRowsOptions | null },
       );
-      const keepRows = createKeepSame<TableGroupsOrSingleRow>(keyOf, {
-        same: { path: saysSame, cells: saysSame, facts: saysSame } as object,
-      });
-      const keepTotals = createKeepSame<TotalHeader>(keyOf, {
-        same: { fns: saysSame, previous: saysSame, next: saysSame } as object,
-      });
       return {
         ...unit,
-        rows: computed(() => keepRows(unit.rows.value)),
-        totals: computed(() => keepTotals(unit.totals.value)),
         linkOf: createGroupLinks(state),
         openRow: (row: SingleRow, event: AsTableEvent) =>
           unit.openRow(

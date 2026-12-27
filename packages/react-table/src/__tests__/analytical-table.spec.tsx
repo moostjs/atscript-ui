@@ -179,6 +179,22 @@ describe("the header", () => {
   const headTexts = (root: ParentNode) => all(root, "thead th").map(textOf);
   const openMenu = (root: ParentNode, at: number) => click(head(root, at).querySelector("button"));
 
+  it("turned round, the groups move and render nothing", async () => {
+    const renderGroup = vi.fn(({ text }: { text: string }) => text);
+    const { container } = await page(await salesServer(), {
+      renderGroup,
+      table: { defaultGrouping: { by: ["channel"], totals: [COUNT] } },
+    });
+    const names = () => rowsOf(container).map((row) => textOf(row.querySelector("th")!));
+    const before = names();
+    await openMenu(container, 0);
+    renderGroup.mockClear();
+    await pick("Last to first");
+    await settle();
+    expect(names()).toEqual(before.toReversed());
+    expect(renderGroup).not.toHaveBeenCalled();
+  });
+
   it("sorts by a total or by the group", async () => {
     const { container } = await page(await salesServer());
     expect(sorts(container)).toEqual(["ascending", null, null]);

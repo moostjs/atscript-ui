@@ -1,7 +1,7 @@
 import type { FieldFilters, TableGroupingInput } from "@atscript/ui-table";
 import { totalKey } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import {
   bundlesOf,
   limitServer,
@@ -93,6 +93,42 @@ it("the focus of a group that is gone goes to the nearest one there is", async (
   expect(nearestGroup(rows.value, web)).toBe(rowOf(groups, "DE").key);
   expect(nearestGroup(rows.value.slice(3), web)).toBe(rowOf(groups, "FR").key);
   expect(nearestGroup([], web)).toBeUndefined();
+});
+
+describe("what says the same is the same object", () => {
+  it("the other rows while one opens or closes; the headers; all of it after a silent refresh", async () => {
+    const { state, groups, sent } = await setup({
+      by: ["country", "channel"],
+      totals: [COUNT, REVENUE],
+    });
+    const before = groups.rows.value;
+    const headers = groups.totals.value;
+    groups.toggle(rowOf(groups, "DE"));
+    await settle();
+    const open = groups.rows.value;
+    expect(open).toHaveLength(7);
+    expect(open.filter((row) => before.includes(row)).map((row) => (row as GroupRow).text)).toEqual(
+      ["empty", "(empty text)", "FR", "NL"],
+    );
+    expect(groups.totals.value).toBe(headers);
+    const asked = sent.length;
+    state.query({ silent: true });
+    await settle();
+    expect(sent.length).toBeGreaterThan(asked);
+    expect(groups.rows.value).toBe(open);
+  });
+
+  it("`filterOf` is followed also where no row changes", async () => {
+    const { state, groups } = await setup({ by: ["country"], totals: [COUNT] });
+    const [first] = groups.rows.value;
+    const filter = computed(() => JSON.stringify(groups.filterOf(first)));
+    expect(filter.value).not.toContain("-1000");
+    state.filters.value = { score: [{ type: "gt", value: [-1000] }] };
+    state.query();
+    await settle();
+    expect(groups.rows.value[0]).toMatchObject({ key: first!.key, outdated: false });
+    expect(filter.value).toContain("-1000");
+  });
 });
 
 describe("the levels of a table with totals", () => {

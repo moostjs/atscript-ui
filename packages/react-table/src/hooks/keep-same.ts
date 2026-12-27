@@ -1,66 +1,18 @@
 import { keep, remember, saysSame } from "@atscript/react-form/internal";
-import { computed, shallowRef, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
-import { arraysEqual, type LocalRowAction, type RowActionsConfig } from "@atscript/ui-table";
+import {
+  computed,
+  createKeepSame,
+  keepItems,
+  shallowRef,
+  type ComputedRef,
+  type KeepOptions,
+  type Ref,
+} from "@atscript/ui-core/reactivity";
+import type { LocalRowAction, RowActionsConfig } from "@atscript/ui-table";
 import type { AsRow } from "./table-types";
 import type { AsRowAttributes, AsRowView } from "./use-as-grid";
 
-interface KeepOptions<T> {
-  /** How properties are compared that are made anew each time; the others are by identity. */
-  same?: { [K in keyof T]?: (before: T[K], next: T[K]) => boolean };
-  /** What becomes of an item that says something else than before. */
-  onNew?: (item: T) => T;
-  /** `before` stays in the place of `next`. */
-  onKept?: (before: T, next: T) => void;
-}
-
-/**
- * For a list made anew at each change: an item that says the same as before is the same object
- * again, and so is a list of the same items. A memoized component then skips what did not change.
- */
-export function createKeepSame<T extends object>(
-  keyOf: (item: T) => unknown,
-  options?: KeepOptions<T>,
-): (next: T[]) => T[] {
-  let last: T[] = [];
-  return (next) => (last = keepItems(last, next, keyOf, options));
-}
-
-function keepItems<T extends object>(
-  last: T[],
-  next: T[],
-  keyOf: (item: T) => unknown,
-  { same = {}, onNew = (item) => item, onKept }: KeepOptions<T> = {},
-): T[] {
-  let byKey: Map<unknown, T> | undefined;
-  // Most items are where they were.
-  function beforeOf(item: T, i: number): T | undefined {
-    const key = keyOf(item);
-    const there = last[i];
-    if (there && keyOf(there) === key) return there;
-    byKey ??= new Map(last.map((one) => [keyOf(one), one]));
-    return byKey.get(key);
-  }
-  const kept = next.map((item, i) => {
-    const before = beforeOf(item, i);
-    if (before === item) return item;
-    if (!before || !sameItem(before, item, same)) return onNew(item);
-    onKept?.(before, item);
-    return before;
-  });
-  return arraysEqual(kept, last) ? last : kept;
-}
-
-function sameItem<T extends object>(
-  a: T,
-  b: T,
-  same: NonNullable<KeepOptions<T>["same"]>,
-): boolean {
-  const keys = Object.keys(b) as (keyof T)[];
-  return (
-    keys.length === Object.keys(a).length &&
-    keys.every((key) => Object.is(a[key], b[key]) || !!same[key]?.(a[key], b[key]))
-  );
-}
+export { createKeepSame };
 
 /** What `source` says; the same object for as long as it says the same. For settings, not for rows. */
 export const keptRef = <T>(source: Ref<T>): ComputedRef<T> =>
