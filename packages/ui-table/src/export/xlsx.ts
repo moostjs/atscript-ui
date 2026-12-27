@@ -265,19 +265,20 @@ const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?$/;
 function numberOf(value: string | number): string | undefined {
   if (typeof value === "string") {
     if (!PLAIN_NUMBER.test(value)) return undefined;
-    return digitsOf(value) > MAX_DIGITS ? undefined : value;
+    return isTooLong(value) ? undefined : value;
   }
   if (!Number.isFinite(value)) return undefined;
   // A fraction is rounded there as everywhere; a whole number would name something else.
-  return Number.isInteger(value) && Math.abs(value) < 1e21 && digitsOf(String(value)) > MAX_DIGITS
-    ? undefined
-    : String(value);
+  const text = String(value);
+  return Number.isInteger(value) && Math.abs(value) < 1e21 && isTooLong(text) ? undefined : text;
 }
 /** The digits that count: without zeros before the first and behind the last one. */
 const digitsOf = (text: string): number => {
   const [whole = "", fraction = ""] = text.replace("-", "").split(".");
   return (whole + fraction.replace(/0+$/, "")).replace(/^0+/, "").replace(/0+$/, "").length;
 };
+const isTooLong = (text: string): boolean =>
+  text.length > MAX_DIGITS && digitsOf(text) > MAX_DIGITS;
 /** Without a format Excel shows a number of 12 digits as `1.23457E+11`. */
 const isLongWhole = (number: string): boolean => /^-?\d{12,}$/.test(number);
 
@@ -306,15 +307,19 @@ function serialOf(clock: string, isDay: boolean): number | undefined {
   if (!match) return undefined;
   const ms = Date.parse(`${match[1]}T${(!isDay && match[2]) || "00:00"}Z`);
   // `Date` reads 30 February as 2 March.
-  const exists = ms >= FIRST && ms < LAST && new Date(ms).toISOString().startsWith(match[1]!);
+  const exists =
+    ms >= FIRST && ms < LAST && new Date(ms).getUTCDate() === Number(match[1]!.slice(8));
   return exists ? Number(((ms - START) / DAY_MS).toFixed(9)) : undefined;
 }
 
 /** What a clock in the zone shows at a moment: `2026-10-05T14:30:00`. */
 function createWallClock(timeZone: string | undefined): (moment: Date) => string {
   let format: Intl.DateTimeFormat | undefined;
-  return (moment) => {
-    if (Number.isNaN(moment.getTime())) return "";
+  /** By day: how far the clock is ahead of UTC; `undefined` on a day on which that changes. */
+  const offsets = new Map<number, number | undefined>();
+  const offsetAt = (ms: number) => Date.parse(`${read(new Date(ms))}Z`) - ms;
+
+  function read(moment: Date): string {
     format ??= new Intl.DateTimeFormat("en-US", {
       timeZone,
       calendar: "gregory",
@@ -333,6 +338,21 @@ function createWallClock(timeZone: string | undefined): (moment: Date) => string
     if (parts.era?.startsWith("B")) return moment.toISOString();
     const { year, month, day, hour, minute, second } = parts;
     return `${year!.padStart(4, "0")}-${month}-${day}T${hour}:${minute}:${second}`;
+  }
+
+  return (moment) => {
+    const ms = moment.getTime();
+    if (Number.isNaN(ms)) return "";
+    if (ms < FIRST || ms >= LAST - DAY_MS) return read(moment);
+    // WHY: the formatter is slow, and no zone changes its clock twice within a day: with the same
+    // offset at both ends it is asked once for all moments of that day.
+    const day = Math.floor(ms / DAY_MS);
+    if (!offsets.has(day)) {
+      const offset = offsetAt(day * DAY_MS);
+      offsets.set(day, offset === offsetAt((day + 1) * DAY_MS) ? offset : undefined);
+    }
+    const offset = offsets.get(day);
+    return offset === undefined ? read(moment) : new Date(ms + offset).toISOString().slice(0, 19);
   };
 }
 
@@ -396,20 +416,21 @@ interface Style {
 }
 
 function createStyles() {
-  const known = new Map<string, number>();
+  /** By their code, then by the other two. */
+  const known = new Map<string | number, number[]>();
   const codes = new Map<string, number>();
   const list: string[] = [];
   function indexOf({ bold = false, isQuoted = false, code = "" }: Partial<Style>): number {
-    const key = `${bold}|${isQuoted}|${typeof code}|${code}`;
-    let index = known.get(key);
-    if (index !== undefined) return index;
+    let own = known.get(code);
+    if (!own) known.set(code, (own = []));
+    const at = +bold + 2 * +isQuoted;
+    if (own[at] !== undefined) return own[at];
     let id = typeof code === "number" ? code : 0;
     if (typeof code === "string" && code) {
       id = codes.get(code) ?? 164 + codes.size;
       codes.set(code, id);
     }
-    index = list.length;
-    known.set(key, index);
+    const index = (own[at] = list.length);
     list.push(
       `<xf numFmtId="${id}" fontId="${+bold}" fillId="0" borderId="0" xfId="0"` +
         `${id ? ' applyNumberFormat="1"' : ""}${bold ? ' applyFont="1"' : ""}` +

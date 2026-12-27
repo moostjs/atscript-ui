@@ -105,23 +105,41 @@ function usableZone(tz: string | undefined): string | undefined {
 
 // A zone's offset only changes at a transition, and every transition falls on
 // a quarter hour of UTC, so one lookup per quarter hour is exact.
-const OFFSET_BUCKET_MS = 900_000;
-const offsets = new Map<string, number>();
+const QUARTER_MS = 900_000;
+const DAY_MS = 86_400_000;
+const LAST_INSTANT = 8.64e15;
+const MAX_OFFSETS = 5000;
+/** By zone, then by instant. */
+const offsets = new Map<string, Map<number, number>>();
+let offsetCount = 0;
 
 /** `wall time as if UTC` minus the instant: the zone's UTC offset at `instant`, in ms. */
 function zoneOffset(instant: number, zone: string): number {
-  const bucket = Math.floor(instant / OFFSET_BUCKET_MS);
-  const key = `${zone}|${bucket}`;
-  let offset = offsets.get(key);
+  const day = Math.floor(instant / DAY_MS) * DAY_MS;
+  const offset = offsetAt(day, zone);
+  // WHY: no zone changes its clock twice within a day (a week is the least there ever was), so the
+  // same offset at both ends holds for the whole day. A column of moments then asks the formatter,
+  // which is slow, once a day and not for each quarter hour.
+  if (offsetAt(Math.min(day + DAY_MS, LAST_INSTANT), zone) === offset) return offset;
+  return offsetAt(Math.floor(instant / QUARTER_MS) * QUARTER_MS, zone);
+}
+
+function offsetAt(instant: number, zone: string): number {
+  let known = offsets.get(zone);
+  if (!known) offsets.set(zone, (known = new Map()));
+  let offset = known.get(instant);
   if (offset === undefined) {
-    const start = bucket * OFFSET_BUCKET_MS;
     const n: Record<string, number> = {};
-    for (const p of getZoneFormat(zone)!.formatToParts(new Date(start))) {
+    for (const p of getZoneFormat(zone)!.formatToParts(new Date(instant))) {
       if (p.type !== "literal") n[p.type] = +p.value;
     }
-    offset = Date.UTC(n.year, n.month - 1, n.day, n.hour, n.minute, n.second) - start;
-    if (offsets.size >= 1000) offsets.clear();
-    offsets.set(key, offset);
+    offset = Date.UTC(n.year, n.month - 1, n.day, n.hour, n.minute, n.second) - instant;
+    if (++offsetCount > MAX_OFFSETS) {
+      offsets.clear();
+      offsets.set(zone, (known = new Map()));
+      offsetCount = 1;
+    }
+    known.set(instant, offset);
   }
   return offset;
 }
