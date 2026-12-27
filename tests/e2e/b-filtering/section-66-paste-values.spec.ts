@@ -145,7 +145,29 @@ test.describe("Section 66.3 — Many values", () => {
     await expect(rows(page).first()).toBeVisible();
   });
 
-  test("Too long for a request: refused, and the text stays", async ({ page }) => {
+  // WHY: 2,000 values fit into no address, and were refused although this server reads by POST.
+  test("Too long for an address: they go to the server in the body of a request", async ({
+    page,
+  }) => {
+    await gotoTable(page, "products");
+    const { input, chips, said } = await field(page, "SKU");
+    const { method, url } = await pagesOf(page, () => pasteText(input, skus(5000).join("\n")));
+    expect([method, new URL(url).search]).toEqual(["POST", ""]);
+    await expect(said).toHaveText("5000 values added");
+    await expect(chips).toContainText(["5000 values"]);
+    await expect(page.locator(".as-table-error")).toHaveCount(0);
+    await expect(rows(page).first()).toBeVisible();
+    // The page's own column has at most 5,000.
+    await expectNoPages(page, () => pasteText(input, "x-1\nx-2"), { table: "products" });
+    await expect(said).toHaveText("2 values are too many. A filter takes 5000.");
+  });
+
+  test("A server that reads by address alone: refused, and the text stays", async ({ page }) => {
+    await page.route(/\/products\/meta/u, async (route) => {
+      const response = await route.fetch();
+      const { readsByPost: _, ...json } = await response.json();
+      await route.fulfill({ response, json });
+    });
     await gotoTable(page, "products");
     const { input, chips, said } = await field(page, "SKU");
     await expectNoPages(page, () => pasteText(input, skus(2000).join("\n")), {

@@ -138,6 +138,7 @@ export function createTableDef(
     searchIndexes: meta.searchIndexes,
     relations: meta.relations,
     ...(totals && { totals }),
+    ...(meta.readsByPost === true && { readsByPost: true as const }),
   };
 }
 

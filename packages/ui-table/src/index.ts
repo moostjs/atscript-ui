@@ -226,6 +226,7 @@ export { sameSearch, sameUrlQuery, tableSpelling } from "./query/same-query";
 /** @internal Shared with `@atscript/ui-core`. */
 export {
   encodedLength,
+  fitsBody,
   MAX_QUERY_LENGTH,
   queryLength,
   urlQueryThatFits,

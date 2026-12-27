@@ -28,6 +28,7 @@ import {
   buildTableQuery,
   encodedLength,
   MAX_QUERY_LENGTH,
+  fitsBody,
   queryLength,
   urlQueryThatFits,
   cellAsString,
@@ -2135,19 +2136,24 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     );
   }
 
-  /** Whether the server gets a query with these conditions on `path`: it travels in an address. */
+  /**
+   * Whether the server gets a query with these conditions on `path`: it travels in an address, or
+   * in the body of a `POST` where the server takes that and the app has not said otherwise.
+   */
   function fitsRequest(path: string, conditions: FilterCondition[]): boolean {
     // Rows of the app have no address.
     if (queryOpts?.preSorted || typeof window === "undefined") return true;
     const next = { [path]: conditions };
+    const query = buildCurrentQuery({ filters: next });
+    const own = queryOpts?.fn ?? queryOpts?.maxQueryLength;
+    if (own === undefined && tableDef.value?.readsByPost) return fitsBody(query);
     // The browser sends the address of the page along.
     let page = window.location.href.length;
     if (queryOpts?.onUrlQueryChange) {
       const { url } = stateUrl({ ...filters.value, ...next });
       page += Math.max(0, encodedLength(url) - encodedLength(lastEmittedUrl));
     }
-    const length = queryLength(buildCurrentQuery({ filters: next }));
-    return length + page <= (queryOpts?.maxQueryLength ?? MAX_QUERY_LENGTH);
+    return queryLength(query) + page <= (queryOpts?.maxQueryLength ?? MAX_QUERY_LENGTH);
   }
 
   function emitUrlIfChanged(): void {

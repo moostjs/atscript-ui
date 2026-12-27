@@ -124,6 +124,8 @@ export interface MetaResponse {
   bucketUnits?: string[];
   /** `false`: the server has no totals together with a search text. */
   aggregateSearch?: boolean;
+  /** `true`: the reads also take a query in the body of a `POST`, so a long one does not fail. */
+  readsByPost?: boolean;
   crud: TCrudPermissions;
   actions: TDbActionInfo[];
   relations: RelationInfo[];
@@ -203,6 +205,8 @@ export interface TableDef {
   relations: RelationInfo[];
   /** What the database can do with groups; missing when the server says nothing about totals. */
   totals?: TableTotalsSupport;
+  /** The server also takes a query in the body of a `POST`: see `MetaResponse.readsByPost`. */
+  readsByPost?: true;
 }
 
 /**

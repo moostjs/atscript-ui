@@ -1,6 +1,14 @@
+import { parseUrl } from "@uniqu/url";
+import { buildUrl } from "@uniqu/url/builder";
 import { describe, expect, it } from "vitest";
 import type { FieldFilters, FilterCondition } from "../filters/filter-types";
-import { encodedLength, MAX_URL_LENGTH, queryLength, urlQueryThatFits } from "./query-length";
+import {
+  encodedLength,
+  fitsBody,
+  MAX_URL_LENGTH,
+  queryLength,
+  urlQueryThatFits,
+} from "./query-length";
 import { stateToUrlQueryString } from "./url-query";
 
 const DEFAULTS = { defaultItemsPerPage: 50 };
@@ -17,6 +25,44 @@ describe("the length of an address", () => {
     expect(queryLength({ filter: { a: "x" }, controls: { $limit: 5 } })).toBe(
       "a=x&$limit=5".length,
     );
+  });
+});
+
+describe("fitsBody", () => {
+  const day = (i: number) => ({ at: { $gte: i, $lt: i + 1 } });
+  const list = (count: number) => Array.from({ length: count }, (_, i) => i);
+  const fits = (filter: unknown, controls = {}) =>
+    fitsBody({ filter, controls } as Parameters<typeof fitsBody>[0]);
+
+  it("takes 5,000 conditions: a list is one, a day too, all but a day two", () => {
+    expect(fits({ id: { $in: list(20_000) } })).toBe(true);
+    expect(fits({ $or: list(5_000).map(day) })).toBe(true);
+    expect(fits({ $or: list(5_001).map(day) })).toBe(false);
+    const allBut = (i: number) => ({ $or: [{ at: { $lt: i } }, { at: { $gte: i + 1 } }] });
+    expect(fits({ $and: list(2_500).map(allBut) })).toBe(true);
+    expect(fits({ $and: list(2_501).map(allBut) })).toBe(false);
+  });
+
+  it("takes 30,000 values, those of the controls among them", () => {
+    expect(fits({ id: { $in: list(30_000) } })).toBe(true);
+    expect(fits({ id: { $in: list(30_000) } }, { $limit: 50 })).toBe(false);
+    expect(fits(undefined, { $sort: undefined, $limit: 50 })).toBe(true);
+  });
+
+  // WHY: it counts the query as the table has it, the server the one it has read.
+  it("comes to the same for the query that the server reads", () => {
+    // The field of a sorter counts too.
+    const query = {
+      filter: { $and: [{ $or: list(4_999).map(day) }, { status: { $nin: ["a", "b"] } }] },
+      controls: { $select: ["id", "at"], $sort: { at: -1 as const }, $limit: 50 },
+    };
+    const read = parseUrl(buildUrl(query)) as Parameters<typeof fitsBody>[0];
+    expect([fitsBody(query), fitsBody(read)]).toEqual([false, false]);
+    query.filter.$and[0]!.$or!.pop();
+    expect([fitsBody(query), fitsBody(parseUrl(buildUrl(query)) as typeof read)]).toEqual([
+      true,
+      true,
+    ]);
   });
 });
 

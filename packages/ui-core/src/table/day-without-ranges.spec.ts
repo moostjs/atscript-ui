@@ -22,8 +22,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup() {
-  const single = { sortable: true, filterable: true, groupable: true, filterOps: ["$eq", "$in"] };
+function setup(filterOps = ["$eq", "$in"]) {
+  const single = { sortable: true, filterable: true, groupable: true, filterOps };
   const def = createTableDef({
     ...createMockMeta([]),
     type: serializeMetaType(Delivery as unknown as TAtscriptAnnotatedType),
@@ -69,6 +69,20 @@ it("picked: two days are two values", async () => {
   field.selected.value = field.rows.value.map(field.rowValueFn);
   await settle();
   expect(sent()).toEqual({ due: { $in: ["2026-10-05", "2026-10-07"] } });
+});
+
+it("pasted: many days are one list, a month among them stays in the input", () => {
+  const { field, sent } = setup();
+  field.paste("2026-10-05\n2026-10-07\n2026-10\n2026-10-05");
+  expect(sent()).toEqual({ due: { $in: ["2026-10-05", "2026-10-07"] } });
+  expect(field.search.value).toBe("2026-10");
+  expect(field.pasteResult.value).toMatchObject({ added: 2, rest: ["2026-10"] });
+});
+
+it("pasted where the server takes no list either: each day by itself", () => {
+  const { field, sent } = setup(["$eq"]);
+  field.paste("2026-10-05 2026-10-07");
+  expect(sent()).toEqual({ $or: [{ due: "2026-10-05" }, { due: "2026-10-07" }] });
 });
 
 it("in the dialog: on this day, and the quick filters of one day", () => {

@@ -57,6 +57,8 @@ interface TableDef {
   relations: RelationInfo[];
   /** What the server can total. Missing when it says nothing about it. */
   totals?: TableTotalsSupport;
+  /** The server also takes a query in the body of a `POST`. */
+  readsByPost?: true;
 }
 ```
 
@@ -219,6 +221,8 @@ interface MetaResponse {
   aggregateFns?: string[];
   /** The periods to group a timestamp by. */
   bucketUnits?: string[];
+  /** `true`: the server also takes a query in the body of a `POST`, so a long one does not fail. */
+  readsByPost?: boolean;
 }
 
 interface FieldMeta {

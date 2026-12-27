@@ -11,6 +11,7 @@ import {
   formatColumn,
   kbd,
   mockColumn,
+  mockTableDef,
   startTableState,
   stubClient,
   type TableStateOptions,
@@ -316,6 +317,32 @@ describe("many values", () => {
       field.paste(range(5_000, 1_000_000).join("\n"));
       expect(filter()).toHaveLength(5_000);
     }
+  });
+
+  it("have the limits of the server where it reads by POST, and the app says nothing", () => {
+    const id = formatColumn("id");
+    const def = { ...mockTableDef([id]), readsByPost: true as const };
+    const pasted = (column: ColumnDef, text: string, options: TableStateOptions) => {
+      const { field, filter } = setup(column, { ...options, columns: [column] });
+      field.paste(text);
+      return filter()?.length;
+    };
+    const many = uuids(5_000, 1).join("\n");
+    expect(pasted(id, many, { def })).toBe(5_000);
+    // Of these nobody knows how they send it.
+    expect(pasted(id, many, { def, maxQueryLength: 13_000 })).toBeUndefined();
+    const queryFn = vi.fn<() => Promise<never>>();
+    expect(pasted(id, many, { def, queryFn })).toBeUndefined();
+
+    // Each day is a condition, and one more is there.
+    const at = mockColumn("at", { type: "datetime", valueKind: "timestamp" });
+    const days = range(5_000)
+      .map((i) => new Date(Date.UTC(2000, 0, i)).toISOString().slice(0, 10))
+      .join("\n");
+    const ofDays = { def: { ...mockTableDef([at]), readsByPost: true as const } };
+    expect(pasted(at, days, ofDays)).toBe(5_000);
+    const forceFilters = { other: 1 };
+    expect(pasted(at, days, { ...ofDays, forceFilters })).toBeUndefined();
   });
 
   it("stay separate equals for a server without `$in`", async () => {

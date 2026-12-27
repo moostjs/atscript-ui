@@ -104,7 +104,11 @@ Below the input stands what became of it, "24 values added", with a button that 
 From the 11th value on, the field shows one chip, "24 values". A click on it opens the dialog, where the user can remove single ones. In the dialog a pasted list makes a condition for each value, also with "is not": all rows except these.
 
 ::: warning How many values fit
-A filter takes 5,000 values. But the server gets the filter in the address of a request, and that has a limit, too: about 1,600 numbers of seven digits, or 300 UUIDs, together with everything else that is filtered. A paste that is too long for it is refused, with a message, and the text stays in the input. A [function of your own](./query-function#path-b-custom-queryfn) that sends the filter in another way sets `maxQueryLength` to `Infinity`.
+A filter takes 5,000 values. A server with Atscript DB gets a long filter in the [body of a request](https://db.atscript.dev/http/query-syntax#long), and takes 5,000 conditions in it. A list of numbers or texts is one condition, each day is one, and each day with "is not" is two.
+
+Any other server gets the filter in the address of the request, and that is shorter: about 1,600 numbers of seven digits, or 300 UUIDs, together with everything else that is filtered. The same goes for a [function of your own](./query-function#path-b-custom-queryfn). If it sends the filter in another way, set `maxQueryLength` to `Infinity`.
+
+A paste with too many values is refused, with a message, and the text stays in the input.
 :::
 
 ### Amounts in cents {#amounts-in-cents}
