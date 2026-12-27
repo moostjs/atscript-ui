@@ -14,9 +14,15 @@ export const asActionFormShortcuts = defineShortcuts({
   // pins the footer to the device bottom.
   "as-action-form-content": `${dialogBase} sm:!h-auto sm:w-[min(43em,92vw)] sm:max-h-[90vh]`,
 
-  "as-action-form-header": "relative flex items-center gap-$m px-$l py-$m border-b-1 flex-shrink-0",
-  "as-action-form-title": "m-0 min-w-0 text-body-l font-600 truncate tracking-[-0.01em]",
-  "as-action-form-ids": "flex items-center gap-$xs flex-1 min-w-0 overflow-hidden",
+  // On a phone the keys have a line of their own: beside a title they were cut.
+  "as-action-form-header":
+    "relative flex max-sm:flex-wrap items-center gap-x-$m gap-y-$xs px-$l py-$m border-b-1 flex-shrink-0",
+  "as-action-form-title":
+    "m-0 min-w-0 max-sm:flex-1 text-body-l font-600 truncate max-sm:whitespace-normal max-sm:break-words tracking-[-0.01em]",
+  "as-action-form-ids": {
+    "": "flex items-center gap-$xs flex-1 max-sm:order-1 max-sm:basis-full min-w-0 overflow-hidden",
+    "empty:": "max-sm:hidden",
+  },
   "as-action-form-ids-measure":
     "absolute top-0 left-0 invisible pointer-events-none flex items-center gap-$xs whitespace-nowrap",
   "as-action-form-id": {
