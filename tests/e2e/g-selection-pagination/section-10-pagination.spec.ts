@@ -19,8 +19,7 @@
 //   - `.table-pagination-btn` page numbers and First / Prev / Next / Last
 //     arrow buttons.
 //   - `.table-pagination-btn-active` current-page indicator.
-//   - Rows-per-page is a plain `<select class="i8-filled">` (verified —
-//     line 39).
+//   - Rows-per-page is a plain `<select>` in `.table-pagination-select`.
 //
 // **Tbody row count is virtualized.** TablePage wires `<AsTable>` with
 // `virtual-row-height="36"`, so `<AsTableVirtualizer>` only renders the
