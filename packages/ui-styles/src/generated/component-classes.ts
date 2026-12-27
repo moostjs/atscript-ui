@@ -509,6 +509,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-chart-sub",
     "as-chart-title",
     "as-chart-title-note",
+    "as-chart-title-noted",
     "as-chart-tools",
     "as-chart-trend",
     "as-chart-trend-key",

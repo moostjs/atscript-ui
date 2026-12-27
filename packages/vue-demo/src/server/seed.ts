@@ -182,7 +182,7 @@ const REVIEW_MONTHS = Array.from({ length: 17 }, (_, i) =>
   new Date(Date.UTC(2025, 7 + i)).toISOString().slice(0, 7),
 ).filter((month) => month !== "2026-08");
 
-/** Reviews of orders: six in each month, one of them in dollars, and one without a month. */
+/** Reviews of orders: six in each month, one of them in dollars, one without a month, and more in December. */
 export const seedReviews = () => [
   ...REVIEW_MONTHS.flatMap((orderMonth, m) =>
     Array.from({ length: 6 }, (_, i) => ({
@@ -193,6 +193,16 @@ export const seedReviews = () => [
       amount: (40 + ((m * 53 + i * 31) % 160)).toFixed(2),
     })),
   ),
+  // Small ones of older orders, up to three a day: the last days have something to show.
+  ...Array.from({ length: 27 }, (_, d) =>
+    Array.from({ length: [1, 2, 0, 3, 1, 2, 1][d % 7]! }, (_, i) => ({
+      orderMonth: ["2026-09", "2026-10", "2026-12"][(d + i) % 3]!,
+      reviewedOn: `2026-12-${String(d + 1).padStart(2, "0")}`,
+      stars: [5, 4, 3, 5, 1][(d + i) % 5]!,
+      currency: "EUR",
+      amount: (8 + ((d * 7 + i * 5) % 14)).toFixed(2),
+    })),
+  ).flat(),
   { reviewedOn: "2026-12-28", stars: 2, currency: "EUR", amount: "75.00" },
 ];
 
