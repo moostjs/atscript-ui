@@ -135,6 +135,53 @@ describe("a reference to a record that is not there", () => {
   });
 });
 
+// WHY: "The result must be at least 100" for a limit of one euro.
+describe("the limit of `$inc`, `$dec` and `$mul` on an amount", () => {
+  const of = {
+    type: AmtPayment as unknown as TAtscriptAnnotatedType,
+    data: { fee: { $dec: 950 } },
+    locale: "en-US",
+  };
+  const refused = (code: string, params: Record<string, number>, more = {}) => ({
+    path: "fee",
+    message: `The limit is ${Object.values(params).join()}`,
+    code,
+    params,
+    ...more,
+  });
+
+  it.each([
+    ["FIELD_OP_MIN", { min: 100 }, "The result must be at least €1.00"],
+    ["FIELD_OP_MAX", { max: 500_000 }, "The result must be at most €5,000.00"],
+    ["FIELD_OP_EXCLUSIVE_MIN", { min: 0 }, "The result must be greater than €0.00"],
+    ["FIELD_OP_EXCLUSIVE_MAX", { max: 1950 }, "The result must be less than €19.50"],
+  ])("%s says it in the currency", (code, params, said) => {
+    expect(serverErrors([refused(code, params)], of)[0]!.message).toBe(said);
+  });
+
+  it("speaks the language of the app, with the amount in its place", () => {
+    const { t } = createUiTexts({
+      locale: () => "de",
+      translate: () => (id, params) =>
+        id === "FIELD_OP_MIN" ? `Mindestens ${String(params?.min)}` : undefined,
+    });
+    const [error] = serverErrors([refused("FIELD_OP_MIN", { min: 100 })], {
+      ...of,
+      t,
+      locale: "de-DE",
+    });
+    expect(error!.message).toBe("Mindestens 1,00\u00A0€");
+  });
+
+  it("a message of the app's own and any other number stay as they are", () => {
+    const errors = [
+      refused("FIELD_OP_MIN", { min: 100 }, { custom: true }),
+      refused("FIELD_OP_MIN", { min: 1 }, { path: "id" }),
+    ];
+    expect(serverErrors(errors, of)).toEqual(errors);
+  });
+});
+
 it("the numbers of amounts are those the form shows, as with `amountErrors`", () => {
   const errors = [{ path: "fee", message: "low", code: "MIN", params: { min: 100, actual: 50 } }];
   const of = { type: AmtPayment as unknown as TAtscriptAnnotatedType, data: { fee: 50 } };

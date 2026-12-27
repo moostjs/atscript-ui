@@ -147,7 +147,7 @@ In a [workflow](/workflows/form-input#refuse-a-valid-answer) you do not need thi
 
 ### Amounts in cents {#amounts-in-cents}
 
-The server counts [amounts in cents](./locale#cents) in cents, so it answers "Expected minimum 500, got 50". The user has typed `0.50`, and reads "Expected minimum €5.00, got €0.50" with `serverErrors()`.
+The server counts [amounts in cents](./locale#cents) in cents, so it answers "Expected minimum 500, got 50". The user has typed `0.50`, and reads "Expected minimum €5.00, got €0.50" with `serverErrors()`. So it is with the limit of an [`$inc` or `$dec`](https://db.atscript.dev/api/update-patch#field-op-limits): "The result must be at least €5.00".
 
 - `data` is the record that was refused, with the currency in it. After a patch, pass the whole data of the form.
 - Texts of your own stay as they are, and so do all errors of other fields.

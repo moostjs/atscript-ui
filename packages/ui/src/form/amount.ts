@@ -1,4 +1,5 @@
 import { canonicalLong } from "@atscript/db/meta";
+import { DB_VALIDATOR_MESSAGES } from "@atscript/db/validator";
 import {
   formatValidatorMessage,
   VALIDATOR_MESSAGES,
@@ -264,8 +265,24 @@ export function withDigits(
 
 // ── Errors ───────────────────────────────────────────────────
 
-/** The numbers of the validator's own errors that compare a value with a limit. */
-const LIMIT_CODES = new Set(["MIN", "MAX", "EXCLUSIVE_MIN", "EXCLUSIVE_MAX", "INT"]);
+/**
+ * The errors whose numbers are amounts: the validator's own that compare a value with a limit, and
+ * those of Atscript DB for the result of `$inc`, `$dec` and `$mul`.
+ */
+const LIMIT_CODES = new Set([
+  "MIN",
+  "MAX",
+  "EXCLUSIVE_MIN",
+  "EXCLUSIVE_MAX",
+  "INT",
+  "FIELD_OP_MIN",
+  "FIELD_OP_MAX",
+  "FIELD_OP_EXCLUSIVE_MIN",
+  "FIELD_OP_EXCLUSIVE_MAX",
+]);
+const templateOf = (code: string): string =>
+  VALIDATOR_MESSAGES[code as keyof typeof VALIDATOR_MESSAGES] ??
+  DB_VALIDATOR_MESSAGES[code as keyof typeof DB_VALIDATOR_MESSAGES];
 /** What a value that does not fit its type fails with ({@link storedOrRefused}). */
 const MISFIT_CODES = new Set(["TYPE", "LONG_FORMAT"]);
 
@@ -306,8 +323,7 @@ export function amountError<E extends AmountFailure>(
       return [name, text];
     }),
   );
-  const template = VALIDATOR_MESSAGES[code as keyof typeof VALIDATOR_MESSAGES];
-  return { ...error, params: shown, message: formatValidatorMessage(template, shown) };
+  return { ...error, params: shown, message: formatValidatorMessage(templateOf(code), shown) };
 }
 
 /**
