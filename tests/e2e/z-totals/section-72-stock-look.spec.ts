@@ -5,16 +5,21 @@
 import { type Locator, type Page, expect, test } from "../fixtures";
 import {
   addFilterPill,
+  awaitActionFormReady,
   clickColumnHeader,
+  clickRowMenuItem,
   commitPillInput,
   gotoTable,
+  misfits,
   MOBILE_VIEWPORT,
+  openRowActionsMenu,
   pasteText,
   pickSort,
   setTextSize,
   unevenControls,
+  userRowByName,
 } from "../helpers";
-import { gotoSales, group, rowsIn } from "./sales-page";
+import { chartOf, gotoSales, group, kind, rowsIn } from "./sales-page";
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
 
@@ -371,3 +376,120 @@ test("72.10 all numbers have the font of the page, and another one by one variab
   isOwn = true;
   await everywhere((font, part) => expect([part, font]).toEqual([part, "Georgia, serif"]));
 });
+
+for (const width of [320, 390]) {
+  test.describe(`on a phone of ${width} px`, () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true });
+
+    test("72.11 a dialog names what it is about in full: the choices, and the key of the row", async ({
+      page,
+    }) => {
+      await gotoTable(page, "orders");
+      await page.getByTestId("table-export").locator(".as-export-button-btn").click();
+      const names = page.locator("[role=dialog] .as-export-dialog-segment").nth(1);
+      await expect(names).toBeVisible();
+      for (const size of [13, 16, 20]) {
+        await setTextSize(page, size);
+        expect(await sticksOut(names, ".as-export-dialog-option"), `${size} px`).toEqual([]);
+        expect(await misfits(page), `${size} px`).toEqual([]);
+      }
+      await page.keyboard.press("Escape");
+
+      await gotoTable(page, "users");
+      const row = await userRowByName(page.locator("table.as-table").first(), "admin");
+      await clickRowMenuItem(await openRowActionsMenu(page, row), "Suspend");
+      const form = await awaitActionFormReady(page);
+      const [title, keys] = [
+        form.locator(".as-action-form-title"),
+        form.locator(".as-action-form-ids"),
+      ];
+      await title.evaluate((el) => (el.textContent = "Suspend all of these users"));
+      for (const size of [13, 16, 20]) {
+        await setTextSize(page, size);
+        const key = keys.locator(".as-action-form-id");
+        expect(await key.evaluate((el) => el.scrollWidth - el.clientWidth), `${size} px`).toBe(0);
+        const [above, below] = [(await title.boundingBox())!, (await keys.boundingBox())!];
+        expect(below.y, `${size} px`).toBeGreaterThanOrEqual(above.y + above.height);
+      }
+      // Without a row there is no empty line.
+      const header = form.locator(".as-action-form-header");
+      const before = (await header.boundingBox())!.height;
+      await keys.evaluate((el) => el.replaceChildren());
+      expect((await header.boundingBox())!.height).toBeLessThan(before);
+    });
+
+    test("72.12 the text about the trend stands clear of the title and of the axis", async ({
+      page,
+    }) => {
+      await gotoSales(page);
+      const month = chartOf(page, "month");
+      await kind(page, "month", "Line").click();
+      await page.getByRole("button", { name: "Trend" }).click();
+      const trend = month.locator(".as-chart-trend");
+      await expect(trend).toBeVisible();
+      // As in an app without tools of its own.
+      await month.locator(".as-chart-tools").evaluate((el) => el.remove());
+      for (const size of [13, 16, 20]) {
+        await setTextSize(page, size);
+        const [title, note, axis] = await Promise.all(
+          [month.locator(".as-chart-title"), trend, month.locator(".as-chart-ticks")].map(lines),
+        );
+        expect(note![0]!.top, `${size} px`).toBeGreaterThanOrEqual(title!.at(-1)!.bottom - 1);
+        const top = Math.min(...axis!.map((line) => line.top));
+        expect(note![0]!.bottom, `${size} px`).toBeLessThanOrEqual(top + 1);
+      }
+    });
+
+    test("72.13 the description of a section has the whole width, below its badges", async ({
+      page,
+    }) => {
+      await page.goto("/forms-demo/array-showcase");
+      const summary = page
+        .locator(".as-collapsible-summary:has(> :nth-child(3)):has(.as-collapsible-description)")
+        .first();
+      const text = summary.locator(".as-collapsible-description");
+      await expect(text).toBeVisible();
+      for (const size of [13, 16, 20]) {
+        await setTextSize(page, size);
+        const [box, all] = [(await text.boundingBox())!, (await summary.boundingBox())!];
+        expect(box.width, `${size} px`).toBeCloseTo(all.width, 0);
+        // Title, badges, actions and the arrow are one line above it.
+        for (const part of await summary.locator("> :not(.as-collapsible-header)").all()) {
+          const { y, height } = (await part.boundingBox())!;
+          expect(y + height, `${size} px`).toBeLessThanOrEqual(box.y + 1);
+        }
+      }
+    });
+  });
+}
+
+/** The lines of the texts in it, without a hidden one. */
+function lines(part: Locator): Promise<{ top: number; bottom: number }[]> {
+  return part.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()]
+      .filter(({ width, height }) => width > 1 && height > 1)
+      .map(({ top, bottom }) => ({ top, bottom }));
+  });
+}
+
+/** The texts of the parts that are wider than their part, or stand past the frame around them. */
+function sticksOut(frame: Locator, parts: string): Promise<string[]> {
+  return frame.evaluate((el, selector) => {
+    const { left, right } = el.getBoundingClientRect();
+    return [...el.querySelectorAll(selector)]
+      .filter((part) => {
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        const [box, text] = [part.getBoundingClientRect(), range.getBoundingClientRect()];
+        return (
+          text.left < box.left - 1 ||
+          text.right > box.right + 1 ||
+          box.left < left - 1 ||
+          box.right > right + 1
+        );
+      })
+      .map((part) => part.textContent!.trim());
+  }, parts);
+}

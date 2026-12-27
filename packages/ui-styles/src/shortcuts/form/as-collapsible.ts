@@ -1,6 +1,9 @@
 import { defineShortcuts, whenCanHover } from "vunor/theme";
 import { dirtyRail, dirtyTitle } from "./_shared";
 
+/** Where the fields of the form around it stand below each other, as `as-narrow:` says. */
+const narrowForm = "[@container_as-grid_(max-width:480px)]:";
+
 export const asCollapsibleShortcuts = defineShortcuts({
   // `pb-$m` and `border-b-1` are both suppressed when the next sibling is
   // another section: the grid `gap-$m` between cells already provides the
@@ -43,8 +46,19 @@ export const asCollapsibleShortcuts = defineShortcuts({
   // The chevron's `group-hover:` keys off the `group` class on the
   // `<summary>` element itself: a marker emits no CSS, so it cannot ride in
   // this body.
-  "as-collapsible-summary": "flex items-center gap-$m text-left cursor-pointer",
-  "as-collapsible-header": "flex-1 flex flex-col gap-$xxs min-w-0",
+  "as-collapsible-summary": {
+    "": "flex items-center gap-$m text-left cursor-pointer",
+    [narrowForm]: "gap-x-$s",
+    // In a narrow form the description goes below the badges and actions, over the whole width.
+    [`${narrowForm}[&:has(>.as-collapsible-header>.as-collapsible-description)]:`]:
+      "flex-wrap gap-y-$xxs",
+  },
+  "as-collapsible-header": {
+    "": "flex-1 flex flex-col gap-$xxs min-w-0",
+    [narrowForm]: "contents",
+    [`${narrowForm}[&>.as-collapsible-title-row]:`]: "flex-1",
+    [`${narrowForm}[&>.as-collapsible-description]:`]: "order-1 basis-full",
+  },
   "as-collapsible-title-row": "flex items-center gap-$s min-w-0",
   // The heading carries `data-dirty` too — see `dirtyTitle` in `_shared`.
   "as-collapsible-title": {
