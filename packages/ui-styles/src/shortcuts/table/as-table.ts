@@ -87,6 +87,8 @@ export const asTableShortcuts = defineShortcuts({
     "": `relative as-hit-area flex items-center justify-between gap-$xs w-full p-0 m-0 border-0 bg-transparent font-inherit font-600 text-current/80 text-left cursor-pointer whitespace-nowrap ${noOutline}`,
     [whenHover]: "text-current-hl",
   },
+  // A column of numbers: the name on the right, as the numbers below it, and its marks before it.
+  "as-th-btn-number": { "[&.as-th-btn]:": "flex-row-reverse justify-start" },
   "as-th-label": "overflow-hidden text-ellipsis flex-shrink",
   "as-th-indicators": "inline-flex items-center gap-$xs flex-shrink-0",
   "as-th-sort": "inline-flex text-body text-current-hl",

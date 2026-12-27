@@ -43,3 +43,13 @@ it.each([
   ]);
   expect(thByPath(document.body, "own").outerHTML).not.toContain("Not shown");
 });
+
+it("a column of numbers has its name on the right, as its numbers", async () => {
+  mountWithTableContext(AsTable, {
+    columns: [mockColumn("price", { type: "number", sortable: true }), mockColumn("name")],
+  });
+  await nextTick();
+  const isRight = (path: string) =>
+    thByPath(document.body, path).querySelector("button")!.classList.contains("as-th-btn-number");
+  expect([isRight("price"), isRight("name")]).toEqual([true, false]);
+});
