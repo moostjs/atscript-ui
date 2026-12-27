@@ -103,6 +103,14 @@ export interface SignUp {
 }
 ```
 
+::: picture
+![The form "Create an account": a password, below it "At least 12 characters" with a green tick and "A digit" without one, then two checkboxes, "I accept the terms" and "Send me offers by email".](/pictures/forms-sign-up.webp)
+
+1. **`AsPasswordRules`** ticks off each rule while the user types.
+2. **`AsConsentArray`** has a box for each text. The first one is a must.
+
+:::
+
 The rules and the texts come from your page, as the [context](./dynamic-fields#values-from-your-page) of the form:
 
 ::: vue
@@ -241,6 +249,14 @@ export interface Authenticator {
     recoveryCode: ui.paragraph
 }
 ```
+
+::: picture
+![At the left "Set up the authenticator app" with a QR code, its secret as a text, and one recovery code with the button Copy. At the right "Save your recovery codes" with six codes in a box and the button Copy.](/pictures/forms-codes.webp)
+
+1. **`AsQrCode`** and **`AsCopy`**, as in this type.
+2. **`AsCopy`** with several lines, for [recovery codes](#recovery-codes).
+
+:::
 
 `AsQrCode` needs one more package. The app loads it when the first code shows:
 

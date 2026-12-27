@@ -30,7 +30,17 @@ export interface ShipTo {
 
 ## A dialog with a table {#a-picker-dialog-asrefpicker}
 
-`AsRefPicker` adds a button to the input, and the entry **See all** below the list. Both open a dialog with the table, with its filters, sorting and all its rows. A double click or Enter picks a row. It comes with the package for tables:
+`AsRefPicker` adds a way from the list to the whole table:
+
+::: picture
+![First the field Customer with a button at its right side and an open list, below which stands "See all". Then a dialog with a search box and a table of the customers.](/pictures/forms-reference-dialog.webp)
+
+1. **The button** beside the input, and **See all** below the list, open the dialog.
+2. **The dialog** has the table with its filters, sorting and all its rows. A double click or Enter picks a row.
+
+:::
+
+It comes with the package for tables:
 
 ::: vue
 

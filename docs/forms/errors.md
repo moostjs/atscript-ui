@@ -182,6 +182,17 @@ From your code, `setErrors({ … })` of the form does the same without the prop:
 
 No message gets lost, wherever its path leads:
 
+::: picture
+![The form of an order after a refused save. The email and the street have a red border and a message below. Above the button a red box says "The order was not saved" and "Greeting: Write a greeting".](/pictures/forms-errors.webp)
+
+After one refused save.
+
+1. **At its field.**
+2. **At its field in a section.** The section was closed, and has opened.
+3. **Above the button** stands what belongs to no visible field: the message of the form, and that of a hidden field with its label.
+
+:::
+
 | The path is that of                                                       | The message shows                             |
 | ------------------------------------------------------------------------- | --------------------------------------------- |
 | a field on the page                                                       | at the field                                  |

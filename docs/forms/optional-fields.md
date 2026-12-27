@@ -125,7 +125,16 @@ A rule in `@ui.form.validate` gives no star, because it may depend on other fiel
 
 ## Show "Not set" {#technical-mode-the-tri-state}
 
-For settings, "not set" and "empty" may both be meant. The technical mode shows the difference: the field says "Not set" until the user clicks on it, and has a × to go back.
+For settings, "not set" and "empty" may both be meant. The technical mode shows the difference:
+
+::: picture
+![One field, "Discount in percent", three times: with the text "Not set", with an empty input, and with 10 in it. The last two have a × at the label.](/pictures/forms-optional.webp)
+
+1. **Not set.** A click on it opens the input.
+2. **Open and empty.** The × goes back.
+3. **Set.**
+
+:::
 
 ```atscript
 @meta.label 'Discount in percent'

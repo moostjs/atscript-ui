@@ -377,7 +377,19 @@ Until all of this is done, a second click on Save does nothing. So the page says
 
 ### A second person
 
-When the row has changed since it was loaded, the server answers `409`, and the client throws a `VersionMismatchError`. The page then reads the row and calls `rebaseOnto()`: fields that the user has not touched take the new values, and the user's own changes stay. `conflicts` names the fields that both have changed. The next save goes through and replaces those, so tell the user before.
+When the row has changed since it was loaded, the server answers `409`, and the client throws a `VersionMismatchError`. The page then reads the row and calls `rebaseOnto()`: fields that the user has not touched take the new values, and the user's own changes stay. `conflicts` names the fields that both have changed.
+
+::: picture
+![The form of an order. Above it stands "Somebody else has changed this too: note. Save again to replace it." Status and Tracking code have new values, and the note has a blue bar at its left side.](/pictures/forms-conflict.webp)
+
+The user has written a note. Meanwhile somebody else has sent the order off, and changed the note too.
+
+1. **The page names the conflict**, from `conflicts`.
+2. **The new values** of fields that the user has not touched.
+3. **The note of the user** is still there, [marked as changed](./changed-marks).
+4. **The next save** goes through and replaces the other note, so tell the user before.
+
+:::
 
 When somebody has deleted the order, the answer to the save is a `404`. The page then finds no row, and says so.
 
