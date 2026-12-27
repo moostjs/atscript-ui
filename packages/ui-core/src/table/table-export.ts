@@ -19,6 +19,7 @@ import {
 import { askedColumns, columnsWithRefs, formatterOf } from "./export-columns";
 import { createExportTexts, type ExportTexts } from "./export-texts";
 import { loadExcel } from "./load-excel";
+import { ofServer } from "../network";
 import { serverWaitOf } from "./server-wait";
 import type { ReactiveTableState } from "./types";
 
@@ -256,7 +257,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
       // a page's codes read their dictionary texts first (one batched read per dictionary)
       fetchPage: async (q, page, size, ...options) => {
         const result = await serverWaitOf(state).read(
-          () => state.fetchPage(q, page, size, ...options),
+          async () => ofServer(await state.fetchPage(q, page, size, ...options)),
           options[0]!.signal,
         );
         // a lower bound is no total: the export goes on until a short page

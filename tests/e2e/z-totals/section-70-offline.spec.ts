@@ -272,6 +272,25 @@ test("70.8 a workflow that gets no answer keeps what was typed, and says so", as
   await context.close();
 });
 
+test("70.11 the quick view of a record that was never opened is not available, and comes when asked again", async ({
+  page,
+  context,
+}) => {
+  await gotoTable(page, "orders");
+  const name = rows(page)
+    .first()
+    .getByRole("button", { name: /^Customer 1/u });
+  await expect(name).toBeVisible();
+  await context.setOffline(true);
+  await name.click();
+  const view = page.locator("dialog.as-quick-view");
+  await expect(view.getByText("Not available offline", { exact: true })).toBeVisible();
+  await expect(view.getByText("could not be loaded")).toHaveCount(0);
+  await context.setOffline(false);
+  await view.getByRole("button", { name: "Try again" }).click();
+  await expect(view.locator("dt")).toHaveText(["City", "Created"]);
+});
+
 for (const width of [1280, 390]) {
   test(`70.9 at ${width} px: nothing sticks out from 13 to 20 px, and it can be read, also when dark`, async ({
     page,

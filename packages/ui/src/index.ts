@@ -440,7 +440,7 @@ export {
 } from "./shared/meta-cache";
 export type { MetaCacheEntry, MetaEntryOptions } from "./shared/meta-cache";
 /** @internal Shared with `@atscript/vue-table`. */
-export { createMetaClient } from "./shared/meta-cache";
+export { createMetaClient, forgetOfflineMeta } from "./shared/meta-cache";
 
 // ── Shared utilities ────────────────────────────────────────
 export { str, escapeRegex, quoted } from "./shared/str";

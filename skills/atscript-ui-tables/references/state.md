@@ -180,4 +180,22 @@ Nothing to switch on, and no request while the network is there.
 - **Offline** is: the browser says so, or a request of a table got no answer at all. 4xx, 429, 5xx and a cancel are not. Until the next answer or the `online` event. Wi-Fi without a way to the server: the table asks `/meta` after 2, 5, 10, 20, 40 s, then each minute, not in a hidden tab.
 - **Own components:** `const network = useNetworkStatus()` from `@atscript/vue-table` or `@atscript/react-table`, then `network.online`. Works outside of a table; `true` in a server render.
 - **Own markup:** `useTableOfflineNote()` (Vue: a ref) is the text of the note or empty; `offlineNote` of `useTableGroups()`, `useTableTotals()`, `useTableChart()`, `useTableKpis()` is the same. Show it wherever there is one: only one part has it at a time.
-- Nothing is stored on the device, and nothing is sent later. `<AsForm>` keeps what was typed; the app says that the save had no answer.
+- **Rows after a new start of the app** need a store on the device (`@atscript/db-client/offline`), and `@db.http.offline` in the model (the same requests again) or `@db.http.offline 'all'` (whole table up to 5,000 rows: other filters, searches, orders and totals, too):
+
+```ts
+import { Client } from "@atscript/db-client";
+import { createOfflineStore } from "@atscript/db-client/offline";
+import { setDefaultClientFactory, setMetaCacheIdentity } from "@atscript/ui";
+
+const offline = createOfflineStore();
+setDefaultClientFactory((url, options) => new Client(url, { ...options, offline }));
+
+export async function setUser(id: string | null) {
+  await offline.setUser(id); // null at sign-out: deletes everything
+  setMetaCacheIdentity(id);
+}
+```
+
+Call `setUser()` before the first table: without a user nothing is kept. **Never `setUser(null)` because the request for the user got no answer**: the rows would be gone. Not encrypted. Mark the tables that codes take their names from, too. The export, the delete and server actions stay off. For a form: `client.one(id, undefined, { offline: false })`. A `queryFn` returns the client's own answer: a copy (`{ ...page }`) loses the time. All rules: https://db.atscript.dev/http/offline
+
+- Nothing is sent later. `<AsForm>` keeps what was typed; the app says that the save had no answer.

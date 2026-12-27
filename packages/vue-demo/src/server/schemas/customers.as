@@ -27,6 +27,7 @@ type CustomerPostalContact = {
 }
 
 @db.table 'customers'
+@db.http.offline 'all'
 export interface CustomersTable {
     @meta.id
     @db.default.increment

@@ -1,10 +1,10 @@
 ---
-description: What a user sees when the network drops, how a table comes back by itself, and how your own components know that the app is offline.
+description: What a user sees when the network drops, how to keep rows on the device for a new start, and how your own components know that the app is offline.
 ---
 
 # Without a Network
 
-When the network drops, a table keeps what it shows and says from when it is. You have to do nothing for it. For your own components there is `useNetworkStatus()`.
+When the network drops, a table keeps what it shows and says from when it is. You have to do nothing for it. With a [store on the device](#store) it also opens without a network. For your own components there is `useNetworkStatus()`.
 
 ## What the user sees {#what-the-user-sees}
 
@@ -18,7 +18,44 @@ When the network drops, a table keeps what it shows and says from when it is. Yo
 | A [workflow](/workflows/) or an [action with a form](./actions#input-forms) is sent | the form stays open with what was typed, and says that the server did not answer                            |
 | The network is back                                                                 | all parts of the page load again by themselves, without a sign of loading where something is shown          |
 
-Nothing is stored on the device: a table that was not loaded yet has no rows without a network. For the app itself to open then, make it [installable with Moost](https://moost.org/webapp/pwa).
+This needs nothing in your app. After a new start of the app a table has no rows without a network, unless [they are kept on the device](#store).
+
+## Rows after a new start {#store}
+
+The client of Atscript DB can keep what a user has seen, or a whole small table, on the device. The tables, key figures, charts and pickers then also open without a network, with the same "Offline, data from 14:05". You decide it for each model:
+
+| In the model             | Without a network                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `@db.http.offline`       | what the user has seen: the same filter, order and page                               |
+| `@db.http.offline 'all'` | other filters, searches, orders and totals, too. For small tables: at most 5,000 rows |
+
+Give the store to all clients once, before the first table:
+
+```ts
+// src/offline.ts
+import { Client } from "@atscript/db-client";
+import { createOfflineStore } from "@atscript/db-client/offline";
+import { setDefaultClientFactory, setMetaCacheIdentity } from "@atscript/ui";
+
+const offline = createOfflineStore();
+setDefaultClientFactory((url, options) => new Client(url, { ...options, offline }));
+
+/** Call it when the server has said who is signed in, and with `null` at sign-out. */
+export async function setUser(id: string | null) {
+  await offline.setUser(id);
+  setMetaCacheIdentity(id);
+}
+```
+
+- **Without a user nothing is kept.** Call `setUser()` before the first table shows. Another user starts with an empty store, and `null` deletes everything.
+- **Do not call `setUser(null)` because a request got no answer.** Without a network nobody can say who is signed in, and the rows would be gone. An app that starts without a network has those of the last user who did not sign out.
+- The rows are **not encrypted**, so leave the annotation out where they must not lie on a shared computer. What is kept, for how long, and what the server can delete: [Work offline](https://db.atscript.dev/http/offline) of Atscript DB.
+- A table with [columns of codes](./value-labels) reads the names from their own table: mark that one, too.
+- Actions of the server, the delete and the [export](./export) stay off. Nothing that a user writes waits on the device.
+- A form that saves what it has read should ask the server: `client.one(id, undefined, { offline: false })`.
+- With a [`queryFn`](./query-function), return the answer of the client itself, or the time is lost: a copy such as `{ ...page }` does not have it.
+
+For the app itself to open without a network, make it [installable with Moost](https://moost.org/webapp/pwa).
 
 ## Your own components {#network-status}
 
@@ -78,6 +115,7 @@ The words are [texts of the UI](/guide/i18n), whose codes begin with `UI_OFFLINE
 
 ## Next steps
 
+- [Work offline](https://db.atscript.dev/http/offline): what Atscript DB keeps on the device
 - [Refresh and Failures](./refresh): errors that are answers
 - [Actions](./actions)
 - [Export](./export#throttled): a server that is asked too often

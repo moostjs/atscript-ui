@@ -22,7 +22,9 @@ import {
   type ComputedRef,
   type ShallowRef,
 } from "../reactivity";
+import { shownError } from "../network";
 import { followLink } from "./follow-link";
+import { toError } from "./grouping/request-share";
 import type { ReactiveTableState } from "./types";
 
 /** The quick view of one column, written out. Plain data, but for `href` as a function. */
@@ -83,6 +85,8 @@ export interface QuickViewContent {
    * `"none"`: there is no such record, or the user may not read it; `"failed"`: ask again (`retry`).
    */
   phase: "wait" | "loading" | "ready" | "none" | "failed";
+  /** Of `"failed"`. Its `name` is `"OfflineError"` when the server did not answer. */
+  error: Error | undefined;
   /** The name of the record. */
   title: string;
   /** The line below the name; `null` while the record is not there, `undefined` for none. */
@@ -172,6 +176,7 @@ function createQuickView(
   const opened = shallowRef<Opened | null>(null);
   const byHover = shallowRef(false);
   const phase = shallowRef<QuickViewContent["phase"]>("wait");
+  const failure = shallowRef<Error>();
   const record = shallowRef<Record<string, unknown>>();
   const sourceOptions = { texts, clientFactory: state.clientFactory };
 
@@ -286,6 +291,7 @@ function createQuickView(
     const mine = run;
     phase.value = "wait";
     record.value = undefined;
+    failure.value = undefined;
     let since = 0;
     timer = setTimeout(() => {
       since = Date.now();
@@ -294,6 +300,7 @@ function createQuickView(
 
     let read: Record<string, unknown> | null = null;
     let next: QuickViewContent["phase"];
+    let failed: Error | undefined;
     try {
       const info = column.valueHelpInfo!;
       const resolved = await resolveTarget(info);
@@ -311,11 +318,13 @@ function createQuickView(
       if (mine !== run) return;
       next = isRefusal(error) ? "none" : "failed";
       if (next === "none") refuse(column, error);
+      else failed = shownError(toError(error), texts.t);
     }
     if (mine !== run) return;
     clearTimeout(timer);
     const end = () => {
       record.value = read ?? undefined;
+      failure.value = failed;
       phase.value = next;
     };
     const rest = since ? LOADING_MS - (Date.now() - since) : 0;
@@ -347,7 +356,15 @@ function createQuickView(
     const at = opened.value;
     if (!at) return null;
     const { id, row, column, value, anchor } = at;
-    const base = { id, row, column, anchor, byHover: byHover.value, phase: phase.value };
+    const base = {
+      id,
+      row,
+      column,
+      anchor,
+      byHover: byHover.value,
+      phase: phase.value,
+      error: failure.value,
+    };
     const target = targetOf(column.valueHelpInfo!).value;
     const resolved = typeof target === "object" ? target : undefined;
     const read = record.value;

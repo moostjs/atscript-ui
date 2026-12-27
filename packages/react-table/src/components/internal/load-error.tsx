@@ -1,6 +1,6 @@
 import { useAsLocale } from "@atscript/react-form/locale";
 import { isOfflineError } from "@atscript/ui-core/table";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 /** Why there are no rows, or no values to choose from. `children`: a button that asks again. */
 export function LoadError({ error, children }: { error: Error; children?: ReactNode }) {
@@ -21,5 +21,39 @@ export function LoadError({ error, children }: { error: Error; children?: ReactN
       )}
       {children}
     </div>
+  );
+}
+
+interface FailedTextProps {
+  error: Error;
+  text: string;
+  /** Without it nothing can be asked again. */
+  onRetry: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
+}
+
+/** What could not be loaded, in a line, and a button that asks again. */
+export function FailedText(props: FailedTextProps) {
+  const { t } = useAsLocale();
+  const { message } = props.error;
+  const isOffline = isOfflineError(props.error);
+  return (
+    <>
+      <span
+        className={
+          isOffline
+            ? "as-offline-note-icon i-as-offline"
+            : "as-analytical-table-note-icon i-as-warning"
+        }
+        aria-hidden="true"
+      />
+      <span className="as-analytical-table-note-text" title={isOffline ? undefined : message}>
+        {isOffline ? message : props.text}
+      </span>
+      {props.onRetry && (
+        <button type="button" className="as-analytical-table-note-btn" onClick={props.onRetry}>
+          {t("UI_GROUP_TRY_AGAIN")}
+        </button>
+      )}
+    </>
   );
 }

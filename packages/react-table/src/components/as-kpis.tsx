@@ -11,7 +11,7 @@ import type {
 import { cx } from "../class-names";
 import { kpiPointAt, useTableKpis, useTableState } from "../hooks";
 import { AsStatusBadge } from "./as-status-badge";
-import { FailedText } from "./internal/analytical-parts";
+import { FailedText } from "./internal/load-error";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
 import { OfflineNote } from "./internal/offline-note";

@@ -416,6 +416,7 @@ What a quick view shows now: what `renderQuickViewContent` and `renderQuickViewF
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `row`, `column` | The row and the column of the name that opened it                                                                                           |
 | `phase`         | `"wait"` for the first 150 ms, `"loading"`, `"ready"`; `"none"`: there is no such record, or it is not for this user; `"failed"`: ask again |
+| `error`         | Of `"failed"`: why. Its `name` is `"OfflineError"` when the server did not answer                                                           |
 | `title`         | The name                                                                                                                                    |
 | `description`   | The line below it. `null` while it loads, `undefined` when there is none                                                                    |
 | `facts`         | The facts (type [`Fact`](/api/ui-table#recordfacts)): `path`, `label` and `text`, which is `undefined` while it loads                       |
