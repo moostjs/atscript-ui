@@ -139,7 +139,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
         }"
       >
         <span :id="id" class="as-chart-title">
-          <span v-if="moreText"
+          <span v-if="moreText" class="as-chart-title-noted"
             >{{ title }}
             <span class="as-chart-title-note"
               ><span aria-hidden="true">· </span>{{ moreText }}</span
