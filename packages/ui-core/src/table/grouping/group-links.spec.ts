@@ -98,6 +98,37 @@ describe("the page of a group", () => {
     expect([...new Set(missing)]).toEqual(without);
   });
 
+  // WHY: a chart reads such texts as months. The groups are by the text itself, also where the page
+  // names a period, so an address says each of them.
+  it("has exactly its rows, by a month that is a text and a year that is a number", async () => {
+    const months = ["2026-11", "2026-10", "", "open", null, "202609"];
+    const own = await openSales(
+      rows.map((row, i) => ({
+        ...row,
+        soldMonth: months[i % 6] as string,
+        soldYear: 2024 + (i % 4),
+      })),
+    );
+    const { state, groups, last } = await setup(
+      [
+        { field: "soldMonth", period: "month" },
+        { field: "soldYear", period: "year" },
+      ],
+      {},
+      own,
+    );
+    expect(state.grouping.value!.by).toEqual([{ field: "soldMonth" }, { field: "soldYear" }]);
+    const page = await openPage(own);
+    let found = 0;
+    for (const row of last()) {
+      const ids = await idsOf(groups.filterOf(row).filter!, own);
+      found += ids.length;
+      const link = groups.linkOf(row, { href: "/orders" })!;
+      expect([row.pathText, await page.idsAt(link.href)]).toEqual([row.pathText, ids]);
+    }
+    expect(found).toBe(rows.length);
+  });
+
   // Both change the clock; the second one is half an hour beside the others.
   const zones = {
     "Europe/Amsterdam": ["2026-03-29T01:00:00Z", "2026-10-25T01:00:00Z"],

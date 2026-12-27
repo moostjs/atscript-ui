@@ -144,6 +144,8 @@ export interface SingleRows {
   message: (key: string) => string;
   /** Takes away the rows of closed groups that are old, and those `isShown` does not know. */
   sweep: (isShown: (key: string) => boolean) => void;
+  /** Cancels what is under way for a round before. */
+  cancelOld: () => void;
   /** Cancels what is under way. */
   drop: () => void;
   openRow: (row: SingleRow, event: KeyboardEvent | MouseEvent) => void;
@@ -206,8 +208,11 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
     return [round.signature, clock, plan.value.key].join(" ");
   }
   const isOld = (page: Page) => page.signature !== signatureOf(page.path);
+  /** A silent refresh shows where there are no rows yet that could stay. */
   const isQuiet = (page: Page) =>
-    source.round()!.silent && page.signature !== undefined && !page.error;
+    !!source.round()?.silent && page.signature !== undefined && !page.error;
+  /** Whether the user waits for the rows of a group. */
+  const isOutdated = (page: Page) => isOld(page) && !isQuiet(page);
 
   function cancel(page: Page): void {
     page.load?.abort.abort();
@@ -310,7 +315,7 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
     },
     isLoading(key) {
       const page = pages.get(key);
-      return !page || (isOld(page) && !page.load?.silent);
+      return !page || isOutdated(page);
     },
     isBusy: () => [...pages.values()].some((page) => page.load),
     retry(key) {
@@ -336,7 +341,7 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
       // Its first rows are on their way.
       if (page.signature === undefined) return [];
       const shown = shownOf(page);
-      const outdated = isOld(page) && !page.load?.silent;
+      const outdated = isOutdated(page);
       const out: (SingleRow | AllRowsRow)[] = shown.map((row, index) => ({
         kind: "row",
         key: `${group.key} ${index}`,
@@ -385,6 +390,11 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
         if (plan.value && open.has(key) && isShown(key)) continue;
         cancel(page);
         if (isOld(page)) pages.delete(key);
+      }
+    },
+    cancelOld() {
+      for (const page of pages.values()) {
+        if (page.load && page.load.signature !== signatureOf(page.path)) cancel(page);
       }
     },
     drop() {

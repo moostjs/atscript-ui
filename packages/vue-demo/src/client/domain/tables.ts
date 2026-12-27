@@ -380,6 +380,7 @@ export const DEMO_TABLES: DemoTable[] = [
     label: "Sales (list)",
     resource: "sales",
     icon: "i-ph:list-bullets",
+    exportFile: "sales",
   },
   // Query-target showcase: `selectAllMatching` adds the "Select all N
   // matching" banner; `archive` / `set-priority` / `reopen` accept a query

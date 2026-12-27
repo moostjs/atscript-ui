@@ -382,6 +382,7 @@ export function createTableGroups(
       for (const level of levels.values()) {
         if (level.load && level.load.signature !== signatureOf(level.path.length)) cancel(level);
       }
+      singles.cancelOld();
     }
     line.run(next);
     told();

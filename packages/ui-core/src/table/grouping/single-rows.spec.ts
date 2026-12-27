@@ -8,11 +8,13 @@ import {
   saleRows,
   settle,
   startSales,
+  stopTime,
   type Row,
   type Sales,
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
 import { mockColumn } from "../../__tests__/table-helpers";
+import { createTableChart } from "./chart";
 import { createTableGroups, type GroupRow } from "./groups";
 import {
   allRowsText,
@@ -33,6 +35,7 @@ beforeAll(async () => {
 const stops: (() => void)[] = [];
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -101,6 +104,8 @@ const actionsOf = ({ def }: Sales, row: object[]) =>
   ({ ...def.actions, row, default: { row: row[0] } }) as unknown as Sales["def"]["actions"];
 const salesOf = (names: string[]): Row[] =>
   names.map((country, i) => ({ ...rows[0]!, id: i + 1, country, revenue: `${i}.5`, score: i }));
+const groupAt = ({ rows }: Setup["groups"], key: string) =>
+  rows.value.find((row) => row.key === key) as GroupRow;
 const ids = ({ singles }: Setup) => singles().map(({ row }) => row.id);
 
 describe("the rows of a group", () => {
@@ -338,6 +343,39 @@ describe("while something changes", () => {
     expect(groups.message.value).toBe("");
   });
 
+  // WHY: the rows are asked for behind the groups, and looked old until the groups were there.
+  it("a silent refresh shows nothing on its way, a loud one does", async () => {
+    const { state, groups, groupOf, open, singles, ...table } = await setup(["country"]);
+    await open("DE");
+    const seen = () => [groupOf("DE").loading, singles().some(({ outdated }) => outdated)];
+    table.gate.close();
+    // The groups first, then the rows.
+    const { aggregate } = state.grouped;
+    let go!: () => void;
+    const held = new Promise<void>((resolve) => (go = resolve));
+    state.grouped.aggregate = async (...args) => {
+      await held;
+      return aggregate(...args);
+    };
+    const steps = async () => {
+      await settle();
+      const first = seen();
+      go();
+      await settle();
+      return [first, seen()];
+    };
+    state.query({ silent: true });
+    expect(await steps()).toEqual([
+      [false, false],
+      [false, false],
+    ]);
+    void groups.refresh();
+    expect((await steps())[1]).toEqual([true, true]);
+    table.gate.open();
+    await settle();
+    expect(seen()).toEqual([false, false]);
+  });
+
   it("three requests at a time, as for groups in groups", async () => {
     const { groups, gate, asked } = await setup(["customerId"]);
     gate.close();
@@ -347,6 +385,110 @@ describe("while something changes", () => {
     gate.open();
     await vi.waitFor(() => expect(asked).toHaveLength(13));
     await settle();
+  });
+
+  // WHY: a client that makes one request of the calls made together, such as a `$batch`, can do so.
+  it("the three are asked for in one tick, and the next three when all of them are there", async () => {
+    const { groups, pages, asked } = await setup(["customerId"]);
+    const answer = pages.getMockImplementation()!;
+    const bundles: number[] = [];
+    let isOpen = false;
+    pages.mockImplementation((...args) => {
+      if (!isOpen) {
+        isOpen = true;
+        bundles.push(0);
+        queueMicrotask(() => (isOpen = false));
+      }
+      bundles[bundles.length - 1]!++;
+      return answer(...args);
+    });
+    for (const row of groups.rows.value) groups.toggle(row);
+    await vi.waitFor(() => expect(asked).toHaveLength(13));
+    await settle();
+    expect(bundles).toEqual([3, 3, 3, 3, 1]);
+  });
+
+  it("a server that says 429: all wait, then ask again, and nothing says failed", async () => {
+    const { state, groups, pages, asked, singles } = await setup(["customerId"]);
+    const problems = vi.fn();
+    state.grouped.reportError = problems;
+    const answer = pages.getMockImplementation()!;
+    let refused = 0;
+    let isLimited = true;
+    pages.mockImplementation((...args) => {
+      if (!isLimited) return answer(...args);
+      refused++;
+      return Promise.reject(Object.assign(new Error("Too many requests"), { status: 429 }));
+    });
+    stopTime();
+    const open = groups.rows.value.filter((row): row is GroupRow => row.kind === "group");
+    for (const row of open) groups.toggle(row);
+    await settle();
+    // The first three; the others are not sent while they wait.
+    expect(refused).toBe(3);
+    expect(open.every(({ key }) => groupAt(groups, key).loading)).toBe(true);
+    isLimited = false;
+    await vi.advanceTimersByTimeAsync(999);
+    expect([refused, asked.length]).toEqual([3, 0]);
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(asked).toHaveLength(13));
+    await settle();
+    expect(new Set(singles().map(({ parentKey }) => parentKey)).size).toBe(open.length);
+    expect(groups.rows.value.some((row) => row.kind === "failed")).toBe(false);
+    expect(problems).not.toHaveBeenCalled();
+  });
+
+  it("other rows asked for while it waits: the wait is over", async () => {
+    const { groups, pages, open, groupOf, singles } = await setup(["country"]);
+    const answer = pages.getMockImplementation()!;
+    pages.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error("Too many requests"), { status: 429 })),
+    );
+    stopTime();
+    await open("DE");
+    expect([groupOf("DE").loading, pages.mock.calls.length]).toEqual([true, 1]);
+    pages.mockImplementation(answer);
+    void groups.refresh();
+    await settle();
+    await settle();
+    // Without the time having gone on.
+    expect([groupOf("DE").loading, singles().length]).toEqual([false, 5]);
+  });
+});
+
+describe("beside a chart by a month that is a text", () => {
+  it("a click on a month leaves only its rows in the open group", async () => {
+    const own = await openSales(
+      rows.map((row, i) => ({ ...row, soldMonth: i % 3 === 0 ? "2026-10" : "2026-11" })),
+    );
+    const table = await setup(["country"], { of: own, single: { limit: 500 } });
+    const { state, open, singles } = table;
+    const chart = createTableChart(state, () => ({
+      by: { field: "soldMonth", period: "month" },
+      total: COUNT,
+    }));
+    chart.start();
+    await settle();
+    await open("DE");
+    const all = ids(table).length;
+    expect(chart.points.value.map(({ text }) => text)).toEqual(["October 2026", "November 2026"]);
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    chart.choose(chart.points.value[0]!);
+    await nextTick();
+    vi.advanceTimersByTime(500);
+    vi.useRealTimers();
+    await settle();
+    await settle();
+    const found = await own.find({ country: "DE", soldMonth: "2026-10" });
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.length).toBeLessThan(all);
+    expect(new Set(ids(table))).toEqual(new Set(found.map(({ id }) => id)));
+    expect(singles()).toHaveLength(found.length);
+    expect(singles().every(({ row, outdated }) => row.soldMonth === "2026-10" && !outdated)).toBe(
+      true,
+    );
   });
 });
 

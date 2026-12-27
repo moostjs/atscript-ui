@@ -1,9 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { readSheets } from "../../../packages/ui-table/src/__tests__/xlsx-reader";
 import { expect, test, type Page } from "../fixtures";
 import { misfits, MOBILE_VIEWPORT, setTextSize } from "../helpers";
 import {
   cellLines,
+  chartOf,
   gotoSales,
   group,
+  points,
   rowsIn,
   settled,
   startSales,
@@ -271,3 +275,51 @@ for (const [name, viewport] of [
     });
   });
 }
+
+test("69.10 a click in a chart changes the rows below a group, too", async ({ page }) => {
+  await gotoSales(page, "?$group=country&$totals=count(*)&$sort=-soldAt");
+  await group(page, "DE").click();
+  await expect(singles(page)).toHaveCount(5);
+  const before = digits(await allRows(page).innerText());
+  const month = points(chartOf(page, "month")).first();
+  const name = (await month.getAttribute("aria-label"))!.split(":")[0]!;
+  await month.click();
+  await expect
+    .poll(async () => digits(await cellLines(page, "DE", 0).innerText()))
+    .not.toBe(before);
+  await settled(page);
+  const count = digits(await cellLines(page, "DE", 0).innerText());
+  await expect(allRows(page)).toHaveText(new RegExp(`^All ${count} rows`, "u"));
+  // "January 2025", and in the rows "Jan 5, 2025".
+  const [word, year] = name.split(" ") as [string, string];
+  for (const row of [0, 1, 2, 3, 4]) {
+    const soldAt = (await facts(page, row)).join(" ");
+    expect(soldAt).toMatch(new RegExp(`${word.slice(0, 3)}.*${year}`, "u"));
+  }
+});
+
+test("69.11 the page a group leads to exports exactly its rows, and the file names the group", async ({
+  page,
+}) => {
+  await gotoSales(page, "?$group=country&$totals=count(*)&channel=web");
+  await rowsIn(page, "Page");
+  const count = digits(await cellCount(page, link(page, "FR")));
+  await link(page, "FR").click();
+  await expect.poll(async () => digits(await listCount(page).innerText())).toBe(count);
+  await page.getByTestId("table-export").locator(".as-export-button-btn").click();
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("dialog", { name: "Export" })
+    .getByRole("button", { name: "Export", exact: true })
+    .click();
+  const bytes = await readFile(await (await download).path());
+  const sheets = await readSheets(new Blob([new Uint8Array(bytes)]));
+  const [head, ...lines] = sheets.get("sales")!;
+  const rows = lines.filter(({ bold, cells }) => !bold && cells.length > 0);
+  expect(rows).toHaveLength(Number(count));
+  const country = head!.cells.indexOf("Country");
+  expect(new Set(rows.map(({ cells }) => cells[country]))).toEqual(new Set(["FR"]));
+  const filters = sheets.get("Filters")!.map(({ cells }) => cells);
+  expect(filters).toContainEqual(["Country", expect.stringContaining("FR")]);
+  expect(filters).toContainEqual(["Channel", expect.stringContaining("Web shop")]);
+});
