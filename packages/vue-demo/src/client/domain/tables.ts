@@ -290,7 +290,7 @@ export const DEMO_TABLES: DemoTable[] = [
         content: {
           columns: {
             columnNames: PRESET_COLUMNS,
-            columnWidths: { id: "96px", status: "128px", notAColumn: "50px" },
+            columnWidths: { id: "7.8em", status: "9.9em", notAColumn: "50px" },
           },
           filters: PRESET_FILTERS,
         },

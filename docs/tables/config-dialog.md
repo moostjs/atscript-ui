@@ -102,7 +102,9 @@ To write your own dialog, see [The settings](./own-dialogs#settings).
 
 ## Width {#width}
 
-Without `@ui.table.width` the width follows from the column: a long `@expect.maxLength`, a long label of a value or a long head make it wider, up to 320 pixels. This is reckoned for a text of about 13 pixels. If yours is larger, or a column too narrow, say the width yourself, with any CSS length:
+Without `@ui.table.width` the width follows from the column: a long `@expect.maxLength`, a long label of a value or a long head make it wider, up to 24.6 times the size of the text. There is room for a whole head, for numbers up to `1,234,567.00`, and for amounts such as `CHF 1,234,567.00`. These widths grow with the text of your table.
+
+If a column is too narrow or too wide, say the width yourself, with any CSS length. `em` grows with the text of the table, `px` always stays the same:
 
 ```atscript
 // src/order.as
@@ -117,7 +119,7 @@ export interface Order {
 }
 ```
 
-The user pulls the edge of a head, down to 48 pixels (`columnMinWidth`). A double click on the edge makes the column as wide as the longest text that is on the screen. So does "Fit width" in the menu of the column, also on a touch screen. "Reset width" there brings back yours.
+The user pulls the edge of a head, down to 48 pixels (`columnMinWidth`). A double click on the edge makes the column as wide as the longest text that is on the screen. So does "Fit width" in the menu of the column, also on a touch screen. "Reset width" there brings back yours. A width that the user has chosen is in pixels, also in a [saved view](./presets).
 
 If the columns need more than there is, the table scrolls sideways. A text that does not fit ends with "…".
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { FvInvoice } from "../__tests__/fixtures/field-values.as.js";
+import { mockColumn } from "../__tests__/helpers";
 import { readSheets } from "../__tests__/xlsx-reader";
 import type { CellTextOptions } from "../cells/cell-text";
-import { typedSheet, type TypedSheetOptions } from "./typed-sheet";
+import { sheetWidth, typedSheet, type TypedSheetOptions } from "./typed-sheet";
 import { createXlsx } from "./xlsx";
 
 const invoice = {
@@ -91,5 +92,26 @@ describe("typedSheet", () => {
     const { head, lines } = await sheetOf(["isSent"], [invoice], { t });
     expect([String(head[0]).startsWith("*"), lines[0]]).toEqual([true, ["Ja"]]);
     expect(() => typedSheet(FvInvoice, ["nope"])).toThrow('has no field "nope"');
+  });
+});
+
+describe("sheetWidth", () => {
+  const note = mockColumn("note", { type: "text" });
+
+  it.each([
+    ["200px", 25],
+    ["18.5em", 30],
+    ["12.3rem", 20],
+    ["20ch", 20],
+    ["6em", 12],
+    ["900px", 60],
+  ])("a column of %s has %i characters", (width, chars) => {
+    expect(sheetWidth(note, width)).toBe(chars);
+  });
+
+  it("without a table takes the default of the column", () => {
+    expect(sheetWidth(note)).toBe(25);
+    expect(sheetWidth(mockColumn("sum", { type: "number", currencyCode: "EUR" }))).toBe(20);
+    expect(sheetWidth(mockColumn("at", { type: "datetime", width: "6em" }))).toBe(17);
   });
 });

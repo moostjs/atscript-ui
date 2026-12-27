@@ -99,6 +99,8 @@ interface ColumnDef extends MeasurementInfo {
   selectWith?: string[];
   /** `@ui.table.order`; `Infinity` without it. */
   order: number;
+  /** `@meta.id`. */
+  identifier?: boolean;
   /** `@ui.table.width`. */
   width?: string;
   /** `@ui.table.fill`: the column takes the free width. */

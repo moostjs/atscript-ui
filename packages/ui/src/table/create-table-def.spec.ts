@@ -162,6 +162,14 @@ describe("createTableDef", () => {
     expect(def.columns[0]!.width).toBe("240px");
   });
 
+  // What an app's server sends in `/meta`.
+  it("marks the id of the record, `@meta.id`", async () => {
+    const { UkTask } = await import("../__tests__/fixtures/unique-keys.as");
+    const def = createTableDef(buildMeta(serializeMetaType(UkTask), ["id", "title"]));
+    expect(getColumn(def, "id")).toMatchObject({ identifier: true });
+    expect(getColumn(def, "title")).not.toHaveProperty("identifier");
+  });
+
   it("reads @ui.table.fill", async () => {
     const { WithTableFill } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(WithTableFill), ["description", "plain"]);

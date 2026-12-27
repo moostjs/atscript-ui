@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /** The size of the text of a usual app. The demos have 13 px. */
 export async function setTextSize(page: Page, px: number): Promise<void> {
@@ -68,4 +68,31 @@ export function misfits(page: Page): Promise<string[]> {
       return undefined;
     }
   });
+}
+
+/** The labels in the header and the cells of the first rows that their column cuts, with or without "…". */
+export function cutTexts(table: Locator, rows = 12): Promise<string[]> {
+  return table.evaluate((el, count) => {
+    const cells = [...el.querySelectorAll("tbody tr")]
+      .slice(0, count)
+      .flatMap((r) => [...r.children]);
+    return [...el.querySelectorAll("thead .as-th-label"), ...cells]
+      .filter((box) => box.scrollWidth > box.clientWidth)
+      .map((box) => box.textContent!.trim());
+  }, rows);
+}
+
+/** Puts a text into the cell of a column in the first row. */
+export function writeCell(table: Locator, column: string, text: string): Promise<void> {
+  return table.evaluate(
+    (el, [path, value]) => {
+      const { cellIndex } = el.querySelector<HTMLTableCellElement>(
+        `th[data-column-path="${path}"]`,
+      )!;
+      let node: Node = el.querySelector("tbody tr")!.children[cellIndex]!;
+      while (node.firstChild) node = node.firstChild;
+      node.textContent = value!;
+    },
+    [column, text],
+  );
 }

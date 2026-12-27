@@ -20,7 +20,7 @@ You can change these. Each is replaced as a whole, with a new array or object:
 | `searchTerm`      | the search text                                                                                                                   |
 | `pagination`      | `{ page: 1, itemsPerPage: 25 }`                                                                                                   |
 | `columnNames`     | the visible columns, in their order                                                                                               |
-| `columnWidths`    | the width of each column, now and by default: `{ due: { w: "160px", d: "160px" } }`                                               |
+| `columnWidths`    | the width of each column, now and by default: `{ due: { w: "160px", d: "12.3em" } }`                                              |
 | `selectedRows`    | the [selection](./selection)                                                                                                      |
 
 These you only read:

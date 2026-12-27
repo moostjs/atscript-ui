@@ -741,7 +741,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`markedFacts`](/api/ui-table#recordfacts) ·
 [`markServedType`](/api/ui-values#deserializeservedtype) ·
 [`matchingOptions`](/api/ui-forms#list-keys) ·
-[`MAX_DEFAULT_COLUMN_WIDTH_PX`](/api/ui-table#column-widths) ·
+[`MAX_DEFAULT_COLUMN_WIDTH_EM`](/api/ui-table#column-widths) ·
 [`Measurement`](/api/ui-values#extractmeasurement) ·
 [`MeasurementInfo`](/api/ui-values#extractmeasurement) ·
 [`measureRefs`](/api/ui-table#resolvegrouping) ·

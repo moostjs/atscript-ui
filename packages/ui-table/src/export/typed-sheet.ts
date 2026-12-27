@@ -17,7 +17,7 @@ import {
   valueWords,
   type CellTextOptions,
 } from "../cells/cell-text";
-import { computeDefaultColumnWidth } from "../columns/column-widths";
+import { CHAR_EM, computeDefaultColumnWidth } from "../columns/column-widths";
 import { measureRefs } from "../grouping/normalize";
 import {
   DATE_TYPES,
@@ -124,16 +124,20 @@ export function numberCell(
   return { value: shown, format };
 }
 
+/** One character in the units of a column's width; in px that of a text of 13 px. */
+const CHAR_IN: Record<string, number> = { em: CHAR_EM, rem: CHAR_EM, px: 8 };
+
 /**
- * The width of a column in characters: `width` in pixels, as a table has it, else what its type needs.
+ * The width of a column in characters: `width` as a table has it, else what its type needs.
  *
  * @internal Shared with `@atscript/ui-core`.
  */
 export function sheetWidth(column: ColumnDef, width = computeDefaultColumnWidth(column)): number {
-  const px = /^([\d.]+)px$/.exec(width)?.[1];
+  const [, size, unit = ""] = /^([\d.]+)(px|r?em)$/.exec(width) ?? [];
+  const chars = size ? Number(size) / CHAR_IN[unit]! : 20;
   // A number or a date that finds no room is shown as "####".
   const least = column.type === "datetime" || column.type === "relative" ? 17 : 12;
-  return Math.min(60, Math.max(least, Math.round(Number(px ?? 160) / 8)));
+  return Math.min(60, Math.max(least, Math.round(chars)));
 }
 
 export interface TypedSheetOptions extends CellTextOptions {

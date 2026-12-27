@@ -15,9 +15,9 @@ Head: `@meta.label`; its tooltip: `@meta.description`.
 
 ## Widths
 
-- `@ui.table.width '12em'`: any CSS length. Without it the width follows from the type, the length of the label and `@expect.maxLength`, up to 320 pixels.
+- `@ui.table.width '12em'`: any CSS length; `em` grows with the text of the table, `px` stays. Without it the width follows from the type, the length of the label and `@expect.maxLength`, in `em`, up to 24.6: whole heads, numbers up to `1,234,567.00`, amounts such as `CHF 1,234,567.00`. So set it only to make a column narrower or wider than that, not for a larger text.
 - `@ui.table.fill` on one column: it takes the space that is left, its width is the least one. If it is hidden, the next visible one with the annotation takes over. Give all columns lengths then: `auto` or `fit-content` in one squeezes them on a narrow screen.
-- A user pulls the edge, down to `columnMinWidth`; a double click or "Fit width" in the menu fits the text; "Reset width" brings yours back.
+- A user pulls the edge, down to `columnMinWidth`; a double click or "Fit width" in the menu fits the text; "Reset width" brings yours back. What the user chose is in pixels.
 - Less for the user: `reorderable={false}`, `resizable={false}`, `columnMenu={{ sort: true }}` of `<AsTable>`.
 
 ## A column the server does not have

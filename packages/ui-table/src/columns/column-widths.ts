@@ -9,94 +9,83 @@ export interface ColumnWidthEntry {
 /** Map keyed by `ColumnDef.path`. Always fully populated for every column. */
 export type ColumnWidthsMap = Record<string, ColumnWidthEntry>;
 
-/** Upper bound applied only to default-width computation. Annotation widths and manual resize are not capped. */
-export const MAX_DEFAULT_COLUMN_WIDTH_PX = 320;
-
-/** Width heuristic for one character of cell or header text. */
-const CHAR_PX = 8;
-
 /**
- * An amount of seven digits: 16 characters in the longest usual form (`CHF 1,234,567.00`), and
- * the cell's padding. The same for every currency, as the row or the locale decides its text.
+ * The default widths are in `em`, so that they grow with the text of the table. The upper bound
+ * is for them alone: neither `@ui.table.width` nor what the user pulls is capped.
  */
-const AMOUNT_PX = 16 * CHAR_PX + 32;
-
-/** The day and the time in the longest usual form (`28 de mar. de 2026, 22:48`), and the cell's padding. */
-const DATETIME_PX = 25 * CHAR_PX + 32;
+export const MAX_DEFAULT_COLUMN_WIDTH_EM = 24.6;
+const MIN_WIDTH = 4.9;
 
 /**
- * What a header cell takes beyond its label: the `<th>` padding (`px-$m`,
- * 1em per side), the gap before the indicators (`$xs`, 0.382em) and one
- * 1em indicator (the column-menu chevron or the sort arrow) — 3.4em, 44px
- * at a 13px table font, rounded up.
- */
-const HEADER_CHROME_PX = 48;
-
-/**
- * Computes a sane default width for a column from its type, length annotation
- * and header label.
+ * Room for one character of a cell or a header, in `em`: that of a digit of the monospaced numbers
+ * (0.6 to 0.62), and more than most letters need.
  *
- * Resolution order:
- *   1. col.width (`@ui.table.width` annotation) wins outright.
- *   2. Otherwise pick from a type-based table; `text` columns with `maxLen`,
- *      labelled booleans and enums derive from char-count × CHAR_PX.
- *   3. Widen to what the header needs to show `col.label` whole (`headerPx`),
- *      whatever the type.
- *   4. Clamp the result to 64px … MAX_DEFAULT_COLUMN_WIDTH_PX (does not apply
- *      to step 1).
+ * @internal Shared with the export.
+ */
+export const CHAR_EM = 0.615;
+
+/** The padding of a cell (`px-$m`, 1em per side) and some air. */
+const PADDING = 2.2;
+
+/**
+ * The same with a mark of 1em beside the text and the gap between them: the chevron of the menu or
+ * the arrow of the sorting in a header, the icon of a status badge in a cell.
+ */
+const PADDING_AND_MARK = 3.69;
+
+/** The longest usual form of each: `1,234,567`, `1,234,567.00` and `CHF 1,234,567.00`. */
+const INTEGER_CHARS = 9;
+const NUMBER_CHARS = 12;
+const AMOUNT_CHARS = 16;
+
+/** The width of a text without a length, by type. `date`, as any other type: `28 de mar. de 2026`. */
+const TYPE_WIDTHS: Record<string, number> = {
+  // `28 de mar. de 2026, 22:48`: mostly narrow letters.
+  datetime: 16,
+  text: 15.4,
+  ref: 15.4,
+  array: 18.5,
+  object: 18.5,
+};
+const OTHER_WIDTH = 12.3;
+const MIN_TEXT_WIDTH = 7.4;
+
+/**
+ * The default width of a column: `@ui.table.width` as it is, else in `em` what the type, the longest
+ * label of a value or `@expect.maxLength` needs, and never less than the header's label.
  */
 export function computeDefaultColumnWidth(col: ColumnDef): string {
   if (col.width) return col.width;
-  return `${capDefault(Math.max(rawDefaultPx(col), headerPx(col)))}px`;
+  const header = widthOf(col.label?.length ?? 0, PADDING_AND_MARK);
+  const em = Math.min(Math.max(contentWidth(col), header, MIN_WIDTH), MAX_DEFAULT_COLUMN_WIDTH_EM);
+  // Up, or the rounding cuts what just fits.
+  return `${Math.ceil(em * 10 - 1e-6) / 10}em`;
 }
 
-function rawDefaultPx(col: ColumnDef): number {
-  switch (col.type) {
-    case "boolean":
-      // labelled values (`Yes` / `No`, `@ui.literalLabel`) fit without
-      // truncation; `capDefault` supplies the 64px floor
-      return longestLabel(col) * CHAR_PX + 32;
-    case "number":
-      return col.currencyCode || col.currencyRefField ? AMOUNT_PX : 96;
-    case "datetime":
-      return DATETIME_PX;
-    case "ref":
-      return 200;
-    case "array":
-    case "object":
-      return 240;
-    case "enum": {
-      return col.options?.length ? Math.max(96, longestLabel(col) * CHAR_PX + 48) : 160;
-    }
-    case "text": {
-      if (col.maxLen && col.maxLen > 0) {
-        return Math.max(96, col.maxLen * CHAR_PX + 32);
-      }
-      return 200;
-    }
-    default:
-      return 160;
+const widthOf = (chars: number, beside: number): number => chars * CHAR_EM + beside;
+
+function contentWidth(col: ColumnDef): number {
+  const { type, options, maxLen = 0 } = col;
+  if (type === "boolean") return widthOf(longestLabel(options), PADDING);
+  if (type === "number") return widthOf(numberChars(col), PADDING);
+  if (type === "enum" && options?.length) {
+    return Math.max(MIN_TEXT_WIDTH, widthOf(longestLabel(options), PADDING_AND_MARK));
   }
+  if (type === "text" && maxLen > 0) return Math.max(MIN_TEXT_WIDTH, widthOf(maxLen, PADDING));
+  return TYPE_WIDTHS[type] ?? OTHER_WIDTH;
 }
 
-/** Width the header cell needs to show the column label without truncation. */
-function headerPx(col: ColumnDef): number {
-  return (col.label?.length ?? 0) * CHAR_PX + HEADER_CHROME_PX;
+function numberChars(col: ColumnDef): number {
+  if (col.currencyCode || col.currencyRefField) return AMOUNT_CHARS;
+  const isInteger = col.valueKind === "integer" || col.valueKind === "long" || col.identifier;
+  return isInteger ? INTEGER_CHARS : NUMBER_CHARS;
 }
 
-/** Character count of the longest option label (`0` without options). */
-function longestLabel(col: ColumnDef): number {
+/** Character count of the longest label (`0` without options). */
+function longestLabel(options: ColumnDef["options"] = []): number {
   let longest = 0;
-  for (const opt of col.options ?? []) {
-    if (opt.label.length > longest) longest = opt.label.length;
-  }
+  for (const { label } of options) if (label.length > longest) longest = label.length;
   return longest;
-}
-
-function capDefault(px: number): number {
-  if (px < 64) return 64;
-  if (px > MAX_DEFAULT_COLUMN_WIDTH_PX) return MAX_DEFAULT_COLUMN_WIDTH_PX;
-  return px;
 }
 
 /**

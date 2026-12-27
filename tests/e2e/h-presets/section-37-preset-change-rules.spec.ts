@@ -8,10 +8,11 @@
 // Demo surface: `/orders-presets` (`packages/vue-demo/src/client/domain/tables.ts`)
 // — the orders API under its own `tableKey`, so presets saved here never
 // reach Section 11's `/orders` picker. System presets:
-//   - `Default widths` — columnWidths `{ id: "96px", status: "128px" }`, both
-//     the columns' computed defaults (`computeDefaultColumnWidth`: number →
-//     96px; the status enum's longest label "processing" → 10·8+48 = 128px),
-//     plus `notAColumn: "50px"` on a path that is not a column.
+//   - `Default widths` — columnWidths `{ id: "7.8em", status: "9.9em" }`, both
+//     the columns' computed defaults (`computeDefaultColumnWidth`: an id, and
+//     the status with "processing" as its longest label), plus
+//     `notAColumn: "50px"` on a path that is not a column. In px at the 13px
+//     of the demo: `ID_WIDTH` and `STATUS_WIDTH`.
 //   - `Wide status`    — columnWidths `{ status: "240px" }` (not the default).
 //   - `Empty status filter` — filterOps `{ status: [] }`.
 //   - `Shipped only`   — filterOps `{ status: [eq shipped] }`.
@@ -43,6 +44,8 @@ const PICKER_TRIGGER_LABEL = ".as-preset-picker-trigger-label";
 const DIRTY = ".as-preset-picker-trigger-dirty";
 const POPOVER_NAME_INPUT = ".as-preset-picker-popover-input";
 const POPOVER_SAVE_BTN = ".as-preset-picker-popover-save";
+const ID_WIDTH = 101;
+const STATUS_WIDTH = 129;
 const PRESET_COLUMNS = ["id", "customerId", "status", "total", "createdAt"];
 
 function th(page: Page, path: string): Locator {
@@ -121,8 +124,8 @@ test.describe("Section 37 — Presets: what counts as a change", () => {
     await expect(page.locator(DIRTY)).toHaveCount(0);
     // The preset really names the defaults (a changed default would make
     // this file test something else).
-    expect(await thWidth(page, "id")).toBe(96);
-    expect(await thWidth(page, "status")).toBe(128);
+    expect(await thWidth(page, "id")).toBe(ID_WIDTH);
+    expect(await thWidth(page, "status")).toBe(STATUS_WIDTH);
     await expect(th(page, "shippedAt")).toHaveCount(0);
   });
 
@@ -137,7 +140,7 @@ test.describe("Section 37 — Presets: what counts as a change", () => {
     await expect(page.locator(DIRTY)).toBeVisible();
 
     await resetWidth(page, "status");
-    expect(await thWidth(page, "status")).toBe(128);
+    expect(await thWidth(page, "status")).toBe(STATUS_WIDTH);
     await expect(page.locator(DIRTY)).toHaveCount(0);
   });
 
@@ -149,7 +152,7 @@ test.describe("Section 37 — Presets: what counts as a change", () => {
 
     // Back to the column default = away from the preset → modified.
     await resetWidth(page, "status");
-    expect(await thWidth(page, "status")).toBe(128);
+    expect(await thWidth(page, "status")).toBe(STATUS_WIDTH);
     await expect(page.locator(DIRTY)).toBeVisible();
   });
 
@@ -235,7 +238,7 @@ test.describe("Section 37 — Presets: what counts as a change", () => {
             content: {
               columns: {
                 columnNames: PRESET_COLUMNS,
-                columnWidths: [{ field: "id", width: "96px" }],
+                columnWidths: [{ field: "id", width: "7.8em" }],
               },
               filters: ["customerId", "status"],
               filterOps: [{ field: "status", conditions: [] }],
