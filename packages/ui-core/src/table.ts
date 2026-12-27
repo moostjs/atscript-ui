@@ -105,7 +105,19 @@ export {
   type FilterValueHelp,
   type ValueHelpToolbar,
 } from "./table/filter-value-help";
-export { createFilterBar, type FilterBar, type FilterBarOptions } from "./table/filter-bar";
+export {
+  createFilterBar,
+  createFilterFold,
+  type FilterBar,
+  type FilterBarOptions,
+  type FilterFold,
+  type FilterFoldOptions,
+} from "./table/filter-bar";
+export {
+  createFilterSummary,
+  type FilterSummary,
+  type FilterSummaryItem,
+} from "./table/filter-summary";
 export {
   configDescription,
   createConfigDraft,

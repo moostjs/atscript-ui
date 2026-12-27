@@ -265,16 +265,19 @@ A user who may not see the field or the total gets no chart. `controls.chart` re
 
 The filter bar: one input for each filter field. It has no element of its own.
 
-| Prop                                                  | Default            | Meaning                                                                                          |
-| ----------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| `filterFields`                                        | those of the table | The columns to show                                                                              |
-| `maxVisible`                                          | all                | How many stand in the bar. The others go behind a button                                         |
-| `overflow`                                            | `"popover"`        | `"none"` leaves the others out                                                                   |
-| `residual`                                            | `true`             | Shows the [conditions no field can hold](/tables/custom-conditions)                              |
-| `overflowOpen`, `onOverflowOpenChange`                | —                  | Whether the popover is open                                                                      |
-| `onOverflowOpenAutoFocus`, `onOverflowCloseAutoFocus` | —                  | The popover moves the focus. `event.preventDefault()` keeps it where it is                       |
-| `renderOverflowTrigger`                               | a button           | Returns the button. Gets `activeCount` and `isOpen` (type `AsFiltersTriggerState`)               |
-| `renderOverflow`                                      | the inputs         | Returns the content of the popover. Gets `columns` and `close()` (type `AsFiltersOverflowState`) |
+| Prop                                                  | Default            | Meaning                                                                                                            |
+| ----------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `filterFields`                                        | those of the table | The columns to show                                                                                                |
+| `maxVisible`                                          | all                | How many stand in the bar. The others go behind a button                                                           |
+| `overflow`                                            | `"popover"`        | `"none"` leaves the others out                                                                                     |
+| `residual`                                            | `true`             | Shows the [conditions no field can hold](/tables/custom-conditions)                                                |
+| `overflowOpen`, `onOverflowOpenChange`                | —                  | Whether the popover is open                                                                                        |
+| `onOverflowOpenAutoFocus`, `onOverflowCloseAutoFocus` | —                  | The popover moves the focus. `event.preventDefault()` keeps it where it is                                         |
+| `renderOverflowTrigger`                               | a button           | Returns the button. Gets `activeCount` and `isOpen` (type `AsFiltersTriggerState`)                                 |
+| `renderOverflow`                                      | the inputs         | Returns the content of the popover. Gets `columns` and `close()` (type `AsFiltersOverflowState`)                   |
+| `fold`                                                | `false`            | The bar can be [folded to one line](/tables/filtering#fold), and is below 640 px                                   |
+| `folded`, `onFoldedChange`                            | by the width       | With `fold`: whether it is folded                                                                                  |
+| `renderFoldTrigger`                                   | the line           | What is in the button that folds the bar. Gets `text`, `count`, `items` and `isFolded` (type `AsFiltersFoldState`) |
 
 Guides: [The filter bar](/tables/filtering#asfilters-—-the-filter-bar), [Fewer inputs in the bar](/tables/own-filters#overflow).
 

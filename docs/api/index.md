@@ -179,6 +179,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `AsFilterInput` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
 [`AsFilterInputProps`](/api/react-table#astablecontrols) (React) ·
 `AsFilters` ([Vue](/api/vue-table#asfilters), [React](/api/react-table#asfilters)) ·
+[`AsFiltersFoldState`](/api/react-table#asfilters) (React) ·
 [`AsFiltersOverflowState`](/api/react-table#asfilters) (React) ·
 [`asFiltersShortcuts`](/api/ui-styles#by-component) ·
 [`AsFiltersTriggerState`](/api/react-table#asfilters) (React) ·
@@ -580,6 +581,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 `FilterPasteResult` ([Vue](/api/vue-table-state#useasfilterfield), [React](/api/react-table-state)) ·
 [`filtersToUniqueryFilter`](/api/ui-table#filterstouniqueryfilter) ·
 [`FiltersToUniqueryOptions`](/api/ui-table) ·
+[`FilterSummary`](/api/vue-table-state#usefiltersummary) (Vue) ·
+`FilterSummaryItem` ([Vue](/api/vue-table-state#usefiltersummary), [React](/api/react-table-state#usefiltersummary)) ·
 [`filterTokenLabel`](/api/ui-table#condition-helpers) ·
 [`finishWf`](/api/moost-wf#finishwf) ·
 [`FinishWfOpts`](/api/moost-wf#finishwf) ·
@@ -1245,6 +1248,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsFilterDialog`](/api/react-table-state#filter-parts) (React) ·
 `useAsFilterField` ([Vue](/api/vue-table-state#useasfilterfield), [React](/api/react-table-state#filter-parts)) ·
 [`UseAsFilterFieldReturn`](/api/react-table-state#filter-parts) (React) ·
+[`useAsFilterFold`](/api/react-table-state#filter-parts) (React) ·
 [`useAsFilterInput`](/api/react-table-state#filter-parts) (React) ·
 [`useAsFilterValues`](/api/react-table-state#filter-parts) (React) ·
 `useAsFocusFirstAfter` ([Vue](/api/vue-form-controls#useasfocusfirstafter), [React](/api/react-form-controls#focus)) ·
@@ -1370,6 +1374,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UseConditionFormatReturn`](/api/react-table-state#useconditionformat) (React) ·
 `useDistinctPicker` ([Vue](/api/vue-table-state#usedistinctpicker), [React](/api/react-table-state#usedistinctpicker)) ·
 [`UseDistinctPickerReturn`](/api/react-table-state#usedistinctpicker) (React) ·
+`useFilterSummary` ([Vue](/api/vue-table-state#usefiltersummary), [React](/api/react-table-state#usefiltersummary)) ·
+[`UseFilterSummaryReturn`](/api/react-table-state#usefiltersummary) (React) ·
 [`useLocalDraft`](/api/vue-table-state#uselocaldraft) (Vue) ·
 [`UseLocalDraftReturn`](/api/vue-table-state#uselocaldraft) (Vue) ·
 `useNetworkStatus` ([Vue](/api/vue-table-state#usenetworkstatus), [React](/api/react-table-state#usenetworkstatus)) ·

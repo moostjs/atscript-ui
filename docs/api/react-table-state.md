@@ -492,13 +492,42 @@ interface UseConditionFormatReturn {
 
 The words for a chip. With `{ draft: true }` it loads no texts of codes, for conditions that the user is still editing.
 
+### `useFilterSummary()` {#usefiltersummary}
+
+```typescript
+function useFilterSummary(table?: AsTableHandle): UseFilterSummaryReturn;
+
+interface UseFilterSummaryReturn {
+  items: FilterSummaryItem[];
+  count: number;
+  /** `"2 filters"` */
+  text: string;
+  /** All in one line, for `aria-label`. */
+  label: string;
+}
+
+interface FilterSummaryItem {
+  /** `undefined` for a condition that no field can hold. */
+  path: string | undefined;
+  /** `"Country"` */
+  label: string;
+  /** `"DE, FR"`; empty for a custom filter. */
+  text: string;
+  /** Takes the filter away. */
+  clear: () => void;
+}
+```
+
+What filters the table, in words, one item for each field in the order they were set. It is the line of [`<AsFilters fold>`](/tables/filtering#fold), for [markup of your own](/tables/own-filters#fold). The search text and `forceFilters` are not in it.
+
 ### The parts of our filters {#filter-parts}
 
 What our filter bar and dialogs are made of. All members are in the types, such as `UseAsFilterFieldReturn`.
 
 | Hook                                                            | What it has                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsFilterBar({ fields, maxVisible }?)`                       | `visible` and `overflow`, the columns in the bar and behind the button; `activeOverflowCount`; `residualFilters`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `useAsFilterBar({ fields, maxVisible, withActive }?)`           | `visible` and `overflow`, the columns in the bar and behind the button; `activeOverflowCount`; `residualFilters`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `useAsFilterFold({ folded, onChange }?)`                        | A bar that [folds to one line](/tables/filtering#fold): `fold`, `"folded"`, `"open"` or, until the page runs, `"auto"`, for your styles to decide by the width; `toggle()`; `buttonRef` and `fieldsRef` for the button and the element around the fields. Hide the fields, do not take them away: a typed text stays                                                                                                                                                                                                            |
 | `useAsFilterField(column)`                                      | One input. Text: `search`, `setSearch(text)`, `commitTyped()`; `hint` and `locked`, while an [amount in cents](/tables/filtering#amounts-in-cents) takes no value. [A pasted list](/tables/own-filters#pasted-list): `paste(text)`, `pasteResult`, `undoPaste()`, `pasteAsOne()`, `onPasteKey(event)`; `linkNote`. Chips: `chips`, `removeChip(chip)`, `removeLast()`, `clear()`. List: `hasPicker`, `isOpen`, `setOpen(open)`, `openPicker()`, `shown`, `isPicked(row)`, `toggle(row)`, `pending`, `noMatches`. `openDialog()` |
 | `useAsFilterDialog()`                                           | The filter dialog: `column`, `filter` (as `useTableFilter()`), `hasPicker`, `activeTab`, `chips`, `visibleChips`, `hiddenChipCount`, `showMoreChips()`, `keys` for the list of conditions, `apply()`, `cancel()`, `set({ activeTab })`                                                                                                                                                                                                                                                                                          |
 | `useAsFilterInput({ column, condition, filterType, onChange })` | The value of one condition: `needsInput`, `isBetween`, `texts`, `type(index, text)`, `inputAttrs`. Date: `isTemporal`, `temporalInputType`, `setValue(index, value)`, `timeOn`, `toggleTime()`. Yes or no: `boolOptions`, `selectBool(key)`                                                                                                                                                                                                                                                                                     |

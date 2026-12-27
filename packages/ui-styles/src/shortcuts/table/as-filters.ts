@@ -1,5 +1,5 @@
 import { defineShortcuts } from "vunor/theme";
-import { popperCapped, popupMinWidth } from "./_shared";
+import { focusRing, popperCapped, popupMinWidth } from "./_shared";
 
 /**
  * `<AsFilters>` — the inline filter-field row's overflow affordance.
@@ -18,6 +18,8 @@ export const asFiltersShortcuts = defineShortcuts({
     "[&[aria-expanded=true]]:": "scope-primary c8-light",
   },
   "as-filters-overflow-trigger-icon": "text-[1.25em] shrink-0",
+  // With `fold` on a phone, where the button has a row of its own.
+  "as-filters-overflow-trigger-text": "sm:hidden min-w-0 flex-1 truncate text-start",
   "as-filters-overflow-chevron": "text-[1em] text-current/65 shrink-0",
 
   // Count of ACTIVE filters hidden inside the popover. Mirrors
@@ -25,6 +27,44 @@ export const asFiltersShortcuts = defineShortcuts({
   // right now" badge in the system) in the primary scope instead of error.
   "as-filters-overflow-badge":
     "scope-primary surface-700 inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-$xxs rounded-r0 text-callout as-digits font-600 leading-none shrink-0",
+
+  // `<AsFilters fold>`: one button as high as a field, in the row of the fields and before them.
+  // Folded it says what is on, and ends with "…" where there is no room; open it says how many there
+  // are. `data-fold` is "auto" until the page runs: then the width alone decides, here and below.
+  "as-filters-fold": {
+    "": "scope-neutral c8-chrome btn h-fingertip-m px-$s gap-$xs justify-start self-start min-w-0 max-w-full font-400 tracking-normal text-start",
+    "max-sm:": "basis-full",
+    // Beside its fields it keeps its words.
+    "sm:[&:not([data-fold=folded])]:": "shrink-0",
+    "focus-visible:": `scope-primary ${focusRing}`,
+  },
+  "as-filters-fold-icon": "text-[1.25em] text-current/65 shrink-0",
+  "as-filters-fold-text": "min-w-0 truncate max-sm:flex-1 [&>b]:font-600",
+  "as-filters-fold-words": {
+    "": "text-current/70",
+    "[[data-fold=open]_&]:": "hidden",
+    "sm:[[data-fold=auto]_&]:": "hidden",
+  },
+  "as-filters-fold-chevron": {
+    "": "text-[1em] text-current/65 shrink-0",
+    "[[data-fold=open]>&]:": "rotate-180",
+    "sm:[[data-fold=auto]>&]:": "rotate-180",
+  },
+  // Without a box, so that the fields stand in the row of the page as they do without `fold`.
+  "as-filters-fields": {
+    "": "contents",
+    "[&[data-fold=folded]]:": "hidden",
+    "max-sm:[&[data-fold=auto]]:": "hidden",
+    // On a phone one below the other, each as wide as the button above them.
+    "max-sm:[&_:is(.as-filter-field-box,.as-filter-field,.as-residual-filter,.as-filters-overflow-trigger)]:":
+      "w-full max-w-full",
+    // A long name leaves room for the value, also at 320 px with large text.
+    // So does the input until it is used: a press on the name or beside the value goes to it.
+    "max-sm:[&_.as-filter-field-label]:": "max-w-2/5",
+    "max-sm:[&_.as-filter-field-chips]:": "px-$xxs",
+    "max-sm:[&_.as-filter-field:not(:focus-within)_.as-filter-field-search]:": "min-w-0",
+    "max-sm:[&_.as-filters-overflow-trigger]:": "gap-$xs font-400 tracking-normal",
+  },
 
   // Vertical stack — the popover is narrow, so the fields go one per row
   // rather than trying to reproduce the toolbar's wrapping flow.

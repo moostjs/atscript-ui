@@ -72,7 +72,11 @@ const groupRows = computed<GroupRowsSetting>(() => ({ open: rowsIn.value, href: 
 
 // Back undoes a step: another level, another order.
 const router = useRouter();
-const urlQuery = useTableUrlQuery(useRoute(), router, { mode: "push" });
+const route = useRoute();
+// `/sales#fold`: the filter bar as one line; `#fold-2`: two fields in it, the others behind a button.
+const isFolding = route.hash.startsWith("#fold");
+const maxVisible = Number(route.hash.slice(6)) || undefined;
+const urlQuery = useTableUrlQuery(route, router, { mode: "push" });
 const { loaded } = useMe();
 </script>
 
@@ -146,7 +150,7 @@ const { loaded } = useMe();
         </header>
         <div class="flex flex-col flex-1 gap-$m px-$l pb-$l min-w-0">
           <div class="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
-            <AsFilters />
+            <AsFilters :fold="isFolding" :max-visible="isFolding ? maxVisible : undefined" />
           </div>
           <AsKpis v-model:total="total" compare="year" :tiles="tiles" data-testid="sales-kpis" />
           <div class="as-page-charts shrink-0" data-testid="sales-charts">
