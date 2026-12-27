@@ -3,7 +3,7 @@ import { BUCKET_MAX_INSTANT, BUCKET_MIN_INSTANT, type AggregateQuery } from "@un
 import { getCellValue } from "../cells/cell-text";
 import type { SelectionQuery } from "../selection/selection-fns";
 import { periodSeries } from "./chart-scale";
-import { withoutGroupsFilter } from "./group-filter";
+import { groupsFilter, withoutGroupsFilter } from "./group-filter";
 import { ROW_COUNT } from "./normalize";
 import { dayOfValue, timeFilter, timeKindOf } from "./time-column";
 import {
@@ -54,6 +54,39 @@ export async function loadTopGroups(
   const filter = mergeFilters(scope.filter, withoutGroupsFilter(by.field, names));
   const all = await loadTotals(source, { ...others, scope: { ...scope, filter } }, run);
   return { groups: shown, rest: all.groups[0] };
+}
+
+/**
+ * The last `limit` groups with a value, in the order of the groups themselves, and behind them those
+ * without one (`null`, and the text `""`). `more`: there are groups before the first one.
+ */
+export async function loadLastGroups(
+  source: TotalsSource,
+  { limit, ...input }: Omit<ChartInput, "sort"> & { limit: number },
+  run: Run,
+): Promise<{ groups: TotalsGroup[]; more: boolean }> {
+  const { by, scope, clock = {} } = input;
+  const valueOf = (group: TotalsGroup) => group.path[0]!.value;
+  const isEmpty = (group: TotalsGroup) => valueOf(group) === null || valueOf(group) === "";
+  // Two places for the groups without a value: they stand at the end or, on some servers, first.
+  const page = await loadTotals(
+    source,
+    { ...input, limit: limit + 2, sort: { direction: "desc" } },
+    run,
+  );
+  const filled = page.groups.filter((group) => !isEmpty(group));
+  let empty = page.groups.filter(isEmpty);
+  if (page.more) {
+    const kind = source.columns.find((column) => column.path === by.field)?.valueKind;
+    const none = kind === undefined || kind === "string" ? ["", null] : [null];
+    const filter = mergeFilters(scope.filter, groupsFilter(by, none, clock));
+    empty = (await loadTotals(source, { ...input, scope: { ...scope, filter } }, run)).groups;
+  }
+  return {
+    // Turned round, not sorted: the order of texts is that of the database.
+    groups: [...filled.slice(0, limit).toReversed(), ...empty],
+    more: page.more || filled.length > limit,
+  };
 }
 
 export interface ChartPeriods {

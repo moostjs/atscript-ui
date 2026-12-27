@@ -51,6 +51,9 @@ describe("a line", () => {
 
   it("does not lead to the rows without a period", () => {
     const [a, b, c] = pointsOf([1, 2, 3]);
+    for (const kind of ["isEmptyGroup", "isNoPeriod"] as const) {
+      expect(chartLine([a!, b!, { ...c!, [kind]: true }]).pieces).toHaveLength(2);
+    }
     const { pieces, dots } = chartLine([a!, b!, { ...c!, isEmptyGroup: true }]);
     expect(pieces.map((piece) => piece.length)).toEqual([2, 1]);
     expect(dots.map((dot) => dot.isSingle)).toEqual([false, false, true]);
@@ -131,9 +134,11 @@ describe("a trend", () => {
     expect(chartTrend(pointsOf([1, 2, null]))).toBeUndefined();
     expect(chartTrend(pointsOf([1, 2, 3]), ({ key }) => key === "2")).toBeUndefined();
     const [a, b, c, d] = pointsOf([1, 2, 3, 900]);
-    const points = [a!, b!, c!, { ...d!, isEmptyGroup: true }];
-    expect(chartTrend(points)!.perStep).toBeCloseTo(1, 10);
-    expect(chartTrend(points)!.to.x).toBe(62.5);
+    for (const kind of ["isEmptyGroup", "isNoPeriod"] as const) {
+      const points = [a!, b!, c!, { ...d!, [kind]: true }];
+      expect(chartTrend(points)!.perStep).toBeCloseTo(1, 10);
+      expect(chartTrend(points)!.to.x).toBe(62.5);
+    }
   });
 
   it.each([

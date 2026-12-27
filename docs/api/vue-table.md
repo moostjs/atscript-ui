@@ -268,19 +268,20 @@ For buttons and a dialog of your own: [`useAsExportButton()`](/api/vue-table-sta
 
 A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
 
-| Prop    | Default                     | Meaning                                                                                                              |
-| ------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `by`    | required                    | `"country"`, or `{ field: "soldAt", period: "week" }`                                                                |
-| `total` | the first of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`                                                 |
-| `type`  | by the field                | `"columns"` for periods, else `"bars"`. Also `"line"`, `"donut"` and `"pie"`: see [Which type](/tables/charts#types) |
-| `trend` | `false`                     | A dashed [trend line](/tables/charts#trend) over columns or a line                                                   |
-| `limit` | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. It does nothing for periods                              |
-| `label` | `"Revenue by country"`      | Another title                                                                                                        |
+| Prop    | Default                     | Meaning                                                                                                                                                                                                                     |
+| ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`    | required                    | `"country"`, or `{ field: "soldAt", period: "week" }`. A text or a whole number with a `period` is [a month, a day, a quarter or a year](/tables/charts#text-periods)                                                       |
+| `total` | the first of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`                                                                                                                                                        |
+| `sort`  | `"total"`                   | `"group"`: the values in [their own order](/tables/charts#sort) in place of the largest first. Periods are always in the order of time                                                                                      |
+| `type`  | by the field                | `"columns"` for periods, else `"bars"`. Also `"line"`, `"donut"` and `"pie"`: see [Which type](/tables/charts#types)                                                                                                        |
+| `trend` | `false`                     | A dashed [trend line](/tables/charts#trend) over columns or a line                                                                                                                                                          |
+| `limit` | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. With `sort="group"` so many of the last ones, and of the periods of a text too, there 60 by default and at most. It does nothing for the periods of a timestamp |
+| `label` | `"Revenue by country"`      | Another title                                                                                                                                                                                                               |
 
 | Slot      | Gets                                                                                                                             | Replaces                                                                                 |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` | The [drawing](/tables/own-charts#drawing)                                                |
-| `head`    | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`                                                            | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
+| `head`    | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`                                                | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
 | `tools`   | —                                                                                                                                | Nothing: [controls of yours](/tables/charts#tools) in the head. Not with the slot `head` |
 | `empty`   | —                                                                                                                                | The text when nothing matches                                                            |
 

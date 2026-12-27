@@ -759,11 +759,11 @@ The month of a line nearest to the pointer. Call it in `@pointermove` of the ele
 function useTableChart(options: MaybeRefOrGetter<TableChartOptions>): UseTableChartReturn;
 ```
 
-All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
+All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `sort`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
 
 | Member                         | Holds                                                                                                                                                                                                                                          |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                                                                                                                         |
+| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last, or as `sort` says; periods in the order of time                                                                                                                      |
 | `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing                                                                                           |
 | `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                                                                                                            |
 | `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                                                                                                           |
@@ -774,7 +774,7 @@ All of a [chart](/tables/charts) but its elements, for [a chart of your own](/ta
 | `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                                                                                        |
 | `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch                                                                  |
 | `refLabel`                     | The label of the field with the currency or unit                                                                                                                                                                                               |
-| `more`                         | There are older periods than the first one: more than 60 years                                                                                                                                                                                 |
+| `more`, `moreText`             | There are older periods than the first one, or with `sort: "group"` values before it; the same in words, to stand beside the title: "only the last 12", else `undefined`                                                                       |
 | `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                              |
 | `outdated`                     | The same, and old points are there meanwhile                                                                                                                                                                                                   |
 | `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                                                                                                               |
@@ -804,6 +804,8 @@ interface ChartPoint {
   isRest: boolean;
   /** The rows without a value, or with an empty text. */
   isEmptyGroup: boolean;
+  /** Where the others are the periods of a text: a value that is none. */
+  isNoPeriod?: boolean;
   /** `false` for "Others", and where no filter can say it. */
   canChoose: boolean;
   /** Percent of the whole, not rounded; `null` where the points do not add up to one. */

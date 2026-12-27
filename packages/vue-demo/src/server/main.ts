@@ -21,6 +21,7 @@ import { AttributeValuesController } from "./controllers/attribute-values.contro
 import { CitiesController } from "./controllers/cities.controller";
 import { OfficesController } from "./controllers/offices.controller";
 import { PaymentsController } from "./controllers/payments.controller";
+import { ReviewsController } from "./controllers/reviews.controller";
 import { SalesController } from "./controllers/sales.controller";
 import { ProductsController } from "./controllers/products.controller";
 import { CustomersController } from "./controllers/customers.controller";
@@ -109,6 +110,7 @@ app.registerControllers(
   CitiesController,
   OfficesController,
   PaymentsController,
+  ReviewsController,
   SalesController,
   ProductsController,
   CustomersController,

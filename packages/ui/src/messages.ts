@@ -275,6 +275,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_CHART_TREND_YEAR: "Trend: {change} per year",
   /** The bar for all values behind the last one. */
   UI_CHART_OTHERS: "Others",
+  /** Beside the title, when there are older months, or groups before the first one here. */
+  UI_CHART_LAST: "only the last {count}",
   /** In place of the amount: an average over no rows is not zero. */
   UI_CHART_NO_VALUE: "no value",
   UI_CHART_FAILED: "The chart could not be loaded.",

@@ -315,7 +315,15 @@ export { chartNumber } from "./grouping/chart-scale";
 /** @internal Shared with `@atscript/ui-core`. */
 export type { ChartInput, ChartPeriods } from "./grouping/chart-query";
 /** @internal Shared with `@atscript/ui-core`. */
-export { loadFirstDay, loadPeriods, loadRefs, loadTopGroups } from "./grouping/chart-query";
+export {
+  loadFirstDay,
+  loadLastGroups,
+  loadPeriods,
+  loadRefs,
+  loadTopGroups,
+} from "./grouping/chart-query";
+/** @internal Shared with `@atscript/ui-core`. */
+export { canBePeriods, textPeriods } from "./grouping/text-period";
 /** @internal Shared with `@atscript/ui-core`. */
 export type { TimeRanges } from "./grouping/chart-filter";
 /** @internal Shared with `@atscript/ui-core`. */

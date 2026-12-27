@@ -221,6 +221,67 @@ it("a drawing uses the keys of its own direction, and marks the rest in both", a
 const texts = (elements: Iterable<Element>) => [...elements].map((one) => one.textContent);
 const MONTHS = { by: { field: "soldAt", period: "month" }, total: "revenue" } as const;
 
+describe("the order", () => {
+  /** A sale in each month from November 2025 to March 2026. */
+  const inMonths = () =>
+    ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03"].map((soldMonth, i) => ({
+      ...saleRows()[1]!,
+      id: i + 1,
+      soldMonth,
+      score: 5 - i,
+    }));
+  const MONTHS = { by: { field: "soldMonth", period: "month" }, total: COUNT } as const;
+
+  it("a month that is a text: columns in the order of time, and a click sets the text", async () => {
+    const { container, table } = await page(await salesServer(inMonths()), <AsChart {...MONTHS} />);
+    expect(container.querySelector(".as-chart-title")!.textContent).toBe("Rows by month");
+    expect(container.querySelector(".as-chart-title-note")).toBeNull();
+    expect(names(container)).toEqual([
+      "November 2025: 1",
+      "December 2025: 1",
+      "January 2026: 1",
+      "February 2026: 1",
+      "March 2026: 1",
+    ]);
+    expect(list(container).className).toBe("as-chart-points");
+    await click(point(container, "January 2026"));
+    expect(table.getState().filters).toEqual({ soldMonth: eq("2026-01") });
+    expect(chosen(container)).toEqual(["January 2026"]);
+  });
+
+  it("older ones are said beside the title, also beside a label and in a head of the app", async () => {
+    const server = await salesServer(inMonths());
+    const { container } = await page(
+      server,
+      <>
+        <AsChart {...MONTHS} limit={2} label="Mine" />
+        <AsChart
+          {...MONTHS}
+          limit={3}
+          renderHead={({ id, title, moreText }) => <h3 id={id}>{`${title}, ${moreText}`}</h3>}
+        />
+      </>,
+    );
+    const [first, second] = container.querySelectorAll("figure");
+    expect(names(first!)).toEqual(["February 2026: 1", "March 2026: 1"]);
+    const title = first!.querySelector(".as-chart-title")!;
+    expect(title.textContent).toBe("Mine · only the last 2");
+    expect(title.id).toBe(first!.getAttribute("aria-labelledby"));
+    expect(title.querySelector("[aria-hidden=true]")!.textContent).toBe("· ");
+    expect(second!.querySelector("h3")!.textContent).toBe("Rows by month, only the last 3");
+  });
+
+  it('sort="group": the values in their own order, as bars', async () => {
+    const { container } = await page(
+      await salesServer(),
+      <AsChart by="country" total={COUNT} sort="group" />,
+    );
+    expect(names(container)).toEqual(["DE: 8", "FR: 8", "empty: 8"]);
+    expect(list(container).className).toBe("as-chart-bars");
+    expect(container.querySelector("[sort]")).toBeNull();
+  });
+});
+
 describe("a line", () => {
   it("goes behind the buttons, with a dot for each value and the trend", async () => {
     const { container } = await page(

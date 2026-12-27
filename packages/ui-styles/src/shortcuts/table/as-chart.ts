@@ -74,6 +74,8 @@ export const asChartShortcuts = defineShortcuts({
     [whenCoarse]: "min-h-fingertip-l",
     "[.as-kpis~*_&:not(:has(~.as-segment))]:": "min-h-0",
   },
+  // "only the last 12": without room beside the title all of it goes into the next line.
+  "as-chart-title-note": "inline-block font-400 text-current/70",
   "as-chart-tools": "order-1 flex flex-wrap items-center gap-$s min-w-0 max-w-full mt-$xs",
   // The trend and the value of a point. Always there, so nothing moves with the pointer.
   "as-chart-sub": {
