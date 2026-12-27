@@ -73,8 +73,11 @@ export function runQuickViewWindow(
   // Both stand above everything, also above a dialog around the table that cuts off what is in it.
   function show(): void {
     if (isNarrow) el.showModal();
-    else if (el.showPopover) el.showPopover();
-    else el.show();
+    else if (el.showPopover) {
+      // The types of Vue do not know the attribute: a window of the app may be without it.
+      el.popover ??= "manual";
+      el.showPopover();
+    } else el.show();
   }
   function hide(): void {
     if (el.open) el.close();

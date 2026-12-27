@@ -287,7 +287,7 @@ useAsQuickViewWindow(dialog);
 </script>
 
 <template>
-  <dialog v-if="content" ref="dialog" :key="content.id" popover="manual" tabindex="-1">
+  <dialog v-if="content" ref="dialog" :key="content.id" tabindex="-1">
     {{ content.title }}
   </dialog>
 </template>

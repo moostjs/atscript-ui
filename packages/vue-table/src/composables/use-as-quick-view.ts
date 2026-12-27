@@ -45,7 +45,7 @@ export function useAsQuickView(): UseAsQuickViewReturn {
 
 /**
  * Makes a window of your own behave like ours. `element`: a template ref of a
- * `<dialog popover="manual" tabindex="-1" :key="content.id">`, on the page while there is a `content`.
+ * `<dialog tabindex="-1" :key="content.id">`, on the page while there is a `content`.
  * It stands beside the name, or below 640 px comes from below over the page; it takes the focus and
  * gives it back; it closes by Escape, a press outside, Tab beyond its end, and with its row.
  */

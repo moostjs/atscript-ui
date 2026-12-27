@@ -79,6 +79,7 @@ The dialogs of a table are not in the first download:
 | rows of a group (`AsGroupRowsDialog`)                                 | when it is first opened                           |
 | the [settings of an export](/tables/export-dialog) (`AsExportDialog`) | with the first press on `<AsExportButton>`        |
 | the writer of [Excel files](/tables/export#excel)                     | with the first export to Excel                    |
+| the [quick view](/tables/quick-view) of a record (`AsQuickView`)      | with the first table that has one                 |
 | form of an action (`AsActionFormDialog`)                              | for a table with an action that has an input form |
 
 - **A dialog that you pass in `controls` is in the bundle** of the page that imports it.

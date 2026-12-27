@@ -1156,7 +1156,7 @@ function useAsQuickViewWindow(
 ): void;
 ```
 
-Makes a `<dialog popover="manual" tabindex="-1">` of your own behave [like ours](/tables/quick-view#own-window). Put it on the page while there is a `content`, with `content.id` as its `key`.
+Makes a `<dialog tabindex="-1">` of your own behave [like ours](/tables/quick-view#own-window). Put it on the page while there is a `content`, with `content.id` as its `key`.
 
 ### `useAsFacts()` {#useasfacts}
 

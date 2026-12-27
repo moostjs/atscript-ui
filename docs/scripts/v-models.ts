@@ -23,7 +23,10 @@ type Undefined<P> = {
 type TellUndefined = Named<{ [Name in keyof Components]: Undefined<PropsOf<Components[Name]>> }>;
 
 /** No event of a `v-model` tells `undefined`. A name here is one that may. */
-export const undefinedTold: Record<TellUndefined, never> = {};
+export const undefinedTold: Record<TellUndefined, never> = {
+  // The user wants the settings of the page again.
+  "AsExportButton onUpdate:choice": undefined as never,
+};
 
 /** The line above has looked at the events there are. */
 export const seen: AllModels[] = [
