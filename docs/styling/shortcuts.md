@@ -49,6 +49,14 @@ export default defineConfig({
 
 A style is a map of **states**. The key `""` holds the classes that always apply. Other keys are for a state or a part inside, such as `"focus-visible:"` or `"[&_label]:"`. Write only the key that you change; all others stay. How such a map is read, on an example: [Read one of Vunor's](https://vunor.atscript.dev/guide/shortcuts#read-one-of-vunor-s).
 
+::: picture
+![The form of an order twice. The second one has a lighter title, labels in capitals, and no red marks at the labels.](/pictures/style-changed.webp)
+
+1. **Before.**
+2. **With the three changes.**
+
+:::
+
 The classes themselves, such as `text-current-hl` for the accent color or `$m` for a gap, are in the [list of Vunor](https://vunor.atscript.dev/reference/classes).
 
 ## Find the name
@@ -63,15 +71,21 @@ console.log(allShortcuts["as-default-field"]);
 
 These are asked for most:
 
-| Name                                                      | What it is                                                                       |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `as-form-title`, `as-collapsible-title`                   | title of a form, and of a section                                                |
-| `as-field-label`, `as-field-description`, `as-error-slot` | label, help text and error of a field                                            |
-| `as-default-field`                                        | a field with its input, and the mark of a required one                           |
-| `as-description`                                          | all help texts. `as-field-description` and `as-form-description` are built on it |
-| `as-close-btn`, `as-overlay`, `as-kbd`                    | close button, loading overlay, a key on a keyboard                               |
-| `as-digits`                                               | [all numbers and amounts](#numbers)                                              |
-| `as-table`                                                | a table with its header and rows                                                 |
+::: picture
+![A form with the title "New order", the field Due with a help text, the section "Ship to", and the field Contact with the message "We need a name".](/pictures/style-names.webp)
+
+1. **`as-form-title`**
+2. **`as-field-label`**
+3. **`as-field-description`**. This one and `as-form-description` are built on `as-description`.
+4. **`as-collapsible-title`**
+5. **`as-error-slot`**
+
+:::
+
+- `as-default-field` is a whole field with its input, and the mark of a required one.
+- `as-digits` is the look of [all numbers and amounts](#numbers).
+- `as-table` is a table with its header and rows.
+- `as-close-btn`, `as-overlay` and `as-kbd` are the close button, the loading overlay and a key on a keyboard.
 
 A longer name is often built on a shorter one, so a change of `as-description` reaches all its variants. All names are in the [reference](/api/ui-styles#shortcuts).
 

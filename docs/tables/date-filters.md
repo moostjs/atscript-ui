@@ -20,9 +20,17 @@ A plain `number` or `string` that holds a date is not known as one. For a number
 
 ## What the user can choose
 
-The dialog of a date column has **on**, **not on**, **before**, **on or before**, **after**, **on or after**, **between**, and "is empty" if the field is optional. Below there are buttons:
+The dialog of a date column has **on**, **not on**, **before**, **on or before**, **after**, **on or after**, **between**, and "is empty" if the field is optional. Below there are buttons for the usual periods:
 
-Today, Yesterday, Last 7 days, Last 30 days, This week, Last week, This month, Last month, This year.
+::: picture
+![The filter dialog of the column Due. The first condition is "between 6 days ago and today", the second "on or after 08/28/2026". Below stand the buttons Today, Yesterday, Last 7 days, Last 30 days, This week, Last week, This month, Last month and This year.](/pictures/tables-calendar.webp)
+
+The last 7 days, and everything from August 28 on.
+
+1. **A condition** has one day or two. Each is a date with the calendar of the browser, or a word such as "today".
+2. **A button** sets a whole condition.
+
+:::
 
 "Last 7 days" is today and the six days before.
 

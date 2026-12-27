@@ -4,7 +4,21 @@ description: Dropdowns, radio buttons, multi-selects and tags in a form - the va
 
 # Choices, Lists and Tags
 
-When a field has a fixed set of values, the form shows a list to choose from. Write the values [into the type](https://atscript.dev/packages/typescript/interfaces-types#one-of-several): then the server accepts nothing else, and the labels are the same in forms and tables.
+When a field has a fixed set of values, the form shows a list to choose from:
+
+::: picture
+![A form with four fields: Status as a dropdown, Shipping as two radio buttons with a sentence each, Tags with "fragile" and "gift", and Extras with its open list.](/pictures/forms-choices.webp)
+
+Four kinds of choices.
+
+1. **[One of several](#one-of-several-values)**, as a dropdown. This is the default.
+2. **Radio buttons** show all values at once, each with [a sentence](#descriptions) if you like.
+3. **[Tags](#tags):** the user types any text.
+4. **[Several of a list](#multi-select).** The list stays open until the user is done.
+
+:::
+
+Write the values [into the type](https://atscript.dev/packages/typescript/interfaces-types#one-of-several): then the server accepts nothing else, and the labels are the same in forms and tables.
 
 ## One of several values
 

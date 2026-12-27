@@ -29,6 +29,16 @@ export interface Order {
 }
 ```
 
+::: picture
+![The same four fields twice: 1,249.50 and 2.500 kg in English, 1.249,50 and 2,500 kg in German.](/pictures/forms-languages.webp)
+
+The same order in two languages.
+
+1. **English**, `en-US`.
+2. **German**, `de-DE`.
+
+:::
+
 Tables show the same currency and unit in [their cells](/tables/cells).
 
 ## Money

@@ -8,6 +8,14 @@ When the network drops, a table keeps what it shows and says from when it is. Yo
 
 ## What the user sees {#what-the-user-sees}
 
+::: picture
+![Two times the same orders. First with the line "Offline, data from 10:00 AM" above the rows, and the button "Send a reminder" pale. Then with the filter "Paid" and the text "Not available offline" in place of the rows.](/pictures/tables-offline.webp)
+
+1. **The network drops.** The rows stay, and a line says from when they are. The button needs the server, so it is off.
+2. **A filter that was not loaded** has no rows to show. It stays set.
+
+:::
+
 | Situation                                                                           | What happens                                                                                                |
 | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | The network drops at a page                                                         | the rows, groups, key figures and charts stay, with "Offline, data from 14:05" once above the first of them |
@@ -106,6 +114,7 @@ While the network is there, none of this sends a request.
 
 - `queryError` of the state, and `error` of `useTableGroups()`, `useTableTotals()`, `useTableChart()` and `useTableKpis()`, have an error with the `name` `"OfflineError"` and the message "Not available offline". Its `cause` is the error of the request.
 - `useTableOfflineNote()` gives the text "Offline, data from 14:05", or an empty one. `offlineNote` of the four functions above is the same. Only one part of a page has the text at a time, so show it wherever you have it.
+- With [your own styles](/styling/shortcuts), `as-table-offline` is what stands in place of the rows, and `as-table-error` the same for an error.
 - An action that is off has a [`disabledReason`](./action-availability), as one the server has turned off.
 
 The words are [texts of the UI](/guide/i18n), whose codes begin with `UI_OFFLINE_`.

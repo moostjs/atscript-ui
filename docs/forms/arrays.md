@@ -33,7 +33,17 @@ export interface Order {
 }
 ```
 
-Lines are called "Line #1", "Line #2", and each has the fields of `OrderLine`. A list of single values, such as `copyTo`, has one input for each.
+::: picture
+![A form with the list Lines. It has two cards, "Line #1" and "Line #2", each with Product, Pieces and a button to remove it. Below them stand the buttons "Add line" and "Add Send a copy to".](/pictures/forms-arrays.webp)
+
+1. **Each line** has the fields of `OrderLine`, and a number.
+2. **Remove** this line.
+3. **Add** one more. The word comes from `@ui.form.label.singular`.
+4. **An optional list** is a button first.
+
+:::
+
+A list of single values, such as `copyTo`, has one input for each.
 
 - **A required list** starts empty and open.
 - **An optional list** is a button first, "Add Send a copy to". A click adds the list with its first item. "Unset" in its header takes it away.

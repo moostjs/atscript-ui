@@ -71,7 +71,20 @@ export interface Order {
 }
 ```
 
-- **The form** of an order has a search field for the customer, a date and an amount in euros side by side, a select, and a text area. It asks for a customer, a date and a total, and refuses a note of 501 characters.
+::: picture
+![The form of an order: Customer, Due and Total in one row, Status, Note, and the button Save.](/pictures/as-file.webp)
+
+The form of an order.
+
+1. **`@db.rel.FK`** makes a field that searches the customers.
+2. **`@ui.form.grid.colSpan 'half'`** puts two fields into one row. On a phone each has its own.
+3. **`'open' | 'paid' | 'shipped'`** is a select.
+4. **`@ui.type 'textarea'`** makes the input of a note higher.
+5. **`@ui.form.submit.text`** is the text of the button.
+
+:::
+
+- **The form** asks for a customer, a date and a total, and refuses a note of 501 characters.
 - **The table** has a column for each field but the note. The status is filtered with a list of its values, the total as a number, the dates by a period.
 - **The search field** asks the address in [`@db.http.path`](https://db.atscript.dev/http/routes). Without that line the form has a plain input for the number of the customer.
 - **The server** checks the same rules when the order is saved.

@@ -48,6 +48,23 @@ useLayoutEffect(() => {
 
 :::
 
+::: picture
+
+```sequence
+Kept work | Form | Server
+Kept work -> Form: 1. the data
+Kept work -> Form: 2. the base
+Form: knows what the user has changed
+Server -> Form: 3. the order of today
+Form: has both, merged
+```
+
+1. **The data** goes back into the form.
+2. **`rebase(base)`** compares it with the order as it was loaded then. What differs is the work of the user.
+3. **`rebaseOnto(row)`** puts this work on top of the order as it is today.
+
+:::
+
 Then the form has the changes of the user on top of the new order, `conflicts` names the fields that [both have changed](./saving-edits#folding-in-fresh-server-data-rebaseonto), and the next patch has the new version.
 
 ::: warning Do not leave out step 2

@@ -20,7 +20,7 @@ import {
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsHeaders, AsSelectHeaderState } from "../types";
 import { Custom } from "./custom";
-import { LoadError } from "./load-error";
+import { LoadError, loadErrorClass } from "./load-error";
 import { useColumnCheck } from "./use-column-check";
 
 /** The widths of the columns. The columns are those of the cells of a row, in the same order. */
@@ -181,7 +181,7 @@ export function StatusBlock({
   const { error, retry, searchTerm, hasActiveFilters, clearFilters, noMatchText } = status;
   if (error) {
     return (
-      <div className="as-table-error">
+      <div className={loadErrorClass(error)}>
         {renderError ? (
           renderError({ error, retry })
         ) : (

@@ -49,6 +49,17 @@ The page:
 
 :::
 
+::: picture
+![Three steps side by side. The form "Where should it go?" with an address, the form "How will you pay?" with the choice of an invoice, and the message "Thank you! Your order has the number 1133."](/pictures/workflow-steps.webp)
+
+What the user sees, all in one `<AsWfForm>`.
+
+1. **The first form** comes with the answer to the start.
+2. **The next one** takes its place when the address is right.
+3. **The end** is a [message](/workflows/finish-screens).
+
+:::
+
 ## How it works
 
 ```

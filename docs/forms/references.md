@@ -142,7 +142,14 @@ If the table lets clients [filter only by some fields](https://db.atscript.dev/h
 
 ## Working with the list {#picker-ux}
 
-- The input shows the name with the id, `Acme (3)`. While the focus is in it, it shows the id alone. [Codes with a Text](./reference-texts) has the other ways.
+::: picture
+![The field Customer twice. First with "Harbour Teas (101)". Then with the focus: the input has 101, and below it is a list of customers with their numbers and cities.](/pictures/forms-reference.webp)
+
+1. **At rest** the input shows the name with the id. [Codes with a Text](./reference-texts) has the other ways.
+2. **With the focus** it shows the id alone, and the list opens. The city is the `@ui.dict.descr`.
+
+:::
+
 - **Enter** picks the marked entry. While the list is open, it never submits the form. Pressed before the search has answered, it searches at once and picks nothing.
 - **Deleting the text does not empty the field.** When the user leaves the input, the picked customer is back. The × empties the field.
 - A field that is read-only or disabled has no list and no ×.

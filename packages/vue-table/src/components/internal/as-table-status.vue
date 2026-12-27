@@ -17,16 +17,17 @@ const props = defineProps<{
 }>();
 
 const { t } = useAsTexts();
+const isOffline = computed(() => isOfflineError(props.queryError));
 const noMatchText = computed(() =>
   textAround(t, "UI_TABLE_NO_MATCH_SEARCH", "term", { term: props.searchTerm ?? "" }),
 );
 </script>
 
 <template>
-  <div v-if="queryError" class="as-table-error">
+  <div v-if="queryError" :class="isOffline ? 'as-table-offline' : 'as-table-error'">
     <slot name="error" :error="queryError" :retry="onRetry">
       <div class="as-vh-empty">
-        <template v-if="isOfflineError(queryError)">
+        <template v-if="isOffline">
           <span class="as-vh-offline-icon i-as-offline" aria-hidden="true" />
           <p class="as-vh-empty-title">{{ queryError.message }}</p>
         </template>

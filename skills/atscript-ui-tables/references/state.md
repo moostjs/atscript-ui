@@ -174,7 +174,7 @@ Changes made together are one request. Order and width of columns and the select
 
 Nothing to switch on, and no request while the network is there.
 
-- **Rows, groups, key figures and charts stay**, with "Offline, data from 14:05" once above the first part of the page. A filter, page or group that was not loaded: "Not available offline" (`queryError` / `error` with `name === "OfflineError"`, its `cause` is the error of the request). The filter stays; without it the rows of before are back.
+- **Rows, groups, key figures and charts stay**, with "Offline, data from 14:05" once above the first part of the page. A filter, page or group that was not loaded: "Not available offline" (`queryError` / `error` with `name === "OfflineError"`, its `cause` is the error of the request). The filter stays; without it the rows of before are back. In the default look this is neutral text (`as-table-offline`), not red as an error (`as-table-error`).
 - **Off** with `disabledReason` "Not possible offline": actions of the server, the built-in delete, the export (not with a `queryFn`). Links and `custom` actions stay on.
 - **Back online** every table loads again by itself, once.
 - **Offline** is: the browser says so, or a request of a table got no answer at all. 4xx, 429, 5xx and a cancel are not. Until the next answer or the `online` event. Wi-Fi without a way to the server: the table asks `/meta` after 2, 5, 10, 20, 40 s, then each minute, not in a hidden tab.
