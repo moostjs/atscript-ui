@@ -27,7 +27,7 @@ export function unevenControls(root: Locator): Promise<string[]> {
         !el.parentElement!.closest(FRAMES),
     );
     const name = (el: Element) =>
-      `${el.className.toString().split(" ")[0] || el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 20)}"`;
+      `${el.className.split(" ")[0] || el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 20)}"`;
     const rowOf = (a: Element, b: Element) => {
       let row = a.parentElement!;
       while (!row.contains(b)) row = row.parentElement!;

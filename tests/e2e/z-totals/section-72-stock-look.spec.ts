@@ -285,6 +285,7 @@ test("72.9 the dialog with the rows of a group has its height before they are th
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  const dialog = page.locator(".as-group-rows-dialog-content");
   const heights = async (query: string, name: string) => {
     await gotoSales(page, query);
     await rowsIn(page, "Dialog");
@@ -295,7 +296,6 @@ test("72.9 the dialog with the rows of a group has its height before they are th
       await route.continue();
     });
     await group(page, name).click();
-    const dialog = page.locator(".as-group-rows-dialog-content");
     await expect(dialog.locator("thead th").first()).toBeVisible();
     const before = (await dialog.boundingBox())!;
     answer();
@@ -312,14 +312,24 @@ test("72.9 the dialog with the rows of a group has its height before they are th
     expect(after.y).toBeCloseTo(80, 0);
     return { height: after.height, rows, end: after.y + after.height - (last!.y + last!.height) };
   };
-  const few = await heights("?$group=customerId&$totals=count(*)", "7");
+  const few = await heights("?$group=country&$totals=count(*)&id<=12", "DE");
   expect(few.end).toBeLessThan(30);
   const many = await heights("?$group=country&$totals=count(*)", "DE");
   expect(many.height).toBeCloseTo(640, 0);
   expect(few.height).toBeLessThan(many.height);
   // Without the number of rows nobody is asked for it.
-  const unknown = await heights("?$group=customerId&$totals=sum(revenue)", "7");
+  const unknown = await heights("?$group=country&$totals=sum(revenue)&id<=12", "DE");
   expect(unknown.height).toBeCloseTo(640, 0);
+
+  // An error has the room for its button, also where there is one row.
+  await gotoSales(page, "?$group=country&$totals=count(*)&id<=12");
+  await rowsIn(page, "Dialog");
+  await page.route("**/sales/pages*", (route) => route.fulfill({ status: 404, body: "{}" }));
+  await group(page, "CH").click();
+  const again = dialog.getByRole("button", { name: "Retry" });
+  await expect(again).toBeVisible();
+  const [box, button] = [(await dialog.boundingBox())!, (await again.boundingBox())!];
+  expect(button.y + button.height).toBeLessThan(box.y + box.height);
 });
 
 test("72.10 all numbers have the font of the page, and another one by one variable", async ({

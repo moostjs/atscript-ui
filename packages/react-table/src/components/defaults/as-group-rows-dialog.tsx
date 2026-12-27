@@ -1,6 +1,6 @@
 import { Dialog } from "radix-ui";
 import { rowsLabel } from "@atscript/ui-table";
-import { rowCountOf } from "@atscript/ui-core/table";
+import { roomOf, rowCountOf } from "@atscript/ui-core/table";
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
   useAsGroupRowsTable,
@@ -48,6 +48,10 @@ function Rows({ row, filter, link, rowActionsColumn, rowCount }: RowsProps) {
   const maps = useAsTableMaps();
   const table = useAsGroupRowsTable(filter);
   const { t } = useAsLocale();
+  const isMessage = useTableState(
+    (state) => !state.loading && (!!state.queryError || state.totalCount === 0),
+    table,
+  );
   return (
     <>
       <div className="as-group-rows-dialog-header">
@@ -86,7 +90,10 @@ function Rows({ row, filter, link, rowActionsColumn, rowCount }: RowsProps) {
       </div>
       <div className="as-group-rows-dialog-body">
         <AsTableRoot table={table} {...maps}>
-          <AsWindowTable maxRows={rowCount} rowActionsColumn={rowActionsColumn} />
+          <AsWindowTable
+            maxRows={roomOf(rowCount, isMessage)}
+            rowActionsColumn={rowActionsColumn}
+          />
         </AsTableRoot>
       </div>
     </>

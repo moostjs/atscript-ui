@@ -265,7 +265,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
        as title so the variant's chrome shows it (innerField.type overrides "union"). -->
     <details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1"><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Primary contact
               <!--v-if--></h3>
-            <div class="as-dropdown"><button type="button" class="as-variant-trigger" aria-expanded="false" title="Switch type — current: Email contact">Email contact<span class="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true"></span></button>
+            <div class="as-dropdown"><button type="button" class="as-variant-trigger" aria-expanded="false" title="Switch type — current: Email contact"><span class="as-variant-trigger-text">Email contact</span><span class="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true"></span></button>
               <!--v-if--></div></div>
           <p class="as-collapsible-description">Required object union of three variants.</p></div>
         <!--v-if--><span class="as-collapsible-chevron as-collapsible-chevron-collapsed" aria-hidden="true"></span></summary>
@@ -313,7 +313,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
     <div class="as-default-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
       <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-1" class="as-field-label">Quantity or label
             <!--v-if--></label><!-- Union variant picker — inline next to label -->
-          <div class="as-dropdown"><button type="button" class="as-variant-trigger" aria-expanded="false" title="Switch type — current: String">String<span class="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true"></span></button>
+          <div class="as-dropdown"><button type="button" class="as-variant-trigger" aria-expanded="false" title="Switch type — current: String"><span class="as-variant-trigger-text">String</span><span class="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true"></span></button>
             <!--v-if--></div></div>
         <!--v-if--></div>
       <!--v-if-->
