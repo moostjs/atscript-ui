@@ -21,7 +21,7 @@
   "filter-field": { "wide": [688, 97], "phone": [342, 85] },
   "filter-dialog": { "wide": [688, 690], "phone": [342, 788] },
   "filter-paste": { "wide": [688, 85], "phone": [342, 170] },
-  "export-dialog": { "wide": [688, 638], "phone": [342, 732] },
+  "export-dialog": { "wide": [688, 638], "phone": [342, 767] },
   "tables-calendar": { "wide": [688, 564], "phone": [342, 632] },
   "tables-picker": { "wide": [688, 535], "phone": [342, 535] },
   "tables-settings": { "wide": [688, 592], "phone": [342, 668] },

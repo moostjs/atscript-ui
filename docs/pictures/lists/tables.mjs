@@ -33,7 +33,7 @@ export const tables = {
       { at: label("Columns"), from: "left" },
       { at: first(".as-export-dialog-file"), from: "left", shift: 40 },
     ],
-    phone: { height: 700 },
+    phone: { height: 735 },
   },
   "tables-calendar": {
     page: "orders",
