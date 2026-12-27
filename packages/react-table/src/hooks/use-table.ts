@@ -43,7 +43,13 @@ import {
 } from "./row-functions";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
 import { coreOf, createTableHandle, logNotLoaded, rowsOf, withRows } from "./table-handle";
-import type { AsRow, AsTableErrorKind, AsTableHandle, AsTableState } from "./table-types";
+import {
+  ROWS_OF,
+  type AsRow,
+  type AsTableErrorKind,
+  type AsTableHandle,
+  type AsTableState,
+} from "./table-types";
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 import { usePresetsApp } from "./presets-app";
@@ -242,6 +248,9 @@ export interface UseTableOptions<TRow extends Record<string, any> = AsRow>
     | undefined;
 }
 
+/** Those of a table with the rows of a group. */
+export type RowsOptions = UseTableOptions & { [ROWS_OF]?: ReactiveTableState };
+
 const sameRows = (a: unknown[], b: unknown[]) => a === b || arraysEqual(a, b);
 /** The rows are the app's own. */
 const copyRows = (rows: unknown[]) => [...rows];
@@ -263,7 +272,7 @@ const copyRows = (rows: unknown[]) => [...rows];
 export function useTable<TRow extends Record<string, any> = AsRow>(
   given: UseTableOptions<TRow>,
 ): AsTableHandle {
-  const options: UseTableOptions = {
+  const options: RowsOptions = {
     ...(given as UseTableOptions),
     forceFilters: useSame(given.forceFilters),
     forceSorters: useSame(given.forceSorters),
@@ -422,6 +431,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
           queryRows: () => live.queryRows !== false,
           refreshOnAction: () => live.refreshOnAction !== false,
           onActionResolved,
+          rowsOf: options[ROWS_OF],
           onSelectionReset: (event) => handlers.current.onSelectionReset?.(event),
           onUnsupportedFilter: (issue) =>
             (handlers.current.onUnsupportedFilter ?? warnUnsupportedFilter)(issue),

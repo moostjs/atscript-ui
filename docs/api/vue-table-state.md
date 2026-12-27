@@ -1008,7 +1008,7 @@ function useAsGroupRowsTable(
 ): ComputedRef<GroupRowsTableProps>;
 ```
 
-The props for an `<AsTableRoot>` with the rows of a group: `<AsTableRoot v-bind="table">`. Call it inside the table with the groups. `rows` comes from `filterOf(row)`. The new table has the address and the search of the one around it, and shares its columns, their widths and the sorting: what the user changes in it stays. It has no saved views and is not in the address of the page. Give it the key of the group as `:key`. Example: [The rows of a group](/tables/own-totals#group-rows).
+The props for an `<AsTableRoot>` with the rows of a group: `<AsTableRoot v-bind="table">`. Call it inside the table with the groups. `rows` comes from `filterOf(row)`. The new table has the address and the search of the one around it, and shares its columns, their widths and the sorting: what the user changes in it stays. `rowActions` and the listeners `main-action` and `action` of the one around it count here, too, and an action here loads its totals again. It has no saved views and is not in the address of the page. Give it the key of the group as `:key`. Example: [The rows of a group](/tables/own-totals#group-rows).
 
 ### `useAsGroupingBar()` {#useasgroupingbar}
 

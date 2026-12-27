@@ -38,6 +38,8 @@ import type { AsTableCore } from "./table-handle";
 /** Keys of what a handle has for our hooks alone. */
 export const CORE = Symbol("react-table.core");
 export const ROWS = Symbol("react-table.rows");
+/** Among the options of `useTable`: the table with groups whose rows this one has. */
+export const ROWS_OF = Symbol("react-table.rows-of");
 
 /** A row of a table, as its source gives it. */
 export type AsRow = Record<string, unknown>;

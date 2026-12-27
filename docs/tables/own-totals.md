@@ -884,6 +884,8 @@ A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other d
 
 `useAsGroupRowsTable()` makes a table with the rows of the group. It takes the address and the search from the table around it, so the rows match the numbers. It shares the columns, their widths and the sorting with it: what the user changes there stays, also in the [address](./url-state) and in [saved views](./presets). Give its component the `key` of the group, as above: another group is another table.
 
+The [actions](./row-actions) come from the table around it as well: its `rowActions`, and its listeners for `main-action` and `action`. An action in the new table loads the totals again. To have other actions there, give the new table its own `rowActions`, and its own listener for the main action.
+
 In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the same filter, for a group of any level.
 
 ## The tab in the settings {#settings-tab}

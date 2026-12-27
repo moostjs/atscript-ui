@@ -1037,7 +1037,7 @@ interface TotalHeader extends TotalRow {
 function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle;
 ```
 
-A table with the rows of a group, for `<AsTableRoot table={…}>`. `rows` comes from `filterOf(row)`. It has the address and the search of the table around it, and shares its columns, their widths and the sorting: what the user changes in it stays. It has no saved views and is not in the address of the page.
+A table with the rows of a group, for `<AsTableRoot table={…}>`. `rows` comes from `filterOf(row)`. It has the address and the search of the table around it, and shares its columns, their widths and the sorting: what the user changes in it stays. `rowActions`, `onMainAction` and `onAction` of the table around it count here, too, and an action here loads its totals again. It has no saved views and is not in the address of the page.
 
 ### `useAsGroupingBar()` {#useasgroupingbar}
 

@@ -249,6 +249,8 @@ A group of the last level opens its rows: a dialog shows them in a [scrolling ta
 
 The button "Columns" in the dialog changes its columns and their sorting. They belong to the table around it: they are the same for all groups, stay after the dialog is closed, and are in the [address](./url-state) and in [saved views](./presets).
 
+**A double click or `Enter` on a row** does what it does in a table of its own: it runs the [default action](./row-actions#row-level-default-action) of the row, or your listener. All you give the table around it counts for the rows, too: `main-action`, `action` and `row-actions` (in React `onMainAction`, `onAction` and `rowActions`). For a finger one tap is enough, as there is nothing to select. After an action in the dialog the totals behind it load again.
+
 To show the rows on a page of their own, or in a dialog of your own, see [The rows of a group](./own-totals#group-rows).
 
 ## Several currencies and units {#currencies}

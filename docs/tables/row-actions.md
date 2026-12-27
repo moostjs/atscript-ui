@@ -199,6 +199,7 @@ export function OrdersPage() {
 - **A double click** works in every mode of [selection](./selection). **Enter** does so only if a click does not select: with `select="none"`, or with `selectOn` set to `"control"`. Otherwise Enter selects the row, like a click.
 - Without a listener, the question and the form of the action come first, as with a click on its button. A row that does not allow it, or a page that hides it, does nothing.
 - A finger cannot double-click well. Offer the same with a link or a button in the row.
+- The [rows of a group](./totals#rows) follow these rules too, with the actions and listeners of the table around them. There one tap is enough.
 
 What Enter does can be changed with `enterAction` of `<AsTable>`: `"toggle-select"` always selects, `"passthrough"` leaves the key to your page.
 

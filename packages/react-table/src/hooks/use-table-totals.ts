@@ -20,10 +20,10 @@ import type { GroupingTotal, SelectionQuery } from "@atscript/ui-table";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { useView } from "./plain";
-import type { AsTableHandle } from "./table-types";
+import { ROWS_OF, type AsTableHandle } from "./table-types";
 import { useStatusOf, type UseAsTableStatusReturn } from "./use-as-grid";
 import { useLatest } from "./use-latest";
-import { useTable, type UseTableOptions } from "./use-table";
+import { useTable, type RowsOptions } from "./use-table";
 
 /** What a place on the page shows of a table with totals: without `by` the totals of all its rows. */
 export interface UseTableTotalsOptions extends OrUndefined<TableTotalsOptions> {}
@@ -224,15 +224,17 @@ export function useAsGroupsStatus(
  * The single rows of a group as a table of their own: `<AsTableRoot table={useAsGroupRowsTable(
  * groups.filterOf(row))}>`. It has the endpoint and the client of the table with the groups, and
  * neither its address nor its presets. It shares its columns, their widths and the sorters: changed
- * here, they stay so there. The search of the group is a part
- * of each request, not the search text of the new table. Another filter asks for other rows.
+ * here, they stay so there. `rowActions`, `onMainAction` and `onAction` of the table with the groups
+ * count here, too, and an action here loads the totals again. The search of the group is a part of
+ * each request, not the search text of the new table. Another filter asks for other rows.
  */
 export function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle {
   const core = useCore("useAsGroupRowsTable", table);
   const { columnNames, columnWidths, sorters } = core.state;
   const latest = useLatest(rows);
-  const [options] = useState((): UseTableOptions => ({
+  const [options] = useState((): RowsOptions => ({
     ...core.rowsTable?.(),
+    [ROWS_OF]: core.state,
     queryFn: queryFnOfGroup(core.state, () => latest.current),
     onColumnNamesChange: (next) => (columnNames.value = next),
     onColumnWidthsChange: (next) => (columnWidths.value = next),
