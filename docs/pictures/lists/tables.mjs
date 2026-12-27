@@ -12,6 +12,12 @@ const content = several(
   css(".as-selection-banner"),
   css(".as-table-scroll-container"),
 );
+const offlineNote = css(".as-offline-note");
+const withFilters = several(
+  css(".shop-filters"),
+  css(".shop-actions"),
+  css(".as-table-outer-wrap"),
+);
 const plain = {
   fields: [],
   filters: {},
@@ -236,5 +242,34 @@ export const tables = {
         columns: ["status", "due"],
       },
     },
+  },
+  "tables-offline": {
+    page: "orders",
+    props: {
+      ...plain,
+      fields: ["status"],
+      columns: ["customerId", "total"],
+      actions: true,
+      selected: [1131],
+      limit: 4,
+    },
+    steps: [
+      {
+        before: async (tab) => {
+          await tab.context().setOffline(true);
+          await offlineNote(tab).waitFor();
+        },
+        crop: withFilters,
+      },
+      {
+        before: async (tab) => {
+          await first(".as-filter-field input")(tab).fill("paid");
+          await tab.keyboard.press("Enter");
+          await tab.keyboard.press("Escape");
+          await words("Not available offline")(tab).waitFor();
+        },
+        crop: withFilters,
+      },
+    ],
   },
 };

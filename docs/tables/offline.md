@@ -8,6 +8,14 @@ When the network drops, a table keeps what it shows and says from when it is. Yo
 
 ## What the user sees {#what-the-user-sees}
 
+::: picture
+![Two times the same orders. First with the line "Offline, data from 10:00 AM" above the rows, and the button "Send a reminder" pale. Then with the filter "Paid" and the text "Not available offline" in place of the rows.](/pictures/tables-offline.webp)
+
+1. **The network drops.** The rows stay, and a line says from when they are. The button needs the server, so it is off.
+2. **A filter that was not loaded** has no rows to show. It stays set.
+
+:::
+
 | Situation                                                                           | What happens                                                                                                |
 | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | The network drops at a page                                                         | the rows, groups, key figures and charts stay, with "Offline, data from 14:05" once above the first of them |
