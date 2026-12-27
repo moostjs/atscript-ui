@@ -33,7 +33,8 @@ import { DemoArbacDbController } from "../auth/arbac-db.controller";
 @DbTableActions({
   "export-csv": {
     processor: "custom",
-    label: "Export CSV",
+    // Not `<AsExportButton>`, which stands beside it.
+    label: "Export CSV (action)",
     icon: "i-as-arrow-down",
     intent: "primary",
     description: "Trigger client-side export via @action event",
