@@ -50,15 +50,16 @@ export const asExportDialogShortcuts = defineShortcuts({
   "as-export-dialog-label": "w-[6em] shrink-0 text-current/70",
   "as-export-dialog-segment": {
     "": "as-sorter-segment max-w-full",
-    // Four of them stand two by two.
-    "[&:has(>:nth-child(4))]:": "max-sm:grid max-sm:grid-cols-2 max-sm:flex-1",
+    // Four of them stand two by two, below the label where there is no room beside it.
+    "[&:has(>:nth-child(4))]:":
+      "max-sm:grid max-sm:grid-cols-2 max-sm:flex-[1_1_max-content] max-sm:min-w-0",
   },
   "as-export-dialog-option": {
-    "": "scope-primary relative as-sorter-segment-btn justify-center h-fingertip-s px-$m max-sm:px-$s text-body whitespace-nowrap",
+    "": "scope-primary relative as-sorter-segment-btn justify-center !h-auto min-h-fingertip-s px-$m max-sm:px-$s text-body whitespace-nowrap max-sm:whitespace-normal max-sm:text-center",
     "[&:has(:checked)]:": "bg-current-hl/15 text-current-hl font-600",
     "[&:has(:focus-visible)]:": focusRing,
     "[&:has(:disabled)]:": "opacity-40 cursor-default",
-    [whenCoarse]: "h-fingertip-m",
+    [whenCoarse]: "min-h-fingertip-m",
   },
   // Over the whole option, and not seen: the keys and the reader of the screen have it.
   "as-export-dialog-radio": "absolute inset-0 size-full m-0 opacity-0 cursor-inherit",

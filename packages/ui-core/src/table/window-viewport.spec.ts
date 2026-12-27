@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 /** A box of `height` px around a header and rows. */
-function setup(height = HEAD + 10 * ROW, renderedRows = 0) {
+function setup(height = HEAD + 10 * ROW, renderedRows = 0, rowHeight = ROW) {
   const wrapper = document.createElement("div");
   const table = document.createElement("table");
   const pool = document.createElement("tbody");
@@ -36,7 +36,7 @@ function setup(height = HEAD + 10 * ROW, renderedRows = 0) {
   const viewport = createWindowViewport(state, {
     wrapper: shallowRef(wrapper),
     pool: shallowRef(pool),
-    rowHeight: () => ROW,
+    rowHeight: () => rowHeight,
     wheelRowsPerTick: () => 1,
     columns: () => columns.value,
     onMetrics,
@@ -65,6 +65,54 @@ describe("createWindowViewport", () => {
     const { state, viewport } = setup();
     viewport.start();
     expect(state.viewportRowCount.value).toBe(10);
+  });
+
+  // WHY: a dialog as high as its rows gets its height while they load, and must not grow with them.
+  it("without rows it takes the height a row of text will have, and leaves none behind", async () => {
+    const { wrapper, pool, viewport, onMetrics } = setup();
+    const measured = vi
+      .spyOn(HTMLTableRowElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ height: 35.9 } as DOMRect);
+    viewport.start();
+    expect(onMetrics).toHaveBeenLastCalledWith(expect.objectContaining({ rowHeightPx: 36 }));
+    expect(pool.children).toHaveLength(0);
+    // Once: not at a new size of the box, nor at a scroll.
+    sizes.resize(wrapper);
+    pool.dispatchEvent(wheel(1));
+    await nextTick();
+    frames.frame();
+    await nextTick();
+    expect(onMetrics.mock.calls.length).toBeGreaterThan(1);
+    expect(measured).toHaveBeenCalledTimes(1);
+    measured.mockRestore();
+  });
+
+  // WHY: the heights of the table and of its rows are rounded; the box shrank by a pixel with the rows.
+  it("a header a pixel less is the same one, another one counts", async () => {
+    const { wrapper, table, viewport, onMetrics } = setup();
+    viewport.start();
+    const chrome = async (offsetHeight: number) => {
+      sized(table, { offsetHeight });
+      sizes.resize(wrapper);
+      await nextTick();
+      return onMetrics.mock.lastCall;
+    };
+    for (const [height, chromePx] of [
+      [HEAD - 1, HEAD],
+      [HEAD + 1, HEAD + 1],
+      [HEAD - 10, HEAD - 10],
+    ] as const) {
+      expect(await chrome(height)).toEqual([expect.objectContaining({ chromePx })]);
+    }
+  });
+
+  it("does not measure a row where the app gives its height", () => {
+    const { viewport, onMetrics } = setup(undefined, 0, 48);
+    const measured = vi.spyOn(HTMLTableRowElement.prototype, "getBoundingClientRect");
+    viewport.start();
+    expect(onMetrics).toHaveBeenLastCalledWith(expect.objectContaining({ rowHeightPx: 48 }));
+    expect(measured).not.toHaveBeenCalled();
+    measured.mockRestore();
   });
 
   it("measures once the rows, or the message in their place, are rendered", async () => {

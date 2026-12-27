@@ -107,9 +107,12 @@ export const asChartShortcuts = defineShortcuts({
   "as-chart-value-amount": "as-digits shrink-0 font-600",
   "as-chart-trend": {
     "": "flex items-center gap-$xs min-w-0 shrink-0 text-current/70 tabular-nums whitespace-nowrap",
+    // In the gap above the drawing it would sit on the top number of the axis.
+    [narrower(HEAD_WIDE)]: "relative bottom-[0.45em]",
     // No room for both.
     [`${narrower(48)}[&:has(+_.as-chart-value:not(:empty))]:`]: "hidden",
-    [`${narrower(HEAD_WIDE)}[.as-chart-tools~*>&]:`]: "!flex order-2 basis-full h-[2em] pt-[0.5em]",
+    [`${narrower(HEAD_WIDE)}[.as-chart-tools~*>&]:`]:
+      "!flex order-2 basis-full bottom-0 h-[2em] pt-[0.5em]",
   },
   // A piece of the dashed line, so that the text and the line are seen as one.
   "as-chart-trend-key": `shrink-0 w-[1.9em] h-0 border-0 border-t-[0.15em] border-dashed [border-top-color:currentcolor] ${whenForcedColors}border-[CanvasText]`,

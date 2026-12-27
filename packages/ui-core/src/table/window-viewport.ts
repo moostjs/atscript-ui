@@ -1,6 +1,6 @@
 import { nextTick, ref, type Ref, type Unit } from "../reactivity";
 import type { ColumnDef } from "@atscript/ui";
-import { clampTopIndex } from "@atscript/ui-table";
+import { clampTopIndex, DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
 import type { ReactiveTableState } from "./types";
 import { createWatcher, startUnits } from "../units";
 import { createAttachment, observeSize } from "./attachment";
@@ -138,6 +138,9 @@ export function createWindowViewport(
   /** The height rows were rendered with last, and the one asked for then: without rows it still counts. */
   let known = { asked: 0, px: 0 };
 
+  /** The height of the header that counts. */
+  let headHeight = 0;
+
   function measure() {
     const wrapper = opts.wrapper.value;
     const pool = opts.pool.value;
@@ -148,9 +151,11 @@ export function createWindowViewport(
     // the layout.
     const poolHeight = pool?.offsetHeight ?? 0;
     const table = pool?.parentElement;
-    const headHeight = table
+    const head = table
       ? Math.max(0, table.offsetHeight - poolHeight)
       : (wrapper.querySelector("thead")?.offsetHeight ?? 0);
+    // Both are rounded: a pixel less is no other header, and the box must not shrink by it.
+    if (head > headHeight || head < headHeight - 1) headHeight = head;
     const usable = Math.max(0, wrapperClient - headHeight);
 
     // The height of a `<tr>` is a minimum: padding and borders can grow a row past the one asked
@@ -159,6 +164,12 @@ export function createWindowViewport(
     const measured = rowCount > 0 && poolHeight > 0 ? Math.ceil(poolHeight / rowCount) : 0;
     const asked = opts.rowHeight();
     if (measured) known = { asked, px: measured };
+    else if (pool && known.asked !== asked && asked === DEFAULT_ROW_HEIGHT_PX) {
+      // Once, before the first rows: the box may get its height by it. A height that the app gives
+      // is taken as it is.
+      const px = textRowHeight(pool, asked);
+      if (px) known = { asked, px };
+    }
     const rowHeightPx = known.asked === asked ? known.px : asked;
     const fits = Math.max(0, Math.floor(usable / rowHeightPx));
     // A band of a pixel or so is rounding, not room.
@@ -254,6 +265,21 @@ export function createWindowViewport(
       };
     },
   };
+}
+
+/**
+ * How high a row of text will be: the styles of the table decide, by their padding and line height.
+ * A row is put into the body, measured and taken out again, all before the browser paints.
+ */
+function textRowHeight(pool: HTMLElement, asked: number): number {
+  const row = document.createElement("tr");
+  row.style.height = `${asked}px`;
+  // A line without a width.
+  row.insertCell().textContent = "\u200b";
+  pool.append(row);
+  const { height } = row.getBoundingClientRect();
+  row.remove();
+  return Math.ceil(height);
 }
 
 /** The height of all elements in `box`, however tall it is itself. */
