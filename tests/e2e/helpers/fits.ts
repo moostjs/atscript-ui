@@ -37,7 +37,8 @@ export function misfits(page: Page): Promise<string[]> {
       const el = node.parentElement!;
       if (!text || el.closest("script, style, option, .sr-only, .as-sr-only, .as-stepper-word"))
         return;
-      if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return;
+      if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        return undefined;
       const name = `"${text.slice(0, 40)}" (${el.className || el.tagName})`;
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -50,14 +51,14 @@ export function misfits(page: Page): Promise<string[]> {
         const rect = box.getBoundingClientRect();
         if (box === el && rect.width < 1) return `${name} has no width`;
         const isCutAtSide = left < rect.left - 1 || right > rect.right + 1;
-        if (style.overflowX === "auto" || style.overflowX === "scroll") return;
+        if (style.overflowX === "auto" || style.overflowX === "scroll") return undefined;
         if (style.overflowX !== "visible" && isCutAtSide) {
           if (style.textOverflow !== "ellipsis") return `${name} is cut by ${box.className}`;
           return rect.width < 2 * em ? `${name} is nothing but "…"` : undefined;
         }
         // A line may be higher than its box, its letters are not.
         const isCutBelow = top < rect.top - em / 2 || bottom > rect.bottom + em / 2;
-        if (style.overflowY === "auto" || style.overflowY === "scroll") return;
+        if (style.overflowY === "auto" || style.overflowY === "scroll") return undefined;
         if (style.overflowY !== "visible" && isCutBelow && style.webkitLineClamp === "none") {
           return `${name} is cut below by ${box.className}`;
         }
