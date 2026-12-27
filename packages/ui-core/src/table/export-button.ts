@@ -4,6 +4,7 @@ import {
   createTableExport,
   downloadExport,
   ExportError,
+  MAX_SHEET_ROWS,
   type ExportResult,
   type ExportRowsOptions,
   type ExportSettings,
@@ -156,7 +157,7 @@ export function createExportButton(
     error: computed(() => {
       const { value } = outcome;
       return value && value in ERRORS
-        ? t(ERRORS[value as keyof typeof ERRORS], { max: count(1_048_576) })
+        ? t(ERRORS[value as keyof typeof ERRORS], { max: count(MAX_SHEET_ROWS) })
         : "";
     }),
     message: computed(() => {

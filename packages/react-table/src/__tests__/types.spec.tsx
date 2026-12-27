@@ -6,12 +6,16 @@ import {
   AsWindowTable,
   useAsTableGrid,
   useTable,
+  type AsExportDialogProps,
   type AsRow,
   type AsTableProps,
   type CellStatusMap,
   type LocalRowAction,
   type RowActionsConfig,
   type UiStatus,
+  type ExportResult,
+  type ExportRowsOptions,
+  type UseTableExportReturn,
   type UseTableOptions,
 } from "../index";
 import type { Sale } from "./fixtures/sales.as";
@@ -117,6 +121,22 @@ function check() {
   void (<AsTableRoot {...props} />);
 }
 
+type Exported<F> = Extract<ExportResult, { format: F }>;
+/** What an export has goes by the `format` that is written there. */
+async function exported({ exportRows }: UseTableExportReturn, options: ExportRowsOptions) {
+  expectTypeOf(await exportRows({ format: "rows" })).toEqualTypeOf<Exported<"rows">>();
+  expectTypeOf(await exportRows({ format: "xlsx", totals: true })).toEqualTypeOf<
+    Exported<"xlsx">
+  >();
+  expectTypeOf(await exportRows()).toEqualTypeOf<ExportResult>();
+  expectTypeOf(await exportRows(options)).toEqualTypeOf<ExportResult>();
+}
+
 describe("types", () => {
-  it("are checked by the typecheck of the package", () => void check);
+  it("are checked by the typecheck of the package", () => void [check, exported]);
+  it("a dialog of the app gets what its type says", () => {
+    expectTypeOf<keyof AsExportDialogProps>().toEqualTypeOf<
+      "exporter" | "choice" | "onChoiceChange"
+    >();
+  });
 });

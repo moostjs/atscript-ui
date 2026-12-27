@@ -32,9 +32,6 @@ import type { ReactiveTableState } from "./types";
 
 type Row = Record<string, unknown>;
 
-/** Of a sheet that also has the totals below the rows, and a note. */
-export const MAX_SHEET_ROWS = 1_048_576 - 100;
-
 /** The rows are searched, and the server has no totals for that (`aggregateSearch: false`). */
 export const isWithoutTotals = (state: ReactiveTableState): boolean =>
   !!state.searchTerm.value && state.tableDef.value?.totals?.search === false;

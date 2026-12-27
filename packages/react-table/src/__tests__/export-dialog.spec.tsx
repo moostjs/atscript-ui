@@ -259,8 +259,12 @@ describe("<AsExportButton> with its dialog", () => {
       { filename: "sales" },
       {
         controls: {
-          exportDialog: ({ exporter }) => (
-            <button type="button" onClick={() => void exporter.run({ filename: "mine" })}>
+          exportDialog: ({ exporter, ...others }) => (
+            <button
+              type="button"
+              data-props={Object.keys(others).join()}
+              onClick={() => void exporter.run({ filename: "mine" })}
+            >
               Mine
             </button>
           ),
@@ -268,7 +272,9 @@ describe("<AsExportButton> with its dialog", () => {
       },
     );
     await click(own.main());
-    await click(button(own.container, "Mine"));
+    const mine = button(own.container, "Mine");
+    expect(mine.dataset.props).toBe("choice,onChoiceChange");
+    await click(mine);
     await vi.waitFor(() => expect(saved.map(({ name }) => name)).toEqual(["mine.csv"]));
     own.unmount();
     const { main } = await open({ filename: "sales" }, { controls: { exportDialog: null } });

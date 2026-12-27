@@ -10,6 +10,7 @@ import { buildUrl } from "@uniqu/url/builder";
 import { vi } from "vitest";
 import { shallowRef, type Ref } from "../reactivity";
 import { createTableCore, type TableCoreOptions } from "../table/table-state";
+import type { ReactiveTableState } from "../table/types";
 import { SaleRow } from "./fixtures/sales.as";
 import { flushPromises, stubClient } from "./table-helpers";
 
@@ -155,4 +156,21 @@ export async function startSales(sales: Sales, opts: SalesTableOptions = {}) {
 /** Lets the requests of several levels, one after the other, be answered. */
 export async function settle(): Promise<void> {
   for (let i = 0; i < 6; i++) await flushPromises();
+}
+
+/** How many requests for totals are sent together, tick by tick, from now on. */
+export function bundlesOf({ grouped }: ReactiveTableState): number[] {
+  const out: number[] = [];
+  const { aggregate } = grouped;
+  let isOpen = false;
+  grouped.aggregate = (...args) => {
+    if (!isOpen) {
+      isOpen = true;
+      out.push(0);
+      queueMicrotask(() => (isOpen = false));
+    }
+    out[out.length - 1]!++;
+    return aggregate(...args);
+  };
+  return out;
 }

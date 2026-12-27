@@ -3,8 +3,10 @@ import type { TableGroupingInput } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { readSheets, type ReadRow } from "../../../ui-table/src/__tests__/xlsx-reader";
 import {
+  bundlesOf,
   openSales,
   saleRows,
+  settle,
   startSales,
   type Row,
   type Sales,
@@ -151,7 +153,11 @@ describe("the rows", () => {
       pages: 1,
     }));
     state.fetchPage = fetchPage;
-    await expect(run()).rejects.toMatchObject({ name: "ExportError", code: "tooManyRows" });
+    await expect(run()).rejects.toMatchObject({
+      name: "ExportError",
+      code: "tooManyRows",
+      message: expect.stringContaining("takes 1048476 rows, and there are 2000000"),
+    });
     expect([fetchPage.mock.calls.length, exporting.value]).toEqual([1, false]);
   });
 });
@@ -387,6 +393,38 @@ describe("the groups", () => {
     expect(sent).toEqual([]);
     state.searchTerm.value = "";
     expect([...(await run({ content: "groups" })).sheets.keys()]).toEqual(["Groups"]);
+  });
+
+  // WHY: one request per group, six at a time whatever `concurrency` said: 429 at 40 a second.
+  it("as many requests at once as `concurrency` says, sent together; the file is the same", async () => {
+    const { state, run, gate } = await setup({
+      by: ["country", "channel", { field: "soldAt", period: "month" }],
+      totals: [ROWS],
+    });
+    const files: unknown[] = [];
+    for (const [concurrency, first] of [
+      [undefined, [1, 1, 3, 2, 3]],
+      [1, [1, 1, 1, 1, 1]],
+      [8, [1, 1, 5, 8]],
+    ] as const) {
+      const bundles = bundlesOf(state);
+      gate.close();
+      const file = run({ content: "groups", concurrency });
+      let isOver = false;
+      void file.finally(() => (isOver = true));
+      let most = 0;
+      while (!isOver) {
+        await settle();
+        most = Math.max(most, gate.held());
+        while (gate.held() > 0) gate.answer(0);
+      }
+      gate.open();
+      expect(bundles.slice(0, first.length)).toEqual(first);
+      expect([most, Math.max(...bundles)]).toEqual([concurrency ?? 3, concurrency ?? 3]);
+      files.push(cells((await file).sheet("Groups")));
+    }
+    expect(files[1]).toEqual(files[0]);
+    expect(files[2]).toEqual(files[0]);
   });
 
   it("needs a grouping, and Excel", async () => {

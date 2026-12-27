@@ -86,8 +86,9 @@ export interface ExportRowsOptions extends Omit<ExportSettings, "format"> {
   /** Rows per request while paging. Default 1000. */
   pageSize?: number;
   /**
-   * Requests at the same time. Default 3. The first one goes alone, as it brings the number of rows;
-   * an endpoint that does not tell it is asked page after page.
+   * Requests at the same time, for the pages of rows and for the groups each. Default 3. The first
+   * page goes alone, as it brings the number of rows; an endpoint that does not tell it is asked page
+   * after page. The requests for groups are sent together, so many at once.
    */
   concurrency?: number;
   /**
@@ -127,6 +128,9 @@ export type ExportResult =
   | (ExportResultBase & { format: "csv"; csv: string; filename: string })
   | (ExportResultBase & ExcelExport & { format: "xlsx"; filename: string })
   | (ExportResultBase & { format: "rows"; rows: ExportScalar[][] });
+
+/** Rows of a sheet that has the totals below them too, and a note: 100 fewer than Excel takes. */
+export const MAX_SHEET_ROWS = 1_048_576 - 100;
 
 /** What an export to Excel has besides its rows. */
 export interface ExcelExport {
@@ -168,9 +172,15 @@ export interface ExportProgress {
 export interface UseTableExportReturn {
   /**
    * Run an export against the table's CURRENT query. Rejects when a run is
-   * already in flight — one handle runs one export at a time.
+   * already in flight — one handle runs one export at a time. A `format` that is written there says
+   * what the result has: `rows` with `"rows"`, `csv` with `"csv"`, `file` with `"xlsx"`.
    */
-  exportRows: (opts?: ExportRowsOptions) => Promise<ExportResult>;
+  exportRows: {
+    <F extends ExportResult["format"]>(
+      opts: ExportRowsOptions & { format: F },
+    ): Promise<Extract<ExportResult, { format: F }>>;
+    (opts?: ExportRowsOptions): Promise<ExportResult>;
+  };
   /** `true` while an `exportRows` call is in flight. */
   exporting: ComputedRef<boolean>;
   /** Progress of the in-flight run, or `null` while idle. */
@@ -367,7 +377,11 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     }
   }
 
-  return { exportRows, exporting, progress };
+  return {
+    exportRows: exportRows as UseTableExportReturn["exportRows"],
+    exporting,
+    progress,
+  };
 }
 
 /** What a format without cells of its own writes for one. */

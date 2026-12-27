@@ -12,17 +12,16 @@ import {
   type TotalsGroup,
   type XlsxCell,
 } from "@atscript/ui-table";
-import { createXlsx, XLSX_MAX_ROWS, type XlsxSheet } from "@atscript/ui-table/xlsx";
+import { createXlsx, type XlsxSheet } from "@atscript/ui-table/xlsx";
 import type { AggregateQuery } from "@uniqu/core";
+import { createFilterLines, createSheets, filterHeader, isWithoutTotals } from "./export-sheets";
+import { createLane, requestShareOf } from "./grouping/request-share";
 import {
-  createFilterLines,
-  createSheets,
-  filterHeader,
-  isWithoutTotals,
+  ExportError,
   MAX_SHEET_ROWS,
-} from "./export-sheets";
-import { requestShareOf } from "./grouping/request-share";
-import { ExportError, type ExcelExport, type ExportResultBase } from "./table-export";
+  type ExcelExport,
+  type ExportResultBase,
+} from "./table-export";
 import type { ReactiveTableState } from "./types";
 
 // The export to Excel. `createTableExport` imports it with the first one, and the writer with it.
@@ -37,6 +36,8 @@ export interface ExcelOptions {
   filters?: boolean;
   maxGroups?: number;
   maxRows?: number;
+  /** Requests for groups and totals at the same time. */
+  concurrency?: number;
   columns: ColumnDef[];
   values?: ExportValues;
   /** What the app writes in place of a value; `undefined`: as usual. */
@@ -61,8 +62,6 @@ export interface Excel {
 const MAX_GROUPS = 2000;
 /** What the server answers at once: the groups of a request stand in the address of the next one. */
 const GROUPS_AT_ONCE = 100;
-/** Groups whose own groups are asked for side by side. */
-const LEVELS_AT_ONCE = 6;
 
 export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel {
   const { content, signal } = opts;
@@ -100,8 +99,9 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
   const share = requestShareOf(state);
   /** Never answered by a request that another part of the page has sent before. */
   const epoch = `export ${++runs}`;
+  const lane = createLane(opts.concurrency);
   const ask = (query: AggregateQuery) =>
-    share.ask(query, { epoch, signal, silent: true, isInner: true, isReported: false });
+    share.ask(query, { epoch, signal, silent: true, lane, isReported: false });
   const totalsOf = (totals: readonly GroupingTotal[]) =>
     loadTotals(def!, { scope, totals, clock }, ask);
 
@@ -188,12 +188,12 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
     ];
     for (const field of by) {
       const next: GroupNode[] = [];
-      for (let i = 0; i < parents.length; i += LEVELS_AT_ONCE) {
+      for (let i = 0; i < parents.length; i += lane.size) {
         if (tree.count >= max) {
           tree.hasMore = true;
           break;
         }
-        const part = parents.slice(i, i + LEVELS_AT_ONCE);
+        const part = parents.slice(i, i + lane.size);
         const room = max - tree.count;
         const answers = await Promise.all(part.map(({ path }) => level(path, field, room)));
         for (const [k, { groups, more }] of answers.entries()) {
@@ -265,7 +265,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
       if (Math.min(total, opts.maxRows ?? Infinity) <= MAX_SHEET_ROWS) return;
       throw new ExportError(
         "tooManyRows",
-        `A sheet of Excel holds ${XLSX_MAX_ROWS} rows, and there are ${total}. Filter the table, or set \`maxRows\`.`,
+        `An Excel file takes ${MAX_SHEET_ROWS} rows, and there are ${total}. Filter the table, or set \`maxRows\`.`,
       );
     },
     loaded,

@@ -89,8 +89,16 @@ export function useTableActions(table?: Table): UseTableActionsReturn {
 }
 
 export interface UseTableExportReturn {
-  /** Reads all pages of the query. One run at a time: another one before its end fails. */
-  exportRows: (options?: ExportRowsOptions) => Promise<ExportResult>;
+  /**
+   * Reads all pages of the query. One run at a time: another one before its end fails. A `format` that
+   * is written there says what the result has: `rows`, `csv` or `file`.
+   */
+  exportRows: {
+    <F extends ExportResult["format"]>(
+      options: ExportRowsOptions & { format: F },
+    ): Promise<Extract<ExportResult, { format: F }>>;
+    (options?: ExportRowsOptions): Promise<ExportResult>;
+  };
   exporting: boolean;
   /** Of the run, `null` while there is none. */
   progress: ExportProgress | null;
