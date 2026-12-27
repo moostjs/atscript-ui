@@ -79,6 +79,10 @@ export interface UseAsPresetManagerReturn {
   matchCount: number;
   /** The user's presets, and how many are allowed: `3 / 10`. */
   counterText: string;
+  /** There are presets of others, or may be: whose each is, and the user's favourites, are of use. */
+  showsOwners: boolean;
+  /** The user may make a preset public, or has a public one: which are public is of use. */
+  showsPublic: boolean;
 
   favoriteIds: ReadonlySet<string>;
   toggleFavorite: (id: string) => void;

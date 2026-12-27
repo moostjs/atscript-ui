@@ -46,6 +46,10 @@ export interface PresetManager extends Unit {
   matchCount: ComputedRef<number>;
   /** The user's presets, and how many are allowed: `3 / 10`. */
   counterText: ComputedRef<string>;
+  /** There are presets of others, or may be: whose each is, and the user's favourites, are of use. */
+  showsOwners: ComputedRef<boolean>;
+  /** The user may make a preset public, or has a public one: which are public is of use. */
+  showsPublic: ComputedRef<boolean>;
   isDirty: ComputedRef<boolean>;
   saving: Ref<boolean>;
   errorText: Ref<string>;
@@ -139,6 +143,15 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
     return [...system, ...stored];
   });
 
+  // Not while it is unknown: the server would refuse it to a user who may not.
+  const canPublish = computed(() => preset.capabilities.value?.canPublish === true);
+  const showsOwners = computed(
+    () => canPublish.value || preset.presets.value.some((row) => !preset.isOwned(row.id)),
+  );
+  const showsPublic = computed(
+    () => canPublish.value || [...serverPublic.value].some((id) => preset.isOwned(id)),
+  );
+
   const search = ref("");
   const sections = computed(() => {
     const term = search.value.trim().toLowerCase();
@@ -146,7 +159,7 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
       (row) =>
         !term ||
         row.label.toLowerCase().includes(term) ||
-        row.ownerLabel.toLowerCase().includes(term),
+        (showsOwners.value && row.ownerLabel.toLowerCase().includes(term)),
     );
     const section = (kind: PresetRowKind, label: string): PresetManagerSection => ({
       kind,
@@ -302,6 +315,8 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
     sections,
     matchCount: computed(() => sections.value.reduce((sum, s) => sum + s.rows.length, 0)),
     counterText,
+    showsOwners,
+    showsPublic,
     isDirty,
     saving,
     errorText,
@@ -323,8 +338,8 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
       if (deletedIds.value.has(id) && editingId.value === id) endRename();
     },
     canTogglePublic(row) {
-      if (row.kind !== "owned") return false;
-      return row.isPublic || preset.capabilities.value?.canPublish === true;
+      // Of what is saved: a user who may not publish can take the staged "private" back.
+      return row.kind === "owned" && (canPublish.value || serverPublic.value.has(row.id));
     },
     editingId,
     editingValue,

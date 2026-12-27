@@ -983,8 +983,8 @@ test.describe("Section 11 — Presets (single-file batch)", () => {
       const dialog = await openManageDialog(vPage, menu2);
       const row = dialogRow(dialog, "Viewer preset");
       await expect(row).toHaveCount(1);
-      await expect(row.locator(".as-preset-dialog-row-public-toggle")).toHaveCount(0);
-      await expect(row.locator(".as-preset-dialog-row-public-spacer")).toHaveCount(1);
+      await expect(dialog.locator("[class*=as-preset-dialog-row-public]")).toHaveCount(0);
+      await expect(dialog.locator(".as-preset-dialog-legend-item")).not.toContainText(["public"]);
     } finally {
       await viewerCtx.close();
     }

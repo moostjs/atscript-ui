@@ -580,7 +580,9 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_PRESET_DIALOG_TITLE: "Presets",
   UI_PRESET_DIALOG_DESCRIPTION:
     "Rename, share, favorite, pin as default or delete your saved table views.",
+  UI_PRESET_DIALOG_DESCRIPTION_OWN: "Rename, pin as default or delete your saved table views.",
   UI_PRESET_SEARCH: "Search by name or owner…",
+  UI_PRESET_SEARCH_OWN: "Search by name…",
   UI_PRESET_LEGEND_DEFAULT: "default",
   UI_PRESET_LEGEND_FAVORITE: "favorite",
   UI_PRESET_LEGEND_PUBLIC: "public",

@@ -275,3 +275,54 @@ describe("<AsPresetDialog> — mutation failures", () => {
     expect(preset.dialogOpen.value).toBe(false);
   });
 });
+
+describe("<AsPresetDialog> — what is shared", () => {
+  async function dialogFor(rows: AsPresetEntryRow[], canPublish: boolean) {
+    const preset = makePresetSurface({
+      capabilities: ref({ canPublish, presetLimit: null, userId: "me" }) as never,
+      isOwned: (id: string) => rows.find((r) => r.id === id)?.user === "me",
+    });
+    (preset.presets as { value: AsPresetEntryRow[] }).value = rows;
+    mountWithPreset(AsPresetDialog, preset);
+    preset.dialogOpen.value = true;
+    await flushPromises();
+    const dialog = document.querySelector<HTMLElement>(".as-preset-dialog-content")!;
+    const texts = (selector: string) =>
+      [...dialog.querySelectorAll(selector)].map((el) => el.textContent!.trim());
+    return {
+      dialog,
+      search: dialog.querySelector<HTMLInputElement>("input[type=search]")!.placeholder,
+      legend: texts(".as-preset-dialog-legend-item"),
+      owners: texts(".as-preset-dialog-row-owner"),
+      parts: dialog.querySelectorAll(
+        "[class*=as-preset-dialog-row-owner], [class*=as-preset-dialog-row-public], [class*=as-preset-dialog-row-fav]",
+      ).length,
+    };
+  }
+  const mine = row("a", "Mine");
+  const ofBob = { ...row("b", "Of Bob"), user: "bob", public: true } as AsPresetEntryRow;
+
+  it("is not spoken of to a user who may not publish and has no presets of others", async () => {
+    const { dialog, search, legend, parts } = await dialogFor([mine], false);
+    expect(dialog.textContent).not.toMatch(/share|public|owner|favorite|\byou\b/i);
+    expect(search).toBe("Search by name…");
+    expect(legend).toEqual(["default", "delete"]);
+    expect(parts).toBe(0);
+  });
+
+  it("a user who may not publish sees whose the presets of others are, and can favorite them", async () => {
+    const { dialog, search, legend, owners } = await dialogFor([mine, ofBob], false);
+    expect(dialog.textContent).toContain("Shared by others");
+    expect(dialog.textContent).not.toMatch(/public/i);
+    expect(search).toBe("Search by name or owner…");
+    expect(legend).toEqual(["default", "favorite", "delete"]);
+    expect(owners).toEqual(["you", "bob"]);
+    expect(dialog.querySelectorAll(".as-preset-dialog-row-fav")).toHaveLength(1);
+  });
+
+  it("a user who may publish sees all of it, also before anything is shared", async () => {
+    const { dialog, legend } = await dialogFor([mine], true);
+    expect(legend).toEqual(["default", "favorite", "public", "delete"]);
+    expect(dialog.querySelectorAll(".as-preset-dialog-row-public-toggle")).toHaveLength(1);
+  });
+});
