@@ -42,6 +42,15 @@ export const OrdersPage = () => (
 
 :::
 
+::: picture
+![A table of orders with two selected rows. Above it stands the button "Send a reminder". In one row the menu is open, with Ship, "Print the invoice" and "Send a reminder".](/pictures/tables-actions.webp)
+
+1. **`<AsTableActions>`**, here with the action for the two selected rows.
+2. **The column of the actions** has a menu in each row.
+3. **The menu** has what can be done with this row alone.
+
+:::
+
 Where a button appears depends on what the method takes:
 
 | The action is for | It takes                                 | Its button                                                                    |

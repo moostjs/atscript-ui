@@ -61,6 +61,17 @@ export function OrdersPage() {
 
 :::
 
+::: picture
+![Two inputs of the filter bar: Status with the conditions Open and Paid, and Total with the condition >=100.](/pictures/filter-field.webp)
+
+Inputs of the filter bar.
+
+1. **A condition** that is set. Its × removes it.
+2. **The input** for [the next one](#what-a-user-can-type).
+3. **The button** that opens [the dialog](#dialog) of this column.
+
+:::
+
 `<AsFilters>` has no element of its own: the element around it decides how the inputs stand. The user can choose other fields in the settings, on the tab "Filters". For a fixed choice in one place, write it at the bar: `<AsFilters :filter-fields="['status']" />` in Vue, `<AsFilters filterFields={["status"]} />` in React.
 
 The table loads the rows when nothing has changed for half a second, and starts at page 1.
@@ -99,9 +110,19 @@ Nobody types 200 order numbers. A user copies them in a spreadsheet or a mail an
 - **Cells of a spreadsheet:** every cell of the copied block is a value, over all rows and columns. Empty cells are left out.
 - **A list in one line:** semicolons separate the values. In a column of numbers, dates, ids or values to choose from, commas and spaces do too: `101, 102, 103`. In a text column they do not, so "New York" and "Smith, John" stay one value.
 
-Below the input stands what became of it, "24 values added", with a button that takes them back. Ctrl+Z or Cmd+Z right after the paste does the same. What is no value of the column stays in the input: the user corrects it and presses Enter. Codes of a [reference](./filter-pickers#dictionary-bindings) are looked up first, and one that does not exist stays there, too.
+::: picture
+![Two inputs after a paste. The first has the values 1101 and 1102, the text 110x is left in the input, and below it stands "2 values added. 1 does not fit: 110x" with the button Undo. The second has one chip "24 values".](/pictures/filter-paste.webp)
 
-From the 11th value on, the field shows one chip, "24 values". A click on it opens the dialog, where the user can remove single ones. In the dialog a pasted list makes a condition for each value, also with "is not": all rows except these.
+What stands in the input after a paste.
+
+1. **What is no value** of the column stays in the input: the user corrects it and presses Enter. **"Undo"** takes the values back, and so does Ctrl+Z or Cmd+Z right after the paste.
+2. **From the 11th value on** the field shows one chip. A click on it opens the dialog, where the user can remove single ones.
+
+:::
+
+Codes of a [reference](./filter-pickers#dictionary-bindings) are looked up first, and one that does not exist stays in the input, too.
+
+In the dialog a pasted list makes a condition for each value, also with "is not": all rows except these.
 
 ::: warning How many values fit
 A filter takes 5,000 values. A server with Atscript DB gets a long filter in the [body of a request](https://db.atscript.dev/http/query-syntax#long), and takes 5,000 conditions and 30,000 values in it, all filters together. A list of numbers or texts is one condition, each day is one, and each day with "is not" is two.
@@ -121,6 +142,25 @@ For an amount that is [stored in cents](/forms/locale#cents), the user types wha
 - or all currencies that the type allows have the same number of digits: `'EUR' | 'USD'`.
 
 Sorting goes by the stored number. It makes sense within one currency only.
+
+## The dialog of a column {#dialog}
+
+It is for a long list to choose from, and for several conditions at once. F4 in the input opens it too:
+
+::: picture
+![The filter dialog of the column Customer with the tabs Values and Conditions. In the list of customers two are ticked, and below the list stand their names.](/pictures/filter-dialog.webp)
+
+Two customers, chosen from the list.
+
+1. **"Values"** is there if the column has [values to choose from](./filter-pickers).
+2. **The search** in the list.
+3. **A tick** takes an entry. A row that has [one of them](#combination-rules) is found.
+4. **What is set**, from both tabs. An × removes it.
+5. **"Apply"** filters the table. Until then nothing changes.
+
+:::
+
+The tab "Conditions" has what can be [typed in the input](#what-a-user-can-type) in words, one below the other: "between" with two values, "is empty", "begins with". A column without values to choose from has only this one, and there [a date](./date-filters) has a calendar.
 
 ## How conditions combine {#combination-rules}
 

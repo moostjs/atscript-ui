@@ -94,8 +94,18 @@ is none, this is the view "Standard": all columns, no filters, no sorting. To st
 
 ## The menu {#the-picker}
 
-`<AsPresetPicker>` is a button with the name of the current view, and a `*` when the user has changed something. Its menu
-has the views, and:
+`<AsPresetPicker>` is a button with a menu:
+
+::: picture
+![The button "All orders" with a star, and its open menu: under System the views "All orders" and "Open", under My presets "Due this week", then "Save as…", "Reset changes" and "Manage presets…". Each view has four small signs.](/pictures/tables-views.webp)
+
+1. **The current view.** The `*` says that the user has changed something.
+2. **[Views of your app](#what-a-system-preset-owns).** The four signs say what a view holds: columns, filter fields, filters, sorting.
+3. **Views of the user.**
+4. **Keep the changes** as a new view, or take them back.
+5. **Manage** the views.
+
+:::
 
 - **Save** stores the changes in the user's own view, **Reset** takes them back.
 - **Save as…** asks for a name, and for what the new view should hold.
@@ -110,7 +120,7 @@ has the views, and:
 
 The public views of others are in that dialog. One that a user marks there as a favorite is in the menu too.
 
-A user who [may not publish](/tables/server-presets#who-may-publish), and never has, sees nothing of it. Once others have shared
+A user who [may not publish](/tables/server-presets#who-may-publish), and never has, sees nothing about public views. Once others have shared
 a view, the dialog also says whose it is, and has the stars for favorites.
 
 Without the `preset` option, and when the server refuses the request, `<AsPresetPicker>` shows nothing. So a toolbar can

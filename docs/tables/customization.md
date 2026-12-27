@@ -247,6 +247,13 @@ export const OrdersPage = () => (
 
 :::
 
+::: picture
+![A table of orders. Paid ones have a green badge with an icon. Overdue ones have a red date with an icon, a red line at the left side and a pale red background.](/pictures/tables-status.webp)
+
+A page that has a status for "paid" and for a date in the past: the badge and the date by `cellStatus`, the mark of the row by `rowStatus`.
+
+:::
+
 - **`cellStatus`** has a function for each column that needs one, by its path. A choice (`'open' | 'paid'`) and a boolean become a badge with the icon and the label, a number or any other text gets the color and the icon beside it. A list keeps its chips.
 - **`CellStatusMap<Order>`** knows the columns of the model, `"address.city"` too: a misspelt one is an error in your editor. For [columns of your own](/tables/display-columns), name their keys: `CellStatusMap<Order, "margin">`.
 - **`null`** in place of a function switches a column off: `{ ...cellStatus, stock: null }`.

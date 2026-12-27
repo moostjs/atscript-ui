@@ -6,7 +6,7 @@ description: One finished stylesheet for all forms and tables, without UnoCSS - 
 
 One import gives all forms, tables and workflows their default look. You need no [UnoCSS](https://unocss.dev) and no config.
 
-It fits when the default look is fine for you, or when your app has its own CSS and you want no second tool. The colors, the radius and the icons are fixed in it; the [font of numbers](#numbers) is not. To change them, take the [setup with UnoCSS](/guide/installation#unocss): the components stay the same.
+It fits when the default look is fine for you, or when your app has its own CSS and you want no second tool. The colors, the radius and the icons are fixed in it. To change them, take the [setup with UnoCSS](/guide/installation#unocss): the components stay the same. The [font of numbers](#numbers) you can change here too.
 
 ## Import it
 
@@ -64,7 +64,7 @@ The styles need a CSS reset. Without one, the lines between the sections of a fo
 
 | Import                          | For                                 | Size, gzipped |
 | ------------------------------- | ----------------------------------- | ------------- |
-| `@atscript/ui-styles/css/all`   | everything                          | about 55 KB   |
+| `@atscript/ui-styles/css/all`   | everything                          | about 60 KB   |
 | `@atscript/ui-styles/css/form`  | an app with forms only              | about 15 KB   |
 | `@atscript/ui-styles/css/table` | an app with tables only             | about 55 KB   |
 | `@atscript/ui-styles/css/wf`    | an app with workflows only          | about 15 KB   |

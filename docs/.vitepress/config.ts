@@ -12,6 +12,7 @@ import {
   searchSections,
   vue,
 } from "./frameworks";
+import { pictureBlocks } from "./pictures";
 
 const atscriptGrammar = {
   name: "atscript",
@@ -573,6 +574,7 @@ export default defineConfig({
     lineNumbers: true,
     config: (md) => {
       frameworkBlocks(md);
+      pictureBlocks(md);
       // Without `v-pre`, a `{{ … }}` in the inline code of a page is run by Vue.
       const inline = md.renderer.rules.code_inline!;
       md.renderer.rules.code_inline = (...args) =>

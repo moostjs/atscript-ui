@@ -81,6 +81,16 @@ export interface Order {
 
 ## Optional objects
 
+::: picture
+![A form with the open section "Ship to", which has Street, City and Zip code, and below it the button "Add Billing address".](/pictures/forms-nested.webp)
+
+The order from above.
+
+1. **An object** is a section, with a [grid](./grid-layout) of its own.
+2. **An optional object** is a button until somebody needs it.
+
+:::
+
 An optional object is a button first, "Add Billing address". A click adds it with its start values and puts the cursor into its first field. Another button in the header takes it away again, and what was typed in it is gone.
 
 While it is not there, its required fields are not asked for.

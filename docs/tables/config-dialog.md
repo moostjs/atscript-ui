@@ -74,6 +74,18 @@ The table asks the server for the visible columns only. A hidden one is no secre
 
 `showConfigDialog(tab)` opens our dialog. It is a part of `<AsTableRoot>`, you only need a button. Without a name it opens the columns, or the groups on a page that shows [only groups](./totals#page).
 
+::: picture
+![The dialog "Table Settings" with the tabs Columns, Filters and Sorters, a search box, and a list of five columns. Four are ticked.](/pictures/tables-settings.webp)
+
+The tab for the columns.
+
+1. **The tabs**, each with how many are chosen.
+2. **The grip** drags a column to its place.
+3. **A tick** shows the column.
+4. **"Apply"** changes the table. Until then nothing happens.
+
+:::
+
 | Tab         | What the user does there                                                                                                                     |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `"groups"`  | on a [table with totals](./totals#settings): chooses and orders the groups and the totals, their periods and functions, and sorts the groups |

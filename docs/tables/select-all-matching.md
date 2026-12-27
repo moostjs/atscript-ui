@@ -42,7 +42,15 @@ export const OrdersPage = () => (
 
 :::
 
-The user ticks the box in the head. A line above the rows then says "All 25 rows on this page are selected" and offers "Select all 3000 matching". After a click on it, single rows can still be taken out, and `<AsTableActions>` runs its action on all the others.
+::: picture
+![The table twice, with all rows ticked. First the line above the rows says "All 4 rows on this page are selected. Select all 132 matching". Then it says "All 132 matching rows are selected. Clear selection".](/pictures/tables-all-matching.webp)
+
+1. **After a tick in the head**, a line above the rows offers all that match.
+2. **After a click on it**, all are selected, those that are not loaded too.
+
+:::
+
+Single rows can still be taken out, and `<AsTableActions>` runs its action on all the others.
 
 ## What it needs {#what-it-needs}
 

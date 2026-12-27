@@ -7,6 +7,25 @@ description: What a workflow sends when it starts, what Retry and Start over do,
 `<AsWfForm>` starts the workflow, sends a request again after a failure, and starts over when the run is gone. Read this
 page when you give a workflow start data, call these functions from code, or build an error screen.
 
+::: picture
+
+```sequence
+Page | Server
+Page -> Server: 1. an answer
+~ nothing comes back
+Page: shows the error and keeps the form
+Page -> Server: the same answer again
+Page -> Server: 2. an answer
+Server -> Page: 410, this run is gone
+Page: shows the message and "Start over"
+Page -> Server: starts a new run
+```
+
+1. **A request fails.** The user can send the form again: see [Retry](#retry).
+2. **The run is gone**, for example because its time is over. Nothing can go on with it: see [Expired runs](#expired-runs).
+
+:::
+
 ## What `start()` sends {#what-start-sends}
 
 By default the form calls `start()` when it appears. The request has the name of the workflow, and:

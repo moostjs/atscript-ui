@@ -80,7 +80,19 @@ export function OrderForm() {
 
 :::
 
-`@meta.label` above the type is the title of the form, `@ui.form.submit.text` the text of its button. All other [annotations](https://atscript.dev/packages/typescript/annotations) belong to the field below them.
+::: picture
+![The form "New order" as it opens: an empty date, 1 piece, a checkbox, an empty note with the text "Ring twice", and the button "Place the order".](/pictures/forms-first.webp)
+
+The form as it opens.
+
+1. **`@meta.label`** above the type is its title.
+2. **`@meta.default`** is the [start value](#start-values) of a field.
+3. **`@ui.form.placeholder`** is a text in the empty input.
+4. **`@ui.form.submit.text`** is the text of the button.
+
+:::
+
+All other [annotations](https://atscript.dev/packages/typescript/annotations) belong to the field below them.
 
 ## The three parts {#how-the-three-pieces-line-up}
 

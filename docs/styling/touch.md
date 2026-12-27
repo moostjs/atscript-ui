@@ -22,6 +22,14 @@ Buttons, inputs and menu items are made for a mouse. One rule in your CSS makes 
 The stylesheet sets the same variables on `:root`. If it loads after your rule, a plain `:root` has no effect.
 :::
 
+::: picture
+![The form of an order twice. In the second one the inputs, the select and the button are higher.](/pictures/style-touch.webp)
+
+1. **For a mouse.**
+2. **For a finger**, with this rule. The text keeps its size.
+
+:::
+
 A "fingertip" is the [height of a control](https://vunor.atscript.dev/guide/spacing#control-height) in Vunor, in five sizes. Set all five variables: each belongs to other controls, down to `-xs` for the small icon buttons and the rows of a table.
 
 ## Tables that scroll {#row-height}

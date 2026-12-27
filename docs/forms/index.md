@@ -66,6 +66,13 @@ export function OrderForm({ save }: { save: (order: Order) => void }) {
 
 :::
 
+::: picture
+![The form of an order: Due and Status side by side, Total with the sign of the euro, and the button Save.](/pictures/forms-index.webp)
+
+This type as a form.
+
+:::
+
 No app yet? Start with the [Quick Start](/guide/quick-start).
 
 ## Start

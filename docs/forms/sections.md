@@ -33,7 +33,15 @@ This is also so for sections that appear later.
 
 ## Sections with an error open {#error-aware-auto-open}
 
-When the user saves and something is wrong, all sections around the wrong fields open. The same happens for [errors of your server](./errors). A closed section shows in its header how many errors are inside.
+When the user saves and something is wrong, all sections around the wrong fields open. The same happens for [errors of your server](./errors).
+
+::: picture
+![A form with two sections after a refused save. First both are open, each with a red message. Then both are closed, each with a red 1 in its header.](/pictures/forms-sections.webp)
+
+1. **After the save** both sections are open, at their errors.
+2. **When the user closes them**, the header says how many errors are inside.
+
+:::
 
 ## Open and close all from your page {#expand-all-from-the-page}
 

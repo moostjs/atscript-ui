@@ -4,7 +4,19 @@ description: A press on the name of a customer in a table opens a small window w
 
 # Quick View of a Record
 
-A table of orders shows the name of the customer. Who is that? With `quickView`, a press on the name opens a small window with the key facts of the customer, and the user stays with the orders. On a phone the window comes from below.
+A table of orders shows the name of the customer. Who is that? With `quickView`, a press on the name opens a small window with the key facts of the customer, and the user stays with the orders:
+
+::: picture
+![A table of orders with dotted lines under the names of the customers. Below the name Northlight stands a small window with Bergen, the contact, "Customer since", the open amount and the link "Open customer".](/pictures/tables-quick-view.webp)
+
+1. **A press on a name** opens the window. A fine dotted line shows which names have one.
+2. **The title**, and a line below it.
+3. **The key facts**, each with its label: [you choose them](#facts).
+4. **A link** to [the page of the record](#href), if you give the address.
+
+:::
+
+On a phone the window comes from below.
 
 ::: vue
 
@@ -58,7 +70,7 @@ export const OrdersPage = () => (
 
 :::
 
-It works for the columns whose values are keys of other records: a foreign key (`@db.rel.FK`), or a field with [`@ui.valueHelp`](/tables/annotations). The name keeps the color of the text and gets a fine dotted line. It works in `<AsTable>` and `<AsWindowTable>`, with a mouse, a finger and the keyboard.
+It works for the columns whose values are keys of other records: a foreign key (`@db.rel.FK`), or a field with [`@ui.valueHelp`](/tables/annotations). The name keeps the color of the text. It works in `<AsTable>` and `<AsWindowTable>`, with a mouse, a finger and the keyboard.
 
 Two things have to be there:
 
