@@ -82,7 +82,7 @@ const panel = defineShortcuts({
 /** `<AsGroupingConfig>`: the tab "Groups and totals", two halves, on a phone one below the other. */
 const config = defineShortcuts({
   "as-grouping-config":
-    "grid grid-cols-[minmax(0,22.4em)_minmax(0,1fr)] flex-1 min-h-0 max-sm:block max-sm:overflow-y-auto",
+    "grid grid-cols-[minmax(0,22.4fr)_minmax(0,26.6fr)] flex-1 min-h-0 max-sm:block max-sm:overflow-y-auto",
   "as-grouping-config-half": {
     "": "flex flex-col min-w-0 min-h-0 max-sm:block",
     "[&+&]:": "border-s-1 max-sm:border-s-0 max-sm:border-t-1 max-sm:mt-$m",

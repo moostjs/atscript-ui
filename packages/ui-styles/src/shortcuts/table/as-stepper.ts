@@ -11,7 +11,7 @@ const track = (home: string) => `[transform:translateX(calc(${home}_+_var(--as-s
  */
 export const asStepperShortcuts = defineShortcuts({
   // A finger that goes up or down scrolls the page.
-  "as-stepper": "scope-primary inline-flex items-stretch shrink-0 touch-pan-y select-none",
+  "as-stepper": "scope-primary inline-flex items-stretch min-w-0 ms-auto touch-pan-y select-none",
   "as-stepper-arrow": {
     "": "inline-grid place-items-center w-fingertip-s h-fingertip-s shrink-0 p-0 border-0 rounded-base bg-transparent text-current/50",
     "[button&]:": "cursor-pointer",
@@ -36,5 +36,5 @@ export const asStepperShortcuts = defineShortcuts({
     "rtl:": track("100%"),
     "[[data-as-swiping=snap]_&]:": "transition-transform duration-160 ease-out",
   },
-  "as-stepper-face": "flex-[0_0_100%] text-center whitespace-nowrap",
+  "as-stepper-face": "flex-[0_0_100%] text-center truncate",
 });

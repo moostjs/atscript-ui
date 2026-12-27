@@ -9,7 +9,12 @@ import {
 import { useAsLocale } from "@atscript/react-form/locale";
 import { keepTabInDialog } from "@atscript/ui-core/form";
 import { columnFilterKind, isTemporalKind } from "@atscript/ui-table";
-import { useAsDragScroll, useAsFilterField, type UseAsFilterFieldReturn } from "../../hooks";
+import {
+  useAsDragScroll,
+  useAsFilterField,
+  useAsFullNames,
+  type UseAsFilterFieldReturn,
+} from "../../hooks";
 import { FilterDropdown } from "../internal/filter-dropdown";
 import type { AsFilterFieldProps } from "../types";
 
@@ -23,9 +28,10 @@ export function AsFilterField({ column }: AsFilterFieldProps) {
   const field = useAsFilterField(column);
   const { loadingMetadata, hasPicker } = field;
   const inputId = useId();
+  useAsFullNames();
   return (
     <div className="as-filter-field" aria-disabled={loadingMetadata || undefined}>
-      <label htmlFor={inputId} className="as-filter-field-label">
+      <label htmlFor={inputId} className="as-filter-field-label" data-as-name="">
         {column.label}
       </label>
       <div className="as-filter-field-body">
@@ -193,8 +199,10 @@ function Chips(props: {
   return (
     <div ref={chipsRef} className="as-filter-field-chips">
       {field.chips.map((chip) => (
-        <span key={chip.key} className="as-filter-field-chip">
-          {chip.label}
+        <span key={chip.key} className="as-filter-field-chip" data-as-name-box="">
+          <span className="as-filter-field-chip-text" data-as-name="">
+            {chip.label}
+          </span>
           <span
             className="as-filter-field-chip-remove"
             role="button"
