@@ -36,7 +36,7 @@ export function misfits(page: Page): Promise<string[]> {
       const text = node.data.trim();
       const el = node.parentElement!;
       if (!text || el.closest("script, style, option, .sr-only, .as-sr-only, .as-stepper-word"))
-        return;
+        return undefined;
       if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         return undefined;
       const name = `"${text.slice(0, 40)}" (${el.className || el.tagName})`;

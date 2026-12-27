@@ -26,7 +26,7 @@ const bar = defineShortcuts({
   "as-grouping-btn-label": "text-callout",
   // It has the names of the groups, as far as they fit.
   "as-grouping-btn-path": {
-    "[&.as-grouping-btn]:": "flex-[1_1_5em] min-w-0 justify-start",
+    "[&.as-grouping-btn]:": "flex-[1_1_6.4em] min-w-0 justify-start",
     "[&>.as-grouping-btn-label]:": "flex-1 min-w-0 overflow-hidden text-ellipsis text-start",
   },
   // On a phone the icon alone.
