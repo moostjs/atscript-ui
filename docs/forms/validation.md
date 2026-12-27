@@ -148,6 +148,8 @@ A user types `" Ann@Example.com "`. The rules judge `ann@example.com`, and your 
 
 There is `@normalize.uppercase` as well: see [what each one changes](https://atscript.dev/packages/typescript/clean-input#what-normalizefortype-changes). [Actions](./actions) get the clean data too, but it is not validated.
 
+**A field that the type does not have**, in a row that you have loaded for example, is no error in the form and is submitted too. The server decides what happens to it, by [`@expect.unknownProps`](https://atscript.dev/packages/typescript/validation-rules#unknown-fields) in the type.
+
 ## When a message appears {#when-does-validation-fire}
 
 By default a new form is quiet. A field shows its error as soon as the user has changed it, and all fields show theirs at a submit. You can choose another moment:

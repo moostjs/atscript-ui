@@ -402,7 +402,7 @@ if (Object.keys(errors).length === 0) await orders.insert(formPayload(def, order
 | `t`       | the language of the app | The [texts](/api/ui-values#setuilocale) for the messages and for these rules           |
 | `locale`  | that of the browser     | How the amounts in the messages of [amounts in cents](/forms/locale#cents) are written |
 
-The `opts` of `getFormValidator()` are those of the [validator of Atscript](https://atscript.dev/packages/typescript/validation-reference#options). Unlike there, unknown properties are ignored unless you set `unknownProps`.
+The `opts` of `getFormValidator()` are those of the [validator of Atscript](https://atscript.dev/packages/typescript/validation-reference#options). Unlike there, unknown properties are ignored unless you set `unknownProps`, also where the type has `@expect.unknownProps`, and your data is never changed.
 
 - `@ui.form.validate` runs only after [`installDynamicResolver()`](/api/ui-fns#installdynamicresolver). A rule that throws is not caught here: the call throws.
 - Fields that [belong to the server](#createformdef) are not checked, and neither is a missing value that the database fills.
@@ -422,7 +422,7 @@ function createFieldValidator(
 ) => true | string;
 ```
 
-A function that checks one field: `true`, or the first message. The value is judged as if it were normalized.
+A function that checks one field: `true`, or the first message. The value is judged as if it were normalized. It is never changed, and unknown properties are ignored, as in [`getFormValidator()`](#getformvalidator).
 
 #### `TFieldValidatorOptions`
 

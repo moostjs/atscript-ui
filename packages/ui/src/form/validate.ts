@@ -9,6 +9,7 @@ import type {
   TValidatorPlugin,
 } from "@atscript/typescript/utils";
 import {
+  CheckOnlyValidator,
   localizeErrors,
   normalizeForType,
   VALIDATOR_MESSAGES,
@@ -308,8 +309,11 @@ export function getDefaultValidatorPlugins(): TValidatorPlugin[] {
  * {@link missingValuePlugin}).
  * For custom `@ui.form.validate` rules, install ui-fns and pass its plugin via `opts.plugins`.
  *
- * It validates the data as given: apply `@normalize.*` first with its
- * `normalize(data)` and validate (and submit) the result, as the server does.
+ * It never changes the data: fields the type does not have stay, also with
+ * `@expect.unknownProps 'strip'`, and are no error unless `opts.unknownProps`
+ * says so, which wins over the type. It validates the data as given: apply
+ * `@normalize.*` first with its `normalize(data)` and validate (and submit)
+ * the result, as the server does.
  *
  * Errors are keyed by dotted path, worded in the language of `callOpts.t`.
  * A root-level error (a failing `@ui.form.validate` on the form's interface)
@@ -335,7 +339,7 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
       missingValuePlugin(pickers),
     ],
   };
-  const validator = new Validator(def.type, options);
+  const validator = new CheckOnlyValidator(def.type, options);
   const served = def.served === true;
 
   const validate = (callOpts: TFormValidatorCallOptions) => {
@@ -431,7 +435,7 @@ function fieldPlugins(
 /**
  * Creates a cached validator function for a single ATScript prop.
  *
- * The `Validator` instance is created lazily on first call and reused.
+ * The validator is created lazily on first call and reused.
  * Returns `true` when valid, or the first error message string when invalid,
  * worded in the language of `externalCtx.t` (else `opts.t`, else the active
  * UI texts) — looked up by the error's code, see {@link TFormValidatorCallOptions.t}.
@@ -450,7 +454,7 @@ export function createFieldValidator(
   value: unknown,
   externalCtx?: { data: unknown; context: unknown; t?: UiT; path?: string },
 ) => true | string {
-  let cached: InstanceType<typeof Validator> | undefined;
+  let cached: CheckOnlyValidator | undefined;
   let options: Partial<TValidatorOptions>;
   // A container validated at its root only is not walked for normalizers:
   // they change strings inside it, which its own root checks (shape, length)
@@ -463,6 +467,8 @@ export function createFieldValidator(
   return (value, externalCtx) => {
     if (!cached) {
       options = {
+        // As the form's submit: an object of a union with a field more is no error.
+        unknownProps: "ignore",
         plugins: [
           ...(rootOfContainer ? [skipDescendantsPlugin] : []),
           ...fieldPlugins(prop, opts?.picker, [
@@ -471,7 +477,7 @@ export function createFieldValidator(
           ]),
         ],
       };
-      cached = new Validator(prop, options);
+      cached = new CheckOnlyValidator(prop, options);
     }
     const judged = skipNormalize ? value : normalizeForType(prop, value, options);
     if (cached.validate(judged, true, externalCtx)) return true;

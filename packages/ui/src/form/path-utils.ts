@@ -5,7 +5,11 @@ import type {
   TAtscriptTypeObject,
   TUnionDiscriminator,
 } from "@atscript/typescript/utils";
-import { createDataFromAnnotatedType, detectDiscriminator } from "@atscript/typescript/utils";
+import {
+  CheckOnlyValidator,
+  createDataFromAnnotatedType,
+  detectDiscriminator,
+} from "@atscript/typescript/utils";
 import type { FormDef, FormFieldDef, FormUnionVariant } from "./types";
 import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
@@ -129,7 +133,7 @@ const pathOf = (walked: string) => (walked.startsWith(".") ? walked.slice(1) : w
 
 /** Whether the walk below takes `value` as a default of `prop`. */
 const isValueOf = (prop: TAtscriptAnnotatedType, value: unknown): boolean =>
-  prop.validator({ unknownProps: "ignore" }).validate(value, true);
+  new CheckOnlyValidator(prop, { unknownProps: "ignore" }).validate(value, true);
 
 function parseStaticDefault(raw: unknown, prop: TAtscriptAnnotatedType): unknown {
   if (typeof raw !== "string") return raw;
@@ -327,16 +331,14 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
 // ── Union variant detection ─────────────────────────────────
 
 // Lazily-cached validators keyed by variant type identity.
-const variantValidatorCache = new WeakMap<
-  TAtscriptAnnotatedType,
-  ReturnType<TAtscriptAnnotatedType["validator"]>
->();
+const variantValidatorCache = new WeakMap<TAtscriptAnnotatedType, CheckOnlyValidator>();
 
-function getVariantValidator(variant: FormUnionVariant) {
+/** Asks only: the value is that of an open form, also with `@expect.unknownProps 'strip'`. */
+function getVariantValidator(variant: FormUnionVariant): CheckOnlyValidator {
   let v = variantValidatorCache.get(variant.type);
   if (!v) {
     // Every error, as their number tells which variant fits best.
-    v = variant.type.validator({ errorLimit: Number.MAX_SAFE_INTEGER });
+    v = new CheckOnlyValidator(variant.type, { errorLimit: Number.MAX_SAFE_INTEGER });
     variantValidatorCache.set(variant.type, v);
   }
   return v;
