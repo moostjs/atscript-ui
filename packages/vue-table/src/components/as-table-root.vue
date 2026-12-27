@@ -367,7 +367,7 @@ const querySelection = defineModel<QuerySelection | null>("querySelection", { de
  * feature is off (zero overhead); when bound the first query is gated on
  * tableDef settle + URL hydration so the table fetches once.
  */
-const urlQueryModel = defineModel<string>("urlQuery", { default: undefined });
+const urlQueryModel = defineModel<string>("urlQuery", { default: undefined as never });
 const urlQuery: Ref<string | undefined> = urlQueryModel;
 const urlQueryActive = useHasEmitListener("onUpdate:urlQuery").value;
 const urlQueryReady = ref(!urlQueryActive);

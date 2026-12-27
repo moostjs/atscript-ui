@@ -28,7 +28,8 @@ const props = defineProps<{
 /** The total of the chosen tile, as `tiles` has it. */
 const model = defineModel<string | GroupingTotal>("total", {
   // As without it, but the type of the event then has `undefined` too, which is never told.
-  default: undefined,
+  // `never`: since Vue 3.5.39 a default of `undefined` does not fit the type of the model.
+  default: undefined as never,
 });
 const chosen: Ref<string | GroupingTotal | undefined> = model;
 
