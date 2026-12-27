@@ -56,6 +56,13 @@ export interface Order {
 }
 ```
 
+::: picture
+![The input Customer of the filter bar with the chip "Corner Bakery" and an open list of ten customers with number, name and city. One is ticked.](/pictures/tables-picker.webp)
+
+The input of the filter bar, with one customer picked. Here the label is `@ui.dict.label 'text'`, [the name alone](/forms/reference-texts).
+
+:::
+
 The customers need a controller of their own at that address. That is all: the type is the one that [forms use to pick a customer](/forms/references), and the page has nothing to add.
 
 - A chip shows the name, `Ada Lovelace (3)`. The filter itself holds the key, `customerId=3`, also in a link.

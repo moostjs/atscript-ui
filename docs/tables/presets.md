@@ -94,8 +94,18 @@ is none, this is the view "Standard": all columns, no filters, no sorting. To st
 
 ## The menu {#the-picker}
 
-`<AsPresetPicker>` is a button with the name of the current view, and a `*` when the user has changed something. Its menu
-has the views, and:
+`<AsPresetPicker>` is a button with a menu:
+
+::: picture
+![The button "All orders" with a star, and its open menu: under System the views "All orders" and "Open", under My presets "Due this week", then "Save as…", "Reset changes" and "Manage presets…". Each view has four small signs.](/pictures/tables-views.webp)
+
+1. **The current view.** The `*` says that the user has changed something.
+2. **[Views of your app](#what-a-system-preset-owns).** The four signs say what a view holds: columns, filter fields, filters, sorting.
+3. **Views of the user.**
+4. **Keep the changes** as a new view, or take them back.
+5. **Manage** the views.
+
+:::
 
 - **Save** stores the changes in the user's own view, **Reset** takes them back.
 - **Save as…** asks for a name, and for what the new view should hold.
