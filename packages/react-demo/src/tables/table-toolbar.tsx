@@ -39,7 +39,7 @@ export function TableToolbar({
   const searchable = useTableState((state) => state.tableDef?.searchable);
   return (
     <>
-      <header className="as-page-header">
+      <header className="as-page-header flex-wrap">
         <div className="as-page-header-titles">
           <div className="as-page-header-eyebrow">atscript-ui demo · Tables</div>
           <div className="as-page-header-title-row">
@@ -61,7 +61,7 @@ export function TableToolbar({
             )}
           </div>
         </div>
-        <div className="as-page-header-actions">
+        <div className="as-page-header-actions flex-wrap max-w-full">
           <AsPresetPicker />
           <AsTableActions />
           {exportFile && (

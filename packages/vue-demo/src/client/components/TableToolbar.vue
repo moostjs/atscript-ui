@@ -84,7 +84,7 @@ watch(
 </script>
 
 <template>
-  <header class="as-page-header">
+  <header class="as-page-header flex-wrap">
     <div class="as-page-header-titles">
       <div class="as-page-header-eyebrow">atscript-ui demo · Tables</div>
       <div class="as-page-header-title-row">
@@ -106,7 +106,7 @@ watch(
       </div>
       <div v-if="subtitle" class="as-page-header-sub">{{ subtitle }}</div>
     </div>
-    <div class="as-page-header-actions">
+    <div class="as-page-header-actions flex-wrap max-w-full">
       <AsPresetPicker />
       <AsTableActions />
       <AsExportButton
