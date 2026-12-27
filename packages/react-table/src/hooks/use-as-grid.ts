@@ -555,10 +555,14 @@ export function createGrid(
           attributes?.onClick?.(event);
           if (row && isForRow(event)) {
             options.onRowClick?.(row, event);
-            clickRow(state, row, index, {
-              select: selectOf(options),
-              selectOn: options.selectOn ?? "row",
-            });
+            clickRow(
+              state,
+              row,
+              index,
+              { select: selectOf(options), selectOn: options.selectOn ?? "row" },
+              asCoreEvent(event),
+              (event.nativeEvent as Partial<globalThis.PointerEvent>).pointerType,
+            );
           }
         },
         onDoubleClick(event: MouseEvent<HTMLTableRowElement>) {

@@ -2,6 +2,9 @@ import { defineShortcuts, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
 import { focusRing, holdable } from "./_shared";
 
+/** Below the name of the group: the toggle before it and the gap, 1.25em and `$xs`, count too. */
+const rowIndent = "pl-[calc(2.632em_+_var(--as-group-level,0)*var(--as-group-indent))]";
+
 /**
  * `<AsAnalyticalTable>`: an `as-table` with groups in levels and a line of totals.
  *
@@ -32,7 +35,7 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     // it, and with rows that are no whole pixels high it would take a line at its end away.
     "[&_tbody_tr>*]:": "border-b-0",
     "[&_tbody_tr+tr>*]:": "border-t-1",
-    "[&_button:focus-visible]:": focusRing,
+    "[&_:is(button,a):focus-visible]:": focusRing,
     [`${whenCoarse}[&_thead_button]:`]: `min-h-fingertip-s ${holdable}`,
   },
 
@@ -42,20 +45,25 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     "": "!sticky left-0 z-[1] bg-inherit border-r-1 sm:min-w-[18em]",
     "[:is(tbody,tfoot)_&]:":
       "!p-0 [font-weight:inherit!important] !text-current !tracking-normal !select-auto",
+    // Single rows have several texts here. It is as wide before any is open: nothing moves then.
+    "[.as-analytical-table-inside_&]:": "sm:w-full",
   },
   // Its content: a button, or a plain box where there is nothing to open.
   "as-analytical-table-group-label": {
     "": "relative flex items-start gap-$xs w-full min-h-fingertip-xs m-0 py-$s pr-$m pl-[calc(1em_+_var(--as-group-level,0)*var(--as-group-indent))] border-0 bg-transparent [font:inherit] text-inherit text-left",
-    "[button&]:": "scope-primary cursor-pointer outline-none",
+    // A button, or a link to a page.
+    "[:is(button,a)&]:": "scope-primary cursor-pointer outline-none decoration-none",
     [`${whenHover}[button&]:`]: "text-current-hl",
     // It fills its cell, whose edges the sticky cells and the scroll box cover: a ring inside.
-    "[button&]:focus-visible:": "text-current-hl [outline-offset:-0.2em]",
+    "[:is(button,a)&]:focus-visible:": "text-current-hl [outline-offset:-0.2em]",
     [whenCoarse]: "min-h-fingertip-m",
   },
   // Wraps instead of cutting a long name.
   "as-analytical-table-group-text":
     "min-w-[4em] max-w-[24em] max-sm:max-w-[9.5em] whitespace-normal break-words",
   "as-analytical-table-group-empty": "italic text-current/70",
+  // The name of a group that leads to another page.
+  "as-analytical-table-group-link": { "": "text-current-hl", "[a:hover_&]:": "underline" },
   // As high as a line, so it stands beside the first line of a long name.
   "as-analytical-table-toggle":
     "inline-flex shrink-0 items-center justify-center w-[1.25em] h-[1lh] text-current/65",
@@ -88,6 +96,33 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
   "as-analytical-table-note-cell": "!p-0",
   "as-analytical-table-note":
     "sticky left-0 flex flex-wrap items-center gap-x-$s gap-y-$xs w-fit max-w-[85vw] min-h-fingertip-s py-$xs pr-$m pl-[calc(1em_+_var(--as-group-level,0)*var(--as-group-indent))] whitespace-normal font-400",
+  // ── The single rows of a group, and the line below them (`group-rows="inside"`) ──
+  "as-group-row-line": {
+    "[.as-analytical-table_tbody_&]:": "layer-1",
+    // Beside the texts, which have their labels above them in the first row.
+    "[.as-analytical-table_&>td]:": "sm:align-bottom",
+    "[&_.as-analytical-table-note]:": rowIndent,
+  },
+  "as-group-row": `py-$s pr-$m ${rowIndent} max-sm:w-[12em] max-sm:box-content`,
+  // In the same columns in all groups; on a phone below each other, without labels.
+  "as-group-row-facts":
+    "sm:grid sm:[grid-template-columns:var(--as-group-facts)] gap-x-$m items-baseline",
+  "as-group-row-labels":
+    "hidden sm:grid [grid-template-columns:var(--as-group-facts)] gap-x-$m items-baseline pb-$xs text-callout text-current/65",
+  "as-group-row-label": "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap",
+  "as-group-row-fact": {
+    "": "block min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap max-sm:whitespace-normal max-sm:break-words",
+    "[&:nth-child(n+3)]:": "text-current/70",
+    "[&:nth-child(n+4)]:": "max-sm:hidden",
+  },
+  // The first one, which opens the row.
+  "as-group-row-name": {
+    "[:is(a,button)&]:":
+      "scope-primary justify-self-start m-0 p-0 border-0 bg-transparent [font:inherit] font-500 text-left text-current-hl decoration-none cursor-pointer outline-none",
+    "[:is(a,button)&]:hover:": "underline",
+    [`${whenCoarse}[:is(a,button)&]:`]: "py-$xs",
+  },
+
   "as-analytical-table-note-icon": "scope-error text-current-hl text-[1.25em] shrink-0",
   "as-analytical-table-note-text": "min-w-0 break-words",
   // The dash of a part that has no totals while the rows are searched.

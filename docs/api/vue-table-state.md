@@ -911,13 +911,13 @@ interface ChartName {
 function useTableGroups(options?: MaybeRefOrGetter<TableGroupsOptions>): UseTableGroupsReturn;
 ```
 
-The groups that `<AsAnalyticalTable>` shows, for [a table of your own](/tables/own-totals#groups). The only option is `pageSize`: how many groups a level loads at once, 50 if you do not say it and 100 at most. What the groups are is `grouping` of the [state](#state-table).
+The groups that `<AsAnalyticalTable>` shows, for [a table of your own](/tables/own-totals#groups). The options are `pageSize`: how many groups a level loads at once, 50 if you do not say it and 100 at most; and `singleRows`, `{ limit, fields }`: the first rows [below each group](/tables/own-totals#single-rows) of the last level, or `null` for none (type `SingleRowsOptions`). What the groups are is `grouping` of the [state](#state-table).
 
 It returns these refs:
 
 | Member                | Holds                                                                                                                                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`. Empty while there is an `error`                                                                                                                                                |
+| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`, with `singleRows` `TableGroupsOrSingleRow`. Empty while there is an `error`                                                                                                    |
 | `total`               | `{ cells, isTall }`: the line over all rows, or `null`. `isTall`: it has more than 4 lines                                                                                                                                                     |
 | `totals`              | A `TotalHeader` for each column                                                                                                                                                                                                                |
 | `depth`               | How many levels there are                                                                                                                                                                                                                      |
@@ -933,16 +933,18 @@ It returns these refs:
 
 and these functions:
 
-| Function                   | What it does                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `toggle(row)`              | Opens or closes a group                                                                                                               |
-| `openAll()`                | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
-| `closeAll()`               | Closes all                                                                                                                            |
-| `loadMore(row)`            | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
-| `refresh()`                | Loads all numbers again. Returns the key of the first group                                                                           |
-| `filterOf(row?)`           | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
-| `canSort(total)`           | Whether the groups can be sorted by this total                                                                                        |
-| `sortBy(what, direction?)` | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                      |
+| Function                               | What it does                                                                                                                                                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle(row)`                          | Opens or closes a group                                                                                                                                                                                         |
+| `openAll()`                            | Opens the loaded groups on all levels, at most 100 with one call, but not single rows. Returns `{ opened, stopped }`                                                                                            |
+| `closeAll()`                           | Closes all                                                                                                                                                                                                      |
+| `loadMore(row)`                        | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                                                                                                         |
+| `refresh()`                            | Loads all numbers again. Returns the key of the first group                                                                                                                                                     |
+| `filterOf(row?)`                       | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows                                                                           |
+| `linkOf(row, { href, forceFilters? })` | The link to [a page with the rows](/tables/totals#rows-page) of a group: `href`, `follow(event)` for its click, `go()`. `undefined` where no address says exactly these rows (types `LinkOfGroup`, `GroupLink`) |
+| `openRow(row, event)`                  | For the click and the double click on a row of kind `"row"`: the [main action](/tables/row-actions#row-level-default-action) of the table                                                                       |
+| `canSort(total)`                       | Whether the groups can be sorted by this total                                                                                                                                                                  |
+| `sortBy(what, direction?)`             | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                                                                                                |
 
 ```typescript
 interface GroupRow {
@@ -962,7 +964,7 @@ interface GroupRow {
   /** The same with itself. */
   pathText: string;
   cells: TotalCell[];
-  /** There is a level below it. At the last level: `false`. */
+  /** There is a level below it, or its rows with `singleRows`. */
   canOpen: boolean;
   open: boolean;
   /** It is open, and its groups are on their way. */
@@ -984,6 +986,8 @@ interface MoreGroupsRow {
 /** The groups of this place did not load. */
 interface FailedGroupsRow {
   kind: "failed";
+  /** `"rows"`: it is about the single rows of its group. */
+  of: "groups" | "rows";
   key: string;
   level: number;
   path: readonly GroupStep[];
@@ -993,12 +997,77 @@ interface FailedGroupsRow {
 }
 type TableGroupsRow = GroupRow | MoreGroupsRow | FailedGroupsRow;
 
+/** With `singleRows`. */
+interface SingleRow {
+  kind: "row";
+  key: string;
+  /** One deeper than its group. */
+  level: number;
+  /** Of its group, as the next two. */
+  path: readonly GroupStep[];
+  parentKey: string;
+  parents: string;
+  row: Record<string, unknown>;
+  /** From 0, in its group. */
+  index: number;
+  facts: RowFact[];
+  /** In the order of `totals`. Empty below a count. */
+  cells: { key: string; text: string }[];
+  opens: "link" | "action" | undefined;
+  href: string | undefined;
+  /** It is old, and the new ones are on their way. */
+  outdated: boolean;
+}
+interface RowFact {
+  path: string;
+  label: string;
+  /** Empty: the row has nothing there. */
+  text: string;
+  column: ColumnDef;
+}
+/** Below them: there are more, or none any more. */
+interface AllRowsRow {
+  kind: "rows";
+  key: string;
+  level: number;
+  path: readonly GroupStep[];
+  parentKey: string;
+  parents: string;
+  shown: number;
+  /** `undefined`: the server does not tell. */
+  count: number | undefined;
+}
+type TableGroupsOrSingleRow = TableGroupsRow | SingleRow | AllRowsRow;
+
 interface TotalHeader extends TotalRow {
   /** How the groups are sorted by it. */
   direction: "asc" | "desc" | undefined;
   /** Why they cannot be sorted by it, and the same in words. */
   issue: TotalSortIssue | undefined;
   reason: string | undefined;
+}
+```
+
+The parts of a [page with the rows](/tables/totals#rows-page):
+
+```typescript
+interface GroupRowsTarget {
+  href: string | ((page: GroupRowsPage) => string | null | undefined);
+  /** Whether the address says the `forceFilters` of the table, too. */
+  forceFilters?: boolean;
+}
+interface GroupRowsPage {
+  row: GroupRow;
+  /** `country=DE&soldAt='2026-11'&$snapshot` */
+  query: string;
+  /** The same for stateToUrlQueryRecord(). */
+  state: UrlQueryStateLike;
+}
+interface GroupLink {
+  href: string;
+  /** For its click. A plain one goes there; tells whether it was one. */
+  follow: (event: LinkClick) => boolean;
+  go: () => void;
 }
 ```
 
@@ -1010,7 +1079,7 @@ function useAsGroupRowsTable(
 ): ComputedRef<GroupRowsTableProps>;
 ```
 
-The props for an `<AsTableRoot>` with the rows of a group: `<AsTableRoot v-bind="table">`. Call it inside the table with the groups. `rows` comes from `filterOf(row)`. The new table has the address and the search of the one around it, and shares its columns, their widths and the sorting: what the user changes in it stays. It has no saved views and is not in the address of the page. Give it the key of the group as `:key`. Example: [The rows of a group](/tables/own-totals#group-rows).
+The props for an `<AsTableRoot>` with the rows of a group: `<AsTableRoot v-bind="table">`. Call it inside the table with the groups. `rows` comes from `filterOf(row)`. The new table has the address and the search of the one around it, and shares its columns, their widths and the sorting: what the user changes in it stays. `rowActions` and the listeners `main-action` and `action` of the one around it count here, too, and an action here loads its totals again. It has no saved views and is not in the address of the page. Give it the key of the group as `:key`. Example: [The rows of a group](/tables/own-totals#group-rows).
 
 ### `useAsGroupingBar()` {#useasgroupingbar}
 

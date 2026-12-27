@@ -245,11 +245,83 @@ The tab "Groups and totals" of the [settings](./config-dialog#the-settings) has 
 
 ## From a group to its rows {#rows}
 
-A group of the last level opens its rows: a dialog shows them in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too.
+A group of the last level opens its rows, in one of three ways. `groupRows` (in Vue templates `group-rows`) says which:
+
+| Way                              | A click on the group                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `"dialog"`, the default          | opens a dialog with all rows and all columns                                                    |
+| [`"inside"`](#rows-inside)       | opens the first five rows below the group, each number under its total, and the way to all rows |
+| [`{ open: "page" }`](#rows-page) | goes to a page of yours, by a real link                                                         |
+
+The dialog shows the rows in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too.
 
 The button "Columns" in the dialog changes its columns and their sorting. They belong to the table around it: they are the same for all groups, stay after the dialog is closed, and are in the [address](./url-state) and in [saved views](./presets).
 
-To show the rows on a page of their own, or in a dialog of your own, see [The rows of a group](./own-totals#group-rows).
+**A double click or `Enter` on a row** does what it does in a table of its own: it runs the [default action](./row-actions#row-level-default-action) of the row, or your listener. All you give the table around it counts for the rows, too: `main-action`, `action` and `row-actions` (in React `onMainAction`, `onAction` and `rowActions`). For a finger one tap is enough, as there is nothing to select. After an action the totals load again.
+
+To show the rows in a dialog of your own or at another place, see [The rows of a group](./own-totals#group-rows).
+
+### Below the group {#rows-inside}
+
+For a look at a few rows without leaving the table:
+
+::: vue
+
+```vue-html
+<AsAnalyticalTable group-rows="inside" />
+```
+
+:::
+
+::: react
+
+```tsx
+import { AsAnalyticalTable } from "@atscript/react-table";
+
+const totals = <AsAnalyticalTable groupRows="inside" />;
+```
+
+:::
+
+- **What stands there:** the first four columns the table shows, but those of the groups and totals, which say it already. `{ open: "inside", fields: ["orderNo", "status"] }` takes others. On a phone they are the first three, one below the other.
+- **The numbers** under a sum, an average, a minimum and a maximum are those of the row, in its own currency. Under a count the cell is empty.
+- **How many:** five, or `limit`. The line below, "All 132 rows", opens the dialog; with `href` it is a link to [your page](#rows-page), such as `{ open: "inside", href: "/orders" }`. If only one more is left, it stands there too.
+- **Which come first** is the sorting of the table around it, the same as in the dialog. Give it `sorters`, such as the newest first, as the order is up to the server without them.
+- **The first text opens the row**, if a double click [does something](./row-actions#row-level-default-action) in this table. When the default action of the server is an address, it is a real link.
+- **Open groups stay open** through a new filter, another order and a refresh. "Open all" opens the groups, not their rows; "Close all" closes both.
+
+There is no head to sort by, no selection and no menu of actions: the dialog and the page have these.
+
+### On a page of yours {#rows-page}
+
+A group can lead to a page of your app instead. Its name is then a real link, which can be copied or opened in a new tab:
+
+::: vue
+
+```vue-html
+<AsAnalyticalTable :group-rows="{ open: 'page', href: '/orders' }" />
+```
+
+:::
+
+::: react
+
+```tsx
+import { AsAnalyticalTable } from "@atscript/react-table";
+
+const totals = <AsAnalyticalTable groupRows={{ open: "page", href: "/orders" }} />;
+```
+
+:::
+
+The page needs a table of the same rows that is [connected with the router](./url-state). The address says the group, the filters, the search and the sorting, so this table shows the same rows, and its filter bar has a field for each part. The user can go on from there.
+
+- **`href`** is the path of the page. As a function, `({ row, query, state }) => string`, it gives the whole address: `query` is all of the above as a query string, `row` the group. For a table with a [`prefix`](./url-keys) or other keys write the address from `state`, see [Write a link](./url-links#building-links). Without an address (`undefined`), this group opens the dialog.
+- **Fixed filters stay out of the address.** The reader can read and change every value in an address, so what the reader must not see or change belongs on the server, not in `forceFilters` of a page. Give the table on the page the same `forceFilters`; without them it shows more rows than the group has. If the filter is no secret and the page does not have it, write `forceFilters: true` beside `href`: then it is in the address. During development the console reminds you to choose.
+- **Some groups open the dialog all the same**, as no address means exactly their rows: those without a date in a group by month or year, or the hour that comes twice when the clock changes. So does an address that would be longer than a server takes.
+- **Both:** `{ open: "dialog", href: "/orders" }` opens the dialog, with the link "Open as a page" in its head.
+
+The dialog has no column with the actions of a row until you say where: `{ open: "dialog", rowActionsColumn: "last" }`.
 
 ## Several currencies and units {#currencies}
 

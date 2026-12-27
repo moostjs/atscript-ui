@@ -30,6 +30,7 @@ import {
   openPanel,
   points,
   totalsButton,
+  rowsIn,
 } from "./sales-page";
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
@@ -272,6 +273,7 @@ for (const [name, options] of Object.entries(SCREENS)) {
       }
 
       await gotoSales(page, "?$group=channel");
+      await rowsIn(page, "Dialog");
       await setTextSize(page, 16);
       expect(await misfits(page)).toEqual([]);
       await group(page, "Store").click();

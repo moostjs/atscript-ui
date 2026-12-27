@@ -246,6 +246,12 @@ const props = withDefaults(
      * without one the table has no totals. Only with `url`.
      */
     grouping?: TableGroupingInput | null;
+    /**
+     * The table with groups whose rows this one has, as `useAsGroupRowsTable` gives it.
+     *
+     * @internal
+     */
+    rowsOf?: ReactiveTableState;
   }>(),
   {
     queryOnMount: true,
@@ -495,6 +501,7 @@ const state = localMode
         hasFieldsDroppedListener.value ? emit("fields-dropped", report) : warnFieldsDropped(report),
       preset: props.preset,
       displayColumns: props.displayColumns,
+      rowsOf: props.rowsOf,
     });
 
 // The subtree's cell locale (language kept) takes the table's zone (`state.timeZone`: a

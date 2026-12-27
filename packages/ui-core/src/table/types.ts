@@ -652,6 +652,8 @@ export interface GroupedSource {
     options: { signal: AbortSignal },
   ) => Promise<Record<string, unknown>[]>;
   reportError: (error: Error, kind: QueryErrorKind) => void;
+  /** Goes to an address of the app or of the web, as an action of the table does. */
+  goTo: (address: string) => void;
 }
 
 /**

@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { saysSame, useSame, type OrUndefined } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
+  createGroupLinks,
   createTableGroups,
   createTableTotals,
   queryFnOfGroup,
+  type LinkOfGroup,
   type SearchNote,
+  type SingleRow,
+  type SingleRowsOptions,
   type TableGroupsOptions,
+  type TableGroupsOrSingleRow,
   type TableGroupsRow,
   type TableTotalsOptions,
   type TotalCell,
@@ -17,13 +22,14 @@ import {
 } from "@atscript/ui-core/table";
 import { computed } from "@atscript/ui-core/reactivity";
 import type { GroupingTotal, SelectionQuery } from "@atscript/ui-table";
+import { asCoreEvent, type AsTableEvent } from "../events";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { useView } from "./plain";
-import type { AsTableHandle } from "./table-types";
+import { ROWS_OF, type AsTableHandle } from "./table-types";
 import { useStatusOf, type UseAsTableStatusReturn } from "./use-as-grid";
 import { useLatest } from "./use-latest";
-import { useTable, type UseTableOptions } from "./use-table";
+import { useTable, type RowsOptions } from "./use-table";
 
 /** What a place on the page shows of a table with totals: without `by` the totals of all its rows. */
 export interface UseTableTotalsOptions extends OrUndefined<TableTotalsOptions> {}
@@ -100,13 +106,13 @@ const keyOf = ({ key }: { key: string }) => key;
 
 export interface UseTableGroupsOptions extends OrUndefined<TableGroupsOptions> {}
 
-export interface UseTableGroupsReturn {
+export interface UseTableGroupsReturn<R extends TableGroupsOrSingleRow = TableGroupsRow> {
   /**
    * What there is to see, from the top, as a flat list: the groups, and below those of a level a
    * row that says that there are more, or that they could not be loaded. Each is the same object
    * while it says the same. Empty while there is an `error`.
    */
-  rows: TableGroupsRow[];
+  rows: R[];
   /**
    * The totals over all rows, in the order of `totals`; `null` before they are loaded, with an
    * `error`, without totals and in a table without data. `isTall`: more than 4 lines.
@@ -135,15 +141,15 @@ export interface UseTableGroupsReturn {
   searchNote: SearchNote | undefined;
   /** Takes the search text away, and leaves the filters. */
   clearSearch: () => void;
-  /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has, or the `note`. */
+  /** For a screen reader, in an element with `role="status"`: how many groups or rows the one opened last has, or the `note`. */
   message: string;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
   note: string;
 
   /** Opens or closes a group. */
-  toggle: (row: TableGroupsRow) => void;
+  toggle: (row: TableGroupsOrSingleRow) => void;
   /**
-   * Opens the loaded groups, level by level, up to 100 in one call. `stopped`: it has not opened all
+   * Opens the loaded groups, level by level, up to 100 in one call, but not their single rows. `stopped`: it has not opened all
    * of them; another call goes on.
    */
   openAll: () => Promise<{ opened: number; stopped: boolean }>;
@@ -152,7 +158,7 @@ export interface UseTableGroupsReturn {
    * Gets the groups behind those of a "more" row, or asks again for those of a "failed" one. Gives
    * the key of the first new group.
    */
-  loadMore: (row: TableGroupsRow) => Promise<string | undefined>;
+  loadMore: (row: TableGroupsOrSingleRow) => Promise<string | undefined>;
   /** Loads all numbers again. Gives the key of the first group. */
   refresh: () => Promise<string | undefined>;
   /**
@@ -160,7 +166,19 @@ export interface UseTableGroupsReturn {
    * search index of this table. For a table with them: `useAsGroupRowsTable`. Without a row: all of
    * them.
    */
-  filterOf: (row?: TableGroupsRow) => SelectionQuery;
+  filterOf: (row?: TableGroupsOrSingleRow) => SelectionQuery;
+  /**
+   * For a click, a double click or a key on a single row (`singleRows`): what the table does with
+   * the main action of a row. A click with a key on its link is the browser's.
+   */
+  openRow: (row: SingleRow, event: AsTableEvent) => void;
+  /**
+   * The link to a page of the app with the rows of a group: `<a href={link.href}
+   * onClick={link.follow}>`. The group, the filters, the search and the sorters of this table are in
+   * the address, and a table there that is connected with the router reads them. `undefined` where no
+   * address says exactly these rows, or it would be too long.
+   */
+  linkOf: LinkOfGroup;
   /** Whether the groups can be sorted by `total`; if not, its header says why. */
   canSort: (total: GroupingTotal) => boolean;
   /**
@@ -178,18 +196,33 @@ export interface UseTableGroupsReturn {
  * ```tsx
  * const { rows, totals, toggle } = useTableGroups();
  * ```
+ *
+ * With `singleRows` the groups of the last level open too, and `rows` also has the first single rows
+ * of each (`kind` `"row"` and `"rows"`).
  */
+export function useTableGroups(
+  options: UseTableGroupsOptions & { singleRows: SingleRowsOptions | null },
+  table?: AsTableHandle,
+): UseTableGroupsReturn<TableGroupsOrSingleRow>;
+export function useTableGroups(
+  options?: UseTableGroupsOptions,
+  table?: AsTableHandle,
+): UseTableGroupsReturn;
 export function useTableGroups(
   options: UseTableGroupsOptions = {},
   table?: AsTableHandle,
-): UseTableGroupsReturn {
+): UseTableGroupsReturn<TableGroupsOrSingleRow> {
   const state = useCoreState("useTableGroups", table);
   const { pageSize } = options;
+  const singleRows = useSame(options.singleRows);
   const groups = useUnit(
     (live) => {
-      const unit = createTableGroups(state, () => live as TableGroupsOptions);
-      const keepRows = createKeepSame<TableGroupsRow>(keyOf, {
-        same: { path: saysSame, cells: saysSame } as object,
+      const unit = createTableGroups(
+        state,
+        () => live as TableGroupsOptions & { singleRows: SingleRowsOptions | null },
+      );
+      const keepRows = createKeepSame<TableGroupsOrSingleRow>(keyOf, {
+        same: { path: saysSame, cells: saysSame, facts: saysSame } as object,
       });
       const keepTotals = createKeepSame<TotalHeader>(keyOf, {
         same: { fns: saysSame, previous: saysSame, next: saysSame } as object,
@@ -198,9 +231,15 @@ export function useTableGroups(
         ...unit,
         rows: computed(() => keepRows(unit.rows.value)),
         totals: computed(() => keepTotals(unit.totals.value)),
+        linkOf: createGroupLinks(state),
+        openRow: (row: SingleRow, event: AsTableEvent) =>
+          unit.openRow(
+            row,
+            asCoreEvent(event as SyntheticEvent<Element, KeyboardEvent | MouseEvent>),
+          ),
       };
     },
-    { pageSize },
+    { pageSize, singleRows },
     [state],
   );
   return useView(groups, ["filterOf", "canSort"]);
@@ -224,15 +263,17 @@ export function useAsGroupsStatus(
  * The single rows of a group as a table of their own: `<AsTableRoot table={useAsGroupRowsTable(
  * groups.filterOf(row))}>`. It has the endpoint and the client of the table with the groups, and
  * neither its address nor its presets. It shares its columns, their widths and the sorters: changed
- * here, they stay so there. The search of the group is a part
- * of each request, not the search text of the new table. Another filter asks for other rows.
+ * here, they stay so there. `rowActions`, `onMainAction` and `onAction` of the table with the groups
+ * count here, too, and an action here loads the totals again. The search of the group is a part of
+ * each request, not the search text of the new table. Another filter asks for other rows.
  */
 export function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle {
   const core = useCore("useAsGroupRowsTable", table);
   const { columnNames, columnWidths, sorters } = core.state;
   const latest = useLatest(rows);
-  const [options] = useState((): UseTableOptions => ({
+  const [options] = useState((): RowsOptions => ({
     ...core.rowsTable?.(),
+    [ROWS_OF]: core.state,
     queryFn: queryFnOfGroup(core.state, () => latest.current),
     onColumnNamesChange: (next) => (columnNames.value = next),
     onColumnWidthsChange: (next) => (columnWidths.value = next),
