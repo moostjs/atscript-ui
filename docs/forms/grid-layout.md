@@ -37,7 +37,19 @@ These are two rows: street and number, then three fields of the same width.
 
 ## Narrow places
 
-Where the form is 480 px wide or less, each field takes the whole row again. You do not have to do anything for that. A second argument asks for another width there:
+Where the form is 480 px wide or less, each field takes the whole row again. You do not have to do anything for that:
+
+::: picture
+![The address above twice. In a wide place it has two rows, with five fields in them. In a narrow place the five fields stand below each other.](/pictures/forms-grid.webp)
+
+The address from above.
+
+1. **In a wide place** it has two rows.
+2. **In a narrow one** each field has its own.
+
+:::
+
+A second argument asks for another width there:
 
 ```atscript
 @meta.label 'Pieces'

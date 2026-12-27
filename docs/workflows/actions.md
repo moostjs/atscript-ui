@@ -11,6 +11,15 @@ The submit button of a step goes on. An **action** is another button of the same
 
 An action is a field of the type `ui.action`. The form shows a button there, and the data never has the field:
 
+::: picture
+![The form "Where should it go?" with the link "I do not know my zip code" below the zip code, "Save for later" below it, and the button Continue.](/pictures/workflow-actions.webp)
+
+1. **[At an input.](#a-link-below-an-input)**
+2. **A field of its own**, in the order of the type.
+3. **The submit button** goes on to the next step.
+
+:::
+
 ```atscript
 @meta.label 'Where should it go?'
 @ui.form.submit.text 'Continue'

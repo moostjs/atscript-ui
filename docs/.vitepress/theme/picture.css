@@ -1,0 +1,143 @@
+/* A picture with its caption and the list of its marks. The circles of the list look like those that
+   `docs/pictures/marks.mjs` draws. */
+.vp-doc figure.picture {
+  margin: 24px 0;
+}
+.vp-doc figure.picture picture {
+  display: block;
+}
+.vp-doc figure.picture img {
+  max-width: 100%;
+  height: auto;
+  /* Not a border: that would make the picture smaller by its width. */
+  box-shadow: 0 0 0 1px var(--vp-c-divider);
+  border-radius: 10px;
+}
+.picture-dark,
+.dark .picture-light {
+  display: none !important;
+}
+.dark .picture-dark {
+  display: block !important;
+}
+.vp-doc figure.picture figcaption {
+  margin-top: 12px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+.vp-doc figure.picture figcaption p {
+  margin: 0;
+  line-height: 22px;
+}
+.vp-doc figure.picture ol {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: mark;
+}
+.vp-doc figure.picture ol > li {
+  position: relative;
+  color: var(--vp-c-text-1);
+  margin: 0;
+  padding-left: 32px;
+  counter-increment: mark;
+}
+.vp-doc figure.picture ol > li::before {
+  content: counter(mark);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #471aec;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.dark .vp-doc figure.picture ol > li::before {
+  background: #ae99fc;
+  color: #15102b;
+}
+
+/* Who does what in which order: `../sequence.ts`. */
+.sequence {
+  padding: 16px 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--vp-c-divider);
+}
+.sequence svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.sequence-narrow {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .sequence-wide {
+    display: none !important;
+  }
+  .sequence-narrow {
+    display: block !important;
+  }
+}
+.sequence-text {
+  fill: var(--vp-c-text-1);
+  text-anchor: middle;
+}
+.sequence-title {
+  font-weight: 600;
+}
+.sequence-quiet {
+  fill: var(--vp-c-text-2);
+}
+.sequence-head,
+.sequence-note {
+  fill: var(--vp-c-bg-soft);
+  stroke: var(--vp-c-divider);
+}
+/* The line of a lane does not run through a text. */
+.sequence-label {
+  paint-order: stroke;
+  stroke: var(--vp-c-bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.sequence-pause {
+  fill: var(--vp-c-bg);
+  stroke: var(--vp-c-divider);
+  stroke-dasharray: 3 4;
+}
+.sequence-lane {
+  stroke: var(--vp-c-divider);
+}
+.sequence-arrow {
+  fill: none;
+  stroke: var(--vp-c-brand-1);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sequence-mark {
+  fill: #471aec;
+}
+.sequence-number {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.dark .sequence-mark {
+  fill: #ae99fc;
+}
+.dark .sequence-number {
+  fill: #15102b;
+}

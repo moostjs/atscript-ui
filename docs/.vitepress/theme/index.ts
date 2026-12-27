@@ -5,6 +5,7 @@ import { provideFramework } from "./framework";
 import DocsLayout from "./DocsLayout.vue";
 
 import "./style.css";
+import "./picture.css";
 
 function colorizeAtscriptAnnotations() {
   if (typeof window === "undefined") {

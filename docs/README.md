@@ -77,6 +77,88 @@ How it is made:
 - The dashboard (`AnalyticsSection.vue`) is a drawing that works, so screen readers get it too. All its numbers
   are added up from the sales in `home/sales.ts`.
 
+## Pictures
+
+A page gets a picture when it answers a question faster than the text: where is it, what does it look like,
+what happens next. Pages about code need none. One script makes them all, so that they look alike and can be
+made again when the look changes:
+
+```bash
+pnpm docs:pictures                   # all, after `pnpm build`. Some minutes
+pnpm docs:pictures totals-bar        # one
+pnpm docs:pictures --sheet all.png   # and all of them side by side, on all-1.png, all-2.png …
+pnpm docs:pictures --check           # writes nothing, and says which picture is out of date
+```
+
+The check is not a part of `pnpm docs:check`. Run it after a change of the look.
+
+In a page a picture is an image with a caption, and a numbered list that says what its marks are. The list is
+real text: the search, screen readers and `llms.txt` have it, and it has to make sense without the picture.
+
+```md
+::: picture
+![What the picture shows, for somebody who does not see it.](/pictures/totals-bar.webp)
+
+The bar, here with two levels.
+
+1. **A level** is a chip. Its menu changes the period.
+2. **Add a level.**
+
+:::
+```
+
+The site takes the picture for light or dark, and on a phone the narrow one, by itself.
+
+### Add one
+
+`docs/pictures/` is a small shop with its own server and made-up data. The files in `lists/` say what is on each
+picture: the page, what the user has done, the part to show, and the marks. All words for that are explained in
+`pictures.mjs`.
+
+- **The type of the page.** A form is made of the type that stands on the page: `type: "forms/arrays#Order"` is the
+  `Order` of `forms/arrays.md`, and a change of the example changes the picture. `write-types.mjs` copies it to
+  `from-docs/`, which is not in git.
+- **One shop** for all else. Take its types (`shop/`), its rows (`server/data.ts`) and its pages (`pages/`, all in
+  `ShopPage.vue`), so that the same names and numbers come back on every page. No real people or companies.
+- **The default look.** `shell.css` styles the page around the components, never a component. What looks bad in
+  one is to be corrected in its package.
+- **At most five marks**, in the order of the list. A number stands beside the element, never on it: in the margin,
+  in one line with the others, and a thin line leads to what it means. Take an arrow for "press here", a bracket for
+  several things, a frame for an area. If an element is missing, or a number or a line would cross a text or an icon,
+  the picture is not made, and the script says why.
+- **Two versions, light and dark, each wide and for a phone.** They have the size in which they are shown, up to 688
+  and 342 px, so that their text stays readable. If a phone has other buttons than the list names, `desktop: true`
+  keeps those of the wide one.
+- **Look at each picture** at its full size before you commit it, and at the sheet. Aim below 80 KB for a file.
+- Only what is released.
+
+To look at a page of the shop, start `node docs/pictures/serve.mjs` and open the address that it prints.
+
+### A diagram
+
+For who does what in which order, write a block of the language `sequence` in place of the image. The site draws it
+as SVG with real text (`.vitepress/sequence.ts`), and `llms.txt` has the block as it is:
+
+````md
+::: picture
+
+```sequence
+User | Form | Server
+Form: 1. copies its data
+Form -> Server: the changes
+~ hours or days
+```
+
+1. **The copy** is what this request sends.
+
+:::
+````
+
+The first line names the lanes. Below it stand notes in a lane, arrows between two, and pauses.
+
+A second run gives the same files: the day, the language and the data are fixed, and date inputs are written as in the
+United States. Only the numbers in tables have the font of the system, so make the pictures on a Mac.
+
 ## Examples
 
 `pnpm docs:examples` checks the examples of all pages and of the skills against the packages as they are

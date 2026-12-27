@@ -16,6 +16,7 @@ dist-ssr
 docs/.vitepress/cache
 docs/.vitepress/dist
 docs/.examples
+docs/pictures/from-docs
 *.tgz
 
 # Generated atscript outputs

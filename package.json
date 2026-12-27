@@ -23,6 +23,7 @@
     "docs:examples": "pnpm --filter docs run examples",
     "docs:api": "node docs/scripts/gen-text-codes.mjs --check && node docs/scripts/check-api.mjs",
     "docs:links": "node docs/scripts/check-links.mjs",
+    "docs:pictures": "node docs/pictures/make.mjs",
     "docs:check": "pnpm docs:examples && pnpm docs:api && pnpm docs:build && pnpm docs:links",
     "build": "vp run -r build",
     "test": "vp run -r test",

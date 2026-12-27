@@ -4,7 +4,18 @@ description: Show at a glance which fields of a form the user has changed - the 
 
 # Mark Changed Fields
 
-On a long form users want to see what they have touched before they save. With [change tracking](./change-tracking) on, every changed field has a thin bar at its left side. There is nothing to add.
+On a long form users want to see what they have touched before they save. With [change tracking](./change-tracking) on, every changed field has a thin bar at its left side. There is nothing to add:
+
+::: picture
+![A form with blue bars at the left side of the field Due, of the section "Ship to" and of the list "Send a copy to". The titles of both sections are blue too. The field Contact has no bar.](/pictures/forms-changed.webp)
+
+Three changes that are not saved yet.
+
+1. **A field.**
+2. **A section**, when something in it has changed. Its title has the color too.
+3. **A list**, as a whole.
+
+:::
 
 A field is marked when its value differs from the loaded one, and a section when something in it does. The mark goes away when the old value is back, and after a save.
 

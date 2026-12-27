@@ -52,7 +52,7 @@ const print = () => window.print();
       <button type="button" @click="print">Print labels</button>
     </template>
     <template #body>
-      <ul>
+      <ul class="as-grid-item">
         <li v-for="parcel in model.value" :key="parcel.id">{{ parcel.code }}</li>
       </ul>
     </template>
@@ -86,7 +86,7 @@ export function ParcelsSection(props: AsComponentProps<{ id: string; code: strin
         </button>
       }
     >
-      <ul>
+      <ul className="as-grid-item">
         {value?.map((parcel) => (
           <li key={parcel.id}>{parcel.code}</li>
         ))}
@@ -102,11 +102,24 @@ Register it under the name `parcels`, as in [What You Can Replace](./customizati
 
 - **`level` and `path` are required.** Pass those of the field. `path` is the name under which the form remembers that the section is open.
 - **`class` or `className`** gives the section its place in the [grid](./grid-layout). `hidden` hides it: the form does not do that for you.
+- **The body is a [grid](./grid-layout)** of 12 columns. `as-grid-item` lets your element take all of them.
 - **In a form** the section works like the others: it has a part in [Expand all](./sections#expand-all-from-the-page), opens at an [error inside](./sections#error-aware-auto-open), and shows the number of errors while it is closed.
 
 A section of your page that is no field works too, inside of the form. Give it `level` 1 and a `path` that no field has.
 
 ## The parts of the header
+
+::: picture
+![The section Parcels. Next to the title stands 2, at the right a green badge "On the way" and the button "Print labels", and below the header two parcel numbers.](/pictures/forms-section-parts.webp)
+
+A section with something in each place.
+
+1. **After the title.**
+2. **Badges.**
+3. **Actions.**
+4. **The body.**
+
+:::
 
 ::: vue
 
@@ -188,6 +201,17 @@ export function HistorySection() {
 | 1, 3, 5 … | a section with a line above it                                                      |
 | 2, 4, 6 … | a card with a border                                                                |
 | 0         | a card that starts open and is not remembered, for a form that is a list as a whole |
+
+::: picture
+![The section Delivery has a line above and below. In it the section "Pick up" is a card with a border. In the card, the section Contact has a line above it.](/pictures/forms-section-levels.webp)
+
+An object in an object in an object.
+
+1. **Level 1.**
+2. **Level 2.**
+3. **Level 3.**
+
+:::
 
 The title is an `<h3>` at level 1, and an `<h4>` below. In a component that shows other fields, the form can [count the levels](./container-components#level-alternation) for you.
 

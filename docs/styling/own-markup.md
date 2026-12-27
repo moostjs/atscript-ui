@@ -42,6 +42,17 @@ export const changes = defineShortcuts({
 | `as-card`                                                                   | the frame of our [charts](/tables/charts#card) and [KPI tiles](/tables/kpis#tile)                                               |
 | `as-fpill` and other `as-fpill-…`                                           | a filter drawn as one pill, with its label and its values                                                                       |
 
+::: picture
+![Five parts below each other: the title "Orders" with a line below it and the button Import, three colored badges, a switch with Week, Month and Year, a card with a border, and a pill with the label Status and two values.](/pictures/style-parts.webp)
+
+1. **`as-page-header`**
+2. **`as-status-badge`**, here with `scope-good`, `scope-warn` and `scope-error`.
+3. **`as-segment`**
+4. **`as-card`**
+5. **`as-fpill`**
+
+:::
+
 ```html
 <span class="as-status-badge scope-good">paid</span>
 ```
