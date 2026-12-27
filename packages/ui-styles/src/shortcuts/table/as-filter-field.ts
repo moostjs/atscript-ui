@@ -6,12 +6,13 @@ const selectedRow = ":is([data-state=checked],[aria-selected=true])";
 
 export const asFilterFieldShortcuts = defineShortcuts({
   // The field and what a paste did, below it.
-  "as-filter-field-box": "inline-flex flex-col min-w-[12em] max-w-[24em] flex-shrink-0 self-start",
+  "as-filter-field-box":
+    "inline-flex flex-col min-w-[min(12em,100%)] max-w-[min(24em,100%)] flex-shrink-0 self-start",
   // As wide as the field: a long message makes it higher, never wider.
   "as-filter-field-note":
     "flex flex-wrap items-baseline gap-x-$s w-0 min-w-full px-$xxs text-callout text-current/65",
   "as-filter-field": {
-    "": "scope-primary inline-flex items-stretch h-fingertip-m border-1 rounded-base layer-0 current-outline-hl min-w-[12em] max-w-[24em] flex-shrink-0 overflow-hidden",
+    "": "scope-primary inline-flex items-stretch h-fingertip-m border-1 rounded-base layer-0 current-outline-hl min-w-[min(12em,100%)] max-w-[min(24em,100%)] flex-shrink-0 overflow-hidden",
     [whenHover]: "border-current-hover",
     "focus-within:": "current-border-hl outline i8-apply-outline",
     "aria-disabled:": "pointer-events-none cursor-wait",
@@ -20,25 +21,28 @@ export const asFilterFieldShortcuts = defineShortcuts({
     "flex items-center justify-center flex-1 min-w-0 h-full text-current-hl text-[1.25em] opacity-70",
   "as-filter-field-loading-icon": "i-as-loading",
   "as-filter-field-label": {
-    "": "inline-flex items-center px-$s layer-2 text-current/80 text-callout font-500 border-r-1 whitespace-nowrap flex-shrink-0 cursor-pointer transition-colors duration-120",
+    "": "block [align-content:center] max-w-1/2 truncate px-$s layer-2 text-current/80 text-callout font-500 border-r-1 flex-shrink-0 cursor-pointer transition-colors duration-120",
     "[.as-filter-field:focus-within_&]:": "bg-current-hl/10 text-current-hl font-600",
   },
   "as-filter-field-body": "flex items-stretch flex-1 min-w-0",
   "as-filter-field-input": "flex items-stretch flex-1 min-w-0 h-full cursor-text",
   "as-filter-field-chips": `flex items-center gap-$xs min-w-0 h-full px-$xs flex-nowrap overflow-x-auto overflow-y-hidden select-none ${scrollbarHidden}`,
+  // A long one ends with "…", and keeps its button in reach.
   "as-filter-field-chip":
-    "inline-flex items-center gap-[0.15em] h-[1.5em] px-[0.2em] pl-$xs bg-current-hl/10 border-1 border-current-hl/40 rounded-r0 text-callout text-current-hl whitespace-nowrap flex-shrink-0",
+    "inline-flex items-center gap-[0.15em] h-[1.5em] max-w-full px-[0.2em] pl-$xs bg-current-hl/10 border-1 border-current-hl/40 rounded-r0 text-callout text-current-hl whitespace-nowrap flex-shrink-0",
+  "as-filter-field-chip-text": "min-w-0 truncate",
   // The chip of many values opens the list of them.
   "as-filter-field-chip-open": {
-    "": "border-0 bg-transparent p-0 text-inherit text-callout cursor-pointer",
+    "": "min-w-0 truncate border-0 bg-transparent p-0 text-inherit text-callout cursor-pointer",
     [whenHover]: "underline",
   },
   "as-filter-field-chip-remove": {
-    "": "cursor-pointer opacity-70 size-fingertip-xs inline-grid place-items-center text-callout leading-none",
+    "": "cursor-pointer opacity-70 size-fingertip-xs shrink-0 inline-grid place-items-center text-callout leading-none",
     [whenHover]: "opacity-100",
   },
+  // On a phone the chips get more of the room than the empty input.
   "as-filter-field-search":
-    "border-0 outline-none flex-1 min-w-[64px] p-0 m-0 bg-transparent placeholder:text-current/65",
+    "border-0 outline-none flex-1 min-w-[min(4.9em,30%)] p-0 m-0 bg-transparent placeholder:text-current/65",
   "as-filter-field-f4": {
     "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/70 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.25em] leading-none",
     [whenHover]: "layer-2 text-current-hl",
@@ -56,7 +60,7 @@ export const asFilterFieldShortcuts = defineShortcuts({
   // paints it `layer-1`, the colour of a vunor 0.5.1+ `popup-card` — the
   // cursor would vanish. A selected row keeps the table's tint.
   "as-filter-field-dropdown": {
-    "": "scope-primary popup-card min-w-[max(var(--reka-popper-anchor-width,var(--radix-popper-anchor-width,320px)),320px)] max-w-[min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,var(--radix-popper-available-width,64em)))] flex flex-col outline-none",
+    "": "scope-primary popup-card min-w-[min(max(var(--reka-popper-anchor-width,var(--radix-popper-anchor-width,24.6em)),24.6em),var(--reka-popper-available-width,var(--radix-popper-available-width,100vw)))] max-w-[min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,var(--radix-popper-available-width,64em)))] flex flex-col outline-none",
     [`${whenCanHover}[&_.as-table_tbody_tr:hover:not(${selectedRow})]:`]: "layer-3",
     [`[&_.as-table_tbody_tr:is([data-highlighted='']):not(${selectedRow})]:`]: "layer-3",
     [`[&_.as-table_tbody_tr:is(.as-table-row-active):not(${selectedRow})]:`]: "layer-3",

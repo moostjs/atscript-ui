@@ -1,7 +1,7 @@
 import type { SortControl } from "@atscript/ui";
 import { describe, expect, it } from "vitest";
 import { nextTick, ref } from "vue";
-import { createConfigDraft, createSorterList } from "./config-draft";
+import { configDescription, createConfigDraft, createSorterList } from "./config-draft";
 import { mockColumn, startTableState } from "../__tests__/table-helpers";
 
 const asc = (field: string): SortControl => ({ field, direction: "asc" });
@@ -18,6 +18,13 @@ function setup() {
   };
   return { state, draft, open };
 }
+
+it("a dialog without the tab of the columns does not speak of them", () => {
+  expect(configDescription(["columns", "filters", "sorters"])).toBe(
+    "UI_TABLE_SETTINGS_DESCRIPTION",
+  );
+  expect(configDescription(["groups", "filters"])).toBe("UI_GROUP_SETTINGS_DESCRIPTION");
+});
 
 describe("createConfigDraft", () => {
   it("copies the table's settings at each opening while started", async () => {

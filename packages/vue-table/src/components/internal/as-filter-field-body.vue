@@ -12,6 +12,7 @@ import {
 import { enterInOpenList, keepTabInDialog } from "@atscript/ui-core/form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useAsFilterField } from "../../composables/use-as-filter-field";
+import { useAsFullNames } from "../../composables/use-as-full-names";
 import { useDragScroll } from "../../composables/use-drag-scroll";
 import AsTableBase from "../internal/as-table-base.vue";
 
@@ -21,6 +22,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAsTexts();
+useAsFullNames();
 
 // One per mount: `<AsFilterField>` rebuilds this body when the picker changes (a
 // declined dictionary, a dictionary's values loaded as options) or the app's
@@ -167,7 +169,7 @@ function onBackspace(event: KeyboardEvent) {
 <template>
   <div ref="boxEl" class="as-filter-field-box">
     <div class="as-filter-field" :aria-disabled="loadingMetadata ? true : undefined">
-      <label :for="inputId" class="as-filter-field-label">{{ column.label }}</label>
+      <label :for="inputId" class="as-filter-field-label" data-as-name>{{ column.label }}</label>
       <div class="as-filter-field-body">
         <div v-if="loadingMetadata" class="as-filter-field-loading">
           <span class="as-filter-field-loading-icon" aria-hidden="true" />
@@ -190,17 +192,25 @@ function onBackspace(event: KeyboardEvent) {
               @keydown.capture="onKeydownFirst"
             >
               <div ref="chipsScrollEl" class="as-filter-field-chips">
-                <span v-for="chip in chips" :key="chip.key" class="as-filter-field-chip">
+                <span
+                  v-for="chip in chips"
+                  :key="chip.key"
+                  class="as-filter-field-chip"
+                  data-as-name-box
+                >
                   <button
                     v-if="chip.count"
                     type="button"
                     tabindex="-1"
                     class="as-filter-field-chip-open"
+                    data-as-name
                     @click.stop="openDialog"
                   >
                     {{ chip.label }}
                   </button>
-                  <template v-else>{{ chip.label }}</template>
+                  <span v-else class="as-filter-field-chip-text" data-as-name>{{
+                    chip.label
+                  }}</span>
                   <span
                     class="as-filter-field-chip-remove"
                     role="button"
@@ -293,17 +303,23 @@ function onBackspace(event: KeyboardEvent) {
         <!-- Plain input (no dropdown) -->
         <div v-else class="as-filter-field-input">
           <div ref="chipsScrollEl" class="as-filter-field-chips">
-            <span v-for="chip in chips" :key="chip.key" class="as-filter-field-chip">
+            <span
+              v-for="chip in chips"
+              :key="chip.key"
+              class="as-filter-field-chip"
+              data-as-name-box
+            >
               <button
                 v-if="chip.count"
                 type="button"
                 tabindex="-1"
                 class="as-filter-field-chip-open"
+                data-as-name
                 @click="openDialog"
               >
                 {{ chip.label }}
               </button>
-              <template v-else>{{ chip.label }}</template>
+              <span v-else class="as-filter-field-chip-text" data-as-name>{{ chip.label }}</span>
               <span
                 class="as-filter-field-chip-remove"
                 role="button"

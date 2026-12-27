@@ -14,7 +14,7 @@ import {
   TabsContent,
 } from "reka-ui";
 import { textAround } from "@atscript/ui-table";
-import { createConfigDraft } from "@atscript/ui-core/table";
+import { configDescription, createConfigDraft } from "@atscript/ui-core/table";
 import type { ConfigTab } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
 import { useTableComponent } from "../../composables/use-table-component";
@@ -124,7 +124,7 @@ function onOpenAutoFocus(event: Event) {
                the surface. The dialog has no visible sub-heading, so the copy
                is screen-reader-only. -->
           <DialogDescription class="as-sr-only">
-            {{ t("UI_TABLE_SETTINGS_DESCRIPTION") }}
+            {{ t(configDescription(tabs)) }}
           </DialogDescription>
           <DialogClose class="as-config-dialog-close" :aria-label="t('UI_CLOSE')">
             <span class="i-as-close" aria-hidden="true" />

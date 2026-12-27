@@ -3,7 +3,7 @@ import { scrollbarHidden } from "./_shared";
 
 export const asFpillShortcuts = defineShortcuts({
   "as-fpill": {
-    "": "scope-primary inline-flex items-stretch h-fingertip-m border-1 rounded-base layer-0 current-outline-hl flex-shrink-0 max-w-[24em] min-w-0 overflow-hidden",
+    "": "scope-primary inline-flex items-stretch h-fingertip-m border-1 rounded-base layer-0 current-outline-hl flex-shrink-0 max-w-[min(24em,100%)] min-w-0 overflow-hidden",
     [whenHover]: "border-current-hover",
     "focus-within:": "current-border-hl outline i8-apply-outline",
   },
@@ -14,7 +14,7 @@ export const asFpillShortcuts = defineShortcuts({
   "as-fpill-body": "flex items-stretch flex-1 min-w-[8em] cursor-text",
   "as-fpill-chips": `flex items-center gap-$xs px-$xs min-w-0 h-full flex-nowrap overflow-x-auto overflow-y-hidden ${scrollbarHidden}`,
   "as-fpill-input":
-    "flex-1 min-w-[64px] border-0 bg-transparent outline-none p-0 h-full placeholder:text-current/65",
+    "flex-1 min-w-[4.9em] border-0 bg-transparent outline-none p-0 h-full placeholder:text-current/65",
   "as-fpill-chip":
     "inline-flex items-center gap-[0.15em] h-[1.5em] px-[0.2em] pl-$xs bg-current-hl/10 border-1 border-current-hl/40 rounded-r0 text-callout text-current-hl whitespace-nowrap flex-shrink-0",
   "as-fpill-chip-remove": {

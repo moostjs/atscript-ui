@@ -56,6 +56,9 @@ const shellBase = `flex w-full min-w-0 items-center gap-0 ${inputBase} px-$xs py
 // (1.25em) produce an identical visual gap. Pills carry no padding.
 const adornmentBase = "text-current/65 select-none whitespace-nowrap";
 
+/** Red also under the mouse: the hover of `i8-bare` weighs more than a class. */
+const errorBorder = "scope-error current-border-hl !border-current";
+
 export const asDecimalNumberShortcuts = defineShortcuts({
   // ── Shared adornment pills (prefix + suffix) ──────────────
   // Adornments stay on the body font; only inputs use `font-mono` for
@@ -79,7 +82,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
     "": shellBase,
     [whenHover]: "border-current/30",
     "focus-within:": "current-border-hl outline i8-apply-outline",
-    "[&.error]:": "scope-error current-border-hl border-current",
+    "[&.error]:": errorBorder,
     "[&.error]:focus-within:":
       "scope-error current-border-hl border-current outline i8-apply-outline",
     "[&.as-decimal-negative_.as-prefix]:": "text-current-hl",
@@ -108,7 +111,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
     "": shellBase,
     [whenHover]: "border-current/30",
     "focus-within:": "current-border-hl outline i8-apply-outline",
-    "[&.error]:": "scope-error current-border-hl border-current",
+    "[&.error]:": errorBorder,
     "[&.error]:focus-within:":
       "scope-error current-border-hl border-current outline i8-apply-outline",
     // Gap-to-value lives on the input — see comment on `adornmentBase`.
@@ -131,7 +134,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
     "": shellBase,
     [whenHover]: "border-current/30",
     "focus-within:": "current-border-hl outline i8-apply-outline",
-    "[&.error]:": "scope-error current-border-hl border-current",
+    "[&.error]:": errorBorder,
     "[&.error]:focus-within:":
       "scope-error current-border-hl border-current outline i8-apply-outline",
     // The inner control loses its own chrome — same reset as the

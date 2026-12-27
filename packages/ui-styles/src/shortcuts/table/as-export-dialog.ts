@@ -1,5 +1,5 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
-import { whenCoarse } from "../form/_shared";
+import { nativeDark, whenCoarse } from "../form/_shared";
 import { dialogBase, dialogOverlay, focusRing, scrollbarHidden } from "./_shared";
 
 const box = "flex items-start gap-$s px-$m py-$s rounded-base";
@@ -65,8 +65,7 @@ export const asExportDialogShortcuts = defineShortcuts({
   "as-export-dialog-ticks": "flex flex-wrap items-center gap-x-$l gap-y-$xs flex-1 min-w-0",
   "as-export-dialog-tick": {
     "": "inline-flex items-center gap-$s min-h-fingertip-xs min-w-0 cursor-pointer",
-    "[&>input]:":
-      "scope-primary size-[1.2em] m-0 shrink-0 cursor-inherit [accent-color:rgb(var(--current-hl))]",
+    "[&>input]:": `scope-primary size-[1.2em] m-0 shrink-0 cursor-inherit [accent-color:rgb(var(--current-hl))] ${nativeDark}`,
     "[&>span]:": "min-w-0 break-words",
     "[&:has(:disabled)]:": "opacity-45 cursor-default",
     [whenCoarse]: "min-h-fingertip-m",
@@ -86,7 +85,7 @@ export const asExportDialogShortcuts = defineShortcuts({
   },
   "as-export-dialog-select-wrap": "relative shrink-0 w-[12em] max-w-[50%]",
   "as-export-dialog-select": {
-    "": "scope-primary layer-0 i8-bare h-fingertip-s w-full pl-$s pr-[1.75em] cursor-pointer appearance-none disabled:opacity-40 disabled:cursor-default",
+    "": `scope-primary layer-0 i8-bare h-fingertip-s w-full pl-$s pr-[1.75em] cursor-pointer appearance-none disabled:opacity-40 disabled:cursor-default ${nativeDark}`,
     [whenCoarse]: "h-fingertip-m",
   },
   "as-export-dialog-select-caret":

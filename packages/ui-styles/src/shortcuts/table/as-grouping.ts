@@ -1,6 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 import { popupLevel } from "../common/levels";
-import { whenCoarse } from "../form/_shared";
+import { nativeDark, whenCoarse } from "../form/_shared";
 import { dialogBase, dialogOverlay, focusRing, holdable, noOutline, popperCapped } from "./_shared";
 
 /** The bar above `<AsAnalyticalTable>`: the chosen groups as chips, the totals, open / close all. */
@@ -13,7 +13,7 @@ const bar = defineShortcuts({
   "as-grouping-bar-note": "as-description basis-full",
   // On a phone a line of three buttons: the groups, the totals, the settings.
   "as-grouping-bar-wide": "max-sm:!hidden",
-  "as-grouping-bar-phone": "flex items-center gap-$xs min-w-0 shrink-0 sm:hidden",
+  "as-grouping-bar-phone": "flex flex-wrap items-center gap-$xs min-w-0 shrink-0 sm:hidden",
   "as-grouping-btn": {
     "": `scope-neutral c8-chrome btn h-fingertip-s px-$s font-500 tracking-normal shrink-0 whitespace-nowrap cursor-pointer disabled-soft ${noOutline}`,
     "[&[aria-expanded=true]]:": "scope-primary c8-light",
@@ -26,7 +26,7 @@ const bar = defineShortcuts({
   "as-grouping-btn-label": "text-callout",
   // It has the names of the groups, as far as they fit.
   "as-grouping-btn-path": {
-    "[&.as-grouping-btn]:": "flex-1 min-w-0 justify-start",
+    "[&.as-grouping-btn]:": "flex-[1_1_6.4em] min-w-0 justify-start",
     "[&>.as-grouping-btn-label]:": "flex-1 min-w-0 overflow-hidden text-ellipsis text-start",
   },
   // On a phone the icon alone.
@@ -82,7 +82,7 @@ const panel = defineShortcuts({
 /** `<AsGroupingConfig>`: the tab "Groups and totals", two halves, on a phone one below the other. */
 const config = defineShortcuts({
   "as-grouping-config":
-    "grid grid-cols-[minmax(0,22.4em)_minmax(0,1fr)] flex-1 min-h-0 max-sm:block max-sm:overflow-y-auto",
+    "grid grid-cols-[minmax(0,22.4fr)_minmax(0,26.6fr)] flex-1 min-h-0 max-sm:block max-sm:overflow-y-auto",
   "as-grouping-config-half": {
     "": "flex flex-col min-w-0 min-h-0 max-sm:block",
     "[&+&]:": "border-s-1 max-sm:border-s-0 max-sm:border-t-1 max-sm:mt-$m",
@@ -94,7 +94,7 @@ const config = defineShortcuts({
   "as-grouping-config-sort-label": "text-current/70 whitespace-nowrap",
   "as-grouping-config-sort-choice": "flex items-center gap-$xs flex-[1_1_11.5em] min-w-0",
   "as-grouping-config-sort-select": {
-    "": "scope-primary layer-0 i8-bare flex-1 min-w-0 h-fingertip-s px-$xs cursor-pointer",
+    "": `scope-primary layer-0 i8-bare flex-1 min-w-0 h-fingertip-s px-$xs cursor-pointer ${nativeDark}`,
     [whenCoarse]: "h-fingertip-l",
   },
 });

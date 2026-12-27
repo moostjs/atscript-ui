@@ -21,6 +21,9 @@ const CHAR_PX = 8;
  */
 const AMOUNT_PX = 16 * CHAR_PX + 32;
 
+/** The day and the time in the longest usual form (`28 de mar. de 2026, 22:48`), and the cell's padding. */
+const DATETIME_PX = 25 * CHAR_PX + 32;
+
 /**
  * What a header cell takes beyond its label: the `<th>` padding (`px-$m`,
  * 1em per side), the gap before the indicators (`$xs`, 0.382em) and one
@@ -55,6 +58,8 @@ function rawDefaultPx(col: ColumnDef): number {
       return longestLabel(col) * CHAR_PX + 32;
     case "number":
       return col.currencyCode || col.currencyRefField ? AMOUNT_PX : 96;
+    case "datetime":
+      return DATETIME_PX;
     case "ref":
       return 200;
     case "array":

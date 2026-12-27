@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Dialog, Tabs } from "radix-ui";
 import { useAsLocale } from "@atscript/react-form/locale";
-import type { ConfigSummary } from "@atscript/ui-core/table";
+import { configDescription, type ConfigSummary } from "@atscript/ui-core/table";
 import { textAround, type ConfigTab, type TableGrouping } from "@atscript/ui-table";
 import { cx } from "../../class-names";
 import {
@@ -70,9 +70,7 @@ function Settings() {
     <>
       <div className="as-config-dialog-header">
         <Dialog.Title className="as-config-dialog-title">{t("UI_TABLE_SETTINGS")}</Dialog.Title>
-        <Dialog.Description className="as-sr-only">
-          {t("UI_TABLE_SETTINGS_DESCRIPTION")}
-        </Dialog.Description>
+        <Dialog.Description className="as-sr-only">{t(configDescription(tabs))}</Dialog.Description>
         <CloseButton className="as-config-dialog-close" />
       </div>
       <Tabs.Root

@@ -1,6 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
-import { focusRing, holdable, nameLines, noOutline } from "./_shared";
+import { focusRing, holdable, nameLine, noOutline } from "./_shared";
 
 /** What can be added: a line each, on a phone small buttons beside each other. */
 export const asAddListShortcuts = defineShortcuts({
@@ -31,7 +31,7 @@ export const asAddListShortcuts = defineShortcuts({
     "max-sm:": "gap-$xs px-$m border-1 rounded-full",
   },
   "as-add-list-icon": "text-current-hl shrink-0",
-  "as-add-list-name": nameLines,
+  "as-add-list-name": `flex-1 ${nameLine}`,
   // "again": the measure has a column already.
   "as-add-list-hint": "text-callout text-current/65 whitespace-nowrap",
   "as-add-list-none": "as-description px-$l py-$xs [.as-grouping-panel_&]:px-$m",

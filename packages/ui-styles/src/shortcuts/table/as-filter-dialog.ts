@@ -3,26 +3,26 @@ import {
   chipBase,
   dialogBase,
   dialogOverlay,
+  listDialogHeight,
+  narrower,
   searchIcon,
   searchWrap,
   smallInputBase,
 } from "./_shared";
-import { whenCoarse } from "../form/_shared";
+import { nativeDark, whenCoarse } from "../form/_shared";
 
 export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-dialog-overlay": dialogOverlay,
-  // Desktop: fixed height (clamp keeps it readable on 720p and bounded on
-  // 4K) so switching tabs or applying chips doesn't resize the popup.
-  // Mobile: inherits full-screen from `dialogBase`.
-  "as-filter-dialog-content": `${dialogBase} sm:w-[560px] sm:max-w-[92vw] sm:h-[clamp(500px,70vh,600px)]`,
-  "as-filter-dialog-has-value-help": "sm:w-[640px]",
+  "as-filter-dialog-content": `${dialogBase} sm:w-[43em] sm:max-w-[92vw] ${listDialogHeight}`,
+  "as-filter-dialog-has-value-help": "sm:w-[49em]",
   "as-filter-dialog-header": "flex items-center justify-between gap-$m px-$l py-$m border-b-1",
   "as-filter-dialog-title": "m-0 text-body-l font-600 tracking-[-0.01em] flex items-center gap-$s",
   "as-filter-dialog-title-label": "text-current/65 font-500",
   "as-filter-dialog-title-value": "text-current font-600",
   "as-filter-dialog-close": "as-close-btn",
-  "as-filter-dialog-body": "px-$l py-$m overflow-y-auto flex-1 flex flex-col gap-$m",
-  "as-filter-dialog-tabs": "flex flex-col flex-1 min-h-0",
+  "as-filter-dialog-body":
+    "[container-type:inline-size] px-$l py-$m overflow-y-auto flex-1 flex flex-col gap-$m",
+  "as-filter-dialog-tabs": "[container-type:inline-size] flex flex-col flex-1 min-h-0",
   "as-filter-dialog-tab-content": "flex flex-col flex-1 min-h-0 overflow-hidden [&[hidden]]:hidden",
   "as-filter-dialog-tab-conditions": "px-$l py-$m overflow-y-auto flex-col gap-$m",
 
@@ -61,7 +61,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-value-help":
     "flex flex-col flex-1 min-h-0 mx-$l my-$m border-1 rounded-r2 overflow-hidden",
   "as-filter-value-help-toolbar":
-    "layer-1 flex items-center gap-$s px-$m py-$s border-b-1 flex-shrink-0",
+    "layer-1 flex flex-wrap items-center gap-$s px-$m py-$s border-b-1 flex-shrink-0",
   "as-filter-value-help-filters":
     "layer-1 flex items-center flex-wrap gap-$xs px-$m py-$s border-b-1 flex-shrink-0 empty:hidden",
   "as-filter-value-help-search-wrap": searchWrap,
@@ -80,9 +80,13 @@ export const asFilterDialogShortcuts = defineShortcuts({
   // What to do before the column takes a condition.
   "as-filter-hint": "as-description",
   // The remove column grows with its `size-fingertip-xs` button.
-  "as-filter-condition-row": "grid grid-cols-[150px_1fr_minmax(28px,auto)] gap-$s items-center",
-  "as-filter-condition-select":
-    "scope-primary layer-0 i8-bare h-fingertip-m px-$s pr-[1.75em] min-w-0 cursor-pointer appearance-none",
+  "as-filter-condition-row": {
+    "": "grid grid-cols-[11.5em_minmax(0,1fr)_minmax(var(--v-fingertip-xs),auto)] gap-$s items-center",
+    // On a phone the value has a line of its own.
+    [narrower(25)]:
+      "grid-cols-[minmax(0,1fr)_minmax(var(--v-fingertip-xs),auto)] [&>:nth-child(2)]:row-start-2 [&>:nth-child(2)]:col-span-2",
+  },
+  "as-filter-condition-select": `scope-primary layer-0 i8-bare h-fingertip-m px-$s pr-[1.75em] min-w-0 cursor-pointer appearance-none ${nativeDark}`,
   "as-filter-condition-remove": {
     "": "inline-grid place-items-center size-fingertip-xs border-0 bg-transparent text-current/70 cursor-pointer rounded-base leading-none flex-shrink-0 transition-colors duration-120 text-[1em]",
     [whenHover]: "scope-error layer-2 text-current-hl",
@@ -92,10 +96,15 @@ export const asFilterDialogShortcuts = defineShortcuts({
     [whenHover]: "underline",
   },
 
-  "as-filter-input": "scope-primary layer-0 i8-bare flex-1 h-fingertip-m px-$s min-w-0",
+  "as-filter-input": `scope-primary layer-0 i8-bare flex-1 h-fingertip-m px-$s min-w-0 ${nativeDark}`,
   "as-filter-input-disabled": "flex-1 h-fingertip-m layer-1 rounded-base border-1 min-w-0",
   "as-filter-select": "cursor-pointer",
-  "as-filter-input-range": "flex items-center gap-$xs flex-1",
+  // Two dates with their times take two lines where the room is short.
+  "as-filter-input-range": {
+    "": "flex flex-wrap items-center gap-$xs flex-1 min-w-0",
+    "[&>input]:": "basis-[7em]",
+    "[&>input[type=datetime-local]]:": "basis-[10.5em]",
+  },
   "as-filter-input-range-sep": "text-current/65 flex-shrink-0",
   "as-filter-input-temporal": "flex items-center gap-$xs flex-1 min-w-0",
   "as-filter-input-time-toggle": {

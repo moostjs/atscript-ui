@@ -1,6 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
-import { focusRing, holdable, nameLines, noOutline } from "./_shared";
+import { focusRing, holdable, nameLine, noOutline } from "./_shared";
 
 /**
  * What is chosen, in its order, and below it what can be added (`as-add-list`): the groups and the
@@ -22,12 +22,16 @@ export const asChosenListShortcuts = defineShortcuts({
     "max-sm:[.as-grouping-panel_&]:": "px-0 pt-px border-t-0",
     "max-sm:[.as-grouping-config_&]:": "max-h-none px-0 overflow-visible",
   },
+  // Where the name would get too narrow, the function of a total goes on a second line. "Remove" keeps
+  // its place at the end.
   "as-chosen-list-item": {
-    "": "relative flex items-center gap-$xs min-h-fingertip-m mb-$xs px-$xxs border-1 rounded-base",
+    "": "relative flex flex-wrap items-center gap-x-$xs min-h-fingertip-m mb-$xs ps-$xxs pe-[calc(var(--v-fingertip-s)+0.4em)] border-1 rounded-base",
     // Side by side with the next one: lines in place of boxes.
     "max-sm:": "mb-0 border-0 border-b-1 rounded-none",
     // A long press shows the whole name and selects no text.
-    [whenCoarse]: `min-h-fingertip-xl ${holdable}`,
+    [whenCoarse]: `min-h-fingertip-xl pe-[calc(var(--v-fingertip-m)+0.4em)] ${holdable}`,
+    // The period of a level, on a line of its own too.
+    "[&>.as-grouping-btn]:": "ms-auto",
   },
   // A row that has just come fades from the accent to the color of the others.
   "as-chosen-list-item-new": {
@@ -42,10 +46,11 @@ export const asChosenListShortcuts = defineShortcuts({
     "focus-visible:": `text-current ${focusRing}`,
     [whenCoarse]: "w-fingertip-s h-fingertip-xl",
   },
-  "as-chosen-list-name": `${nameLines} font-500`,
+  "as-chosen-list-name": `${nameLine} flex-[1_1_4.5em] min-w-[4.5em] font-500`,
   // "Remove", and the direction of "Sort groups by".
   "as-chosen-list-btn": {
     "": `scope-primary inline-grid place-items-center size-fingertip-s shrink-0 p-0 border-0 rounded-base bg-transparent text-current/70 cursor-pointer ${noOutline}`,
+    "[.as-chosen-list-item>&]:": "absolute end-$xxs inset-y-0 my-auto",
     [whenHover]: "bg-current-hl/10 text-current-hl",
     "focus-visible:": `text-current-hl ${focusRing}`,
     [whenCoarse]: "w-fingertip-m h-fingertip-xl",

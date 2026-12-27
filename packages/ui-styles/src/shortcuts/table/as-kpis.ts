@@ -6,6 +6,8 @@ import { chosenStrip, narrower, pageColor, wider } from "./_shared";
 const TILES_WIDE = 64;
 /** Below this width the text behind a change has a line of its own. */
 const PHONE = 40;
+/** Below this width, that of a phone with large text, each tile has a line of its own. */
+const TILES_NARROW = 17;
 
 /**
  * `<AsKpis>`: tiles with one large number each, and what it means. The frame is `as-card`, a change is
@@ -34,8 +36,9 @@ export const asKpisShortcuts = defineShortcuts({
   // both places.
   "as-kpis-tiles": {
     "": "grid gap-$m [grid-auto-flow:column] [grid-auto-columns:minmax(0,1fr)]",
-    [narrower(TILES_WIDE)]:
-      "[grid-auto-flow:row] grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2",
+    [narrower(TILES_WIDE)]: "[grid-auto-flow:row]",
+    [`${wider(TILES_NARROW)}${narrower(TILES_WIDE)}`]:
+      "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2",
     [narrower(PHONE)]: "gap-$s",
     // They keep the height for the error.
     "[&:has(+.as-kpis-error)]:": "invisible",
@@ -58,7 +61,10 @@ export const asKpisShortcuts = defineShortcuts({
   },
   "as-kpi-label": "flex items-baseline justify-between gap-$s min-w-0 text-body",
   "as-kpi-name": "min-w-0 truncate font-500",
-  "as-kpi-ref": "shrink-0 text-callout text-current/70",
+  // "all currencies" gives way to the name, "EUR" does not. The factor is so high because the name
+  // shows "…" as soon as it shrinks by a part of a pixel.
+  "as-kpi-ref":
+    "[flex-shrink:1000000] min-w-[2.1em] truncate text-end text-callout text-current/70",
   // A long number gets smaller before it is cut: `--as-kpi-chars` is the length of its text.
   "as-kpi-amount": "flex items-center [container-type:inline-size] h-[2.8em]",
   "as-kpi-amount-text":

@@ -58,7 +58,11 @@ export const asTableShortcuts = defineShortcuts({
   // scrollTop math in `alignActiveRow` (as-table-base.vue).
   "as-table-scroll-container": "flex-1 min-h-0 overflow-auto [overflow-anchor:none]",
   "as-table-outer-wrap": "relative flex flex-col flex-1 min-h-0",
-  "as-th-filler": "p-0 w-auto",
+  "as-th-filler": {
+    "": "p-0 w-auto",
+    // There the columns share the width: the filler would take the room of one.
+    "[.as-filter-field-dropdown_&]:": "w-0",
+  },
   "as-td-filler": "p-0 w-auto",
 
   "as-th-reorderable": "cursor-grab",
@@ -134,7 +138,7 @@ export const asTableShortcuts = defineShortcuts({
 
   "as-vh-empty": "flex flex-col items-center justify-center gap-$m py-$l px-$m text-center min-w-0",
   "as-vh-empty-icon":
-    "inline-grid place-items-center size-[48px] rounded-full bg-current-hl/50 text-current-hl text-[1.54em] flex-shrink-0",
+    "inline-grid place-items-center size-[2.4em] rounded-full bg-current-hl/50 text-current-hl text-[1.54em] flex-shrink-0",
   "as-vh-error-icon": "as-vh-empty-icon scope-error",
   "as-vh-empty-title": "font-600 text-current m-0",
   "as-vh-empty-body":

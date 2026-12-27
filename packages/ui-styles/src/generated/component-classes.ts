@@ -1456,6 +1456,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-filter-field-chip",
     "as-filter-field-chip-open",
     "as-filter-field-chip-remove",
+    "as-filter-field-chip-text",
     "as-filter-field-chips",
     "as-filter-field-dropdown",
     "as-filter-field-dropdown-body",

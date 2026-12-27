@@ -1,5 +1,5 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
-import { whenCoarse, whenForcedColors } from "../form/_shared";
+import { nativeDark, whenCoarse, whenForcedColors } from "../form/_shared";
 import { focusRing, scrollbarHidden } from "./_shared";
 
 export const asSorterShortcuts = defineShortcuts({
@@ -33,7 +33,7 @@ export const asSorterShortcuts = defineShortcuts({
   },
   // In its place where there are too many choices for buttons: a `<select>` of the same height.
   "as-segment-select": {
-    "": "scope-primary layer-0 i8-bare h-fingertip-m px-$xs text-callout cursor-pointer",
+    "": `scope-primary layer-0 i8-bare h-fingertip-m px-$xs text-callout cursor-pointer ${nativeDark}`,
     // That of `i8-bare` is transparent, and forced colours draw it.
     [`${whenForcedColors}[&:not(:focus-visible)]:`]: "[outline-style:none]",
     [whenCoarse]: "h-fingertip-l",

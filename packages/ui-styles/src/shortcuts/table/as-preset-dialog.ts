@@ -1,4 +1,5 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
+import { nativeDark } from "../form/_shared";
 import { dialogBase, dialogOverlay, inlineErrorText } from "./_shared";
 
 /**
@@ -16,7 +17,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // fills the viewport edge-to-edge as a sheet — no rounded corners,
   // no border, no shadow. `sm:` and above: re-establish the centred
   // card with its `min-w` / `max-w` clamps.
-  "as-preset-dialog-content": `${dialogBase} sm:!inset-auto sm:!top-1/2 sm:!left-1/2 sm:!-translate-x-1/2 sm:!-translate-y-1/2 sm:!size-auto sm:!rounded-r3 sm:!shadow-popup sm:!border-1 sm:min-w-[560px] sm:max-w-[min(820px,92vw)] sm:max-h-[min(80vh,720px)]`,
+  "as-preset-dialog-content": `${dialogBase} sm:!inset-auto sm:!top-1/2 sm:!left-1/2 sm:!-translate-x-1/2 sm:!-translate-y-1/2 sm:!size-auto sm:!rounded-r3 sm:!shadow-popup sm:!border-1 sm:min-w-[min(43em,92vw)] sm:max-w-[min(63em,92vw)] sm:max-h-[min(80vh,55em)]`,
   "as-preset-dialog-header": "flex items-center gap-$m px-$l py-$m border-b-1",
   // Title sits inline with the counter pill (no `flex-1` — that would push
   // the pill to the far right). The close button gets `ml-auto` instead
@@ -80,7 +81,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
     "[&[data-deleted]_.as-preset-dialog-row-label-text]:": "line-through",
   },
   // Radio in column 0 — picks which preset Save will apply.
-  "as-preset-dialog-row-active": "shrink-0 cursor-pointer accent-primary-500",
+  "as-preset-dialog-row-active": `shrink-0 cursor-pointer accent-primary-500 ${nativeDark}`,
   // Single shape across pin / fav / public — outlined off-state, soft
   // primary-tinted "filled" on-state with a primary-icon. Direct primary
   // palette (`bg-primary-500/12 …`) so the chip ALWAYS reads as the brand

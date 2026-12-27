@@ -15,6 +15,14 @@ export const dialogBase =
   "sm:rounded-r3 sm:shadow-popup sm:border-1";
 
 /**
+ * The size of a dialog with a list in it, above a phone. In `em`, as all that is in it, so that a
+ * larger text gets a larger dialog; never larger than the window. Of a fixed height, so that nothing
+ * moves when another tab opens or a row is added.
+ */
+export const listDialogHeight = "sm:h-[clamp(min(38em,90vh),70vh,46em)]";
+export const listDialog = `${dialogBase} sm:w-[49em] sm:max-w-[92vw] ${listDialogHeight}`;
+
+/**
  * No outline until `focusRing` gives one. `outline-none` is a transparent line, which forced colors
  * show all the time.
  */
@@ -26,9 +34,8 @@ export const holdable = "select-none [-webkit-touch-callout:none]";
 /** The ring of a focused control, for a `focus-visible:` key. */
 export const focusRing = "current-outline-hl outline i8-apply-outline";
 
-/** A name of up to two lines, then an ellipsis. What stands beside it keeps its width. */
-export const nameLines =
-  "flex-1 min-w-0 line-clamp-2 leading-[1.25] break-words hyphens-auto text-start";
+/** A name on one line, with "…" where it ends too early: `data-as-name` shows it in full. */
+export const nameLine = "truncate text-start";
 
 export const smallInputBase =
   "scope-primary layer-0 i8-bare flex-1 h-fingertip-s px-$s min-w-[8em]";
@@ -36,7 +43,8 @@ export const smallInputBase =
 export const chipBase =
   "inline-flex items-center px-$s py-[0.15em] rounded-r0 text-callout whitespace-nowrap";
 
-export const searchWrap = "relative flex-1 min-w-0 flex items-stretch";
+/** In a toolbar that wraps: what stands beside it goes on a second line where it gets too narrow. */
+export const searchWrap = "relative flex-[1_1_7em] min-w-0 flex items-stretch [&>input]:min-w-0";
 
 export const searchIcon =
   "absolute left-$s top-1/2 -translate-y-1/2 text-current/50 pointer-events-none inline-flex text-body";
@@ -186,6 +194,9 @@ export function buildActionsIntentVariants(
  * instead of blowing the panel's width out.
  */
 export const inlineErrorText = "scope-error text-current-hl text-caption min-w-0 break-words";
+
+/** The least width of a popup, but never wider than a small phone with large text. */
+export const popupMinWidth = (em: number) => `min-w-[min(${em}em,calc(100vw_-_1.6em))]`;
 
 /**
  * Viewport-height cap for a positioned popper panel. The variable is the space

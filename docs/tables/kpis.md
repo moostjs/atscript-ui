@@ -117,7 +117,7 @@ export const SalesPage = () => (
 :::
 
 - **`total` is written as for a [chart](./charts#page).** A field alone takes the total from its annotation, else the sum. `{ fn: "count", field: "*" }` is the number of rows.
-- `label` is another name for the tile.
+- `label` is another name for the tile alone: a [chart](./charts) of the number of rows is still called "Rows by country". To name the rows everywhere, in the tile, the chart and the table, set the [text](/guide/i18n#what-there-is-to-translate) `UI_GROUP_ROW_COUNT` to `"Sales"` instead.
 - **`date` names the date to compare by:** a `number.timestamp`, or a date as text, `string.day`, `string.date` or `string.isoDate`. Without it the tiles take the only timestamp, and in a table without any the only date as text. You need it when there are several.
 - **Take four tiles at most.** So many fit in one line, and when everything is important, nothing is. On a phone two stand in a line.
 - `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too.

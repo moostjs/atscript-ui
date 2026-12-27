@@ -6,5 +6,5 @@ export const asWfFormLoadingShortcuts = defineShortcuts({
   // from `as-form-overlay` (same overlay paints over the form on
   // subsequent round-trips) for visual consistency across both loading
   // states.
-  "as-wf-form-loading": "relative min-h-[100px]",
+  "as-wf-form-loading": "relative min-h-[7.7em]",
 });
