@@ -33,7 +33,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px;
+  padding: 20px var(--picture-room, 20px);
 }
 .shop-head {
   display: flex;
@@ -51,15 +51,6 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 8px;
-}
-
-/* A dialog alone: the page behind it is not the point. */
-.only-dialog .shop-page {
-  visibility: hidden;
-}
-.only-dialog [class$="-dialog-overlay"] {
-  background: none !important;
-  backdrop-filter: none !important;
 }
 
 /* Nothing that moves or blinks. */

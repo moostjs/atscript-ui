@@ -111,25 +111,28 @@ The site takes the picture for light or dark, and on a phone the narrow one, by 
 
 ### Add one
 
-`docs/pictures/` is a small shop with its own server and made-up data. `pictures.mjs` says what is on each
-picture: the page, what the user has done, the part to show, and the marks.
+`docs/pictures/` is a small shop with its own server and made-up data. The files in `lists/` say what is on each
+picture: the page, what the user has done, the part to show, and the marks. All words for that are explained in
+`pictures.mjs`.
 
 - **One shop.** Take its types (`shop/`), its rows (`server/data.ts`) and its pages (`pages/`, all in
   `ShopPage.vue`), so that the same names and numbers come back on every page. No real people or companies.
 - **The default look.** `shell.css` styles the page around the components, never a component. What looks bad in
   one is to be corrected in its package.
-- **At most five marks**, in the order of the list. A mark is found by its element. If that is missing, or the
-  number would cover a text or an icon, the picture is not made, and the script says why.
+- **At most five marks**, in the order of the list. A number stands beside the element, never on it: in the margin,
+  in one line with the others, and a thin line leads to what it means. Take an arrow for "press here", a bracket for
+  several things, a frame for an area. If an element is missing, or a number or a line would cross a text or an icon,
+  the picture is not made, and the script says why.
 - **Two versions, light and dark, each wide and for a phone.** They have the size in which they are shown, up to 688
-  and 342 px, so that their text stays readable. If a phone has other buttons than the list names, `DESKTOP` keeps those of the
-  wide one.
+  and 342 px, so that their text stays readable. If a phone has other buttons than the list names, `desktop: true`
+  keeps those of the wide one.
 - **Look at each picture** at its full size before you commit it, and at the sheet. Aim below 80 KB for a file.
 - Only what is released.
 
 To look at a page of the shop, start `node docs/pictures/serve.mjs` and open the address that it prints.
 
-A second run on the same computer gives the same files. Another one may have other fonts for the numbers, and
-writes the date inputs in the order of its region: these pictures were made on a Mac.
+A second run gives the same files: the day, the language and the data are fixed, and date inputs are written as in the
+United States. Only the numbers in tables have the font of the system, so make the pictures on a Mac.
 
 ## Examples
 

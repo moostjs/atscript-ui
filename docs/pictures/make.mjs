@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { createServer } from "vite";
-import { drawMarks, STYLE } from "./marks.mjs";
+import { layOut, marginsOf, readPage, SHADOW, svgOf } from "./marks.mjs";
 import { pictures } from "./pictures.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -24,15 +24,14 @@ const names = Object.keys(pictures);
 const unknown = asked.filter((name) => !names.includes(name));
 if (unknown.length) throw new Error(`No picture ${unknown.join(", ")}, only ${names.join(", ")}`);
 
-/** As wide as the text of a docs page, and as the text on a phone: no picture is made smaller. */
+/**
+ * As wide as the text of a docs page, and as the text on a phone: no picture is made smaller.
+ * `room`: what the page has at its sides, which is not on the picture.
+ */
 const FORMS = [
-  { form: "", key: "wide", width: 688, window: { width: 688, height: 1000 } },
-  { form: "-phone", key: "phone", width: 342, window: { width: 342, height: 1000 } },
+  { form: "", key: "wide", width: 688, height: 1000, room: 20 },
+  { form: "-phone", key: "phone", width: 342, height: 1300, room: 12 },
 ];
-/** Around a step, and for its number. */
-const STEP_ROOM = 66;
-/** The page has this much room at its sides. */
-const PAGE_ROOM = 20;
 const MODES = ["", "-dark"];
 /** So many pixels may differ before a picture is out of date: less than a small icon has. */
 const TOLERANCE = 100;
@@ -113,9 +112,9 @@ process.exit(outdated.length || failed.length ? 1 : 0);
 
 // ── One picture ─────────────────────────────────────────────
 
-async function open({ page, props = {} }, form, mode) {
+async function open({ page, props = {} }, window, { width, room }, mode) {
   const context = await browser.newContext({
-    viewport: form.window,
+    viewport: window,
     deviceScaleFactor: 2,
     locale: "en-US",
     timezoneId: "UTC",
@@ -136,14 +135,15 @@ async function open({ page, props = {} }, form, mode) {
   await tab.goto(
     `${origin}?page=${page}&props=${encodeURIComponent(JSON.stringify(props))}${mode && "&dark"}`,
   );
-  const width = form.step ? form.step + 2 * PAGE_ROOM : form.width;
-  await tab.addStyleTag({ content: `:root { --picture-width: ${width}px } ${STYLE}` });
+  await tab.addStyleTag({
+    content: `:root { --picture-width: ${width + 2 * room}px; --picture-room: ${room}px }`,
+  });
   await settled(tab);
   return { tab, failures, close: () => context.close() };
 }
 
 async function warmUp(page) {
-  const { tab, close } = await open(page, FORMS[0], "");
+  const { tab, close } = await open(page, { width: 1000, height: 1000 }, FORMS[0], "");
   await tab.waitForTimeout(1500);
   await close();
 }
@@ -165,27 +165,34 @@ async function settled(tab) {
 }
 
 async function take(name, form, mode) {
-  const phone = form.key === "phone";
-  const picture = { ...pictures[name], ...(phone && pictures[name].phone) };
-  if (picture.window) form = { ...form, window: picture.window };
-  const columns = phone ? 1 : (picture.columns ?? 1);
-  // A step stands beside its number.
-  if (picture.steps) form = { ...form, step: Math.floor(form.width / columns) - STEP_ROOM };
-  const { tab, failures, close } = await open(picture, form, mode);
+  const isPhone = form.key === "phone";
+  const picture = { ...pictures[name], ...(isPhone && pictures[name].phone) };
+  if (isPhone) picture.marks = picture.marks?.map((mark) => ({ ...mark, ...mark.phone }));
+  const steps = picture.steps ?? [picture];
+  const columns = isPhone ? 1 : (picture.columns ?? 1);
+  // A step has its number at the left.
+  const margins = marginsOf(picture.steps ? [{ from: "left" }] : (picture.marks ?? []), form.key);
+  const width = Math.floor(form.width / columns) - margins.left - margins.right;
+  // The components take their form for a desktop or for a phone by the width of the window.
+  const least = isPhone && !picture.desktop ? 0 : 640;
+  const window = {
+    width: Math.max(picture.dialog ? width : width + 2 * form.room, least),
+    height: picture.height ?? form.height,
+  };
+  const { tab, failures, close } = await open(picture, window, { width, room: form.room }, mode);
   try {
-    const steps = picture.steps ?? [picture];
     const shots = [];
     for (const step of steps) {
-      await step.before?.(tab, { phone });
+      await step.before?.(tab, { isPhone });
       // The table waits half a second for the next change of a filter.
       if (step.before) await tab.waitForTimeout(600);
       await settled(tab);
       if (!step.pointer) await tab.mouse.move(0, 0);
       if (!step.focus) await tab.evaluate(() => document.activeElement?.blur());
-      shots.push(await shoot(tab, step, form));
+      shots.push(await shoot(tab, step, window));
     }
     if (failures.length) throw new Error(failures.join("; "));
-    return picture.steps ? await compose(tab, shots, form, columns) : shots[0];
+    return await onSheet(tab, shots, { picture, form, columns, margins, mode });
   } catch (error) {
     const path = join(tmpdir(), `${name}${form.form}${mode}.png`);
     await tab.screenshot({ path });
@@ -196,47 +203,162 @@ async function take(name, form, mode) {
   }
 }
 
-/** The part of the page around `crop`, with its marks. */
-async function shoot(tab, { crop, marks = [], pad = 16, dialog, popup }, form) {
-  if (dialog) await tab.evaluate(() => document.documentElement.classList.add("only-dialog"));
-  if (form.step) pad = 0;
-  const boxes = [];
-  for (const target of [crop(tab)].flat()) boxes.push(await boxOf(target));
-  const found = [];
-  for (const [index, { at, text, ...mark }] of marks.entries()) {
-    const around = [];
-    for (const target of [at(tab)].flat()) around.push(await boxOf(target, text));
-    found.push({ number: index + 1, ...mark, box: union(around) });
-  }
-  const inside = union(boxes);
-  // Always as wide as all others, so that the text on the pictures has one size.
-  const width = form.step ?? form.width;
-  const clip = {
-    x: Math.round((form.window.width - width) / 2),
-    y: Math.floor(inside.y - pad),
-    width,
-    height: Math.ceil(inside.height + 2 * pad),
+/** The part of the page in `crop`, and where its marks and its texts are. */
+async function shoot(tab, { crop, marks = [] }, window) {
+  await sameDates(tab);
+  const targets = [crop(tab)].flat();
+  const part = union(await Promise.all(targets.map((target) => boxOf(target))));
+  const box = {
+    x: Math.floor(part.x),
+    y: Math.floor(part.y),
+    width: Math.ceil(part.width),
+    height: Math.ceil(part.height),
   };
-  if (inside.x < clip.x - 1 || inside.x + inside.width > clip.x + width + 1)
-    throw new Error(`${inside.width} px at ${inside.x} do not fit into a picture of ${width} px`);
-  if (clip.y < 0 || clip.y + clip.height > form.window.height)
-    throw new Error(`it goes from ${clip.y} to ${clip.y + clip.height}, out of the window`);
-  const problem = await tab.evaluate(drawMarks, {
-    marks: found,
-    clip,
-    inside: !dialog && inside,
-    popup,
-  });
-  if (problem) throw new Error(problem);
+  if (box.y < 0 || box.y + box.height > window.height)
+    throw new Error(`it goes from ${box.y} to ${box.y + box.height}, out of the window`);
+  const found = [];
+  for (const { at, text, inside, ...mark } of marks) {
+    const around = await Promise.all([at(tab)].flat().map((target) => boxOf(target, text)));
+    found.push({ ...mark, rect: union(around), inside: inside && (await boxOf(inside(tab))) });
+  }
+  const list = await tab.evaluateHandle(
+    (all) => all,
+    await Promise.all(targets.map((target) => target.elementHandle())),
+  );
+  const seen = await list.evaluate(readPage);
   // Drawn anew as a whole: what was drawn in parts, as it loaded, can be half a pixel off.
   await tab.evaluate(() => {
     document.documentElement.style.display = "none";
     void document.body.offsetHeight;
     document.documentElement.style.display = "";
   });
+  // With the shadow of a dialog, as far as the window goes.
+  const left = Math.min(SHADOW, box.x);
+  const top = Math.min(SHADOW, box.y);
+  const clip = {
+    x: box.x - left,
+    y: box.y - top,
+    width: Math.min(window.width, box.x + box.width + SHADOW) - box.x + left,
+    height: Math.min(window.height, box.y + box.height + SHADOW) - box.y + top,
+  };
   const png = await tab.screenshot({ clip });
-  await tab.evaluate(() => document.querySelector("#marks")?.remove());
-  return { png, width: clip.width, height: clip.height };
+  // The next step needs the whole page.
+  await list.evaluate((all) => {
+    for (const each of [document.body, ...all]) each.style.visibility = "";
+  });
+  return { png, box, clip, marks: found, ...seen };
+}
+
+/** Puts the parts of the page on a sheet with a margin, and draws the marks there. */
+async function onSheet(tab, shots, { picture, form, columns, margins, mode }) {
+  const cell = form.width / columns;
+  const images = [];
+  const placed = [];
+  let y = margins.top;
+  for (let row = 0; row < shots.length; row += columns) {
+    const inRow = shots.slice(row, row + columns);
+    for (const [column, { png, box, clip, marks, covered, frames }] of inRow.entries()) {
+      // What is narrower stands in the middle.
+      const spare = cell - margins.left - margins.right - box.width;
+      // Where no number stands at the side, a menu may use the margin.
+      const isTight = margins.numbered || spare < 4 - margins.left - margins.right;
+      if (spare < -1 && isTight)
+        throw new Error(`${box.width} px are ${-spare} px too wide for the picture`);
+      const to = { x: Math.round(column * cell + margins.left + spare / 2), y };
+      const moved = (rect) => ({ ...rect, x: rect.x - box.x + to.x, y: rect.y - box.y + to.y });
+      const place = { ...to, width: box.width, height: box.height };
+      const at = `left:${to.x + clip.x - box.x}px;top:${to.y + clip.y - box.y}px`;
+      images.push(
+        `<img style="${at}" width="${clip.width}" height="${clip.height}" ` +
+          `src="data:image/png;base64,${png.toString("base64")}" />`,
+      );
+      // The screen of a phone has no frame of its own.
+      if (picture.dialog && form.key === "phone")
+        images.push(
+          `<i style="left:${to.x}px;top:${to.y}px;width:${box.width}px;height:${box.height}px"></i>`,
+        );
+      if (picture.steps) {
+        const [step] = layOut({
+          marks: [{ from: "left", rect: { ...place, height: Math.min(36, box.height) } }],
+          box: place,
+          covered: [],
+          frames: [],
+          form: form.key,
+        });
+        placed.push({ ...step, number: row + column + 1, line: [step, step] });
+      } else {
+        const onIt = {
+          box: place,
+          marks: marks.map((mark) => ({
+            ...mark,
+            rect: moved(mark.rect),
+            inside: mark.inside && moved(mark.inside),
+          })),
+          covered: covered.map((each) => ({ ...each, rect: moved(each.rect) })),
+          frames: frames.map(moved),
+          form: form.key,
+        };
+        placed.push(...layOut(onIt));
+      }
+    }
+    y += Math.max(...inRow.map(({ box }) => box.height)) + margins.bottom;
+    if (row + columns < shots.length) y += margins.top / 2;
+  }
+  const size = { width: form.width, height: Math.ceil(y) };
+  await tab.setViewportSize(size);
+  await tab.evaluate(
+    (html) => {
+      document.body.innerHTML = html;
+      return Promise.all([...document.images].map((image) => image.decode()));
+    },
+    `<style>
+      body { visibility: visible !important; background: Canvas; overflow: hidden }
+      img, i { position: absolute; max-width: none }
+      i { border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); border-radius: 12px }
+    </style>${images.join("")}${svgOf(placed, size, mode !== "")}`,
+  );
+  return { png: await tab.screenshot({ clip: { x: 0, y: 0, ...size } }), ...size };
+}
+
+/** A browser writes its date inputs as its system does. Here they are always those of the United States. */
+async function sameDates(tab) {
+  const devtools = await tab.context().newCDPSession(tab);
+  const { root } = await devtools.send("DOM.getDocument", { depth: -1, pierce: true });
+  const inputs = [];
+  const walk = (node) => {
+    if (node.attributes?.includes("-webkit-datetime-edit-fields-wrapper"))
+      inputs.push(node.backendNodeId);
+    for (const child of [...(node.shadowRoots ?? []), ...(node.children ?? [])]) walk(child);
+  };
+  walk(root);
+  function write() {
+    const wrapper = this;
+    const [year, month, day, hours, minutes] = wrapper.getRootNode().host.value.split(/[-T:]/);
+    if (!year) return;
+    const part = (name, text) => {
+      const field = [...wrapper.children].find(
+        (each) => each.getAttribute("pseudo") === `-webkit-datetime-edit-${name}-field`,
+      );
+      field.textContent = text;
+      return field;
+    };
+    const parts = [part("month", month), "/", part("day", day), "/", part("year", year)];
+    if (hours) {
+      const hour = String(hours % 12 || 12).padStart(2, "0");
+      const half = hours < 12 ? "AM" : "PM";
+      parts.push(",\u00a0", part("hour", hour), ":", part("minute", minutes), `\u00a0${half}`);
+    }
+    wrapper.replaceChildren(...parts);
+  }
+  for (const backendNodeId of inputs) {
+    const { object } = await devtools.send("DOM.resolveNode", { backendNodeId });
+    const { exceptionDetails: problem } = await devtools.send("Runtime.callFunctionOn", {
+      objectId: object.objectId,
+      functionDeclaration: write.toString(),
+    });
+    if (problem) throw new Error(`date input: ${problem.exception?.description}`);
+  }
+  await devtools.detach();
 }
 
 /** Where an element is; with `text` its text alone. */
@@ -248,8 +370,17 @@ async function boxOf(target, text) {
   }
   const box = text
     ? await target.evaluate((element) => {
+        const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const isText = () => texts.currentNode.nodeType === 3 && texts.currentNode.data.trim();
         const range = document.createRange();
-        range.selectNodeContents(element);
+        range.setStart(element, element.childNodes.length);
+        let isFirst = true;
+        while (texts.nextNode())
+          if (isText()) {
+            if (isFirst) range.setStart(texts.currentNode, 0);
+            range.setEndAfter(texts.currentNode);
+            isFirst = false;
+          }
         return range.getBoundingClientRect().toJSON();
       })
     : await target.boundingBox();
@@ -263,25 +394,6 @@ function union(boxes) {
   const right = Math.max(...boxes.map((box) => box.x + box.width));
   const bottom = Math.max(...boxes.map((box) => box.y + box.height));
   return { x, y, width: right - x, height: bottom - y };
-}
-
-/** The steps, each beside its number. */
-async function compose(tab, shots, form, columns) {
-  const steps = shots.map(
-    ({ png, width, height }, index) =>
-      `<div class="step"><b class="mark">${index + 1}</b><img width="${width}" height="${height}" ` +
-      `src="data:image/png;base64,${png.toString("base64")}" /></div>`,
-  );
-  await tab.evaluate(
-    ([html, style]) => {
-      document.body.innerHTML = `<div id="steps" style="${style}">${html}</div>`;
-      return Promise.all([...document.images].map((image) => image.decode()));
-    },
-    [steps.join(""), `width:${form.width}px;grid-template-columns:repeat(${columns},1fr)`],
-  );
-  const height = Math.ceil((await boxOf(tab.locator("#steps"))).height);
-  const clip = { x: 0, y: 0, width: form.width, height };
-  return { png: await tab.screenshot({ clip }), width: form.width, height };
 }
 
 // ── Files ───────────────────────────────────────────────────

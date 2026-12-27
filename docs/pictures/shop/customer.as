@@ -3,6 +3,7 @@
 @db.http.path '/api/customers'
 export interface Customer {
     @meta.id
+    @meta.label 'No.'
     id: number
 
     @meta.label 'Name'

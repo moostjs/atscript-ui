@@ -145,22 +145,22 @@ Sorting goes by the stored number. It makes sense within one currency only.
 
 ## The dialog of a column {#dialog}
 
-It has the same conditions in words, one below the other. F4 in the input opens it too:
+It is for a long list to choose from, and for several conditions at once. F4 in the input opens it too:
 
 ::: picture
-![The filter dialog of the column Total with two conditions: between 100 and 250, and greater or equal 500.](/pictures/filter-dialog.webp)
+![The filter dialog of the column Customer with the tabs Values and Conditions. In the list of customers two are ticked, and below the list stand their names.](/pictures/filter-dialog.webp)
 
-All orders from 100 to 250, and those from 500 on.
+Two customers, chosen from the list.
 
-1. **The kind of condition**, with its value beside it.
-2. **Remove** the condition.
-3. **One more condition.** One of them [is enough](#combination-rules).
-4. **What is set**, as it can be typed in the bar.
+1. **"Values"** is there if the column has [values to choose from](./filter-pickers).
+2. **The search** in the list.
+3. **A tick** takes an entry. A row that has [one of them](#combination-rules) is found.
+4. **What is set**, from both tabs. An × removes it.
 5. **"Apply"** filters the table. Until then nothing changes.
 
 :::
 
-A column with [values to choose from](./filter-pickers) has the list of them as the first tab, and [a date](./date-filters) a calendar.
+The tab "Conditions" has what can be [typed in the input](#what-a-user-can-type) in words, one below the other: "between" with two values, "is empty", "begins with". A column without values to choose from has only this one, and there [a date](./date-filters) has a calendar.
 
 ## How conditions combine {#combination-rules}
 

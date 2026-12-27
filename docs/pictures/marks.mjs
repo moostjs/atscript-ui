@@ -1,103 +1,206 @@
-// The marks of all pictures: a number in a circle, on the edge of a box around the element. The legend
-// of the docs has the same circles (`.vitepress/theme/picture.css`).
+// The marks of all pictures. They are not drawn into the page: the part of the page lies on a sheet with a
+// margin, and the numbers stand in it, in one line on each side. A thin line leads to what a number means.
+// The legend of the docs has the same circles (`.vitepress/theme/picture.css`).
 
-/** In the colors of the docs site. */
-export const STYLE = `
-  :root { --mark: #471aec; --mark-text: #fff; --mark-ring: #fff }
-  :root.dark { --mark: #ae99fc; --mark-text: #15102b; --mark-ring: #17171b }
-  #marks { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none }
-  #marks i { position: absolute; border: 2px solid var(--mark); border-radius: 8px }
-  .mark {
-    display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
-    background: var(--mark); color: var(--mark-text); box-shadow: 0 0 0 2px var(--mark-ring);
-    font: 600 13px/1 Inter, sans-serif;
-  }
-  #marks .mark { position: absolute; translate: -50% -50% }
-#steps { display: grid; gap: 0 }
-  #steps .step { display: grid; grid-template-columns: 22px auto; gap: 12px; padding: 16px }
-  #steps .step .mark { margin-top: 7px }
-`;
+/** Half of a circle, the room for a line beside it, and the edge of the sheet. */
+const SIZES = { wide: { r: 11, gap: 14, edge: 8 }, phone: { r: 10, gap: 9, edge: 3 } };
+/** A line ends this far from its element. */
+const AWAY = 3;
+/** Around an area. */
+const AROUND = 4;
+/** The shadow of a dialog. */
+export const SHADOW = 14;
+
+/** The room at each side: for a line of numbers, or a small one. */
+export function marginsOf(marks, form) {
+  const { r, gap, edge } = SIZES[form];
+  const isNumbered = (name) =>
+    marks.some((mark) => mark.from === name && mark.distance === undefined && !mark.inside);
+  const side = (name, free) => (isNumbered(name) ? edge + 2 * r + gap : free);
+  const free = form === "wide" ? 20 : 8;
+  return {
+    left: side("left", free),
+    right: side("right", free),
+    top: side("top", 16),
+    bottom: side("bottom", 16),
+    numbered: isNumbered("left") || isNumbered("right"),
+  };
+}
 
 /**
- * Runs in the page. Draws the marks, and gives back a text when one would cover something.
- * `place` is where on the box the number stands: `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`, with
- * `shift` moved along that edge in px. `alone` leaves the box out, where the element has a frame already.
- * What stands around `inside`, the part that the picture is about, is painted over.
+ * Where numbers and lines go, in px of the sheet. `box`: the part of the page on it, `marks` with `rect`, both
+ * already there. `covered`: texts and icons, `frames`: buttons and inputs. Ends with an error when a number
+ * or a line would lie on one of them.
  */
-export function drawMarks({ marks, clip, inside, popup }) {
-  const layer = document.createElement("div");
-  layer.id = "marks";
-  document.body.append(layer);
-  if (inside) {
-    const around = document.createElement("div");
-    // A popup has its shadow around it: only what stands above goes.
-    around.style.cssText = popup
-      ? `position:absolute;left:0;top:0;width:100%;height:${inside.y}px;background:Canvas`
-      : `position:absolute;left:${inside.x}px;top:${inside.y}px;width:${inside.width}px;` +
-        `height:${inside.height}px;box-shadow:0 0 0 1000px Canvas`;
-    layer.append(around);
+export function layOut({ marks, box, covered, frames, form }) {
+  const { r, gap } = SIZES[form];
+  const placed = marks.map((mark, index) => {
+    const { from, distance, inside, area, bracket, arrow, shift = 0 } = mark;
+    const isAcross = from === "left" || from === "right";
+    const sign = from === "left" || from === "top" ? -1 : 1;
+    const rect = area ? grown(mark.rect, AROUND) : mark.rect;
+    const [start, size, middle] = isAcross
+      ? ["x", "width", rect.y + rect.height / 2]
+      : ["y", "height", rect.x + rect.width / 2];
+    const edge = (of) => of[start] + (sign < 0 ? 0 : of[size]);
+    const end = edge(rect) + sign * (area ? 0 : bracket ? AWAY + 5 : AWAY);
+    const center = inside
+      ? edge(inside) - sign * (gap + r)
+      : distance === undefined
+        ? edge(box) + sign * (gap + r)
+        : edge(rect) + sign * (distance + r);
+    const point = (along) =>
+      isAcross ? { x: along, y: middle + shift } : { x: middle + shift, y: along };
+    return {
+      number: index + 1,
+      ...point(center),
+      r,
+      line: [point(center - sign * r), point(end)],
+      arrow: arrow && { isAcross, sign },
+      frame: area && rect,
+      bracket: bracket && bracketOf(rect, end, isAcross, sign),
+    };
+  });
+  for (const one of placed) check(one, placed, covered, frames);
+  return placed;
+}
+
+/** Four points: a line along the element, with two short ends that point to it. */
+function bracketOf({ x, y, width, height }, at, isAcross, sign) {
+  const back = at - sign * 4;
+  const [from, to] = isAcross ? [y + 3, y + height - 3] : [x + 3, x + width - 3];
+  const points = [
+    [back, from],
+    [at, from],
+    [at, to],
+    [back, to],
+  ];
+  return points.map(([a, b]) => (isAcross ? { x: a, y: b } : { x: b, y: a }));
+}
+
+function check(one, placed, covered, frames) {
+  const others = placed.filter((two) => two !== one);
+  const on = covered.find(({ rect }) => distanceTo(rect, one) < one.r + 1);
+  if (on) throw new Error(`number ${one.number} covers ${on.what}: give it another place`);
+  if (frames.some((rect) => distanceTo(rect, one) < one.r + 1 && !holds(rect, one)))
+    throw new Error(`number ${one.number} lies on the edge of a button or an input`);
+  const close = others.find((two) => Math.hypot(two.x - one.x, two.y - one.y) < 2 * one.r + 2);
+  if (close) throw new Error(`numbers ${one.number} and ${close.number} are too close`);
+  const lines = [one.line, ...(one.frame ? edgesOf(one.frame) : [])];
+  if (one.bracket) lines.push(one.bracket.slice(1, 3));
+  for (const [a, b] of lines) {
+    const strip = {
+      x: Math.min(a.x, b.x) - 1.5,
+      y: Math.min(a.y, b.y) - 1.5,
+      width: Math.abs(a.x - b.x) + 3,
+      height: Math.abs(a.y - b.y) + 3,
+    };
+    const text = covered.find(({ rect }) => overlap(rect, strip));
+    if (text) throw new Error(`the line of number ${one.number} crosses ${text.what}`);
+    const circle = others.find((two) => distanceTo(strip, two) < two.r);
+    if (circle) throw new Error(`the line of number ${one.number} crosses number ${circle.number}`);
   }
-  const texts = [];
+}
+
+const grown = ({ x, y, width, height }, by) => ({
+  x: x - by,
+  y: y - by,
+  width: width + 2 * by,
+  height: height + 2 * by,
+});
+const distanceTo = (rect, { x, y }) =>
+  Math.hypot(
+    x - Math.max(rect.x, Math.min(x, rect.x + rect.width)),
+    y - Math.max(rect.y, Math.min(y, rect.y + rect.height)),
+  );
+const holds = (rect, { x, y, r }) =>
+  x - r > rect.x && x + r < rect.x + rect.width && y - r > rect.y && y + r < rect.y + rect.height;
+const overlap = (a, b) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+function edgesOf({ x, y, width, height }) {
+  const corners = [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + height },
+    { x, y: y + height },
+  ];
+  return corners.map((corner, index) => [corner, corners[(index + 1) % 4]]);
+}
+
+/** The marks as they are drawn, in the colors of the docs site. */
+export function svgOf(placed, { width, height }, isDark) {
+  const [color, text] = isDark ? ["#ae99fc", "#15102b"] : ["#471aec", "#fff"];
+  const stroke = `fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
+  const parts = placed.map(({ number, x, y, r, line: [a, b], arrow, frame, bracket }) => {
+    const path = [`M${a.x} ${a.y}L${b.x} ${b.y}`];
+    if (arrow) {
+      const back = arrow.sign * 5;
+      path.push(
+        arrow.isAcross
+          ? `M${b.x + back} ${b.y - 4}L${b.x} ${b.y}L${b.x + back} ${b.y + 4}`
+          : `M${b.x - 4} ${b.y + back}L${b.x} ${b.y}L${b.x + 4} ${b.y + back}`,
+      );
+    }
+    if (bracket) path.push(`M${bracket.map(({ x, y }) => `${x} ${y}`).join("L")}`);
+    const around = frame
+      ? `<rect x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" rx="7" ${stroke}/>`
+      : "";
+    return (
+      `<path d="${path.join("")}" ${stroke}/>${around}<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>` +
+      `<text x="${x}" y="${y}" dy=".36em" text-anchor="middle" fill="${text}" font-family="Inter" ` +
+      `font-weight="600" font-size="13">${number}</text>`
+    );
+  });
+  return `<svg width="${width}" height="${height}" style="position:absolute;inset:0">${parts.join("")}</svg>`;
+}
+
+/**
+ * Runs in the page. Hides what is not a part of the picture, and gives back where the texts, icons, buttons and
+ * inputs are that one can see.
+ */
+export function readPage(targets) {
+  document.body.style.visibility = "hidden";
+  for (const target of targets) target.style.visibility = "visible";
+  const isSeen = (x, y, own) => {
+    const on = document.elementFromPoint(x, y);
+    return on && own.contains(on);
+  };
+  const covered = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (!node.textContent.trim() || layer.contains(node)) continue;
+    const text = node.textContent.trim();
+    if (!text) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    for (const rect of range.getClientRects())
-      if (rect.width > 1) texts.push({ rect, node, text: node.textContent.trim() });
+    // In pieces: of a text behind a dialog one part can be seen.
+    for (const { x, y, width, height } of range.getClientRects())
+      for (let at = x; width > 1 && at < x + width; at += 12) {
+        const part = Math.min(12, x + width - at);
+        if (isSeen(at + part / 2, y + height / 2, node.parentElement))
+          covered.push({
+            what: `"${text.slice(0, 40)}"`,
+            rect: { x: at, y: y + 3, width: part, height: height - 6 },
+          });
+      }
   }
-  // Icons too.
-  for (const node of document.querySelectorAll("svg, [class*='i-as-']")) {
-    const { x, y, width, height } = node.getBoundingClientRect();
-    if (width > 1 && !layer.contains(node))
-      texts.push({ rect: new DOMRect(x + 2, y + 2, width - 4, height - 4), node, text: "an icon" });
+  for (const icon of document.querySelectorAll("svg, [class*='i-as-']")) {
+    const { x, y, width, height } = icon.getBoundingClientRect();
+    if (width > 1 && isSeen(x + width / 2, y + height / 2, icon.parentElement))
+      covered.push({
+        what: "an icon",
+        rect: { x: x + 1, y: y + 1, width: width - 2, height: height - 2 },
+      });
   }
-  for (const { number, box, place = "nw", box: around, outline = 3, shift = 0, alone } of marks) {
-    const x = around.x - outline;
-    const y = around.y - outline;
-    const width = around.width + 2 * outline;
-    const height = around.height + 2 * outline;
-    if (!alone) {
-      const frame = document.createElement("i");
-      frame.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
-      layer.append(frame);
-    }
-    const isSide = place === "e" || place === "w";
-    const at = {
-      x:
-        x +
-        (place.includes("w") ? 0 : place.includes("e") ? width : width / 2) +
-        (isSide ? 0 : shift),
-      y:
-        y +
-        (place.includes("n") ? 0 : place.includes("s") ? height : height / 2) +
-        (isSide ? shift : 0),
-    };
-    const badge = document.createElement("b");
-    badge.className = "mark";
-    badge.textContent = number;
-    badge.style.cssText = `left:${at.x}px;top:${at.y}px`;
-    layer.append(badge);
-    const reach = 11;
-    if (
-      at.x - reach < clip.x ||
-      at.x + reach > clip.x + clip.width ||
-      at.y - reach < clip.y ||
-      at.y + reach > clip.y + clip.height
-    )
-      return `mark ${number} does not fit into the picture (${JSON.stringify(box)})`;
-    const covered = texts.find(({ rect, node }) => {
-      const near = {
-        x: Math.max(rect.left, Math.min(at.x, rect.right)),
-        y: Math.max(rect.top + 2, Math.min(at.y, rect.bottom - 2)),
-      };
-      if (Math.hypot(near.x - at.x, near.y - at.y) >= 11) return false;
-      const on = document.elementsFromPoint(near.x, near.y).find((el) => !layer.contains(el));
-      const own = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-      return on && own.contains(on);
-    });
-    if (covered)
-      return `mark ${number} covers "${covered.text.slice(0, 40)}": give it another place`;
+  const frames = [];
+  for (const each of document.querySelectorAll("button, input, select, textarea")) {
+    const { x, y, width, height } = each.getBoundingClientRect();
+    if (width <= 1 || !isSeen(x + width / 2, y + height / 2, each)) continue;
+    if (parseFloat(getComputedStyle(each).borderTopWidth) > 0) frames.push({ x, y, width, height });
+    if (each.value && each.matches("input:not([type=checkbox], [type=radio]), textarea"))
+      covered.push({
+        what: `"${each.value}"`,
+        rect: { x: x + 8, y: y + 8, width: 7 * each.value.length, height: 14 },
+      });
   }
-  return undefined;
+  return { covered, frames };
 }
