@@ -14,7 +14,16 @@ import {
   pillByLabel,
   setTextSize,
 } from "../helpers";
-import { chartOf, chosen, gotoSales, kpis, openPanel, points, totalsButton } from "./sales-page";
+import {
+  chartOf,
+  chosen,
+  gotoSales,
+  kpi,
+  kpis,
+  openPanel,
+  points,
+  totalsButton,
+} from "./sales-page";
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
 
@@ -122,6 +131,9 @@ for (const [name, options] of Object.entries(SCREENS)) {
       await gotoSales(page);
       await setTextSize(page, 16);
       await expect(kpis(page).locator(".as-kpi-amount-text")).toHaveCount(4);
+      for (const name of ["Revenue", "Sales"]) {
+        expect(await isCut(kpi(page, name).locator(".as-kpi-name")), name).toBe(false);
+      }
       await expect(points(chartOf(page, "month"))).not.toHaveCount(0);
       expect(await misfits(page)).toEqual([]);
       await fits(page, await openPanel(page, totalsButton(page)), "the panel");

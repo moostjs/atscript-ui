@@ -60,10 +60,11 @@ export const asKpisShortcuts = defineShortcuts({
     "focus-visible:": "outline-2 [outline-style:solid] outline-primary-500 outline-offset-2",
   },
   "as-kpi-label": "flex items-baseline justify-between gap-$s min-w-0 text-body",
-  // It leaves room for "EUR". "all currencies" gives way to it.
-  "as-kpi-name":
-    "shrink-0 max-w-full [&:not(:last-child)]:max-w-[calc(100%_-_3.2em)] truncate font-500",
-  "as-kpi-ref": "min-w-0 truncate text-callout text-current/70",
+  "as-kpi-name": "min-w-0 truncate font-500",
+  // "all currencies" gives way to the name, "EUR" does not. The factor is so high because the name
+  // shows "…" as soon as it shrinks by a part of a pixel.
+  "as-kpi-ref":
+    "[flex-shrink:1000000] min-w-[2.1em] truncate text-end text-callout text-current/70",
   // A long number gets smaller before it is cut: `--as-kpi-chars` is the length of its text.
   "as-kpi-amount": "flex items-center [container-type:inline-size] h-[2.8em]",
   "as-kpi-amount-text":
