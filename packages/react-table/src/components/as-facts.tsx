@@ -34,10 +34,12 @@ export function AsFacts({
   const shown = useAsFacts(facts ? undefined : type, row, fields);
   return (
     <dl {...attributes} className={cx("as-facts", className)} aria-busy={loading || undefined}>
-      {(facts ?? shown).map(({ path, label, text }) => (
+      {(facts ?? shown).map(({ path, label, text, isNumber }) => (
         <Fragment key={path}>
           <dt className="as-facts-label">{label}</dt>
-          <dd className="as-facts-value">{valueOf(text, loading)}</dd>
+          <dd className={cx("as-facts-value", isNumber && "as-facts-number")}>
+            {valueOf(text, loading)}
+          </dd>
         </Fragment>
       ))}
     </dl>

@@ -26,7 +26,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // Counter pill — small rounded chip showing `<owned>/<limit>`. Soft
   // layer-2 fill so it reads as a subtle status pill, not a button.
   "as-preset-dialog-counter":
-    "inline-flex items-center px-$s py-$xxs rounded-r2 layer-2 text-callout text-current/65 font-mono whitespace-nowrap",
+    "inline-flex items-center px-$s py-$xxs rounded-r2 layer-2 text-callout text-current/65 as-digits whitespace-nowrap",
   "as-preset-dialog-close": {
     "": "ml-auto scope-neutral c8-flat btn btn-square h-fingertip-s rounded-base",
     [whenHover]: "layer-2",

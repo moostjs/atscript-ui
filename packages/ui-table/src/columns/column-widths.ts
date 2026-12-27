@@ -17,8 +17,8 @@ export const MAX_DEFAULT_COLUMN_WIDTH_EM = 24.6;
 const MIN_WIDTH = 4.9;
 
 /**
- * Room for one character of a cell or a header, in `em`: that of a digit of the monospaced numbers
- * (0.6 to 0.62), and more than most letters need.
+ * Room for one character of a cell or a header, in `em`: that of a digit in most fonts for
+ * screens and in the monospaced ones (0.55 to 0.63), and more than most letters need.
  *
  * @internal Shared with the export.
  */

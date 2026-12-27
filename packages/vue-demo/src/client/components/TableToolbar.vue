@@ -62,6 +62,7 @@ const closeFocusCount = ref(0);
 const keepFocusOnOpen = ref(false);
 const keepFocusOnClose = ref(false);
 const customOverflowBody = ref(false);
+const builtInTrigger = ref(false);
 const closeOnFilterDialog = ref(false);
 
 function onOverflowOpenAutoFocus(event: Event) {
@@ -189,7 +190,7 @@ watch(
         @overflow-open-auto-focus="onOverflowOpenAutoFocus"
         @overflow-close-auto-focus="onOverflowCloseAutoFocus"
       >
-        <template #overflow-trigger="{ activeCount, open }">
+        <template v-if="!builtInTrigger" #overflow-trigger="{ activeCount, open }">
           <button
             type="button"
             class="as-page-toolbar-btn demo-more-filters"
@@ -242,6 +243,10 @@ watch(
       <label class="flex items-center gap-$xs">
         <input v-model="customOverflowBody" type="checkbox" class="demo-custom-overflow" />
         Custom popover body
+      </label>
+      <label class="flex items-center gap-$xs">
+        <input v-model="builtInTrigger" type="checkbox" class="demo-built-in-trigger" />
+        Built-in button
       </label>
       <label class="flex items-center gap-$xs">
         <input v-model="closeOnFilterDialog" type="checkbox" class="demo-close-on-dialog" />

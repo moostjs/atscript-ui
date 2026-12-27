@@ -39,19 +39,21 @@ export function TablePagination() {
     <div className="table-pagination">
       <label className="flex items-center gap-$xs text-callout text-current/60">
         <span>Rows per page</span>
-        <select
-          className="i8-filled h-fingertip-s px-$xs rounded-base border-1 layer-0 cursor-pointer"
-          value={itemsPerPage}
-          onChange={(event) =>
-            table.set({ pagination: { page: 1, itemsPerPage: Number(event.target.value) } })
-          }
-        >
-          {[10, 25, 50, 100].map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+        <span className="table-pagination-select">
+          <select
+            value={itemsPerPage}
+            onChange={(event) =>
+              table.set({ pagination: { page: 1, itemsPerPage: Number(event.target.value) } })
+            }
+          >
+            {[10, 25, 50, 100].map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+          <span className="as-select-caret i-as-chevron-down" aria-hidden="true" />
+        </span>
       </label>
       <nav>
         <div className="table-pagination-list">

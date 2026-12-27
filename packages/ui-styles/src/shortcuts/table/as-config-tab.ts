@@ -25,18 +25,18 @@ export const asConfigTabShortcuts = defineShortcuts({
 
   "as-config-tab-summary": "flex flex-col gap-[0.15em] px-$l py-$s border-t-1 flex-shrink-0",
   "as-config-tab-summary-count": "text-callout text-current font-500",
-  "as-config-tab-summary-count-num": "font-600",
+  "as-config-tab-summary-count-num": "as-digits font-600",
   "as-config-tab-summary-hint": "as-description",
 
   "as-config-tab-content": "flex flex-col flex-1 min-h-0 [&[hidden]]:hidden",
 
   "as-config-tab-count": {
-    "": "inline-flex items-center justify-center min-w-[1.55em] h-[1.55em] px-$xs rounded-full layer-2 text-callout text-current/70 font-500 leading-none",
+    "": "inline-flex items-center justify-center min-w-[1.55em] h-[1.55em] px-$xs rounded-full layer-2 text-callout text-current/70 as-digits font-500 leading-none",
   },
   "as-config-tab-count-active": "bg-current-hl/10 text-current-hl",
 
   "as-config-field-count": {
-    "": "scope-primary inline-flex items-center justify-center min-w-[1.55em] h-[1.55em] px-$xs rounded-full bg-current-hl/10 text-current-hl text-callout font-500 leading-none flex-shrink-0",
+    "": "scope-primary inline-flex items-center justify-center min-w-[1.55em] h-[1.55em] px-$xs rounded-full bg-current-hl/10 text-current-hl text-callout as-digits font-500 leading-none flex-shrink-0",
   },
   // Badge marking a client-owned (`:display-columns`) column in the columns tab.
   "as-config-field-hint": {

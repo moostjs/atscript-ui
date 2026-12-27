@@ -15,6 +15,7 @@ const FOR_APPS = /^as-(page|fpill)(-|$)/;
 const NOT_IN_LIST = new Set([
   // Parts that other shortcuts are made of.
   "as-description",
+  "as-digits",
   "as-overlay",
   "as-overlay-icon",
   "as-hit-area",

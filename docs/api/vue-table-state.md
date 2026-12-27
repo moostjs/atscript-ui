@@ -1241,7 +1241,7 @@ function useAsFacts(
 ): ComputedRef<readonly Fact[]>;
 ```
 
-What [`<AsFacts>`](/tables/quick-view#as-facts) shows, for markup of your own: each [`Fact`](/api/ui-table#recordfacts) has `path`, `label` and `text`. Without `fields`, those with `@ui.dict.attr`. It works outside of a table, too.
+What [`<AsFacts>`](/tables/quick-view#as-facts) shows, for markup of your own: each [`Fact`](/api/ui-table#recordfacts) has `path`, `label`, `text`, and `isNumber` where it is a number. Without `fields`, those with `@ui.dict.attr`. It works outside of a table, too.
 
 ### `useAsQuickViewName()` {#useasquickviewname}
 

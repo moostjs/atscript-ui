@@ -71,6 +71,14 @@ Set them on any element around the component:
 | `--as-inset`          | `0px`   | how far the lines between sections reach out, to the edge of a padded card |
 | `--v-fingertip…`      |         | heights: [theming.md](theming.md#tap-targets-on-touch-screens)             |
 
+## The font of numbers
+
+All numbers and amounts (cells, totals, key figures, charts, number fields, counts) are built on one shortcut, `as-digits`: the font of the page, digits of one width.
+
+- **Another font**, with UnoCSS or the pre-built stylesheet: `:root { --as-digits-font: ui-monospace, Menlo, Consolas, monospace; }`.
+- **More than the font** (UnoCSS only): `"as-digits": "font-mono tracking-tight"` in the map of changes. Bold totals stay bold; `!font-400` makes them light too.
+- Numbers in own markup: class `as-digits`. Never set the font per cell or per component.
+
 ## Own markup
 
 With UnoCSS only. These follow the theme and dark mode; colors, pixels and `grey-200` of your own do not.

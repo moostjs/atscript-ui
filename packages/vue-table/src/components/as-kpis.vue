@@ -83,22 +83,24 @@ const attrsOf = (kpi: Kpi) =>
         <template v-if="period"> <b>{{ period.text }}</b> {{ said }} </template>
       </p>
       <template v-for="{ key, label, refs, ref: shown, isList, set } of switches" :key="key">
-        <select
-          v-if="isList"
-          class="as-segment-select"
-          :aria-label="label"
-          :value="shown"
-          @change="set(($event.target as HTMLSelectElement).value)"
-        >
-          <option
-            v-for="{ value, text, isDisabled } of refs"
-            :key="value"
-            :value="value"
-            :disabled="isDisabled"
+        <span v-if="isList" class="as-segment-select-wrap">
+          <select
+            class="as-segment-select"
+            :aria-label="label"
+            :value="shown"
+            @change="set(($event.target as HTMLSelectElement).value)"
           >
-            {{ text }}
-          </option>
-        </select>
+            <option
+              v-for="{ value, text, isDisabled } of refs"
+              :key="value"
+              :value="value"
+              :disabled="isDisabled"
+            >
+              {{ text }}
+            </option>
+          </select>
+          <span class="as-select-caret i-as-chevron-down" aria-hidden="true" />
+        </span>
         <span v-else class="as-segment" role="group" :aria-label="label">
           <button
             v-for="{ value, text, isDisabled } of refs"

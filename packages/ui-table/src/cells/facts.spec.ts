@@ -11,7 +11,7 @@ describe("recordFacts", () => {
     const paths = ["status", "amount", "note", "nothing"];
     expect(recordFacts(FvInvoice, paths, row, { locale: "en-GB" })).toEqual([
       { path: "status", label: "Status", text: "To be paid" },
-      { path: "amount", label: "Amount", text: "€1,234.56" },
+      { path: "amount", label: "Amount", text: "€1,234.56", isNumber: true },
       { path: "note", label: "Note", text: "" },
     ]);
   });

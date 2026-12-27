@@ -54,7 +54,7 @@ export function AsVariantPicker({
         title={t("UI_FORM_SWITCH_TYPE", { type: name })}
         onClick={toggle}
       >
-        {name || t("UI_FORM_SWITCH")}
+        <span className="as-variant-trigger-text">{name || t("UI_FORM_SWITCH")}</span>
         <span className="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true" />
       </button>
       {isOpen && (

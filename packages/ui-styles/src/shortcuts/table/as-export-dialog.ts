@@ -113,7 +113,7 @@ export const asExportDialogShortcuts = defineShortcuts({
     "[tbody_&]:": "w-[2.8em]",
   },
   "as-export-dialog-cell": "tabular-nums",
-  "as-export-dialog-cell-number": "[.as-export-dialog-grid_td&]:text-right",
+  "as-export-dialog-cell-number": "as-digits [.as-export-dialog-grid_td&]:text-right",
   "as-export-dialog-cell-more": "text-current/70",
   "as-export-dialog-tabs": `flex gap-$xs px-$s layer-1 border-t-1 overflow-x-auto ${scrollbarHidden}`,
   "as-export-dialog-tab": {

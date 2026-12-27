@@ -133,18 +133,21 @@ function Switch({ of: { label, refs, ref: shown, isList, set } }: { of: KpiSwitc
   const { t } = useAsLocale();
   if (isList) {
     return (
-      <select
-        className="as-segment-select"
-        aria-label={label}
-        value={shown ?? ""}
-        onChange={(event) => set(event.target.value)}
-      >
-        {refs.map(({ value, text, isDisabled }) => (
-          <option key={value} value={value} disabled={isDisabled}>
-            {text}
-          </option>
-        ))}
-      </select>
+      <span className="as-segment-select-wrap">
+        <select
+          className="as-segment-select"
+          aria-label={label}
+          value={shown ?? ""}
+          onChange={(event) => set(event.target.value)}
+        >
+          {refs.map(({ value, text, isDisabled }) => (
+            <option key={value} value={value} disabled={isDisabled}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <span className="as-select-caret i-as-chevron-down" aria-hidden="true" />
+      </span>
     );
   }
   return (

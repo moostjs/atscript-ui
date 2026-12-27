@@ -8,6 +8,8 @@ export interface Fact {
   label: string;
   /** `""` for an empty value; `undefined` while the record is not there. */
   text: string | undefined;
+  /** A number, or an amount: `<AsFacts>` writes it as the cells of a table (`as-digits`). */
+  isNumber?: true;
 }
 
 /**
@@ -32,6 +34,7 @@ export function recordFacts(
       // The server translated the names it served.
       label: isServedType(type) ? label : t(label),
       text: row ? formatFieldValue(type, path, row, options) : undefined,
+      ...(field.column.type === "number" && { isNumber: true as const }),
     });
   }
   return facts;

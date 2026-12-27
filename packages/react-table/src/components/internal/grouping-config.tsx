@@ -43,18 +43,21 @@ function Sort({ id, sort }: { id: string; sort: AsGroupingSort }) {
         {t("UI_GROUP_SORT_GROUPS_BY")}
       </label>
       <span className="as-grouping-config-sort-choice">
-        <select
-          id={id}
-          className="as-grouping-config-sort-select"
-          value={sort.by}
-          onChange={(event) => sort.set(event.target.value)}
-        >
-          {sort.choices.map(({ value, label, reason }) => (
-            <option key={value} value={value} disabled={!!reason} title={reason}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <span className="as-select-wrap">
+          <select
+            id={id}
+            className="as-grouping-config-sort-select"
+            value={sort.by}
+            onChange={(event) => sort.set(event.target.value)}
+          >
+            {sort.choices.map(({ value, label, reason }) => (
+              <option key={value} value={value} disabled={!!reason} title={reason}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <span className="as-select-caret i-as-chevron-down" aria-hidden="true" />
+        </span>
         <button
           type="button"
           className="as-chosen-list-btn"

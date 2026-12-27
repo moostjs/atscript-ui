@@ -94,7 +94,7 @@ export const asTableShortcuts = defineShortcuts({
   "as-th-sort": "inline-flex text-body text-current-hl",
   "as-th-filter-badge": "inline-flex text-body text-current-hl",
   "as-th-chevron": "inline-flex text-body text-current/50",
-  "as-cell-number": "text-right tabular-nums font-mono",
+  "as-cell-number": "text-right as-digits",
   "as-virtual-row": "absolute w-full",
   // `!text-center` overrides the descendant `.as-table th { text-align: left }`
   // rule (specificity 0,1,1). Without `!`, the header checkbox shifts left

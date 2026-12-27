@@ -155,6 +155,7 @@ const SWITCHES = [
   ["demo-keep-focus-open", "Keep focus on open"],
   ["demo-keep-focus-close", "Keep focus on close"],
   ["demo-custom-overflow", "Custom popover body"],
+  ["demo-built-in-trigger", "Built-in button"],
   ["demo-close-on-dialog", "Close on filter dialog"],
 ] as const;
 
@@ -185,15 +186,19 @@ function OverflowShowcase({ maxVisible }: { maxVisible: number }) {
             setCounts((now) => ({ ...now, close: now.close + 1 }));
             if (on["demo-keep-focus-close"]) event.preventDefault();
           }}
-          renderOverflowTrigger={({ activeCount, isOpen }) => (
-            <button
-              type="button"
-              className="as-page-toolbar-btn demo-more-filters"
-              data-open={isOpen ? "true" : "false"}
-            >
-              More ({activeCount})
-            </button>
-          )}
+          renderOverflowTrigger={
+            on["demo-built-in-trigger"]
+              ? undefined
+              : ({ activeCount, isOpen }) => (
+                  <button
+                    type="button"
+                    className="as-page-toolbar-btn demo-more-filters"
+                    data-open={isOpen ? "true" : "false"}
+                  >
+                    More ({activeCount})
+                  </button>
+                )
+          }
           renderOverflow={
             on["demo-custom-overflow"]
               ? ({ columns, close }) => (

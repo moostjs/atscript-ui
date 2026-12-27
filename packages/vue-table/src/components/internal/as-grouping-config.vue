@@ -28,22 +28,25 @@ useAsFullNames();
           t("UI_GROUP_SORT_GROUPS_BY")
         }}</label>
         <span class="as-grouping-config-sort-choice">
-          <select
-            :id="`${id}-sort`"
-            class="as-grouping-config-sort-select"
-            :value="sort.by.value"
-            @change="sort.set(($event.target as HTMLSelectElement).value)"
-          >
-            <option
-              v-for="{ value, label, reason } of sort.choices.value"
-              :key="value"
-              :value="value"
-              :disabled="!!reason"
-              :title="reason"
+          <span class="as-select-wrap">
+            <select
+              :id="`${id}-sort`"
+              class="as-grouping-config-sort-select"
+              :value="sort.by.value"
+              @change="sort.set(($event.target as HTMLSelectElement).value)"
             >
-              {{ label }}
-            </option>
-          </select>
+              <option
+                v-for="{ value, label, reason } of sort.choices.value"
+                :key="value"
+                :value="value"
+                :disabled="!!reason"
+                :title="reason"
+              >
+                {{ label }}
+              </option>
+            </select>
+            <span class="as-select-caret i-as-chevron-down" aria-hidden="true" />
+          </span>
           <button
             type="button"
             class="as-chosen-list-btn"

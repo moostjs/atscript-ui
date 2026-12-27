@@ -15,7 +15,7 @@ export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-search": `${smallInputBase} pl-[2em]`,
   "as-orderable-list-toolbar-actions": "flex gap-$xs flex-shrink-0",
   "as-orderable-list-toolbar-btn":
-    "scope-neutral c8-chrome btn h-fingertip-s text-callout font-600 leading-none whitespace-nowrap",
+    "scope-neutral c8-chrome btn h-fingertip-s px-$s font-600 leading-none whitespace-nowrap",
 
   // Without the scroll anchor a row that is dropped at the end of a scrolled list stays in view.
   "as-orderable-list-items": "flex-1 overflow-y-auto flex flex-col [overflow-anchor:none]",
