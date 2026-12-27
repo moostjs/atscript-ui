@@ -43,6 +43,7 @@ export const defaultAsIconAliases: Record<string, string> = {
   refresh: "ph:arrows-clockwise",
   columns: "tabler:columns-3",
   grouping: "tabler:list-tree",
+  chart: "ph:chart-bar",
   // The way from a group to its rows.
   rows: "ph:list-magnifying-glass",
   sort: "ph:arrows-down-up",

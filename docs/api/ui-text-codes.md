@@ -15,39 +15,35 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Everywhere
 
-| Code                       | English text                                                        |
-| -------------------------- | ------------------------------------------------------------------- |
-| `UI_YES`                   | `Yes`                                                               |
-| `UI_NO`                    | `No`                                                                |
-| `UI_ITEM`                  | `item`                                                              |
-| `UI_CANCEL`                | `Cancel`                                                            |
-| `UI_APPLY`                 | `Apply`                                                             |
-| `UI_SAVE`                  | `Save`                                                              |
-| `UI_CLOSE`                 | `Close`                                                             |
-| `UI_CONFIRM`               | `Confirm`                                                           |
-| `UI_CONFIRMATION`          | `Confirmation`                                                      |
-| `UI_REMOVE`                | `Remove`                                                            |
-| `UI_CLEAR`                 | `Clear`                                                             |
-| `UI_CLEAR_ALL`             | `Clear all`                                                         |
-| `UI_CLEAR_SELECTION`       | `Clear selection`                                                   |
-| `UI_SELECT_ALL`            | `Select all`                                                        |
-| `UI_SELECT_PLACEHOLDER`    | `Select...`                                                         |
-| `UI_SEARCH_PLACEHOLDER`    | `Search...`                                                         |
-| `UI_RESET`                 | `Reset`                                                             |
-| `UI_RETRY`                 | `Retry`                                                             |
-| `UI_ERROR`                 | `Error`                                                             |
-| `UI_MORE`                  | `+{count} more`                                                     |
-| `UI_INVALID_VALUE`         | `Invalid value`                                                     |
-| `UI_VALIDATION_FAILED`     | `Validation failed`                                                 |
-| `UI_STATUS_GOOD`           | `Good`                                                              |
-| `UI_STATUS_WARNING`        | `Warning`                                                           |
-| `UI_STATUS_ERROR`          | `Error`                                                             |
-| `UI_STATUS_INFO`           | `Information`                                                       |
-| `UI_STATUS_NEUTRAL`        | `Neutral`                                                           |
-| `UI_OFFLINE_DATA`          | `Offline, data from {time}`                                         |
-| `UI_OFFLINE_NOT_AVAILABLE` | `Not available offline`                                             |
-| `UI_OFFLINE_ACTION`        | `Not possible offline`                                              |
-| `UI_OFFLINE_NOT_SENT`      | `The server did not answer. Check your connection, then try again.` |
+| Code                    | English text        |
+| ----------------------- | ------------------- |
+| `UI_YES`                | `Yes`               |
+| `UI_NO`                 | `No`                |
+| `UI_ITEM`               | `item`              |
+| `UI_CANCEL`             | `Cancel`            |
+| `UI_APPLY`              | `Apply`             |
+| `UI_SAVE`               | `Save`              |
+| `UI_CLOSE`              | `Close`             |
+| `UI_CONFIRM`            | `Confirm`           |
+| `UI_CONFIRMATION`       | `Confirmation`      |
+| `UI_REMOVE`             | `Remove`            |
+| `UI_CLEAR`              | `Clear`             |
+| `UI_CLEAR_ALL`          | `Clear all`         |
+| `UI_CLEAR_SELECTION`    | `Clear selection`   |
+| `UI_SELECT_ALL`         | `Select all`        |
+| `UI_SELECT_PLACEHOLDER` | `Select...`         |
+| `UI_SEARCH_PLACEHOLDER` | `Search...`         |
+| `UI_RESET`              | `Reset`             |
+| `UI_RETRY`              | `Retry`             |
+| `UI_ERROR`              | `Error`             |
+| `UI_MORE`               | `+{count} more`     |
+| `UI_INVALID_VALUE`      | `Invalid value`     |
+| `UI_VALIDATION_FAILED`  | `Validation failed` |
+| `UI_STATUS_GOOD`        | `Good`              |
+| `UI_STATUS_WARNING`     | `Warning`           |
+| `UI_STATUS_ERROR`       | `Error`             |
+| `UI_STATUS_INFO`        | `Information`       |
+| `UI_STATUS_NEUTRAL`     | `Neutral`           |
 
 ## Forms
 
@@ -271,6 +267,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_CHART_LAST`                 | `only the last {count}`              |
 | `UI_CHART_NO_VALUE`             | `no value`                           |
 | `UI_CHART_FAILED`               | `The chart could not be loaded.`     |
+| `UI_CHART_MENU`                 | `Change this chart`                  |
+| `UI_CHART_MENU_BY`              | `By`                                 |
+| `UI_CHART_MENU_TOTAL`           | `Shows`                              |
 
 ## Key figures
 
@@ -305,68 +304,66 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Export
 
-| Code                          | English text                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `UI_EXPORT`                   | `Export`                                                                                    |
-| `UI_EXPORT_RUNNING`           | `Export is running`                                                                         |
-| `UI_EXPORT_PROGRESS`          | `{count} of {total} rows`                                                                   |
-| `UI_EXPORT_PROGRESS_OPEN`     | `{count} rows`                                                                              |
-| `UI_EXPORT_PROGRESS_GROUPS`   | `{count} groups`                                                                            |
-| `UI_EXPORT_CANCEL`            | `Cancel the export`                                                                         |
-| `UI_EXPORT_CANCELLED`         | `Export cancelled`                                                                          |
-| `UI_EXPORT_DONE`              | `Export finished`                                                                           |
-| `UI_EXPORT_FAILED`            | `The export did not work, and nothing was saved. Try again.`                                |
-| `UI_EXPORT_OFFLINE`           | `The connection was lost, and nothing was saved. Try again when it is back.`                |
-| `UI_EXPORT_TOO_MANY_ROWS`     | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`          |
-| `UI_EXPORT_WRITER_NOT_LOADED` | `The part that writes Excel files could not be loaded. Try again, or load the page anew.`   |
-| `UI_EXPORT_NO_NAMES`          | `The file is saved, but the names in {columns} could not be read. It has their codes only.` |
-| `UI_EXPORT_DESCRIPTION`       | `What the file has, and how it starts.`                                                     |
-| `UI_EXPORT_ROWS`              | `{count} rows`                                                                              |
-| `UI_EXPORT_ROWS_ALL`          | `All rows`                                                                                  |
-| `UI_EXPORT_GROUPS_OF`         | `The groups of {count} rows`                                                                |
-| `UI_EXPORT_GROUPS_ALL`        | `All groups`                                                                                |
-| `UI_EXPORT_LONG`              | `So many rows can take a minute. You can go on working here meanwhile.`                     |
-| `UI_EXPORT_TOO_LONG`          | `An Excel sheet holds {max} rows. Set more filters, or take CSV.`                           |
-| `UI_EXPORT_LAST_TIME`         | `These are your settings from last time.`                                                   |
-| `UI_EXPORT_USUAL`             | `Back to the usual ones`                                                                    |
-| `UI_EXPORT_FILE`              | `File`                                                                                      |
-| `UI_EXPORT_CONTENT`           | `Contents`                                                                                  |
-| `UI_EXPORT_CONTENT_ROWS`      | `Rows`                                                                                      |
-| `UI_EXPORT_CONTENT_GROUPS`    | `Groups`                                                                                    |
-| `UI_EXPORT_CONTENT_BOTH`      | `Both`                                                                                      |
-| `UI_EXPORT_NAMES`             | `Names`                                                                                     |
-| `UI_EXPORT_AS_SHOWN`          | `As in the table`                                                                           |
-| `UI_EXPORT_NAME`              | `Name`                                                                                      |
-| `UI_EXPORT_KEY`               | `ID`                                                                                        |
-| `UI_EXPORT_NAME_AND_KEY`      | `Name and ID`                                                                               |
-| `UI_EXPORT_DIFFERS`           | `differs, see Columns`                                                                      |
-| `UI_EXPORT_CHOICE_TEXT`       | `Text`                                                                                      |
-| `UI_EXPORT_CHOICE_CODE`       | `Code`                                                                                      |
-| `UI_EXPORT_CHOICE_BOTH`       | `Text and code`                                                                             |
-| `UI_EXPORT_ALSO`              | `Also`                                                                                      |
-| `UI_EXPORT_TOTALS`            | `Totals below`                                                                              |
-| `UI_EXPORT_FILTERS`           | `A sheet with the filters`                                                                  |
-| `UI_EXPORT_ONLY_EXCEL`        | `only in Excel`                                                                             |
-| `UI_EXPORT_COLUMNS_ALL`       | `all {count} of the table`                                                                  |
-| `UI_EXPORT_COLUMNS_SOME`      | `{count} of {total}`                                                                        |
-| `UI_EXPORT_COLUMN_AS`         | `{label} in the file`                                                                       |
-| `UI_EXPORT_PREVIEW`           | `How the file starts`                                                                       |
-| `UI_EXPORT_SHEETS`            | `Sheets`                                                                                    |
-| `UI_EXPORT_MORE_ROWS`         | `and {count} more rows`                                                                     |
-| `UI_EXPORT_MORE_ROWS_OPEN`    | `and all other rows`                                                                        |
-| `UI_EXPORT_MORE_GROUPS`       | `and all other groups`                                                                      |
-| `UI_EXPORT_HIDE`              | `Hide`                                                                                      |
-| `UI_EXPORT_HIDE_HINT`         | `You can hide this and go on working. The button on the page shows how far it is.`          |
-| `UI_EXPORT_CURRENCY`          | `Currency`                                                                                  |
-| `UI_EXPORT_UNIT`              | `Unit`                                                                                      |
-| `UI_EXPORT_ID`                | `{label} ID`                                                                                |
-| `UI_EXPORT_CODE`              | `{label} code`                                                                              |
-| `UI_EXPORT_RAW`               | `{label} (stored value)`                                                                    |
-| `UI_EXPORT_TEXT`              | `{label} (text)`                                                                            |
-| `UI_EXPORT_DATE`              | `Exported on`                                                                               |
-| `UI_EXPORT_SEARCH`            | `Search`                                                                                    |
-| `UI_EXPORT_ROWS_CUT`          | `There are more rows. Only the first {count} are in this file.`                             |
-| `UI_EXPORT_GROUPS_CUT`        | `There are more groups. Only {count} are in this file.`                                     |
+| Code                          | English text                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `UI_EXPORT`                   | `Export`                                                                                  |
+| `UI_EXPORT_RUNNING`           | `Export is running`                                                                       |
+| `UI_EXPORT_PROGRESS`          | `{count} of {total} rows`                                                                 |
+| `UI_EXPORT_PROGRESS_OPEN`     | `{count} rows`                                                                            |
+| `UI_EXPORT_PROGRESS_GROUPS`   | `{count} groups`                                                                          |
+| `UI_EXPORT_CANCEL`            | `Cancel the export`                                                                       |
+| `UI_EXPORT_CANCELLED`         | `Export cancelled`                                                                        |
+| `UI_EXPORT_DONE`              | `Export finished`                                                                         |
+| `UI_EXPORT_FAILED`            | `The export did not work, and nothing was saved. Try again.`                              |
+| `UI_EXPORT_TOO_MANY_ROWS`     | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`        |
+| `UI_EXPORT_WRITER_NOT_LOADED` | `The part that writes Excel files could not be loaded. Try again, or load the page anew.` |
+| `UI_EXPORT_DESCRIPTION`       | `What the file has, and how it starts.`                                                   |
+| `UI_EXPORT_ROWS`              | `{count} rows`                                                                            |
+| `UI_EXPORT_ROWS_ALL`          | `All rows`                                                                                |
+| `UI_EXPORT_GROUPS_OF`         | `The groups of {count} rows`                                                              |
+| `UI_EXPORT_GROUPS_ALL`        | `All groups`                                                                              |
+| `UI_EXPORT_LONG`              | `So many rows can take a minute. You can go on working here meanwhile.`                   |
+| `UI_EXPORT_TOO_LONG`          | `An Excel sheet holds {max} rows. Set more filters, or take CSV.`                         |
+| `UI_EXPORT_LAST_TIME`         | `These are your settings from last time.`                                                 |
+| `UI_EXPORT_USUAL`             | `Back to the usual ones`                                                                  |
+| `UI_EXPORT_FILE`              | `File`                                                                                    |
+| `UI_EXPORT_CONTENT`           | `Contents`                                                                                |
+| `UI_EXPORT_CONTENT_ROWS`      | `Rows`                                                                                    |
+| `UI_EXPORT_CONTENT_GROUPS`    | `Groups`                                                                                  |
+| `UI_EXPORT_CONTENT_BOTH`      | `Both`                                                                                    |
+| `UI_EXPORT_NAMES`             | `Names`                                                                                   |
+| `UI_EXPORT_AS_SHOWN`          | `As in the table`                                                                         |
+| `UI_EXPORT_NAME`              | `Name`                                                                                    |
+| `UI_EXPORT_KEY`               | `ID`                                                                                      |
+| `UI_EXPORT_NAME_AND_KEY`      | `Name and ID`                                                                             |
+| `UI_EXPORT_DIFFERS`           | `differs, see Columns`                                                                    |
+| `UI_EXPORT_CHOICE_TEXT`       | `Text`                                                                                    |
+| `UI_EXPORT_CHOICE_CODE`       | `Code`                                                                                    |
+| `UI_EXPORT_CHOICE_BOTH`       | `Text and code`                                                                           |
+| `UI_EXPORT_ALSO`              | `Also`                                                                                    |
+| `UI_EXPORT_TOTALS`            | `Totals below`                                                                            |
+| `UI_EXPORT_FILTERS`           | `A sheet with the filters`                                                                |
+| `UI_EXPORT_ONLY_EXCEL`        | `only in Excel`                                                                           |
+| `UI_EXPORT_COLUMNS_ALL`       | `all {count} of the table`                                                                |
+| `UI_EXPORT_COLUMNS_SOME`      | `{count} of {total}`                                                                      |
+| `UI_EXPORT_COLUMN_AS`         | `{label} in the file`                                                                     |
+| `UI_EXPORT_PREVIEW`           | `How the file starts`                                                                     |
+| `UI_EXPORT_SHEETS`            | `Sheets`                                                                                  |
+| `UI_EXPORT_MORE_ROWS`         | `and {count} more rows`                                                                   |
+| `UI_EXPORT_MORE_ROWS_OPEN`    | `and all other rows`                                                                      |
+| `UI_EXPORT_MORE_GROUPS`       | `and all other groups`                                                                    |
+| `UI_EXPORT_HIDE`              | `Hide`                                                                                    |
+| `UI_EXPORT_HIDE_HINT`         | `You can hide this and go on working. The button on the page shows how far it is.`        |
+| `UI_EXPORT_CURRENCY`          | `Currency`                                                                                |
+| `UI_EXPORT_UNIT`              | `Unit`                                                                                    |
+| `UI_EXPORT_ID`                | `{label} ID`                                                                              |
+| `UI_EXPORT_CODE`              | `{label} code`                                                                            |
+| `UI_EXPORT_RAW`               | `{label} (stored value)`                                                                  |
+| `UI_EXPORT_TEXT`              | `{label} (text)`                                                                          |
+| `UI_EXPORT_DATE`              | `Exported on`                                                                             |
+| `UI_EXPORT_SEARCH`            | `Search`                                                                                  |
+| `UI_EXPORT_ROWS_CUT`          | `There are more rows. Only the first {count} are in this file.`                           |
+| `UI_EXPORT_GROUPS_CUT`        | `There are more groups. Only {count} are in this file.`                                   |
 
 ## Filters
 
@@ -392,9 +389,6 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FILTER_SHOW_FILTERS`      | `Show filters`                                                  |
 | `UI_FILTER_HIDE_FILTERS`      | `Hide filters`                                                  |
 | `UI_FILTER_CUSTOM`            | `Custom filter`                                                 |
-| `UI_FILTER_COUNT_NONE`        | `No filters`                                                    |
-| `UI_FILTER_COUNT_ONE`         | `{count} filter`                                                |
-| `UI_FILTER_COUNT`             | `{count} filters`                                               |
 | `UI_FILTER_REMOVE_CUSTOM`     | `Remove custom filter`                                          |
 | `UI_FILTER_ONE_CURRENCY`      | `Filter by one currency first`                                  |
 | `UI_FILTER_VALUES_COUNT`      | `{count} values`                                                |
@@ -512,60 +506,57 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Saved views
 
-| Code                               | English text                                                                |
-| ---------------------------------- | --------------------------------------------------------------------------- |
-| `UI_PRESET_STANDARD`               | `Standard`                                                                  |
-| `UI_PRESET_SYSTEM`                 | `System`                                                                    |
-| `UI_PRESET_MINE`                   | `My presets`                                                                |
-| `UI_PRESET_FAVORITES`              | `Favorites`                                                                 |
-| `UI_PRESET_SHARED`                 | `Shared by others`                                                          |
-| `UI_PRESET_COPY_OF`                | `Copy of {name}`                                                            |
-| `UI_PRESET_SAVE_FAILED`            | `Could not save the preset.`                                                |
-| `UI_PRESET_LIMIT_REACHED`          | `There are {limit} presets already. Delete one first.`                      |
-| `UI_PRESET_STORE_FULL`             | `This browser has no more room for presets.`                                |
-| `UI_PRESET_CHANGE_FAILED`          | `The change could not be saved.`                                            |
-| `UI_PRESET_FIELDS_UNAVAILABLE`     | `Some fields in this preset aren't available to you.`                       |
-| `UI_PRESET_SAVE_AS`                | `Save as…`                                                                  |
-| `UI_PRESET_RESET`                  | `Reset changes`                                                             |
-| `UI_PRESET_MANAGE`                 | `Manage presets…`                                                           |
-| `UI_PRESET_SAVE_AS_TITLE`          | `Save as new preset`                                                        |
-| `UI_PRESET_NAME`                   | `Name`                                                                      |
-| `UI_PRESET_SAVE_ASPECTS`           | `Save:`                                                                     |
-| `UI_PRESET_RESIDUAL_NOT_SAVED`     | `Custom filter conditions are not saved with presets.`                      |
-| `UI_PRESET_MAKE_PUBLIC`            | `Make public`                                                               |
-| `UI_PRESET_ASPECT_COLUMNS`         | `Displayed Columns`                                                         |
-| `UI_PRESET_ASPECT_FILTERS`         | `Displayed Filters`                                                         |
-| `UI_PRESET_ASPECT_FILTER_OPS`      | `Filter conditions`                                                         |
-| `UI_PRESET_ASPECT_SORTERS`         | `Sorters`                                                                   |
-| `UI_PRESET_ASPECT_PAGE_SIZE`       | `Page size`                                                                 |
-| `UI_PRESET_ASPECT_GROUPING`        | `Groups and totals`                                                         |
-| `UI_PRESET_DIALOG_TITLE`           | `Presets`                                                                   |
-| `UI_PRESET_DIALOG_DESCRIPTION`     | `Rename, share, favorite, pin as default or delete your saved table views.` |
-| `UI_PRESET_DIALOG_DESCRIPTION_OWN` | `Rename, pin as default or delete your saved table views.`                  |
-| `UI_PRESET_SEARCH`                 | `Search by name or owner…`                                                  |
-| `UI_PRESET_SEARCH_OWN`             | `Search by name…`                                                           |
-| `UI_PRESET_LEGEND_DEFAULT`         | `default`                                                                   |
-| `UI_PRESET_LEGEND_FAVORITE`        | `favorite`                                                                  |
-| `UI_PRESET_LEGEND_PUBLIC`          | `public`                                                                    |
-| `UI_PRESET_LEGEND_DELETE`          | `delete`                                                                    |
-| `UI_PRESET_NO_MATCH`               | `No presets match "{query}".`                                               |
-| `UI_PRESET_OWNER_YOU`              | `you`                                                                       |
-| `UI_PRESET_WILL_APPLY`             | `This preset will be applied`                                               |
-| `UI_PRESET_CLICK_TO_APPLY`         | `Click to apply this preset on Save`                                        |
-| `UI_PRESET_RENAME_PENDING`         | `Modified — click to keep editing`                                          |
-| `UI_PRESET_CLICK_TO_RENAME`        | `Click to rename`                                                           |
-| `UI_PRESET_FAVORITED`              | `Favorited — click to remove`                                               |
-| `UI_PRESET_CLICK_TO_FAVORITE`      | `Click to add to favorites`                                                 |
-| `UI_PRESET_DEFAULT`                | `Default — click to unpin`                                                  |
-| `UI_PRESET_CLICK_TO_PIN`           | `Click to pin as default`                                                   |
-| `UI_PRESET_PUBLIC`                 | `Public — click to make private`                                            |
-| `UI_PRESET_PRIVATE`                | `Private — click to make public`                                            |
-| `UI_PRESET_SHARED_PUBLIC`          | `Public preset shared with everyone`                                        |
-| `UI_PRESET_MARKED_DELETE`          | `Marked for deletion — click to undo`                                       |
-| `UI_PRESET_MARK_DELETE`            | `Mark for deletion (applied on Save)`                                       |
-| `UI_PRESET_UNSAVED`                | `unsaved changes`                                                           |
-| `UI_PRESET_SAVING`                 | `Saving…`                                                                   |
-| `UI_PRESET_CHANGES_FAILED`         | `{count} changes could not be saved.`                                       |
+| Code                           | English text                                                                |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `UI_PRESET_STANDARD`           | `Standard`                                                                  |
+| `UI_PRESET_SYSTEM`             | `System`                                                                    |
+| `UI_PRESET_MINE`               | `My presets`                                                                |
+| `UI_PRESET_FAVORITES`          | `Favorites`                                                                 |
+| `UI_PRESET_SHARED`             | `Shared by others`                                                          |
+| `UI_PRESET_COPY_OF`            | `Copy of {name}`                                                            |
+| `UI_PRESET_SAVE_FAILED`        | `Could not save the preset.`                                                |
+| `UI_PRESET_CHANGE_FAILED`      | `The change could not be saved.`                                            |
+| `UI_PRESET_FIELDS_UNAVAILABLE` | `Some fields in this preset aren't available to you.`                       |
+| `UI_PRESET_SAVE_AS`            | `Save as…`                                                                  |
+| `UI_PRESET_RESET`              | `Reset changes`                                                             |
+| `UI_PRESET_MANAGE`             | `Manage presets…`                                                           |
+| `UI_PRESET_SAVE_AS_TITLE`      | `Save as new preset`                                                        |
+| `UI_PRESET_NAME`               | `Name`                                                                      |
+| `UI_PRESET_SAVE_ASPECTS`       | `Save:`                                                                     |
+| `UI_PRESET_RESIDUAL_NOT_SAVED` | `Custom filter conditions are not saved with presets.`                      |
+| `UI_PRESET_MAKE_PUBLIC`        | `Make public`                                                               |
+| `UI_PRESET_ASPECT_COLUMNS`     | `Displayed Columns`                                                         |
+| `UI_PRESET_ASPECT_FILTERS`     | `Displayed Filters`                                                         |
+| `UI_PRESET_ASPECT_FILTER_OPS`  | `Filter conditions`                                                         |
+| `UI_PRESET_ASPECT_SORTERS`     | `Sorters`                                                                   |
+| `UI_PRESET_ASPECT_PAGE_SIZE`   | `Page size`                                                                 |
+| `UI_PRESET_ASPECT_GROUPING`    | `Groups and totals`                                                         |
+| `UI_PRESET_ASPECT_CHARTS`      | `Charts`                                                                    |
+| `UI_PRESET_DIALOG_TITLE`       | `Presets`                                                                   |
+| `UI_PRESET_DIALOG_DESCRIPTION` | `Rename, share, favorite, pin as default or delete your saved table views.` |
+| `UI_PRESET_SEARCH`             | `Search by name or owner…`                                                  |
+| `UI_PRESET_LEGEND_DEFAULT`     | `default`                                                                   |
+| `UI_PRESET_LEGEND_FAVORITE`    | `favorite`                                                                  |
+| `UI_PRESET_LEGEND_PUBLIC`      | `public`                                                                    |
+| `UI_PRESET_LEGEND_DELETE`      | `delete`                                                                    |
+| `UI_PRESET_NO_MATCH`           | `No presets match "{query}".`                                               |
+| `UI_PRESET_OWNER_YOU`          | `you`                                                                       |
+| `UI_PRESET_WILL_APPLY`         | `This preset will be applied`                                               |
+| `UI_PRESET_CLICK_TO_APPLY`     | `Click to apply this preset on Save`                                        |
+| `UI_PRESET_RENAME_PENDING`     | `Modified — click to keep editing`                                          |
+| `UI_PRESET_CLICK_TO_RENAME`    | `Click to rename`                                                           |
+| `UI_PRESET_FAVORITED`          | `Favorited — click to remove`                                               |
+| `UI_PRESET_CLICK_TO_FAVORITE`  | `Click to add to favorites`                                                 |
+| `UI_PRESET_DEFAULT`            | `Default — click to unpin`                                                  |
+| `UI_PRESET_CLICK_TO_PIN`       | `Click to pin as default`                                                   |
+| `UI_PRESET_PUBLIC`             | `Public — click to make private`                                            |
+| `UI_PRESET_PRIVATE`            | `Private — click to make public`                                            |
+| `UI_PRESET_SHARED_PUBLIC`      | `Public preset shared with everyone`                                        |
+| `UI_PRESET_MARKED_DELETE`      | `Marked for deletion — click to undo`                                       |
+| `UI_PRESET_MARK_DELETE`        | `Mark for deletion (applied on Save)`                                       |
+| `UI_PRESET_UNSAVED`            | `unsaved changes`                                                           |
+| `UI_PRESET_SAVING`             | `Saving…`                                                                   |
+| `UI_PRESET_CHANGES_FAILED`     | `{count} changes could not be saved.`                                       |
 
 ## Workflows
 

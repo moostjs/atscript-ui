@@ -910,6 +910,22 @@ interface TableGroupingInput {
 
 `TotalFn` and `PeriodUnit` are in [`@atscript/ui`](/api/ui-tables#tabletotalssupport).
 
+### `TableCharts` {#tablecharts}
+
+```typescript
+/** What the user has chosen in charts, by the `name` of the chart. */
+type TableCharts = Readonly<Record<string, ChartPick>>;
+/** What is missing is as at the start of the chart. */
+interface ChartPick {
+  /** `"country"`, `"soldAt:quarter"` */
+  by?: string;
+  /** `"sum(revenue)"` */
+  total?: string;
+}
+```
+
+Guide: [Keep the choice](/tables/charts#name).
+
 ### `resolveGrouping()` {#resolvegrouping}
 
 ```typescript

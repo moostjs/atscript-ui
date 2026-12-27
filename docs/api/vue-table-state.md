@@ -85,22 +85,23 @@ Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLoc
 
 **What the user has chosen.** Write these: `state.sorters.value = […]`. Pass new arrays and objects, do not change the old ones.
 
-| State                                         | Holds                                                                                                                                                     |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `filters`                                     | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
-| `filterFields`                                | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
-| `residualFilters`                             | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
-| `sorters`                                     | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
-| `grouping`                                    | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
-| `searchTerm`                                  | The search text                                                                                                                                           |
-| `ignoreSortersWhenSearched`                   | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
-| `pagination`                                  | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
-| `columnNames`                                 | The paths of the visible columns, in their order                                                                                                          |
-| `columnWidths`                                | `{ due: { w: "160px", d: "12.3em" } }`: now, and by default                                                                                               |
-| `selectedRows`                                | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
-| `querySelection`                              | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
-| `topIndex`                                    | In an `<AsWindowTable>`: the first row in view                                                                                                            |
-| `configDialogOpen`, `configTab`, `configTabs` | Whether the settings are open, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`, and [which tabs](/tables/config-dialog#tabs) they have             |
+| State                                         | Holds                                                                                                                                                                                                                       |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`                                     | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                                                                                                 |
+| `filterFields`                                | The columns that have an input in the filter bar. Independent of `filters`                                                                                                                                                  |
+| `residualFilters`                             | [Conditions no field can hold](/tables/custom-conditions)                                                                                                                                                                   |
+| `sorters`                                     | `[{ field: "due", direction: "asc" }]`                                                                                                                                                                                      |
+| `grouping`                                    | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded                                                                   |
+| `charts`                                      | What the user has chosen in [charts with a `name`](/tables/charts#name), as `{ main: { by: "country" } }`: [`TableCharts`](/api/ui-table#tablecharts), a `ChartPick` for each. A chart that is as at its start is not in it |
+| `searchTerm`                                  | The search text                                                                                                                                                                                                             |
+| `ignoreSortersWhenSearched`                   | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                                                                                     |
+| `pagination`                                  | `{ page: 1, itemsPerPage: 25 }`                                                                                                                                                                                             |
+| `columnNames`                                 | The paths of the visible columns, in their order                                                                                                                                                                            |
+| `columnWidths`                                | `{ due: { w: "160px", d: "12.3em" } }`: now, and by default                                                                                                                                                                 |
+| `selectedRows`                                | The selection, as `rowValueFn` gives it, else the rows                                                                                                                                                                      |
+| `querySelection`                              | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                                                                                                |
+| `topIndex`                                    | In an `<AsWindowTable>`: the first row in view                                                                                                                                                                              |
+| `configDialogOpen`, `configTab`, `configTabs` | Whether the settings are open, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`, and [which tabs](/tables/config-dialog#tabs) they have                                                                               |
 
 **The rows.**
 
@@ -790,7 +791,7 @@ The month of a line nearest to the pointer. Call it in `@pointermove` of the ele
 function useTableChart(options: MaybeRefOrGetter<TableChartOptions>): UseTableChartReturn;
 ```
 
-All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `sort`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
+All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `byChoices`, `total`, `totalChoices`, `name`, `sort`, `type`, `trend`, `limit`, `label`, `onByChange` and `onTotalChange`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
 
 | Member                         | Holds                                                                                                                                                                                                                                          |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -805,6 +806,8 @@ All of a [chart](/tables/charts) but its elements, for [a chart of your own](/ta
 | `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                                                                                        |
 | `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch                                                                  |
 | `refLabel`                     | The label of the field with the currency or unit                                                                                                                                                                                               |
+| `byChoices`, `totalChoices`    | What the user can [choose](/tables/charts#choices), `ChartChoice`, without what this user may not see. Empty without these options                                                                                                             |
+| `setBy(key)`, `setTotal(key)`  | Shows another field, another total: the `key` of a choice. The filters stay                                                                                                                                                                    |
 | `more`, `moreText`             | There are older periods than the first one, or with `sort: "group"` values before it; the same in words, to stand beside the title: "only the last 12", else `undefined`                                                                       |
 | `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                              |
 | `outdated`                     | The same, and old points are there meanwhile                                                                                                                                                                                                   |
@@ -859,6 +862,22 @@ interface ChartRef {
   value: string;
   text: string;
 }
+/** One entry of the menu at the title. */
+interface ChartChoice {
+  /** `"country"`, `"soldAt:quarter"`, `"avg(price)"` */
+  key: string;
+  /** `"Country"`, `"Average price"` */
+  label: string;
+  /** `"Quarter"`, for a field with a period. */
+  period?: string;
+  /** None is, while the chart shows a `by` that is no choice. */
+  isChosen: boolean;
+}
+/** What `byChoices` takes. */
+type ChartByChoice =
+  | string
+  | GroupingField
+  | ({ by: string | GroupingField } & Pick<TableChartOptions, "type" | "sort" | "limit" | "trend">);
 /** The straight line nearest to the periods. */
 interface ChartTrend {
   /** Its ends, in percent of the drawing from the left and from the top. */

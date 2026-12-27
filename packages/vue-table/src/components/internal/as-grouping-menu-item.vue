@@ -8,6 +8,8 @@ import { DropdownMenuItem } from "reka-ui";
 const props = withDefaults(
   defineProps<{
     label: string;
+    /** Belongs to the label, in a second colour: the period of a field. */
+    detail?: string;
     /** Such as `i-as-close`. */
     icon?: string;
     /** One of several to choose from: whether it is the chosen one. */
@@ -47,8 +49,8 @@ function onSelect(event: Event) {
       />
       <span v-else class="as-column-menu-item-icon" :class="icon" aria-hidden="true" />
       <span class="as-column-menu-item-label"
-        >{{ label
-        }}<span v-if="reason" :id="reasonId" class="as-column-menu-item-reason">{{
+        >{{ label }}<span v-if="detail" class="as-column-menu-item-detail">&nbsp;{{ detail }}</span
+        ><span v-if="reason" :id="reasonId" class="as-column-menu-item-reason">{{
           reason
         }}</span></span
       >

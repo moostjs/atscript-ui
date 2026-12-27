@@ -82,6 +82,7 @@ const STATE: Names<Omit<AsTableState, "actions" | "preset">> = {
   residualFilters: true,
   sorters: true,
   grouping: true,
+  charts: true,
   dimensions: true,
   measures: true,
   searchTerm: true,

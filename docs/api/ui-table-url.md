@@ -43,6 +43,8 @@ interface UrlQueryStateLike {
   ignoreSorters?: boolean;
   /** The groups of a table with totals: `$group`, `$totals` and `$groupSort`. */
   grouping?: TableGrouping;
+  /** What is chosen in charts with a `name`: `$chart.main`. */
+  charts?: TableCharts;
 }
 ```
 
@@ -76,6 +78,8 @@ interface UrlQueryStateSnapshot {
   ignoreSorters?: boolean;
   /** What the address says about the groups. Only with the option `readGrouping`. */
   grouping?: GroupingUrl;
+  /** What it says about charts. In a complete view the others are as at their start. */
+  charts?: TableCharts;
   /** Conditions over several columns. */
   residual?: FilterExpr[];
   /** Parts that could not be read or used. The rows are more than the link meant. */
@@ -131,6 +135,7 @@ What belongs into the address. A table takes it as the option `urlQuerySync`. **
 | `sorters`    | `true`  | The same                                                                                                                                                                                  |
 | `search`     | `true`  | `$search`, and `$relevance`                                                                                                                                                               |
 | `grouping`   | `true`  | `$group`, `$totals` and `$groupSort`                                                                                                                                                      |
+| `charts`     | `true`  | `$chart.…`: the choices in [charts with a `name`](/tables/url-links#charts)                                                                                                               |
 | `pagination` | `true`  | `$skip`                                                                                                                                                                                   |
 | `snapshot`   | `true`  | Marks the address as a complete view, with `$snapshot`. With `false`, a link only adds to what the table starts with                                                                      |
 | `residual`   | `true`  | [Conditions over several columns](/tables/custom-conditions). One is written only if `filters` allows all its columns. With `false` they are not written, and are `unsupported` when read |

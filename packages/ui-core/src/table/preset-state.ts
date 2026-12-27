@@ -10,6 +10,7 @@ import {
   type PresetCapabilities,
   type PresetSnapshot,
   type SystemPreset,
+  type TableCharts,
   type TableGrouping,
   STANDARD_PRESET_ID,
   aspectsOf,
@@ -38,7 +39,7 @@ import {
 
 import type { DroppedFieldsReport } from "./types";
 import type { UseLocalDraftReturn } from "./local-draft";
-import type { UsePresetsReturn } from "./presets";
+import { takesCharts, type UsePresetsReturn } from "./presets";
 
 export const DEFAULT_AVAILABLE_ASPECTS: PresetAspect[] = [
   "columns",
@@ -49,7 +50,7 @@ export const DEFAULT_AVAILABLE_ASPECTS: PresetAspect[] = [
 
 /** The aspects of a table whose app lists none. */
 export const defaultAspects = (hasGrouping: boolean): PresetAspect[] =>
-  hasGrouping ? [...DEFAULT_AVAILABLE_ASPECTS, "grouping"] : DEFAULT_AVAILABLE_ASPECTS;
+  hasGrouping ? [...DEFAULT_AVAILABLE_ASPECTS, "grouping", "charts"] : DEFAULT_AVAILABLE_ASPECTS;
 
 /**
  * Default `columnNames` for a system preset that doesn't specify them — every
@@ -80,6 +81,10 @@ export interface CreatePresetStateOptions {
   grouping?: Ref<TableGrouping | null>;
   /** The grouping the app started the table with: that of a system preset which names none. */
   initialGrouping?: () => TableGrouping | undefined;
+  /** What the user has chosen in the charts with a `name`. */
+  charts?: Ref<TableCharts>;
+  /** A chart with a `name` is on the page. */
+  hasCharts?: () => boolean;
   allColumns: ShallowRef<ColumnDef[]>;
 
   /** Optional presets composable. When null, the surface no-ops. */
@@ -302,6 +307,16 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     expandDefault?: (o: CreatePresetStateOptions) => unknown;
   };
 
+  /**
+   * What is chosen in charts belongs to a preset only on a page with such a chart, and only when the
+   * server stores it. Without that the choice is in the address alone, and changes no preset.
+   */
+  const hasCharts = computed(() => !!opts.hasCharts?.() && takesCharts(capabilities.value));
+  const shownOf = (aspects: PresetAspect[]) =>
+    computed(() => (hasCharts.value ? aspects : aspects.filter((aspect) => aspect !== "charts")));
+  const shownAspects = shownOf(availableAspects);
+  const shownSystemAspects = shownOf(systemAspects);
+
   const ASPECT_HANDLERS: Record<PresetAspect, AspectHandler> = {
     columns: {
       capture(o) {
@@ -392,6 +407,14 @@ export function createPresetState(opts: CreatePresetStateOptions): {
         if (o.grouping?.value && next) o.grouping.value = next as TableGrouping;
       },
       expandDefault: (o) => o.initialGrouping?.(),
+    },
+    charts: {
+      capture: (o) => (hasCharts.value ? { ...o.charts?.value } : undefined),
+      // Also of a preset that came before the server has said what it stores.
+      apply(o, value, isSystem) {
+        if (o.charts && (value || isSystem)) o.charts.value = { ...(value as TableCharts) };
+      },
+      expandDefault: () => ({}),
     },
   };
 
@@ -567,6 +590,12 @@ export function createPresetState(opts: CreatePresetStateOptions): {
   const activeSnapshot = computed<PresetSnapshot>(() =>
     canonicalPresetSnapshot(prunedActive.value.snapshot, defaultWidths.value),
   );
+  /** Without what {@link captureSnapshot} cannot say here. */
+  const comparedSnapshot = computed<PresetSnapshot>(() => {
+    if (hasCharts.value || !activeSnapshot.value.charts) return activeSnapshot.value;
+    const { charts: _, ...others } = activeSnapshot.value;
+    return others;
+  });
   const droppedFields = computed<DroppedFieldsReport | null>(() => {
     const dropped = prunedActive.value.dropped;
     const presetId = activeId.value;
@@ -577,7 +606,7 @@ export function createPresetState(opts: CreatePresetStateOptions): {
   // differs from any preset that owns the applied filters.
   const isDirty = computed(
     () =>
-      isDirtyAgainst(activeSnapshot.value, captureSnapshot()) ||
+      isDirtyAgainst(comparedSnapshot.value, captureSnapshot()) ||
       (activeSnapshot.value.filterOps !== undefined && !!opts.residualFilters?.value.length),
   );
 
@@ -698,7 +727,7 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     scope.run(() =>
       opts.draftHandle!.watchAndPersist(
         () => captureSnapshot(),
-        () => activeSnapshot.value,
+        () => comparedSnapshot.value,
       ),
     );
   }
@@ -763,8 +792,12 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     capabilities,
     systemPresets,
     systemPresetsById,
-    availableAspects,
-    systemAspects,
+    get availableAspects() {
+      return shownAspects.value;
+    },
+    get systemAspects() {
+      return shownSystemAspects.value;
+    },
     ownedAspects,
     available,
     activeId,

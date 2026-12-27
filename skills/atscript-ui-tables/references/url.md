@@ -61,13 +61,14 @@ Hand the text over in the same call: an app that waits, with a debounce for exam
 | `$search`, `$relevance`                              | the text, and whether the best matches come first, when that differs from the option                                                                            |
 | `$skip`                                              | rows before the page                                                                                                                                            |
 | `$group`, `$totals`, `$groupSort`                    | only with a `grouping`: [totals.md](totals.md)                                                                                                                  |
+| `$chart.<name>`                                      | only for a chart with a `name` that shows something else than at its start: [charts.md](charts.md#the-user-chooses)                                             |
 | `$snapshot`                                          | the address is the whole view                                                                                                                                   |
 
 **Not in it**: page size (`$limit` is neither written nor read), columns and widths, selection, `forceFilters`. For columns use [saved views](presets.md). What a user searches for is in the history and may get into logs: turn `search` off where that matters.
 
 ## Leave parts out
 
-`urlQuerySync` of the root, read once: `{ filters: ["status", "due"], pagination: false }`. Keys: `filters`, `sorters` (`true`, `false` or a list of paths), `search`, `grouping`, `pagination`, `snapshot`, `residual`. A part that is off is neither written nor read.
+`urlQuerySync` of the root, read once: `{ filters: ["status", "due"], pagination: false }`. Keys: `filters`, `sorters` (`true`, `false` or a list of paths), `search`, `grouping`, `charts`, `pagination`, `snapshot`, `residual`. A part that is off is neither written nor read.
 
 ## Write a link
 

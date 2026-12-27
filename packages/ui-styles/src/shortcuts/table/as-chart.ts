@@ -1,12 +1,15 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse, whenForcedColors } from "../form/_shared";
-import { chosenStrip, focusRing, holdable, narrower, pageColor, wider } from "./_shared";
+import { chosenStrip, focusRing, holdable, narrower, noOutline, pageColor, wider } from "./_shared";
 
 /** From this width on the text about a point is one line, below it the name stands above the amount. */
 const HEAD_WIDE = 30;
 
 /** From this width on the legend stands beside the ring, below it the ring is above. */
 const PIE_WIDE = 30;
+
+/** The title of a chart in one element with another one whose title is a button, or of that one. */
+const besideButton = "[:has(>.as-chart_.as-chart-title-btn)>.as-chart_&]:";
 
 /** Filled in the forced colours of the system: text for the points, its mark for the chosen one. */
 const forcedFill = {
@@ -69,11 +72,25 @@ export const asChartShortcuts = defineShortcuts({
   },
   // As high as the switch beside it, which may come with the first points, and go with a filter.
   // Below key figures there is none, as theirs is for the charts too: the line is as high as its text.
+  // With a finger, and beside a chart whose title is a button, it is as high as that one: the drawings
+  // begin at one height.
   "as-chart-title": {
     "": "flex-1 inline-flex items-center min-h-fingertip-m min-w-[6em] leading-tight font-600 break-words",
     [whenCoarse]: "min-h-fingertip-l",
     "[.as-kpis~*_&:not(:has(~.as-segment))]:": "min-h-0",
+    [`${whenCoarse}${besideButton}`]: "min-h-fingertip-xl",
   },
+  // The title as a button, with a menu. Its text stands where that of a plain title does: the padding
+  // is outside of it, and takes no room. The chevron is always there, as a finger has no hover.
+  "as-chart-title-btn": {
+    "": `inline-flex items-center gap-$xs min-w-0 -ms-$s -my-$xs px-$s py-$xs border-0 rounded-base bg-transparent [font:inherit] leading-tight text-current text-start cursor-pointer ${noOutline}`,
+    [whenHover]: "bg-current-hl/10",
+    "aria-[expanded=true]:": "bg-current-hl/10",
+    "focus-visible:": `scope-primary ${focusRing}`,
+    [whenCoarse]: "min-h-fingertip-xl my-0",
+  },
+  "as-chart-title-text": "min-w-0 break-words",
+  "as-chart-title-chevron": "text-[1.1em] text-current/65 shrink-0",
   // The title and "only the last 12", which goes into the next line where there is no room beside it.
   // The dot stands in the gap between the two. There is none before the first of a line: the dot is
   // past the edge then, and cut off.

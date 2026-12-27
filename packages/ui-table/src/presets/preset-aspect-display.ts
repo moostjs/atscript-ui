@@ -9,6 +9,7 @@ export const ASPECT_LABELS: Record<PresetAspect, string> = {
   sorters: "UI_PRESET_ASPECT_SORTERS",
   itemsPerPage: "UI_PRESET_ASPECT_PAGE_SIZE",
   grouping: "UI_PRESET_ASPECT_GROUPING",
+  charts: "UI_PRESET_ASPECT_CHARTS",
 };
 
 /**

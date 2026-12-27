@@ -11,6 +11,7 @@ import {
   createChartList,
   createChartShown,
   createTableChart,
+  type ChartChoice,
   type ChartPoint,
   type ChartRef,
   type ChartTick,
@@ -59,6 +60,17 @@ export interface UseTableChartReturn {
   setRef: (value: string) => void;
   /** The label of the field that holds the currency or unit. */
   refLabel: string;
+  /**
+   * The fields of `byChoices` that this user may see, for a menu of your own. None is chosen while
+   * the chart has a `by` that is not among them.
+   */
+  byChoices: ChartChoice[];
+  /** The same for `totalChoices`. */
+  totalChoices: ChartChoice[];
+  /** Shows the total by another field: the `key` of one of `byChoices`. The filters stay. */
+  setBy: (key: string) => void;
+  /** Shows another total: the `key` of one of `totalChoices`. */
+  setTotal: (key: string) => void;
   /** "Revenue by country", "Revenue by week". Empty until the table knows its fields. */
   title: string;
   /** The period in use, which can be longer than the one asked for. */
@@ -110,9 +122,17 @@ export function useTableChart(
   table?: AsTableHandle,
 ): UseTableChartReturn {
   const state = useCoreState("useTableChart", table);
+  const { onByChange, onTotalChange, ...asked } = options;
   const chart = useUnit(
     (live) => {
-      const unit = createTableChart(state, () => live.options);
+      const given = computed<TableChartOptions>(() => ({
+        ...live.options,
+        onByChange: live.hearsBy ? (by) => live.onByChange?.(by) : undefined,
+        onTotalChange: live.hearsTotal ? (total) => live.onTotalChange?.(total) : undefined,
+      }));
+      const unit = createTableChart(state, () => given.value);
+      const keepBy = createKeepSame<ChartChoice>(keyOf);
+      const keepTotals = createKeepSame<ChartChoice>(keyOf);
       const keepPoints = createKeepSame<ChartPoint>(keyOf, { same: { entry: saysSame } });
       const keepTicks = createKeepSame<ChartTick>(valueOf);
       const keepRefs = createKeepSame<ChartRef>(valueOf);
@@ -121,11 +141,20 @@ export function useTableChart(
         points: computed(() => keepPoints(unit.points.value)),
         ticks: computed(() => keepTicks(unit.ticks.value)),
         refs: computed(() => keepRefs(unit.refs.value)),
+        byChoices: computed(() => keepBy(unit.byChoices.value)),
+        totalChoices: computed(() => keepTotals(unit.totalChoices.value)),
         trend: keptRef(unit.trend),
         whole: keptRef(unit.whole),
       };
     },
-    { options: useSame(options) },
+    {
+      options: useSame<TableChartOptions>(asked),
+      onByChange,
+      onTotalChange,
+      // New functions at each render change nothing in the chart.
+      hearsBy: !!onByChange,
+      hearsTotal: !!onTotalChange,
+    },
     [state],
   );
   return useView(chart);

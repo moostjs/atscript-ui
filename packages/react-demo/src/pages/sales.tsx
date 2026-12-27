@@ -10,6 +10,7 @@ import {
   AsTableRoot,
   useTable,
   useTableUrlQuery,
+  type ChartByChoice,
   type ConfigTab,
   type GroupingTotal,
   type KpiTile,
@@ -192,12 +193,19 @@ interface ChartProps {
 function ByMonth({ total }: ChartProps) {
   const [kind, setKind] = useState<keyof typeof MONTH_KINDS>("columns");
   const [hasTrend, setHasTrend] = useState(false);
+  const inTime = { type: kind, trend: hasTrend };
+  // The user can ask this chart another question, at its title.
+  const byChoices: ChartByChoice[] = [
+    { by: { field: "soldAt", period: "month" }, ...inTime },
+    { by: { field: "soldAt", period: "quarter" }, ...inTime },
+    "country",
+    "channel",
+  ];
   return (
     <AsChart
-      by={{ field: "soldAt", period: "month" }}
+      name="main"
+      byChoices={byChoices}
       total={total}
-      type={kind}
-      trend={hasTrend}
       data-testid="sales-chart-month"
       renderTools={() => (
         <>

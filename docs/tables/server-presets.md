@@ -154,8 +154,8 @@ settings do not count, and a view has no maximum size of its own. Against that, 
 
 The routes are those of every [table controller](https://db.atscript.dev/http/routes), with these differences:
 
-- `GET /capabilities?app=shop&tableKey=orders` comes in addition. It answers `{ canPublish, presetLimit, userId }`, so that the menu
-  can hide what this user may not do.
+- `GET /capabilities?app=shop&tableKey=orders` comes in addition. It answers `{ canPublish, presetLimit, userId, aspects }`, so that the menu
+  can hide what this user may not do. `aspects` are the [parts of a view](/tables/presets#aspects) that this server stores. When you answer this route yourself, keep them: the table leaves `charts` out of a view when they are not in the list.
 - A list needs `app`, and `tableKey` too, except for `type=appConf`.
 - `PUT`, and `POST` or `PATCH` with a list, are refused.
 

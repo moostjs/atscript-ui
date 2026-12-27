@@ -34,7 +34,7 @@ export default function Page() {
             <div className="as-page-charts shrink-0">
               <AsChart
                 by={{ field: "orderMonth", period: "month" }}
-                total="amount"
+                totalChoices={["amount", COUNT]}
                 limit={12}
                 data-testid="chart-month"
               />

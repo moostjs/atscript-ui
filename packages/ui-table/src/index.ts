@@ -89,6 +89,7 @@ export type {
   PresetSnapshotWire,
   PresetColumnWidthEntry,
   PresetFilterOpEntry,
+  PresetChartEntry,
   PresetGrouping,
   PresetSorterEntry,
 } from "./presets/preset-wire-types";
@@ -257,6 +258,8 @@ export type {
   GroupStep,
   TableGrouping,
   TableGroupingInput,
+  ChartPick,
+  TableCharts,
 } from "./grouping/types";
 export {
   defaultPeriod,

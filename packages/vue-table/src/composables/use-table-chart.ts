@@ -12,6 +12,8 @@ export type UseTableChartReturn = Omit<TableChart, "start">;
  *
  * - `choose(point)` filters the table by a point, or takes that back. The chart keeps its points.
  * - `refs`, `ref`, `setRef` — the currencies or units there are, and the one that is shown.
+ * - `byChoices`, `totalChoices`, `setBy(key)`, `setTotal(key)` — what the user can choose from, when
+ *   the options name it, for a menu of your own.
  */
 export function useTableChart(options: MaybeRefOrGetter<TableChartOptions>): UseTableChartReturn {
   const chart = createTableChart(useTableContext().state, () => toValue(options));

@@ -123,7 +123,13 @@ describe("GET /capabilities", () => {
   it("returns canPublish=true and the configured limit for the default policy", async () => {
     const { ctrl } = await setup("alice", { maxPresetsPerUser: 7 });
     const caps = await ctrl.callCapabilities("demo", "products");
-    expect(caps).toEqual({ canPublish: true, presetLimit: 7, userId: "alice" });
+    expect(caps).toEqual({
+      canPublish: true,
+      presetLimit: 7,
+      userId: "alice",
+      // A client sends only what is here: without `charts` it leaves them out.
+      aspects: ["columns", "filters", "filterOps", "sorters", "itemsPerPage", "grouping", "charts"],
+    });
   });
 
   it("reflects canPublishPresets policy per (app, tableKey, user)", async () => {
