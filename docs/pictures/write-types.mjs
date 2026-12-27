@@ -64,3 +64,6 @@ function keep(file, text) {
   rmSync(`${path}.d.ts`, { force: true });
   writeFileSync(path, text);
 }
+
+// By itself for the typecheck, which reads them also where no picture was made yet.
+if (process.argv[1] === fileURLToPath(import.meta.url)) writeTypes();
