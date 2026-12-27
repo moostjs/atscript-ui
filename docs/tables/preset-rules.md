@@ -38,6 +38,14 @@ The view is marked as changed when the table differs from it in a part that the 
 A condition no field can hold counts as a change to every view with filters. "Save" does not store it, and the form of
 "Save as…" says so.
 
+## Back and Forward {#back}
+
+With the table [in the address](/tables/url-state), Back also brings back the name of the view that was selected there.
+What is not in the address stays as it is, such as the columns: when they differ from this view, it has a `*`.
+
+The address does not name the view. After a reload, and in a link to somebody else, the table starts with the default view
+and lays the filters of the address over it.
+
 ## Keep changes that are not saved {#drafts}
 
 After a reload the table starts with the default view of the user. Two options of `preset` keep what they had changed:

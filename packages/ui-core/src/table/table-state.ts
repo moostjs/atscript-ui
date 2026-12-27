@@ -592,6 +592,13 @@ const cloneConditions = (conds: FilterCondition[]): FilterCondition[] =>
   conds.map((c) => ({ type: c.type, value: [...c.value] }));
 const cloneSorter = (s: SortControl): SortControl => ({ field: s.field, direction: s.direction });
 
+/** Notes the value of the address `key` as the latest one, and forgets the oldest beyond 50. */
+function keepLatest<T>(map: Map<string, T>, key: string, value: T | undefined): void {
+  map.delete(key);
+  if (value !== undefined) map.set(key, value);
+  if (map.size > 50) map.delete(map.keys().next().value!);
+}
+
 /** Same residual conditions, in the same (canonical) order. */
 function sameResidualFilters(a: FilterExpr[], b: FilterExpr[]): boolean {
   return arraysEqual(a.map(filterExprKey), b.map(filterExprKey));
@@ -2142,15 +2149,16 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   /** What the addresses the table wrote lack, so that Back does not lose it. */
   const leftOutOf = new Map<string, FieldFilters>();
+  /** The preset that was active with each address of the table, so that Back names it again. */
+  const presetOf = new Map<string, string>();
 
   function serializeStateForUrl(): string {
     if (!queryOpts?.onUrlQueryChange) return stateUrl().url;
     const { url, leftOut } = stateUrl();
     const paths = Object.keys(leftOut);
     if (!arraysEqual(paths, urlLeftOut.value)) urlLeftOut.value = paths;
-    leftOutOf.delete(url);
-    if (paths.length > 0) leftOutOf.set(url, leftOut);
-    if (leftOutOf.size > 50) leftOutOf.delete(leftOutOf.keys().next().value!);
+    keepLatest(leftOutOf, url, paths.length > 0 ? leftOut : undefined);
+    keepLatest(presetOf, url, presetSlice.activeId.value ?? undefined);
     return url;
   }
 
@@ -2434,6 +2442,13 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       if (merged) filterFields.value = merged;
     }
 
+    // The address says nothing of the preset: it is the one that was active when the table was here
+    // last. Without one, as in an address that is new to this table, the active one stays.
+    const { activeId, presetsById, systemPresetsById } = presetSlice;
+    const wasActive = presetOf.get(stateUrl().url);
+    if (wasActive && (presetsById.value.has(wasActive) || systemPresetsById.value.has(wasActive))) {
+      activeId.value = wasActive;
+    }
     lastEmittedUrl = serializeStateForUrl();
 
     // Release after flush so per-mutator watchers see the guard — on a stopped
@@ -2601,6 +2616,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       () => pagination.value,
       () => ignoreSortersWhenSearched.value,
       () => grouping.value,
+      // Not in the URL; it belongs to the one of now.
+      () => presetSlice.activeId.value,
     ],
     () => emitUrlIfChanged(),
   );
