@@ -292,6 +292,7 @@ export function createTable(
       client: () => client,
       async askServer() {
         // The smallest there is: as a rule "304 Not Modified". Asked anew, whatever the factory gives.
+        // An answer from a store on the device is marked, so it is none of the server.
         const own = createMetaClient(url, opts?.clientFactory, locale, opts?.metaKey);
         own.invalidateMeta?.();
         return own.meta();

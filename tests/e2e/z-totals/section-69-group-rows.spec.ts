@@ -241,7 +241,7 @@ test("69.8 rows that could not be loaded: one line says so, and asks again", asy
   await gotoSales(page, "?$group=country&$totals=count(*)");
   let isDown = true;
   await page.route("**/tables/sales/pages*", (route) =>
-    isDown ? route.abort() : route.continue(),
+    isDown ? route.fulfill({ status: 500, json: { message: "Boom" } }) : route.continue(),
   );
   await group(page, "DE").click();
   const alert = table(page).getByRole("alert");

@@ -12,7 +12,17 @@ import {
   setTextSize,
   textContrast,
 } from "../helpers";
-import { gotoSales, groupsAt, kpis, table, toggle } from "./sales-page";
+import {
+  chooseInHeader,
+  group,
+  gotoSales,
+  groupsAt,
+  kpis,
+  rowsIn,
+  settled,
+  table,
+  toggle,
+} from "./sales-page";
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
 
@@ -188,6 +198,59 @@ test("70.7 a page with totals: all numbers stay, one note for all; a filter neve
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
   expect((await groupsAt(page, 0)).length).toBeGreaterThan(0);
   expect(new Set(asked).size).toBe(asked.length);
+});
+
+test("70.10 rows below a group stay, another order needs no server, and what was never opened comes by itself later", async ({
+  page,
+  context,
+}) => {
+  await gotoSales(page, "?$group=channel&$totals=count(*)");
+  const lines = table(page)
+    .locator("tr.as-group-row-line")
+    .filter({
+      has: page.locator(".as-group-row"),
+    });
+  await chooseInHeader(page, "Rows", "Largest first");
+  await settled(page);
+  const [first, second] = await groupsAt(page, 0);
+  // The code of the dialog comes with its first use.
+  const dialog = page.getByRole("dialog");
+  await rowsIn(page, "Dialog");
+  await group(page, second!).click();
+  await expect(dialog.locator("tbody tr").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await rowsIn(page, "Inside");
+  await group(page, first!).click();
+  await expect(lines).toHaveCount(5);
+  await settled(page);
+  const before = await lines.allInnerTexts();
+  await context.setOffline(true);
+  await expect(notes(page)).toHaveCount(1);
+  await refresh(page);
+  await settled(page);
+  expect(await lines.allInnerTexts()).toEqual(before);
+
+  await group(page, second!).click();
+  await expect(table(page).getByText("Not available offline")).toHaveCount(1);
+  expect(await lines.allInnerTexts()).toEqual(before);
+  const asked = dataOf(page);
+  await chooseInHeader(page, "Rows", "Smallest first");
+  await expect(table(page).locator("thead th[aria-sort=ascending]")).toHaveCount(1);
+  await settled(page);
+  expect(await groupsAt(page, 0)).toEqual([second, first]);
+  expect(asked.filter((url) => url.includes("groupBy"))).toEqual([]);
+
+  // All rows of a group in the dialog: the same words there.
+  await rowsIn(page, "Dialog");
+  await group(page, first!).click();
+  await expect(dialog.getByText("Not available offline")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await rowsIn(page, "Inside");
+  await context.setOffline(false);
+  await expect(notes(page)).toHaveCount(0);
+  await expect(page.getByText("Not available offline")).toHaveCount(0);
+  await expect(lines).toHaveCount(10);
 });
 
 test("70.8 a workflow that gets no answer keeps what was typed, and says so", async ({
