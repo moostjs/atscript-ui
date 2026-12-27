@@ -2,9 +2,11 @@ import { useState } from "react";
 import { saysSame, useSame, type OrUndefined } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
+  createGroupLinks,
   createTableGroups,
   createTableTotals,
   queryFnOfGroup,
+  type LinkOfGroup,
   type SearchNote,
   type TableGroupsOptions,
   type TableGroupsRow,
@@ -161,6 +163,13 @@ export interface UseTableGroupsReturn {
    * them.
    */
   filterOf: (row?: TableGroupsRow) => SelectionQuery;
+  /**
+   * The link to a page of the app with the rows of a group: `<a href={link.href}
+   * onClick={link.follow}>`. The group, the filters, the search and the sorters of this table are in
+   * the address, and a table there that is connected with the router reads them. `undefined` where no
+   * address says exactly these rows, or it would be too long.
+   */
+  linkOf: LinkOfGroup;
   /** Whether the groups can be sorted by `total`; if not, its header says why. */
   canSort: (total: GroupingTotal) => boolean;
   /**
@@ -198,6 +207,7 @@ export function useTableGroups(
         ...unit,
         rows: computed(() => keepRows(unit.rows.value)),
         totals: computed(() => keepTotals(unit.totals.value)),
+        linkOf: createGroupLinks(state),
       };
     },
     { pageSize },

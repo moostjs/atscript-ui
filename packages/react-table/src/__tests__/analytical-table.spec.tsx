@@ -11,6 +11,7 @@ import {
   useTableState,
   type AsGroupRowsDialogProps,
   type AsTableHandle,
+  type GroupRowsPage,
   type UseTableOptions,
 } from "../index";
 import { button, click, press, render, settle } from "./helpers";
@@ -751,6 +752,91 @@ describe("the rows of a group", () => {
     await click(group(container, "FR"));
     await click(document.getElementById("own"));
     expect(seen).toEqual(["true", "false"].map((open) => `${open} FR {"filter":{"country":"FR"}}`));
+  });
+});
+
+describe("a page with the rows of a group", () => {
+  const table = { defaultGrouping: { by: ["country"], totals: [COUNT] } };
+  const toPage = { open: "page", href: "/orders" } as const;
+  async function api() {
+    const server = await salesServer();
+    const navigate = vi.fn();
+    const clientFactory = (url: string) =>
+      Object.assign(server.clientFactory(url), { action: vi.fn(), _navigate: navigate });
+    return { ...server, clientFactory: clientFactory as typeof server.clientFactory, navigate };
+  }
+  const link = (root: ParentNode, name: string) =>
+    [...root.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) =>
+      textOf(a).startsWith(name),
+    )!;
+
+  it("is a link: a click is the app's, with a key the browser's; the filters are in it", async () => {
+    const server = await api();
+    const onOpenRows = vi.fn();
+    const { container, table: own } = await page(server, { table, groupRows: toPage, onOpenRows });
+    const germany = () => link(container, "DE");
+    expect(germany().getAttribute("href")).toMatch(/^\/orders\?country=DE&/);
+    expect(germany().getAttribute("aria-haspopup")).toBeNull();
+    expect(germany().querySelector(".i-as-arrow-right")).not.toBeNull();
+    expect(container.querySelector("tbody button")).toBeNull();
+    await act(async () => own.setFieldFilter("score", [{ type: "gte", value: [0] }]));
+    expect(germany().getAttribute("href")).toContain("score>=0");
+    // No number is another one, and no request is needed for it.
+    await act(async () => own.set({ sorters: [{ field: "score", direction: "desc" }] }));
+    expect(germany().getAttribute("href")).toContain("$sort=-score");
+
+    // The browser would open it.
+    const stay = (event: Event) => event.preventDefault();
+    window.addEventListener("click", stay);
+    const withKey = new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true });
+    await act(async () => germany().dispatchEvent(withKey));
+    window.removeEventListener("click", stay);
+    expect(server.navigate).not.toHaveBeenCalled();
+    expect(onOpenRows).not.toHaveBeenCalled();
+    await click(germany());
+    expect(server.navigate.mock.calls).toEqual([[germany().getAttribute("href")]]);
+    expect(onOpenRows).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+
+  it("the dialog in place of a link that would show other rows, and with the link", async () => {
+    const server = await api();
+    // A function that knows no page for this group.
+    const href = ({ row, query }: GroupRowsPage) =>
+      row.value === "FR" ? undefined : `/orders?${query}`;
+    const { container, unmount } = await page(server, { table, groupRows: { open: "page", href } });
+    expect(link(container, "DE")).toBeDefined();
+    const france = group(container, "FR");
+    expect(france.getAttribute("aria-haspopup")).toBe("dialog");
+    await click(france);
+    expect((await dialog()).querySelector("a.as-group-rows-dialog-link")).toBeNull();
+    unmount();
+
+    const other = await page(server, { table, groupRows: { ...toPage, open: "dialog" } });
+    await click(group(other.container, "DE"));
+    const own = (await dialog()).querySelector<HTMLAnchorElement>("a.as-group-rows-dialog-link")!;
+    expect(textOf(own)).toBe("Open as a page");
+    await click(own);
+    expect(server.navigate.mock.calls).toEqual([[expect.stringMatching(/^\/orders\?country=DE&/)]]);
+  });
+
+  it("`renderRows` has the address, and its `open()` goes there; `null` opens nothing", async () => {
+    const server = await api();
+    const { container, unmount } = await page(server, {
+      table,
+      groupRows: { open: "page", href: ({ row }) => `/own/${String(row.value)}` },
+      renderRows: ({ text, href, open }) => (
+        <button type="button" onClick={open}>
+          {text + href}
+        </button>
+      ),
+    });
+    await click(group(container, "DE/own/DE"));
+    expect(server.navigate.mock.calls).toEqual([["/own/DE"]]);
+    unmount();
+
+    const none = await page(server, { table, groupRows: null });
+    expect(none.container.querySelector("tbody button, tbody a")).toBeNull();
   });
 });
 

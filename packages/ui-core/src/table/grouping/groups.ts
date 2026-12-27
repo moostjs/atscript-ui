@@ -17,6 +17,7 @@ import {
 import { computed, ref, type ComputedRef, type Unit } from "../../reactivity";
 import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
+import { createGroupLinks, type LinkOfGroup } from "./group-links";
 import { groupingListsOf } from "./lists";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, pageSizeOf, type Round } from "./rounds";
@@ -151,6 +152,12 @@ export interface TableGroups extends Unit, SearchNotePart {
    * filters of this table), `search` and `index` as this table has them. Without a row: all of them.
    */
   filterOf: (row?: TableGroupsRow) => SelectionQuery;
+  /**
+   * The link to a page of the app with the rows of a group: the group, the filters, the search and
+   * the sorters of this table are in the address, and a table there that is connected with the
+   * router reads them. `undefined` where no address says exactly these rows, or it would be too long.
+   */
+  linkOf: LinkOfGroup;
   /** Whether the groups can be sorted by `total`; if not, its header says why. */
   canSort: (total: GroupingTotal) => boolean;
   /**
@@ -641,6 +648,7 @@ export function createTableGroups(
   );
   const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
 
+  const links = createGroupLinks(state);
   return {
     rows,
     total: computed(() => {
@@ -737,6 +745,7 @@ export function createTableGroups(
       const filter = mergeFilters(scope.filter, groupFilter(row?.path ?? [], clock));
       return { ...scope, ...(filter && { filter }) };
     },
+    linkOf: (row, target) => links.value(row, target),
     canSort: (total) => sortIssueOf(total) === undefined,
     sortBy(what, asked) {
       const { value: grouping } = state.grouping;

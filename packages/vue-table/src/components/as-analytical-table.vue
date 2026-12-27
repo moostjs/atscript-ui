@@ -3,13 +3,17 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, type VNode } from 
 import type { ColumnDef } from "@atscript/ui";
 import type {
   FailedGroupsRow,
+  GroupLink,
   GroupRow,
+  GroupRowsSetting,
   MoreGroupsRow,
   TotalCell,
   TotalHeader,
 } from "@atscript/ui-core/table";
 import {
   createColumnHandlers,
+  groupRowsSettings,
+  groupWayOf,
   nearestGroup,
   shimmerDelay,
   stepTowards,
@@ -40,7 +44,7 @@ const AsGroupRowsDialog = lazyPart(() => import("./defaults/as-group-rows-dialog
 /**
  * A table with totals: the groups of the table around it (`<AsTableRoot>` with a `grouping`), which
  * open level by level, a number per total, and a line of totals over all rows. A group of the last
- * level opens its rows in a dialog (`controls.groupRowsDialog`).
+ * level opens its rows, by default in a dialog (`group-rows`).
  */
 const props = withDefaults(
   defineProps<{
@@ -50,8 +54,15 @@ const props = withDefaults(
     bar?: boolean;
     /** Groups a level loads at once: 50 by default, 100 at most. */
     pageSize?: number;
+    /**
+     * Where a group of the last level leads: `"dialog"` (default) shows its rows in a dialog,
+     * `{ open: "page", href: "/orders" }` is a link to a page of yours with the group and the
+     * filters in its address, `null` only emits `open-rows`. With `{ open: "dialog", href }` the
+     * dialog has the link.
+     */
+    groupRows?: GroupRowsSetting;
   }>(),
-  { bar: true },
+  { bar: true, groupRows: "dialog" },
 );
 
 const emit = defineEmits<{
@@ -70,11 +81,15 @@ defineSlots<{
     entry: TotalEntry | undefined;
     text: string;
   }) => unknown;
-  /** The first cell of a group at the last level. `open()` does what its button does. */
+  /**
+   * The first cell of a group at the last level. `open()` does what a click on its name does; `href`
+   * is there when that leads to a page.
+   */
   rows?: (props: {
     row: GroupRow;
     text: string;
     filter: SelectionQuery;
+    href: string | undefined;
     open: () => void;
   }) => unknown;
   /** No rows match. */
@@ -107,20 +122,38 @@ const ariaSort = (direction: "asc" | "desc" | undefined) =>
 // ── The rows of a group ─────────────────────────────────────
 const hasDialog = controls.groupRowsDialog !== null;
 const hasListener = useHasEmitListener("onOpenRows");
-const opened = shallowRef<{ row: GroupRow; filter: SelectionQuery } | null>(null);
+const opened = shallowRef<{ row: GroupRow; filter: SelectionQuery; link?: GroupLink } | null>(null);
 const isOpen = ref(false);
+const wayOf = (row: GroupRow) =>
+  groupWayOf(row, {
+    setting: props.groupRows,
+    linkOf: groups.linkOf,
+    hasDialog,
+    hasListener: hasListener.value,
+  });
 
 function openRows(row: GroupRow) {
   const filter = groups.filterOf(row);
+  const { opens, link } = wayOf(row);
   emit("open-rows", row, filter);
-  if (!hasDialog) return;
-  opened.value = { row, filter };
+  if (opens === "page") link!.go();
+  if (opens !== "dialog") return;
+  opened.value = { row, filter, link };
   isOpen.value = true;
 }
+function followLink(row: GroupRow, link: GroupLink, event: MouseEvent) {
+  const filter = groups.filterOf(row);
+  if (link.follow(event)) emit("open-rows", row, filter);
+}
+const columnOfActions = computed(() => {
+  const setting = groupRowsSettings(props.groupRows);
+  return setting && "rowActionsColumn" in setting ? setting.rowActionsColumn : undefined;
+});
 const dialogProps = computed(
   () =>
     opened.value && {
       ...opened.value,
+      rowActionsColumn: columnOfActions.value,
       open: isOpen.value,
       "onUpdate:open": (value: boolean) => (isOpen.value = value),
       // Safari does not focus a button that is clicked, so the dialog does not know where from.
@@ -143,6 +176,12 @@ function onNotLoaded(failure: Error) {
   tellNotLoaded(failure);
 }
 
+/** Where its page is, when it leads to one. */
+function pageOf(row: GroupRow) {
+  const { opens, link } = wayOf(row);
+  return opens === "page" ? link!.href : undefined;
+}
+
 /** The element in the first cell of a group: a button where there is something to open. */
 function openerOf(row: GroupRow) {
   if (row.canOpen) {
@@ -157,12 +196,17 @@ function openerOf(row: GroupRow) {
       icon: row.loading ? "i-as-loading" : row.open ? "i-as-chevron-down" : "i-as-chevron-right",
     };
   }
-  if (!hasDialog && !hasListener.value) return { is: "div" };
+  const { opens, link } = wayOf(row);
+  if (!opens) return { is: "div" };
+  if (opens === "page") {
+    const onClick = (event: MouseEvent) => followLink(row, link!, event);
+    return { is: "a", attrs: { href: link!.href, onClick }, icon: "i-as-arrow-right" };
+  }
   return {
     is: "button",
     attrs: {
       type: "button",
-      "aria-haspopup": hasDialog ? "dialog" : undefined,
+      "aria-haspopup": opens === "dialog" ? "dialog" : undefined,
       onClick: () => openRows(row),
     },
     icon: "i-as-rows",
@@ -173,7 +217,8 @@ function openerOf(row: GroupRow) {
 const body = useTemplateRef("body");
 function focusRow(key: string | undefined) {
   const at = rows.value.findIndex((row) => row.key === key);
-  const button = at < 0 ? null : body.value?.children[at]?.querySelector("button");
+  const button =
+    at < 0 ? null : body.value?.children[at]?.querySelector<HTMLElement>("button, a[href]");
   button?.focus();
   return !!button;
 }
@@ -334,6 +379,7 @@ const lineProps = (
                     :row="row"
                     :text="row.text"
                     :filter="groups.filterOf(row)"
+                    :href="pageOf(row)"
                     :open="() => openRows(row)"
                   />
                   <template v-else>
@@ -351,7 +397,10 @@ const lineProps = (
                       />
                       <span
                         class="as-analytical-table-group-text"
-                        :class="{ 'as-analytical-table-group-empty': row.isEmpty }"
+                        :class="{
+                          'as-analytical-table-group-empty': row.isEmpty,
+                          'as-analytical-table-group-link': opener.is === 'a',
+                        }"
                         ><span v-if="row.parents" class="as-sr-only">{{ `${row.parents} / ` }}</span
                         ><slot name="group" :row="row" :text="row.text">{{ row.text }}</slot></span
                       >

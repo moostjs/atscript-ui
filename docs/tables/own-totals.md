@@ -775,7 +775,7 @@ export const SalesTable = () => (
 
 ## The rows of a group {#group-rows}
 
-A group of the last level opens a dialog with its rows. To show them in another place, turn the dialog off and listen:
+A group of the last level opens a dialog with its rows, or [a page of yours](./totals#rows-page). To show them in another place, turn the dialog off and listen:
 
 ::: vue
 
@@ -832,7 +832,7 @@ const table = useAsGroupRowsTable(() => props.filter);
 </template>
 ```
 
-A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter` and `open`, and it emits `update:open`. Call the function in its prop `onCloseAutoFocus` with the event of your dialog when it closes, if it has one: it puts the focus back on the group.
+A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter`, `open`, and the `link` and `rowActionsColumn` of [`group-rows`](./totals#rows-page), and it emits `update:open`. Call the function in its prop `onCloseAutoFocus` with the event of your dialog when it closes, if it has one: it puts the focus back on the group.
 
 :::
 
@@ -878,7 +878,7 @@ function Rows({ row, filter }: { row: GroupRow; filter: SelectionQuery }) {
 }
 ```
 
-A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter`, `open` and `onOpenChange`, and `onCloseAutoFocus` to put the focus back on the group.
+A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter`, `open` and `onOpenChange`, the `link` and `rowActionsColumn` of [`groupRows`](./totals#rows-page), and `onCloseAutoFocus` to put the focus back on the group.
 
 :::
 
@@ -886,7 +886,7 @@ A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other d
 
 The [actions](./row-actions) come from the table around it as well: its `rowActions`, and its listeners for `main-action` and `action`. An action in the new table loads the totals again. To have other actions there, give the new table its own `rowActions`, and its own listener for the main action.
 
-In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the same filter, for a group of any level.
+In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the same filter, for a group of any level. `linkOf(row, { href: "/orders" })` gives the link to a page with its rows, or `undefined` where no address says exactly these: `<a :href="link.href" @click="link.follow">`, in React `<a href={link.href} onClick={link.follow}>`. A plain click then goes to your router, and a click with a key opens a new tab.
 
 ## The tab in the settings {#settings-tab}
 

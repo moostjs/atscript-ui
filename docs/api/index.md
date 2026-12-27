@@ -655,8 +655,12 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`GroupingUrlReader`](/api/ui-table-url#readgroupingurl) ·
 [`groupInteger`](/api/ui-values#decimal-parts) ·
 [`groupKey`](/api/ui-table#groupfilter) ·
+`GroupLink` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`groupOptions`](/api/ui-forms#groupoptions) ·
 `GroupRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`GroupRowsPage` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`GroupRowsSetting` ([Vue](/api/vue-table#asanalyticaltable), [React](/api/react-table#asanalyticaltable)) ·
+`GroupRowsTarget` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`GroupStep`](/api/ui-table#groupfilter) ·
 [`groupText`](/api/ui-table#groupfilter)
 

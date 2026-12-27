@@ -476,6 +476,100 @@ describe("the rows of a group", () => {
   });
 });
 
+describe("a page with the rows of a group", () => {
+  const byChannel = { by: ["channel"], totals: [COUNT] };
+  const page = { open: "page", href: "/orders" };
+  const withNavigate = () => {
+    const navigate = vi.fn();
+    const client = { ...sales.client, action: vi.fn(), _navigate: navigate };
+    return { navigate, root: { clientFactory: () => client } };
+  };
+  const link = (wrapper: VueWrapper, name: string) =>
+    wrapper
+      .findAll<HTMLAnchorElement>("a[href]")
+      .map((a) => a.element)
+      .find((a) => trimmed(a).startsWith(name))!;
+
+  it("is a link: a click is the app's, with a key the browser's; the filters are in it", async () => {
+    const { navigate, root } = withNavigate();
+    const onOpenRows = vi.fn();
+    const { wrapper, state } = await setup(byChannel, {
+      root,
+      props: { groupRows: page, onOpenRows },
+    });
+    const web = () => link(wrapper, "web");
+    expect(web().getAttribute("href")).toMatch(/^\/orders\?channel=web&/);
+    expect(web().getAttribute("aria-haspopup")).toBeNull();
+    expect(web().querySelector(".i-as-arrow-right")).not.toBeNull();
+    expect(wrapper.find("tbody button").exists()).toBe(false);
+    state.filters.value = { score: [{ type: "gt", value: [3] }] };
+    await nextTick();
+    expect(web().getAttribute("href")).toContain("score>3");
+
+    const click = (over: MouseEventInit = {}) => {
+      const event = new MouseEvent("click", { bubbles: true, cancelable: true, ...over });
+      // The browser would open it.
+      document.addEventListener("click", (e) => e.preventDefault(), { once: true });
+      web().dispatchEvent(event);
+    };
+    click({ metaKey: true });
+    expect([navigate.mock.calls.length, onOpenRows.mock.calls.length]).toEqual([0, 0]);
+    click();
+    await settle();
+    expect(navigate.mock.calls).toEqual([[web().getAttribute("href")]]);
+    expect(onOpenRows.mock.calls[0]![1]).toMatchObject({ filter: expect.anything() });
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+
+  it("the dialog in place of a link that would show other rows", async () => {
+    const { wrapper } = await setup(
+      { by: [{ field: "soldAt", period: "month" }], totals: [COUNT] },
+      { props: { groupRows: page } },
+    );
+    expect(wrapper.findAll("tbody a").length).toBeGreaterThan(2);
+    const empty = button(wrapper.element, "empty, show rows");
+    expect(empty.getAttribute("aria-haspopup")).toBe("dialog");
+    empty.click();
+    await settle();
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
+  });
+
+  it("the dialog has the link, and a column for the actions of a row", async () => {
+    const { navigate, root } = withNavigate();
+    const { wrapper } = await setup(byChannel, {
+      root: { ...root, rowActions: { extra: [{ name: "print", label: "Print", onClick() {} }] } },
+      props: { groupRows: { open: "dialog", href: "/orders", rowActionsColumn: "last" } },
+    });
+    await press(wrapper.element, "web, show rows");
+    const dialog = document.querySelector("[role=dialog]")!;
+    const own = dialog.querySelector<HTMLAnchorElement>("a.as-group-rows-dialog-link")!;
+    expect([trimmed(own), own.getAttribute("href")]).toEqual([
+      "Open as a page",
+      expect.stringMatching(/^\/orders\?channel=web&/),
+    ]);
+    await settle();
+    expect(dialog.querySelector("th[aria-label=Actions]")).not.toBeNull();
+    own.click();
+    await settle();
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("the slot `rows` has the address, and its `open()` goes there; `null` opens nothing", async () => {
+    const { navigate, root } = withNavigate();
+    const { wrapper } = await setup(byChannel, {
+      root,
+      props: { groupRows: { open: "page", href: ({ row }: any) => `/own/${row.value}` } },
+      slots: { rows: ({ text, href, open }: any) => h("button", { onClick: open }, text + href) },
+    });
+    await press(wrapper.element, "web/own/web");
+    expect(navigate.mock.calls).toEqual([["/own/web"]]);
+    wrapper.unmount();
+
+    const none = await setup(byChannel, { props: { groupRows: null } });
+    expect(none.wrapper.find("tbody button, tbody a").exists()).toBe(false);
+  });
+});
+
 describe("the slots", () => {
   it("group, total, rows and empty", async () => {
     const { wrapper } = await setup(byCountry, {

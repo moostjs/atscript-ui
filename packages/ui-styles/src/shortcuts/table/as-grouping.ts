@@ -108,6 +108,11 @@ const rowsDialog = defineShortcuts({
   "as-group-rows-dialog-title": "m-0 text-body-l font-600 tracking-[-0.01em] break-words",
   "as-group-rows-dialog-sub": "as-description",
   "as-group-rows-dialog-actions": "flex items-center gap-$s shrink-0 ms-auto",
+  "as-group-rows-dialog-link": {
+    "": `scope-primary c8-flat btn h-fingertip-s px-$s text-callout font-500 tracking-normal text-current-hl decoration-none shrink-0 whitespace-nowrap ${noOutline}`,
+    "focus-visible:": focusRing,
+    [whenCoarse]: "h-fingertip-m",
+  },
   "as-group-rows-dialog-close": "as-dialog-close",
   "as-group-rows-dialog-body": "flex flex-col flex-1 min-h-0",
 });

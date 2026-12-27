@@ -3,6 +3,7 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from "react";
@@ -12,6 +13,7 @@ import {
   tallOf,
   type FailedGroupsRow,
   type GroupRow,
+  type GroupWay,
   type MoreGroupsRow,
   type TotalCell,
   type TotalHeader,
@@ -43,7 +45,9 @@ export interface AsGroupTotalState extends Pick<TotalHeader, "total" | "column">
 export interface AsGroupRowsState extends AsGroupState {
   /** Which rows are in the group: their filter, and the search of the table. */
   filter: SelectionQuery;
-  /** What our button does. */
+  /** Where the page with its rows is, when a click on its name leads to one. */
+  href: string | undefined;
+  /** What a click on its name does. */
   open: () => void;
 }
 
@@ -106,8 +110,11 @@ export interface GroupRowViewProps extends Pick<CellsProps, "totals" | "renderTo
   isTop: boolean;
   onToggle: (row: GroupRow) => void;
   onOpenRows: (row: GroupRow) => void;
-  /** Where its rows go to: into the dialog, only to the app, or nowhere. */
-  opens: "dialog" | "app" | undefined;
+  /** Follows the link to the page with its rows. */
+  onFollow: (row: GroupRow, event: MouseEvent) => void;
+  opens: GroupWay["opens"];
+  /** Of that page. */
+  href: string | undefined;
   focus: GroupFocus;
   renderGroup: ((group: AsGroupState) => ReactNode) | undefined;
   renderRows: ((group: AsGroupRowsState) => ReactNode) | undefined;
@@ -125,7 +132,13 @@ export const GroupRowView = memo(function GroupRowView(props: GroupRowViewProps)
         {renderRows && filterOf && !row.canOpen ? (
           <Custom
             render={renderRows}
-            state={{ row, text, filter: filterOf(row), open: () => props.onOpenRows(row) }}
+            state={{
+              row,
+              text,
+              filter: filterOf(row),
+              href: props.href,
+              open: () => props.onOpenRows(row),
+            }}
           />
         ) : (
           <GroupLabel {...props} />
@@ -139,11 +152,12 @@ export const GroupRowView = memo(function GroupRowView(props: GroupRowViewProps)
 });
 
 function GroupLabel(props: GroupRowViewProps) {
-  const { row, opens, focus, renderGroup, onToggle, onOpenRows } = props;
+  const { row, opens, href, focus, renderGroup, onToggle, onOpenRows } = props;
   const { t } = useAsLocale();
   const { key, canOpen, open, loading, text, parents } = row;
+  const isLink = !canOpen && opens === "page";
   const icon = !canOpen
-    ? opens && "i-as-rows"
+    ? opens && (isLink ? "i-as-arrow-right" : "i-as-rows")
     : loading
       ? "i-as-loading"
       : open
@@ -159,6 +173,7 @@ function GroupLabel(props: GroupRowViewProps) {
         className={cx(
           "as-analytical-table-group-text",
           row.isEmpty && "as-analytical-table-group-empty",
+          isLink && "as-analytical-table-group-link",
         )}
       >
         {parents && <span className="as-sr-only">{`${parents} / `}</span>}
@@ -168,6 +183,18 @@ function GroupLabel(props: GroupRowViewProps) {
     </>
   );
   if (!canOpen && !opens) return <div className="as-analytical-table-group-label">{label}</div>;
+  if (isLink) {
+    return (
+      <a
+        ref={(link) => focus.register(key, link)}
+        className="as-analytical-table-group-label"
+        href={href}
+        onClick={(event) => props.onFollow(row, event)}
+      >
+        {label}
+      </a>
+    );
+  }
   return (
     <button
       ref={(button) => focus.register(key, button)}

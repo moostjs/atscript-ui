@@ -931,16 +931,17 @@ It returns these refs:
 
 and these functions:
 
-| Function                   | What it does                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `toggle(row)`              | Opens or closes a group                                                                                                               |
-| `openAll()`                | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
-| `closeAll()`               | Closes all                                                                                                                            |
-| `loadMore(row)`            | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
-| `refresh()`                | Loads all numbers again. Returns the key of the first group                                                                           |
-| `filterOf(row?)`           | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
-| `canSort(total)`           | Whether the groups can be sorted by this total                                                                                        |
-| `sortBy(what, direction?)` | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                      |
+| Function                               | What it does                                                                                                                                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle(row)`                          | Opens or closes a group                                                                                                                                                                         |
+| `openAll()`                            | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                                                                                 |
+| `closeAll()`                           | Closes all                                                                                                                                                                                      |
+| `loadMore(row)`                        | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                                                                                         |
+| `refresh()`                            | Loads all numbers again. Returns the key of the first group                                                                                                                                     |
+| `filterOf(row?)`                       | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows                                                           |
+| `linkOf(row, { href, forceFilters? })` | The link to [a page with the rows](/tables/totals#rows-page) of a group: `href`, `follow(event)` for its click, `go()`. `undefined` where no address says exactly these rows (type `GroupLink`) |
+| `canSort(total)`                       | Whether the groups can be sorted by this total                                                                                                                                                  |
+| `sortBy(what, direction?)`             | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                                                                                |
 
 ```typescript
 interface GroupRow {
@@ -997,6 +998,29 @@ interface TotalHeader extends TotalRow {
   /** Why they cannot be sorted by it, and the same in words. */
   issue: TotalSortIssue | undefined;
   reason: string | undefined;
+}
+```
+
+The parts of a [page with the rows](/tables/totals#rows-page):
+
+```typescript
+interface GroupRowsTarget {
+  href: string | ((page: GroupRowsPage) => string | null | undefined);
+  /** Whether the address says the `forceFilters` of the table, too. */
+  forceFilters?: boolean;
+}
+interface GroupRowsPage {
+  row: GroupRow;
+  /** `country=DE&soldAt='2026-11'&$snapshot` */
+  query: string;
+  /** The same for stateToUrlQueryRecord(). */
+  state: UrlQueryStateLike;
+}
+interface GroupLink {
+  href: string;
+  /** For its click. A plain one goes there; tells whether it was one. */
+  follow: (event: LinkClick) => boolean;
+  go: () => void;
 }
 ```
 

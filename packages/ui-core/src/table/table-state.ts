@@ -104,6 +104,7 @@ import type {
 } from "./types";
 import { createActions } from "./actions";
 import { createSelectionApi, type SelectionApiOptions } from "./selection";
+import { followLink } from "./follow-link";
 import { createMainActionRegistry } from "./main-action-registry";
 import { joinRowsHost, rowsHostOf, type RowsHost } from "./rows-host";
 import { createNavController } from "./nav-controller";
@@ -1618,6 +1619,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       return resolved?.grouping ?? { by: [], totals: [] };
     },
     report: groupingModel.report,
+    goTo(address) {
+      followLink(address, { client: client(), resolveHref: state.resolveHref }).catch(
+        (error: unknown) => console.error("[atscript-ui] The link of a group failed:", error),
+      );
+    },
     async aggregate(query, options) {
       return (await client().aggregate(query as never, options)) as Row[];
     },

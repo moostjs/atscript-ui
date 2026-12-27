@@ -53,6 +53,9 @@ const TILES: KpiTile[] = [
   { total: "shippingCost", better: "less" },
 ];
 
+/** Where a click on a group of the last level leads. */
+const ROWS_IN = { dialog: "Dialog", page: "Page" };
+
 /** A table with totals: key figures on top, then charts, then groups, all over the filters of one table. */
 export default function Page() {
   const loaded = useMe() !== undefined;
@@ -91,9 +94,11 @@ function Sales() {
     preset: PRESET,
     // Only a group shows single rows, in a table of their own.
     queryRows: false,
+    onMainAction: (row) => void navigate(`/sales/${String(row.id)}/edit`),
   });
   // A click on a tile shows its number in the charts.
   const [total, setTotal] = useState<string | GroupingTotal>("revenue");
+  const [rowsIn, setRowsIn] = useState<keyof typeof ROWS_IN>("dialog");
   return (
     <AsTableRoot table={table} types={types} components={components}>
       <header className="as-page-header flex-wrap">
@@ -160,8 +165,15 @@ function Sales() {
           <ByMonth total={total} />
           <ByCountry total={total} />
         </div>
+        <div className="flex items-center justify-end gap-$s shrink-0 text-callout">
+          <span aria-hidden="true">Rows of a group</span>
+          <ChartKinds label="Rows of a group" kinds={ROWS_IN} kind={rowsIn} onChange={setRowsIn} />
+        </div>
         <div className="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
-          <AsAnalyticalTable label="Sales by group" />
+          <AsAnalyticalTable
+            label="Sales by group"
+            groupRows={{ open: rowsIn, href: "/sales-list" }}
+          />
         </div>
       </div>
     </AsTableRoot>

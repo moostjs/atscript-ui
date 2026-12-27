@@ -373,6 +373,14 @@ export const DEMO_TABLES: DemoTable[] = [
   },
   // A page of its own (`pages/sales.vue`): a table with totals.
   { path: "sales", label: "Sales", resource: "sales", icon: "i-ph:chart-bar" },
+  // Its rows as a list: a group of the page above can lead here.
+  {
+    path: "sales-list",
+    apiPath: "sales",
+    label: "Sales (list)",
+    resource: "sales",
+    icon: "i-ph:list-bullets",
+  },
   // Query-target showcase: `selectAllMatching` adds the "Select all N
   // matching" banner; `archive` / `set-priority` / `reopen` accept a query
   // target (`reopen` caps it at 25 rows), `notify` does not.

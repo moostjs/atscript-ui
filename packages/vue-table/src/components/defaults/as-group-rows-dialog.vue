@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick } from "vue";
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from "reka-ui";
-import type { GroupRow } from "@atscript/ui-core/table";
+import type { GroupLink, GroupRow, RowActionsColumnPlacement } from "@atscript/ui-core/table";
 import type { SelectionQuery } from "@atscript/ui-table";
 import AsGroupRows from "../internal/as-group-rows.vue";
 
@@ -14,6 +14,10 @@ defineProps<{
   row: GroupRow;
   /** What finds its rows: `filterOf(row)` of `useTableGroups`. */
   filter: SelectionQuery;
+  /** To the page of the app with these rows, when the table names one. */
+  link?: GroupLink;
+  /** Where the actions of a row stand; without it there is no column for them. */
+  rowActionsColumn?: RowActionsColumnPlacement;
 }>();
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{
@@ -43,7 +47,13 @@ function onOpenAutoFocus(event: Event) {
         @open-auto-focus="onOpenAutoFocus"
         @close-auto-focus="emit('closeAutoFocus', $event)"
       >
-        <AsGroupRows :key="row.key" :row="row" :filter="filter" />
+        <AsGroupRows
+          :key="row.key"
+          :row="row"
+          :filter="filter"
+          :link="link"
+          :row-actions-column="rowActionsColumn"
+        />
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

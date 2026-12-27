@@ -228,6 +228,7 @@ export {
   encodedLength,
   fitsBody,
   MAX_QUERY_LENGTH,
+  MAX_URL_LENGTH,
   queryLength,
   urlQueryThatFits,
 } from "./query/query-length";
@@ -334,6 +335,8 @@ export {
 } from "./grouping/chart-filter";
 /** @internal Shared with `@atscript/ui-core`. */
 export { periodRange, periodWeekStart, periodZone } from "./grouping/group-filter";
+/** @internal Shared with `@atscript/ui-core`. */
+export { groupUrlState } from "./grouping/group-url";
 /** @internal Shared with `@atscript/ui-core`. */
 export {
   reckoningOf,

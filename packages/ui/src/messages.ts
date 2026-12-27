@@ -227,6 +227,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_GROUP_ANOTHER_COLUMN: "Another column",
   /** The button above the rows of a group. */
   UI_GROUP_ROWS_COLUMNS: "Columns and sorters",
+  // The link from the dialog to the page of the app with these rows.
+  UI_GROUP_ROWS_PAGE: "Open as a page",
   UI_GROUP_ONE_UNIT: "Filter by one unit first",
   /** The rows whose text is `""`; those without a value are `UI_FILTER_EMPTY`. */
   UI_GROUP_EMPTY_TEXT: "(empty text)",

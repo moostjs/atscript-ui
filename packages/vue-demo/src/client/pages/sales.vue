@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   AsAnalyticalTable,
@@ -11,6 +11,7 @@ import {
   AsTableRoot,
   useTableUrlQuery,
   type ConfigTab,
+  type GroupRowsSetting,
   type GroupingTotal,
   type KpiTile,
   type SystemPresetInput,
@@ -65,8 +66,13 @@ const monthKind = ref<"columns" | "line">("columns");
 const hasTrend = ref(false);
 const countryKind = ref<"bars" | "donut" | "pie">("bars");
 
+// Where a click on a group of the last level leads.
+const rowsIn = ref<"dialog" | "page">("dialog");
+const groupRows = computed<GroupRowsSetting>(() => ({ open: rowsIn.value, href: "/sales-list" }));
+
 // Back undoes a step: another level, another order.
-const urlQuery = useTableUrlQuery(useRoute(), useRouter(), { mode: "push" });
+const router = useRouter();
+const urlQuery = useTableUrlQuery(useRoute(), router, { mode: "push" });
 const { loaded } = useMe();
 </script>
 
@@ -87,6 +93,7 @@ const { loaded } = useMe();
       :types="types"
       :components="components"
       :preset="preset"
+      @main-action="(row) => router.push(`/sales/${row.id}/edit`)"
     >
       <template #default="{ state }">
         <header class="as-page-header flex-wrap">
@@ -191,8 +198,19 @@ const { loaded } = useMe();
               </template>
             </AsChart>
           </div>
+          <div class="flex items-center justify-end gap-$s shrink-0 text-callout">
+            <span aria-hidden="true">Rows of a group</span>
+            <ChartKinds
+              v-model="rowsIn"
+              label="Rows of a group"
+              :kinds="[
+                ['dialog', 'Dialog'],
+                ['page', 'Page'],
+              ]"
+            />
+          </div>
           <div class="flex flex-col grow shrink-0 h-[30em] min-w-0" data-testid="sales-groups">
-            <AsAnalyticalTable label="Sales by group" />
+            <AsAnalyticalTable label="Sales by group" :group-rows="groupRows" />
           </div>
         </div>
       </template>

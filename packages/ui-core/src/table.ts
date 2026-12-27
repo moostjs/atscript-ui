@@ -167,6 +167,20 @@ export {
 export { giveFocusBack } from "./table/kept-focus";
 export { queryFnOfGroup } from "./table/grouping/group-rows";
 export {
+  createGroupLinks,
+  type GroupLink,
+  type GroupRowsPage,
+  type GroupRowsTarget,
+  type LinkClick,
+  type LinkOfGroup,
+} from "./table/grouping/group-links";
+export {
+  groupRowsSettings,
+  groupWayOf,
+  type GroupRowsSetting,
+  type GroupWay,
+} from "./table/grouping/group-ways";
+export {
   createGroupingLists,
   groupingListsOf,
   type GroupingLists,

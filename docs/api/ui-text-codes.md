@@ -211,6 +211,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_GROUP_MOVE_RIGHT`              | `Move right`                                                                            |
 | `UI_GROUP_ANOTHER_COLUMN`          | `Another column`                                                                        |
 | `UI_GROUP_ROWS_COLUMNS`            | `Columns and sorters`                                                                   |
+| `UI_GROUP_ROWS_PAGE`               | `Open as a page`                                                                        |
 | `UI_GROUP_ONE_UNIT`                | `Filter by one unit first`                                                              |
 | `UI_GROUP_EMPTY_TEXT`              | `(empty text)`                                                                          |
 | `UI_GROUP_WEEK`                    | `Week of {date}`                                                                        |

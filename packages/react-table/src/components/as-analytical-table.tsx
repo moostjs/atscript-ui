@@ -1,8 +1,15 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLatest } from "@atscript/react-form/internal";
 import { useAsLocale } from "@atscript/react-form/locale";
-import { nearestGroup, type GroupRow, type TableGroupsRow } from "@atscript/ui-core/table";
+import {
+  groupRowsSettings,
+  groupWayOf,
+  nearestGroup,
+  type GroupRow,
+  type GroupRowsSetting,
+  type TableGroupsRow,
+} from "@atscript/ui-core/table";
 import type { SelectionQuery } from "@atscript/ui-table";
 import { cx } from "../class-names";
 import {
@@ -44,8 +51,15 @@ export interface AsAnalyticalTableProps extends UseTableGroupsOptions {
   /** The bar above it, where the user changes groups and totals. Default `true`. */
   bar?: boolean | undefined;
   /**
-   * The rows of a group of the last level are asked for. The dialog opens too, unless
-   * `controls.groupRowsDialog` is `null`.
+   * Where a group of the last level leads: `"dialog"` (default) shows its rows in a dialog,
+   * `{ open: "page", href: "/orders" }` is a link to a page of yours with the group and the filters
+   * in its address, `null` only calls `onOpenRows`. With `{ open: "dialog", href }` the dialog has
+   * the link.
+   */
+  groupRows?: GroupRowsSetting | undefined;
+  /**
+   * The rows of a group of the last level are asked for. What `groupRows` says happens too: the
+   * dialog opens, unless `controls.groupRowsDialog` is `null`, or the page.
    */
   onOpenRows?: ((row: GroupRow, filter: SelectionQuery) => void) | undefined;
   /** In place of the name of a group. */
@@ -73,7 +87,7 @@ export interface AsAnalyticalTableProps extends UseTableGroupsOptions {
  * `queryRows={false}` is for a page that shows no rows beside it.
  */
 export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
-  const { label, bar = true, pageSize, className } = props;
+  const { label, bar = true, pageSize, className, groupRows = "dialog" } = props;
   const { renderGroup, renderTotal, renderRows, renderEmpty } = props;
   const { t } = useAsLocale();
   const notLoaded = useAsNotLoaded();
@@ -87,15 +101,33 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   const { searchNote } = groups;
   const { groupRowsDialog: OwnDialog } = useAsTableMaps().controls ?? {};
   const [focus] = useState(createGroupFocus);
-  const [opened, setOpened] = useState<Pick<AsGroupRowsDialogProps, "open" | "row" | "filter">>();
+  const [opened, setOpened] =
+    useState<Pick<AsGroupRowsDialogProps, "open" | "row" | "filter" | "link">>();
 
-  const latest = useLatest({ onOpenRows: props.onOpenRows, filterOf });
-  const [openRows] = useState(() => (row: GroupRow) => {
-    const filter = latest.current.filterOf(row);
-    latest.current.onOpenRows?.(row, filter);
-    setOpened({ open: true, row, filter });
-  });
-  const opens = OwnDialog !== null ? "dialog" : props.onOpenRows && "app";
+  const wayOf = (row: GroupRow) =>
+    groupWayOf(row, {
+      setting: groupRows,
+      linkOf: groups.linkOf,
+      hasDialog: OwnDialog !== null,
+      hasListener: !!props.onOpenRows,
+    });
+  const latest = useLatest({ onOpenRows: props.onOpenRows, filterOf, wayOf });
+  const [{ openRows, followLink }] = useState(() => ({
+    openRows(row: GroupRow) {
+      const { filterOf, onOpenRows, wayOf } = latest.current;
+      const filter = filterOf(row);
+      const { opens, link } = wayOf(row);
+      onOpenRows?.(row, filter);
+      if (opens === "page") link!.go();
+      if (opens === "dialog") setOpened({ open: true, row, filter, link });
+    },
+    followLink(row: GroupRow, event: MouseEvent) {
+      const { filterOf, onOpenRows, wayOf } = latest.current;
+      const filter = filterOf(row);
+      if (wayOf(row).link?.follow(event)) onOpenRows?.(row, filter);
+    },
+  }));
+  const settings = groupRowsSettings(groupRows);
 
   function load(row: TableGroupsRow) {
     const from = document.activeElement;
@@ -122,6 +154,8 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   const infos = renderTotal && totals;
   const dialog: AsGroupRowsDialogProps | undefined = opened && {
     ...opened,
+    rowActionsColumn:
+      settings && "rowActionsColumn" in settings ? settings.rowActionsColumn : undefined,
     onOpenChange: (open) => setOpened({ ...opened, open }),
     // Safari does not focus a button that is clicked, so the dialog does not know where from.
     onCloseAutoFocus(event) {
@@ -167,8 +201,12 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
                   <NoLevels span={span} levels={levels} onAdd={addLevel} />
                 )}
                 {isFirstLoad && !isUngrouped && <GroupsSkeleton span={span} />}
-                {rows.map((row) =>
-                  row.kind === "group" ? (
+                {rows.map((row) => {
+                  if (row.kind !== "group") {
+                    return <GroupNote key={row.key} row={row} span={span} onLoad={load} />;
+                  }
+                  const way = row.canOpen ? undefined : wayOf(row);
+                  return (
                     <GroupRowView
                       key={row.key}
                       row={row}
@@ -176,17 +214,17 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
                       totals={infos}
                       onToggle={toggle}
                       onOpenRows={openRows}
-                      opens={opens}
+                      onFollow={followLink}
+                      opens={way?.opens}
+                      href={way?.opens === "page" ? way.link!.href : undefined}
                       focus={focus}
                       renderGroup={renderGroup}
                       renderTotal={renderTotal}
                       renderRows={renderRows}
                       filterOf={renderRows && filterOf}
                     />
-                  ) : (
-                    <GroupNote key={row.key} row={row} span={span} onLoad={load} />
-                  ),
-                )}
+                  );
+                })}
               </tbody>
               {total && <GroupsTotal total={total} totals={infos} renderTotal={renderTotal} />}
             </table>
