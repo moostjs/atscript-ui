@@ -246,7 +246,13 @@ The rows come in pages of `pageSize`. The first page goes alone, as it brings th
 
 With [groups](#groups), each group that has groups in it is a request: a table with three levels can need 40. They go in bundles: `concurrency` of them together, and the next ones when these are answered. A client that makes one request of calls made together, such as a `$batch` of OData, sends each bundle as one. `content: "both"` loads rows and groups side by side, `concurrency` of each.
 
-**If your server allows only so many requests in a second** and answers with 429, set `concurrency` to 1, or `maxGroups` to fewer groups.
+### A server with a limit {#throttled}
+
+Some servers allow only so many requests in a second and answer the others with the status 429. The export then waits and asks again: after 1, 2 and 4 seconds, or after the time that the server names, 10 seconds at most. While it waits, it asks for no other page or group. The progress stays where it is, and a cancel works at once. If the server still refuses after the third time, the export fails with its error.
+
+- The time comes from [`params.retryAfter`](https://db.atscript.dev/http/errors) in an entry of the error, in seconds. With it, a 503 is asked again too. A `queryFn` or a client of your own can throw such an error: `{ status: 429, errors: [{ path: "", message: "Busy", params: { retryAfter: 5 } }] }`.
+- The groups and totals of a [table](./totals) wait in the same way. Nothing that writes is ever sent twice.
+- To meet the limit less often, set `concurrency` to 1, or `maxGroups` to fewer groups.
 
 ## The columns {#columns}
 

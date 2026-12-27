@@ -4,10 +4,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick, ref, watch } from "vue";
 import {
   bundlesOf,
+  limitServer,
   openSales,
   saleRows,
   settle,
   startSales,
+  stopTime,
   type Row,
   type Sales,
   type SalesTableOptions,
@@ -499,6 +501,52 @@ describe("many levels at once", () => {
     await settle();
     expect(bundles.every((size) => size <= 3)).toBe(true);
     expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false);
+  });
+
+  // WHY: with three at a time and an answer in 25 ms, a server that takes 40 a second still said 429.
+  it("a server with a limit gets them all in the end, and nothing says failed", async () => {
+    const all = {
+      by: ["country", "channel", { field: "soldAt", period: "month" }, "isPaid"],
+      totals: [COUNT],
+    } as const;
+    const free = await setup(all);
+    await free.groups.openAll();
+    await vi.waitFor(() =>
+      expect(free.groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false),
+    );
+    const { state, groups } = await setup(all);
+    const problems = vi.fn();
+    state.grouped.reportError = problems;
+    stopTime();
+    const { seen, run } = limitServer(state, 40);
+    const isLoading = () => groups.rows.value.some((row) => row.kind === "group" && row.loading);
+    const work = groups.openAll().then(async () => {
+      while (isLoading()) await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    await run(work);
+    expect(seen.refused).toBeGreaterThan(0);
+    expect(seen.sent - seen.refused).toBeGreaterThanOrEqual(75);
+    expect(shown(groups)).toEqual(shown(free.groups));
+    expect(problems).not.toHaveBeenCalled();
+  });
+
+  it("other rows asked for while it waits: the wait is over", async () => {
+    const { state, groups, sent } = await setup({ by: ["country", "channel"], totals: [COUNT] });
+    stopTime();
+    const { aggregate } = state.grouped;
+    state.grouped.aggregate = () =>
+      Promise.reject(Object.assign(new Error("Too many requests"), { status: 429 }));
+    groups.toggle(rowOf(groups, "DE"));
+    await settle();
+    expect(rowOf(groups, "DE").loading).toBe(true);
+    state.grouped.aggregate = aggregate;
+    sent.length = 0;
+    void groups.refresh();
+    await settle();
+    await settle();
+    // Without the time having gone on.
+    expect(sent.length).toBeGreaterThanOrEqual(3);
+    expect(rowOf(groups, "DE").loading).toBe(false);
   });
 
   it("two groups opened one after the other load side by side", async () => {

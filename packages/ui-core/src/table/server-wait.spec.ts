@@ -1,0 +1,104 @@
+import { ClientError } from "@atscript/db-client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { serverWaitOf } from "./server-wait";
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+const refused = (status = 429, retryAfter?: number) =>
+  new ClientError(status, {
+    message: "Too many",
+    statusCode: status,
+    errors: [{ path: "", message: "Too many", params: { retryAfter } }],
+  });
+
+/** A read that is refused with `errors`, one after the other, and then answered; when it was sent. */
+function setup(...errors: unknown[]) {
+  const wait = serverWaitOf({} as never);
+  const start = Date.now();
+  const sent: number[] = [];
+  const abort = new AbortController();
+  const ask = async () => {
+    sent.push(Date.now() - start);
+    const error = errors.shift();
+    if (error) throw error;
+    return "answer";
+  };
+  return { wait, sent, abort, ask, read: () => wait.read(ask, abort.signal) };
+}
+
+it("asks again after one, two and four seconds, and then tells the last error", async () => {
+  const last = refused();
+  const { read, sent } = setup(refused(), refused(), refused(), last, refused());
+  const answer = expect(read()).rejects.toBe(last);
+  await vi.advanceTimersByTimeAsync(60_000);
+  await answer;
+  expect(sent).toEqual([0, 1000, 3000, 7000]);
+});
+
+it("waits as long as the server says, ten seconds at most", async () => {
+  const { read, sent } = setup(refused(429, 3), refused(503, 0.5), refused(429, 120));
+  const answer = read();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await answer).toBe("answer");
+  expect(sent).toEqual([0, 3000, 3500, 13_500]);
+});
+
+it("any other error is told at once, a 503 without a time as well", async () => {
+  for (const error of [refused(503), refused(500, 1), new Error("no connection"), undefined]) {
+    const { wait, abort } = setup();
+    const ask = vi.fn(() => Promise.reject(error));
+    await expect(wait.read(ask, abort.signal)).rejects.toBe(error);
+    expect([ask.mock.calls.length, wait.isWaiting()]).toEqual([1, false]);
+  }
+});
+
+it("while one waits, the others are not sent; together they wait once", async () => {
+  const { wait, read, sent } = setup(refused(), refused());
+  const over = vi.fn();
+  wait.onEnd(over);
+  const both = Promise.all([read(), read()]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect([sent, wait.isWaiting()]).toEqual([[0, 0], true]);
+  const third = read();
+  await vi.advanceTimersByTimeAsync(999);
+  expect([sent.length, over.mock.calls.length]).toEqual([2, 0]);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await both).toEqual(["answer", "answer"]);
+  expect(await third).toBe("answer");
+  expect(sent).toEqual([0, 0, 1000, 1000, 1000]);
+  expect(over).toHaveBeenCalledTimes(1);
+});
+
+it("an abort ends the wait at once, and nobody waits after the last one", async () => {
+  const { wait, read, abort, sent, ask } = setup(refused(429, 9));
+  const answer = expect(read()).rejects.toBe("changed");
+  await vi.advanceTimersByTimeAsync(10);
+  abort.abort("changed");
+  await answer;
+  expect([wait.isWaiting(), vi.getTimerCount()]).toEqual([false, 0]);
+  // What is asked for now goes at once.
+  expect(await wait.read(ask, new AbortController().signal)).toBe("answer");
+  expect(sent).toEqual([0, 10]);
+});
+
+// WHY: of 75 groups each would have waited seven seconds, one bundle after the other.
+it("a server that refuses all is not waited for again by each of many", async () => {
+  const { wait, sent, abort } = setup();
+  const start = Date.now();
+  const ask = async () => {
+    sent.push(Date.now() - start);
+    throw refused(429, 10);
+  };
+  const run = (async () => {
+    for (let i = 0; i < 5; i++) await wait.read(ask, abort.signal).catch(() => {});
+  })();
+  await vi.advanceTimersByTimeAsync(100_000);
+  await run;
+  expect(sent).toEqual([0, 10_000, 20_000, 30_000, 30_000, 30_000, 30_000, 30_000]);
+  // Later it is worth another try.
+  const later = wait.read(ask, abort.signal).catch(() => {});
+  await vi.advanceTimersByTimeAsync(100_000);
+  await later;
+  expect(sent).toHaveLength(12);
+});

@@ -18,6 +18,7 @@ import {
 } from "@atscript/ui-table";
 import { askedColumns, columnsWithRefs, formatterOf } from "./export-columns";
 import { loadExcel } from "./load-excel";
+import { serverWaitOf } from "./server-wait";
 import type { ReactiveTableState } from "./types";
 
 /**
@@ -247,11 +248,14 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
       signal: use.signal,
       // a page's codes read their dictionary texts first (one batched read per dictionary)
       fetchPage: async (q, page, size, ...options) => {
-        const result = await state.fetchPage(q, page, size, ...options);
+        const result = await serverWaitOf(state).read(
+          () => state.fetchPage(q, page, size, ...options),
+          options[0]!.signal,
+        );
         // a lower bound is no total: the export goes on until a short page
         const count = result.more ? undefined : result.count;
         if (page === 1 && count !== undefined) use.onTotal?.(count);
-        options[0]?.signal.throwIfAborted();
+        options[0]!.signal.throwIfAborted();
         await state.loadValueTexts(texted, result.data ?? []);
         return { ...result, count };
       },

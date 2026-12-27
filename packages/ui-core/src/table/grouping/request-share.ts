@@ -2,6 +2,7 @@ import { stableValueKey } from "@atscript/ui";
 import { DEFAULT_EXPORT_CONCURRENCY, type TotalsGroup } from "@atscript/ui-table";
 import type { AggregateQuery } from "@uniqu/core";
 import { shallowRef, type ShallowRef } from "../../reactivity";
+import { serverWaitOf } from "../server-wait";
 import type { ReactiveTableState } from "../types";
 import type { Round } from "./rounds";
 
@@ -82,7 +83,11 @@ export function requestShareOf(state: ReactiveTableState): RequestShare {
 export const toError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
 
-function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
+function createRequestShare(state: ReactiveTableState): RequestShare {
+  const { grouped } = state;
+  const serverWait = serverWaitOf(state);
+  // After an abort the others are often cancelled, too.
+  serverWait.onEnd(() => queueMicrotask(sendNext));
   /** Those that have no answer yet. */
   const requests = new Map<string, Request>();
   /** Those of them that are not sent yet, in their order. */
@@ -95,6 +100,7 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
     JSON.stringify([signature, fields]);
 
   function sendNext(): void {
+    if (serverWait.isWaiting()) return;
     for (const one of waiting) {
       if (running >= MAX_AT_ONCE) return;
       if (!one.lane) send(one);
@@ -109,6 +115,7 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
   }
 
   function sendLanes(): void {
+    if (serverWait.isWaiting()) return;
     const lanes = new Map<Lane, Request[]>();
     for (const one of waiting) {
       // Those that go first wait for room themselves.
@@ -155,27 +162,30 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
       silent,
       lane,
       send() {
-        grouped.aggregate(query, { signal: abort.signal }).then(
-          (rows) => {
-            if (isOver) return;
-            hasFailed = false;
-            end();
-            resolve(rows);
-            sendNext();
-          },
-          (error) => {
-            if (isOver) return;
-            if (isReported) {
-              if (!one.silent || !hasFailed) {
-                grouped.reportError(toError(error), one.silent ? "refresh" : "query");
+        const { signal } = abort;
+        serverWait
+          .read(() => grouped.aggregate(query, { signal }), signal)
+          .then(
+            (rows) => {
+              if (isOver) return;
+              hasFailed = false;
+              end();
+              resolve(rows);
+              sendNext();
+            },
+            (error) => {
+              if (isOver) return;
+              if (isReported) {
+                if (!one.silent || !hasFailed) {
+                  grouped.reportError(toError(error), one.silent ? "refresh" : "query");
+                }
+                hasFailed = true;
               }
-              hasFailed = true;
-            }
-            end();
-            reject(error);
-            sendNext();
-          },
-        );
+              end();
+              reject(error);
+              sendNext();
+            },
+          );
       },
       cancel() {
         if (isOver) return;

@@ -174,3 +174,40 @@ export function bundlesOf({ grouped }: ReactiveTableState): number[] {
   };
   return out;
 }
+
+/**
+ * Makes the server of a table one that takes `perSecond` requests in any second, and answers after 25
+ * ms. With `stopTime()`: `run` lets the time go on until `work` is over.
+ */
+export function limitServer({ grouped }: ReactiveTableState, perSecond: number) {
+  const { aggregate } = grouped;
+  const taken: number[] = [];
+  const seen = { sent: 0, refused: 0 };
+  grouped.aggregate = async (query, options) => {
+    const now = Date.now();
+    seen.sent++;
+    const isRefused = taken.filter((at) => at > now - 1000).length >= perSecond;
+    if (isRefused) seen.refused++;
+    else taken.push(now);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    options.signal.throwIfAborted();
+    if (isRefused) throw Object.assign(new Error("Too many requests"), { status: 429 });
+    return aggregate(query, options);
+  };
+  return {
+    seen,
+    run: async <T>(work: Promise<T>): Promise<T> => {
+      let isOver = false;
+      void work.catch(() => {}).then(() => (isOver = true));
+      while (!isOver) {
+        await vi.advanceTimersByTimeAsync(5);
+        // The file is packed by the platform, whose streams know no fake timers.
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      return work;
+    },
+  };
+}
+/** The time of a page stands still; that of the platform and of {@link settle} goes on. */
+export const stopTime = () =>
+  void vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
