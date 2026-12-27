@@ -1,4 +1,4 @@
-import { ClientError } from "@atscript/db-client";
+import { Client, ClientError } from "@atscript/db-client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { serverWaitOf } from "./server-wait";
 
@@ -42,6 +42,34 @@ it("waits as long as the server says, ten seconds at most", async () => {
   await vi.advanceTimersByTimeAsync(60_000);
   expect(await answer).toBe("answer");
   expect(sent).toEqual([0, 3000, 3500, 13_500]);
+});
+
+it.each([429, 503])(
+  "%s: the client of Atscript DB hands on the time of the header",
+  async (status) => {
+    const refusal = new Response("busy", { status, headers: { "Retry-After": "4" } });
+    const client = new Client("/", { fetch: async () => refusal });
+    const error = await client.query().catch((found: unknown) => found);
+    const { read, sent } = setup(error);
+    const answer = read();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await answer).toBe("answer");
+    expect(sent).toEqual([0, 4000]);
+  },
+);
+
+// WHY: a service of its own names no time, or in its own words: it waits as before.
+it("an error without entries, or with one that is no number, waits its own time", async () => {
+  const odata = Object.assign(new Error("Too many"), { status: 429 });
+  const other = Object.assign(new Error("Too many"), {
+    status: 429,
+    errors: [{ path: "", message: "Too many", params: { retryAfter: "soon" } }],
+  });
+  const { read, sent } = setup(odata, other);
+  const answer = read();
+  await vi.advanceTimersByTimeAsync(60_000);
+  await answer;
+  expect(sent).toEqual([0, 1000, 3000]);
 });
 
 it("any other error is told at once, a 503 without a time as well", async () => {

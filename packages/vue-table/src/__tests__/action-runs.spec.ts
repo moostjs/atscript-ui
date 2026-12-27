@@ -1,4 +1,4 @@
-import { ClientError, type Client } from "@atscript/db-client";
+import { Client, ClientError } from "@atscript/db-client";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
@@ -156,6 +156,18 @@ describe("a refused action with an input form", () => {
     state.dismissActionForm();
     await flushPromises();
     expect(done.mock.calls[0]![0]).toMatchObject({ ok: false });
+  });
+
+  // WHY: the client puts the seconds into an entry of `errors`, so that list is not empty.
+  it("a server that asks to come back later is told above the button, at no field", async () => {
+    const { state, settle } = await submitted();
+    const fetch = async () =>
+      new Response('{"error":"busy"}', { status: 503, headers: { "Retry-After": "5" } });
+    settle[0]!.reject(await new Client("/", { fetch }).query().catch((error: unknown) => error));
+    await flushPromises();
+    expect(state.actionForm.value!.errors).toEqual({ __form: "HTTP 503" });
+    expect(document.querySelector(".as-form-error")!.textContent).toContain("HTTP 503");
+    expect(document.querySelector("[aria-invalid=true]")).toBeNull();
   });
 });
 

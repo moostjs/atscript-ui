@@ -189,3 +189,15 @@ it("the numbers of amounts are those the form shows, as with `amountErrors`", ()
     "Expected minimum €1.00, got €0.50",
   );
 });
+
+// WHY: a form said "Service Unavailable" in place of the app's own text for a save that failed.
+it("when to ask again is no mistake of the user; what the server words itself stays", () => {
+  const wait = { path: "", message: "Service Unavailable", params: { retryAfter: 5 } };
+  const own = { ...wait, message: "Closed until 9", code: "STORE_THROTTLED" };
+  const of = { type, data: {} };
+  expect(serverErrors([wait], of)).toEqual([]);
+  expect(serverErrors([own, { ...wait, path: "title" }], of)).toEqual([
+    own,
+    { ...wait, path: "title" },
+  ]);
+});

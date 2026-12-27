@@ -80,7 +80,7 @@ The entry names the field, so the form can show the message there. More such rul
 ```vue
 <!-- src/OrderEditor.vue -->
 <script setup lang="ts">
-import { deepClone } from "@atscript/ui";
+import { deepClone, serverErrors } from "@atscript/ui";
 import {
   type Client,
   ClientError,
@@ -171,7 +171,9 @@ async function takeOver() {
 function show(error: unknown) {
   const found: Record<string, string> = {};
   if (error instanceof ClientError) {
-    for (const { path, message } of error.errors) found[path || "__form"] = message;
+    const { value: data } = formData;
+    const refused = serverErrors(error.errors, { type: def.type, data });
+    for (const { path, message } of refused) found[path || "__form"] = message;
   }
   if (Object.keys(found).length === 0) {
     found.__form =
@@ -228,6 +230,7 @@ import {
   TransportError,
   VersionMismatchError,
 } from "@atscript/db-client";
+import { serverErrors } from "@atscript/ui";
 import { AsForm, createDefaultTypes, useAsForm, useAsFormDef } from "@atscript/react-form";
 import { useEffect, useRef, useState } from "react";
 import { Order } from "./order.as";
@@ -317,7 +320,9 @@ export function OrderEditor({ id, client }: { id: number; client: Client<typeof 
   function show(error: unknown) {
     const found: Record<string, string> = {};
     if (error instanceof ClientError) {
-      for (const { path, message } of error.errors) found[path || "__form"] = message;
+      const { data } = form.getState();
+      const refused = serverErrors(error.errors, { type: def.type, data });
+      for (const { path, message } of refused) found[path || "__form"] = message;
     }
     if (Object.keys(found).length === 0) {
       found.__form =

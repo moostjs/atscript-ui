@@ -508,6 +508,7 @@ The errors that a server sends, as a form says them. Give the result to `validat
 
 - Amounts in cents are written as with [`amountErrors()`](#amounterrors).
 - A unique index over several fields (code `UNIQUE`) and a reference to a record that is not there (`FK_MISSING`) [name the labels of their fields](/forms/errors#labels-of-the-fields): "A record with this Title and Project already exists", "This Project does not exist". A label from `@ui.form.fn.label` is not known here.
+- An entry that only says when to ask again (`params.retryAfter` of a 429 or 503, without a code or a path) is left out: it names no mistake of the user. The list is empty then.
 - All other errors stay as they are.
 
 The options are those of [`TErrorsOf`](#terrorsof). Guide: [Errors from the Server](/forms/errors).
