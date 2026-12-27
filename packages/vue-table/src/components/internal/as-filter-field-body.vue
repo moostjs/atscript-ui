@@ -70,6 +70,12 @@ const inputId = useId();
 // Reka's popup is not the list box: it also holds the table's header and the footer.
 const listId = `${inputId}-list`;
 const isTemporal = computed(() => isTemporalKind(columnFilterKind(props.column)));
+// Beside a chip there is no room for how a date is written, and one is there to be seen.
+const placeholder = computed(
+  () =>
+    hint.value ??
+    (isTemporal.value && chips.value.length === 0 ? t("UI_FILTER_DATE_PLACEHOLDER") : undefined),
+);
 const noMatchText = computed(() =>
   textAround(t, "UI_TABLE_NO_MATCH_SEARCH", "term", { term: search.value }),
 );
@@ -327,7 +333,7 @@ function onBackspace(event: KeyboardEvent) {
                 :aria-label="`${t('UI_REMOVE')} ${chip.label}`"
                 @click.stop.prevent="removeChip(chip)"
               >
-                &times;
+                <span class="i-as-close" aria-hidden="true" />
               </span>
             </span>
           </div>
@@ -335,7 +341,7 @@ function onBackspace(event: KeyboardEvent) {
             :id="inputId"
             class="as-filter-field-search"
             :value="search"
-            :placeholder="hint ?? (isTemporal ? t('UI_FILTER_DATE_PLACEHOLDER') : undefined)"
+            :placeholder="placeholder"
             :title="hint"
             :readonly="locked"
             @input="onSearchInput"

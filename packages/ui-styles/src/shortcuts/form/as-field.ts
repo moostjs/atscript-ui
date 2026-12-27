@@ -1,5 +1,5 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
-import { dirtyRail, inputBase, requiredMark, whenCoarse } from "./_shared";
+import { dirtyRail, inputBase, numberFont, requiredMark, whenCoarse } from "./_shared";
 
 const clearBtnChrome =
   "border-1 layer-0 text-current/65 rounded-base cursor-pointer transition-all duration-120 disabled-soft";
@@ -45,7 +45,10 @@ export const asFieldShortcuts = defineShortcuts({
     // which also sets `text-right`; AsDecimal keeps the integer half right
     // and the decimal half left, so it deliberately renders `type="text"`
     // and isn't affected by this rule.
-    "[&_input[type=number]]:": "text-right",
+    "[&_input[type=number]]:": `text-right ${numberFont} [appearance:textfield]`,
+    // The browser keeps room for its arrows behind the number, also while they are hidden: the
+    // number would not end where an amount does. The arrow keys count up and down as before.
+    "[&_input[type=number]::-webkit-inner-spin-button]:": "[appearance:none] m-0",
 
     // `<select>` element-specific overrides:
     // - `!bg-current` — Chromium ships native form widgets with an internal

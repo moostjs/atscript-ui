@@ -588,6 +588,30 @@ describe("tap targets follow the fingertip steps", () => {
     expect((await declsAt("as-ref-anchor", at))["padding-right"]).toBe(`${XS} !important`);
   });
 
+  // UnoCSS drops what it cannot parse without a word.
+  it("a number input has no room for the browser's arrows behind its number", async () => {
+    const at = ".as-default-field input[type=number]";
+    expect(await declsAt("as-default-field", at)).toMatchObject({
+      "text-align": "right",
+      appearance: "textfield",
+    });
+    const arrows = await declsAt("as-default-field", `${at}::-webkit-inner-spin-button`);
+    expect(arrows).toMatchObject({ appearance: "none", margin: "0" });
+  });
+
+  it("the filter dialog is as high as its content, and of a fixed height with a list in it", async () => {
+    const content = allDeclarations(await parse("as-filter-dialog-content"));
+    const list = "clamp(min(38em,90vh),70vh,46em)";
+    expect(content).toMatchObject({
+      height: "var(--as-dialog-height,auto)",
+      "max-height": list,
+      top: `calc(50vh - ${list} / 2)`,
+    });
+    expect(allDeclarations(await parse("as-filter-dialog-has-value-help"))).toMatchObject({
+      "--as-dialog-height": list,
+    });
+  });
+
   it("the settings dialog's tab list scrolls sideways instead of clipping a tab", async () => {
     expect(allDeclarations(await parse("as-config-tabs-list"))["overflow-x"]).toBe("auto");
   });

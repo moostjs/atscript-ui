@@ -57,20 +57,23 @@ function onPaste(index: number, event: ClipboardEvent) {
       class="as-filter-condition-row"
       @paste.capture="onPaste(index, $event)"
     >
-      <select
-        class="as-filter-condition-select"
-        :value="cond.type"
-        @change="
-          updateCondition(index, {
-            type: ($event.target as HTMLSelectElement).value as FilterConditionType,
-            value: [],
-          })
-        "
-      >
-        <option v-for="ct in availableConditions" :key="ct" :value="ct">
-          {{ conditionLabel(ct, filterType!, t) }}
-        </option>
-      </select>
+      <span class="as-select-wrap">
+        <select
+          class="as-filter-condition-select"
+          :value="cond.type"
+          @change="
+            updateCondition(index, {
+              type: ($event.target as HTMLSelectElement).value as FilterConditionType,
+              value: [],
+            })
+          "
+        >
+          <option v-for="ct in availableConditions" :key="ct" :value="ct">
+            {{ conditionLabel(ct, filterType!, t) }}
+          </option>
+        </select>
+        <span class="as-select-caret i-as-chevron-down" aria-hidden="true" />
+      </span>
 
       <component
         :is="FilterInput"

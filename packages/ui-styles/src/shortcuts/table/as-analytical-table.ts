@@ -66,7 +66,6 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
   "as-analytical-table-line": "block min-h-[1lh]",
 
   "as-analytical-table-head-number": "!text-right",
-  "as-th-btn-number": { "[&.as-th-btn]:": "flex-row-reverse justify-start" },
   // The label of a total is its name, which is cut, and its function, which always shows.
   "as-th-label-total": "inline-flex items-baseline gap-[0.35em] min-w-0",
   "as-th-label-name": {
