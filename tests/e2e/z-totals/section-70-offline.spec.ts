@@ -48,6 +48,8 @@ test("70.1 the rows stay with their time; back online they load once, by themsel
 }) => {
   await gotoTable(page, "orders");
   await expect(notes(page)).toHaveCount(0);
+  // The names of the codes come after the rows.
+  await expect(rows(page).first()).toContainText("Customer 1");
   const first = await rows(page).first().innerText();
   await context.setOffline(true);
   await expect(noteText(page)).toHaveText(NOTE);
