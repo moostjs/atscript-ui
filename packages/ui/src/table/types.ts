@@ -286,6 +286,8 @@ export interface ColumnDef extends MeasurementInfo {
    * for non-nullable columns since they can never match.
    */
   nullable: boolean;
+  /** The field is the record's id, or a part of it (`@meta.id`). Set only when `true`. */
+  identifier?: boolean;
   /** Default column width from @ui.table.width. */
   width?: string;
   /**

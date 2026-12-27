@@ -74,7 +74,7 @@ The [functions](#functions) of a table. It is the same object at every render, w
 | `ignoreSortersWhenSearched`                   | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
 | `pagination`                                  | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
 | `columnNames`                                 | The paths of the visible columns, in their order                                                                                                          |
-| `columnWidths`                                | `{ due: { w: "160px", d: "160px" } }`: now, and by default                                                                                                |
+| `columnWidths`                                | `{ due: { w: "160px", d: "12.3em" } }`: now, and by default                                                                                               |
 | `selectedRows`                                | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
 | `querySelection`                              | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
 | `topIndex`                                    | In an `<AsWindowTable>`: the first row in view                                                                                                            |

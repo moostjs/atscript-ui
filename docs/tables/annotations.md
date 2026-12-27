@@ -22,7 +22,7 @@ An annotation of the field [wins over](https://atscript.dev/packages/typescript/
 | `@ui.table.width '12em'`             | field, type            | the width at the start: a CSS length                                                                                     | [Columns](./config-dialog)                      |
 | `@ui.table.fill`                     | field                  | the column takes the space that is left in a wide table                                                                  | [Columns](./config-dialog#filling-a-wide-table) |
 | `@ui.table.exclude`                  | field, type            | no column, no filter, no sorting, and not in the settings. A [cell of yours](./extra-fields) can still ask for the field | [below](#exclude)                               |
-| `@expect.maxLength 40`               | field, type            | without `@ui.table.width`: the longer the text may be, the wider the column, up to 320 pixels                            | [Columns](./config-dialog)                      |
+| `@expect.maxLength 40`               | field, type            | without `@ui.table.width`: the longer the text may be, the wider the column, up to a limit                               | [Columns](./config-dialog)                      |
 | `@meta.id`                           | field                  | the key of the row, by which [actions](./actions) and deleting find it                                                   | [Actions](./actions)                            |
 
 A field that is optional (`note?: string`) can also be filtered by "is empty" and "is not empty".

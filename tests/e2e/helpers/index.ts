@@ -121,4 +121,4 @@ export { captureLastPost, capturePresetWire, captureWire } from "./wire";
 export type { CaptureOpts, WireCapture, WireRecord } from "./wire";
 
 // Whether all texts fit, at the text size of a usual app (Section 66).
-export { misfits, setTextSize } from "./fits";
+export { cutTexts, misfits, setTextSize, writeCell } from "./fits";

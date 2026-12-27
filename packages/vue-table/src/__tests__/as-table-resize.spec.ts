@@ -77,7 +77,7 @@ describe("<AsTable> resize via state", () => {
       const entry = state.columnWidths.value[path];
       expect(entry).toBeDefined();
       expect(entry!.w).toBe(entry!.d);
-      expect(/^\d+px$/.test(entry!.w)).toBe(true);
+      expect(entry!.w).toMatch(/^[\d.]+em$/);
     }
     void wrapper;
   });

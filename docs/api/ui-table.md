@@ -534,16 +534,16 @@ Guides: [Select Rows](/tables/selection), [Select All Matching Rows](/tables/sel
 ```typescript
 type ColumnWidthsMap = Record<string, ColumnWidthEntry>;
 interface ColumnWidthEntry {
-  /** The width now: `"200px"`. */
+  /** The width now: `"15.4em"`, or `"200px"` after a change by the user. */
   w: string;
   /** The width without a change by the user. */
   d: string;
 }
 
-/** `@ui.table.width`, else a width for the type, the length and the label: 64px to 320px. */
+/** `@ui.table.width`, else a width for the type, the length and the label: 4.9em to 24.6em. */
 function computeDefaultColumnWidth(col: ColumnDef): string;
-/** 320: a longer text gets no wider column by itself. */
-const MAX_DEFAULT_COLUMN_WIDTH_PX: number;
+/** 24.6: a longer text gets no wider column by itself. */
+const MAX_DEFAULT_COLUMN_WIDTH_EM: number;
 /** Adds new columns, and keeps what the user has resized. */
 function reconcileColumnWidthDefaults(
   allColumns: ColumnDef[],

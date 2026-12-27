@@ -6,19 +6,25 @@ import { type Locator, type Page, expect, test } from "../fixtures";
 import {
   addFilterPill,
   commitPillInput,
+  clickColumnHeader,
   configDialog,
+  cutTexts,
   gotoTable,
   misfits,
   MOBILE_VIEWPORT,
   openConfigDialog,
   pasteText,
+  pickSort,
   pillByLabel,
   setTextSize,
+  sortIndicator,
+  writeCell,
 } from "../helpers";
 import {
   chartOf,
   chosen,
   gotoSales,
+  group,
   kpi,
   kpis,
   openPanel,
@@ -109,6 +115,24 @@ for (const width of [320, 390]) {
     await context.close();
   });
 }
+
+const SIZES = [13, 16, 20];
+/** The day and the time of each month in four languages, as a cell writes them. */
+const momentsOf = (page: Page) =>
+  page.evaluate(() =>
+    ["en-US", "de-DE", "pt-BR", "ru-RU"].flatMap((locale) => {
+      const format = new Intl.DateTimeFormat(locale, {
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return Array.from({ length: 12 }, (_, month) =>
+        format.format(new Date(2026, month, 28, 22, 48)),
+      );
+    }),
+  );
 
 const SCREENS = {
   "a screen": { viewport: { width: 1280, height: 800 } },
@@ -227,6 +251,41 @@ for (const [name, options] of Object.entries(SCREENS)) {
       await check("Price", "1\n2x\n3\n", "2 values added. 1 does not fit: 2x");
       await check("Category", "1\n2\n999\n", "1 is not in the list: 999");
     });
+
+    test("66.12 a column has room for its header and for the usual texts of its type", async ({
+      page,
+    }) => {
+      const orders = page.locator("table[data-as-main-table]");
+      await gotoTable(page, "orders");
+      await clickColumnHeader(page, "status");
+      await pickSort(page, "asc");
+      await expect(sortIndicator(page, "status", "asc")).toBeVisible();
+      await expect(orders.locator("tbody")).toContainText("processing");
+      for (const size of SIZES) {
+        await setTextSize(page, size);
+        expect(await cutTexts(orders, 25), `orders at ${size} px`).toEqual([]);
+      }
+      expect(await misfits(page)).toEqual([]);
+      for (const text of await momentsOf(page)) {
+        await writeCell(orders, "createdAt", text);
+        expect(await cutTexts(orders, 1), text).toEqual([]);
+      }
+
+      await gotoSales(page, "?$group=channel");
+      await setTextSize(page, 16);
+      expect(await misfits(page)).toEqual([]);
+      await group(page, "Store").click();
+      const rows = page.locator(".as-group-rows-dialog-content table");
+      await expect(rows.locator("tbody tr").first()).toContainText("Store");
+      await writeCell(rows, "revenue", "CHF 1,234,567.00");
+      await writeCell(rows, "quantity", "1,234,567.00");
+      await writeCell(rows, "parcels", "1,234,567");
+      for (const size of SIZES) {
+        await setTextSize(page, size);
+        expect(await cutTexts(rows), `sales at ${size} px`).toEqual([]);
+      }
+      expect(await misfits(page)).toEqual([]);
+    });
   });
 }
 
@@ -241,6 +300,26 @@ test("66.7 what the browser draws in a control is dark in dark mode, whatever th
   expect(await scheme()).toBe("normal");
   await page.evaluate(() => document.documentElement.classList.add("dark"));
   expect(await scheme()).toBe("dark");
+});
+
+test("66.13 the arrow of a select has the text colour of its field, whatever that of the page", async ({
+  page,
+}) => {
+  await page.goto("/forms-demo/measurements");
+  await page.addStyleTag({ content: "form { --current-text: 255 0 0; color: red }" });
+  const caret = page.locator(".as-select-caret").first();
+  const colors = () =>
+    caret.evaluate((el) =>
+      [el, el.previousElementSibling!].map((one) =>
+        getComputedStyle(one).color.match(/\d+/gu)!.slice(0, 3).map(Number),
+      ),
+    );
+  for (const dark of [false, true]) {
+    await page.evaluate((on) => document.documentElement.classList.toggle("dark", on), dark);
+    const [arrow, field] = await colors();
+    // Their greys may be of two palettes.
+    arrow!.forEach((part, i) => expect(Math.abs(part - field![i]!)).toBeLessThan(12));
+  }
 });
 
 test("66.8 a number with an error keeps its red border under the mouse", async ({ page }) => {

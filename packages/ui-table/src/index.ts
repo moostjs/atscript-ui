@@ -418,7 +418,7 @@ export { planFetch } from "./state/window/plan-fetch";
 // ── Column widths ──────────────────────────────────────────
 export type { ColumnWidthEntry, ColumnWidthsMap } from "./columns/column-widths";
 export {
-  MAX_DEFAULT_COLUMN_WIDTH_PX,
+  MAX_DEFAULT_COLUMN_WIDTH_EM,
   computeDefaultColumnWidth,
   reconcileColumnWidthDefaults,
 } from "./columns/column-widths";

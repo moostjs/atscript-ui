@@ -77,10 +77,11 @@ export const asFieldShortcuts = defineShortcuts({
   // caret can be painted as a positioned `<span class="as-select-caret">`
   // (a baked `i-as-chevron-down` icon) instead of the inline data-URL we used
   // to set as `background-image`. `pointer-events-none` lets clicks fall
-  // through to the underlying `<select>`.
+  // through to the underlying `<select>`. It has the text colour of the select's
+  // `layer-0`, which it stands on, not that of the page.
   "as-select-wrap": "relative block w-full",
   "as-select-caret":
-    "absolute right-$s top-1/2 -translate-y-1/2 text-current/65 text-[1em] pointer-events-none",
+    "absolute right-$s top-1/2 -translate-y-1/2 text-scope-dark-0/65 dark:text-scope-light-0/65 text-[1em] pointer-events-none",
 
   "as-field-label": "font-600",
 
