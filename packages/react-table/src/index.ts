@@ -223,6 +223,7 @@ export type {
   PresetColumnWidthEntry,
   PresetData,
   PresetFilterOpEntry,
+  PresetChartEntry,
   PresetGrouping,
   PresetSnapshotWire,
   PresetSorterEntry,

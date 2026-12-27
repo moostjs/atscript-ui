@@ -143,6 +143,10 @@ export interface UsePresetsReturn {
   setFavorites(ids: string[]): Promise<void>;
 }
 
+/** Whether the server stores what is chosen in charts. One that does not say so does not. */
+export const takesCharts = (capabilities: PresetCapabilities | null): boolean =>
+  !!capabilities?.aspects?.includes("charts");
+
 /** The presets of one table: `start()` loads them once and follows the session cache. */
 export interface Presets extends Unit {
   handle: UsePresetsReturn;
@@ -376,6 +380,11 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     else if (!hit.fresh) await revalidate();
   }
 
+  /** Without what a server of before it would refuse, with the whole preset. */
+  function contentFor({ charts, ...others }: PresetSnapshot): PresetSnapshot {
+    return charts && takesCharts(capabilities.value) ? { ...others, charts } : others;
+  }
+
   async function savePreset(snapshot: PresetSnapshot): Promise<void> {
     const id = activePresetId.value;
     if (!id) throw new Error("[atscript-ui] usePresets.savePreset: no active preset");
@@ -387,7 +396,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     if (!label) {
       throw new Error("[atscript-ui] usePresets.savePreset: existing preset has no label");
     }
-    await client().savePreset(id, label, snapshot);
+    await client().savePreset(id, label, contentFor(snapshot));
     await maybeReloadAfterMutation();
   }
 
@@ -396,7 +405,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     snapshot: PresetSnapshot,
     saveOpts: { public?: boolean } = {},
   ): Promise<string> {
-    const result = await client().savePresetAs(label, snapshot, saveOpts);
+    const result = await client().savePresetAs(label, contentFor(snapshot), saveOpts);
     await maybeReloadAfterMutation();
     activePresetId.value = result.id;
     return result.id;

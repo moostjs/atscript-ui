@@ -85,6 +85,7 @@ function columnsAspect(
  * - `sorters` — unknown entries go, the rest keep their priority.
  * - `itemsPerPage` — untouched.
  * - `grouping` — in full, without the levels, totals and sort the table does not have.
+ * - `charts` — untouched: a chart leaves alone what it does not offer.
  *
  * `dropped` is `null` when nothing user-visible went (a width-only drop is
  * hygiene). The input is never mutated.

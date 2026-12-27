@@ -581,6 +581,7 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_PRESET_ASPECT_SORTERS: "Sorters",
   UI_PRESET_ASPECT_PAGE_SIZE: "Page size",
   UI_PRESET_ASPECT_GROUPING: "Groups and totals",
+  UI_PRESET_ASPECT_CHARTS: "Charts",
   UI_PRESET_DIALOG_TITLE: "Presets",
   UI_PRESET_DIALOG_DESCRIPTION:
     "Rename, share, favorite, pin as default or delete your saved table views.",

@@ -813,6 +813,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     pagination,
     grouping,
     initialGrouping: groupingModel.initial,
+    charts,
+    hasCharts: () => chartNames.value.size > 0,
     allColumns,
     presetsHandle: opts.preset?.presetsHandle,
     draftHandle: opts.preset?.draftHandle,

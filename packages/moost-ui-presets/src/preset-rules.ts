@@ -1,5 +1,6 @@
 import { HttpError } from "@moostjs/event-http";
 import {
+  PRESET_ASPECTS,
   RESERVED_ID_PREFIXES,
   appConfId,
   derivePresetAspects,
@@ -479,7 +480,7 @@ export async function buildCapabilities(
     hooks.canPublishPresets(app, tableKey, user),
     hooks.getMaxPresetsPerUser(app, tableKey, user),
   ]);
-  return { canPublish, presetLimit, userId: user };
+  return { canPublish, presetLimit, userId: user, aspects: PRESET_ASPECTS };
 }
 
 // userConf rows excluded — only `type='preset'` counts toward the cap, and

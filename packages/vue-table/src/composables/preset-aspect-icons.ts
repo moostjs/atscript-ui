@@ -7,4 +7,5 @@ export const ASPECT_ICONS: Record<PresetAspect, string> = {
   sorters: "i-as-sorters",
   itemsPerPage: "i-as-pin",
   grouping: "i-as-grouping",
+  charts: "i-as-chart",
 };

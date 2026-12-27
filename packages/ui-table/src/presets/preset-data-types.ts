@@ -128,4 +128,9 @@ export interface PresetCapabilities {
    * here also closes a class of off-by-one bugs across surfaces.
    */
   userId: string;
+  /**
+   * What a preset can hold on this server. Missing on one of before `charts`: it refuses a preset
+   * with that, so the client leaves it out.
+   */
+  aspects?: readonly PresetAspect[];
 }

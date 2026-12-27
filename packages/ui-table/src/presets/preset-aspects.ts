@@ -11,6 +11,7 @@ export const PRESET_ASPECTS = [
   "sorters",
   "itemsPerPage",
   "grouping",
+  "charts",
 ] as const satisfies readonly (keyof Required<PresetSnapshot> &
   keyof Required<PresetSnapshotWire>)[];
 

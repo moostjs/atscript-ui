@@ -6,7 +6,12 @@ type PresetId = string
 @expect.minLength 1
 type FieldPath = string
 
-type PresetAspect = 'columns' | 'filters' | 'filterOps' | 'sorters' | 'itemsPerPage' | 'grouping'
+type PresetAspect = 'columns' | 'filters' | 'filterOps' | 'sorters' | 'itemsPerPage' | 'grouping' | 'charts'
+
+// A field with its period, or a total: `soldAt:month`, `sum(revenue)`.
+@expect.maxLength 272
+@expect.minLength 1
+type ChartKey = string
 
 type TotalFn = 'sum' | 'avg' | 'min' | 'max' | 'count' | 'countDistinct'
 
@@ -140,6 +145,15 @@ export interface AsPresetEntry {
                     direction: 'asc' | 'desc'
                 }
             }
+
+            @expect.maxLength 64
+            charts?: {
+                @expect.maxLength 128
+                @expect.minLength 1
+                name: string
+                by?: ChartKey
+                total?: ChartKey
+            }[]
         }
     } | {
         // type='userConf' — per-table, references presets in this scope.
