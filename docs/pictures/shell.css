@@ -1,0 +1,74 @@
+/* The page around the components: the same for all pictures. How the components look is theirs alone;
+   what looks bad there is to be corrected in the library, not here. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("../node_modules/vitepress/dist/client/theme-default/fonts/inter-roman-latin.woff2")
+    format("woff2");
+}
+
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* As wide as a picture. The window is wider, so that the components take their form for a desktop. */
+#app {
+  width: var(--picture-width, 688px);
+  margin: 0 auto;
+}
+
+.shop-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.shop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shop-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.shop-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+}
+
+/* A dialog alone: the page behind it is not the point. */
+.only-dialog .shop-page {
+  visibility: hidden;
+}
+.only-dialog [class$="-dialog-overlay"] {
+  background: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Nothing that moves or blinks. */
+*,
+*::before,
+*::after {
+  caret-color: transparent !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}

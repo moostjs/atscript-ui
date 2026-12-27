@@ -4,17 +4,20 @@ description: Show totals per group in a table, such as the revenue by country, c
 
 # Totals per Group
 
-How much did we sell in each country, through which channel, in which month? This table answers it. The user opens a country to see its channels, and a month to see its single sales:
+How much did we sell in each country, through which channel, in which month? This table answers it:
 
-| Group                          |                         Revenue | Parcels | Rows |
-| ------------------------------ | ------------------------------: | ------: | ---: |
-| ▸&nbsp;CH                      |    CHF&nbsp;4,210.00<br>€380.00 |      96 |   58 |
-| ▾&nbsp;DE                      |                      €20,500.50 |     512 |  431 |
-| &emsp;▸&nbsp;Store             |                       €8,100.50 |     202 |  171 |
-| &emsp;▾&nbsp;Web&nbsp;shop     |                      €12,400.00 |     310 |  260 |
-| &emsp;&emsp;January&nbsp;2026  |                       €6,900.00 |     150 |  120 |
-| &emsp;&emsp;February&nbsp;2026 |                       €5,500.00 |     160 |  140 |
-| **Total**                      | CHF&nbsp;4,210.00<br>€20,880.50 |     608 |  489 |
+::: picture
+![A table with the groups country, channel and month. Each row has the revenue, the parcels and the number of rows, and the last line is the total.](/pictures/totals-table.webp)
+
+Sales by country, channel and month.
+
+1. **A group.** A click on Germany opens its channels.
+2. **A level further in.** The web shop opens its months.
+3. **The last level.** A click on June shows its [single sales](#rows).
+4. **One line for each currency.** Francs and euros are [never added up](#currencies).
+5. **The total** of all rows that match the filters.
+
+:::
 
 You mark the fields in the type and put one component on the page. You get:
 
@@ -199,10 +202,18 @@ What the user has chosen is in the [address](./url-state) and in [saved views](.
 
 ### The bar {#bar}
 
-- **"Group by":** each level is a chip. Its menu changes the period and moves the level up or down, its × removes it. "+" adds a level.
-- **"Totals"** opens the [list of the totals](#totals-list). A change there works at once.
-- **"Open all"** and **"Close all"** are there with two levels or more.
-- The button at the end opens the [settings](#settings).
+::: picture
+![The bar above the table: the levels Country and Sold at by month, a plus, a button for the totals, two buttons to open and close all groups, and the settings.](/pictures/totals-bar.webp)
+
+The bar on a wide screen, here with two levels.
+
+1. **A level** is a chip. Its menu changes the period and moves the level up or down, its × removes it.
+2. **Add a level.**
+3. **"Totals"** opens the [list of the totals](#totals-list). A change there works at once.
+4. **"Open all"** and **"Close all"** are there with two levels or more.
+5. **The [settings](#settings).**
+
+:::
 
 On a phone the bar is one line with three buttons: the groups, the totals and the settings. "Open all" is in the menu of the head "Group".
 
@@ -210,10 +221,21 @@ On a phone the bar is one line with three buttons: the groups, the totals and th
 
 ### The list of the totals {#totals-list}
 
-Each row is a column of the table, in the same order: `Revenue ‹ Sum ›`.
+Each row is a column of the table, in the same order:
 
-- **An arrow brings the next function**, a press on the word shows all of them: "Sum", "Average", "Minimum", "Maximum", "Count" and "Different values". A finger can also swipe over the word.
-- **"Add a total" has the other fields.** "Revenue again" adds a second column of the same field, with another function. A function that has a column already cannot be chosen twice, and the list says so.
+::: picture
+![The open list of the totals: Revenue Sum, Parcels Sum and Rows Count, and below it the fields that can be added.](/pictures/totals-list.webp)
+
+The list behind "Totals".
+
+1. **Drag** the row by its grip, or press the grip for "Move up" and "Move down".
+2. **The function.** An arrow brings the next one, a press on the word shows all of them: "Sum", "Average", "Minimum", "Maximum", "Count" and "Different values". A finger can also swipe over the word.
+3. **Remove** the column.
+4. **Add another field.** "Revenue again" adds a second column of the same field, with another function.
+
+:::
+
+- A function that has a column already cannot be chosen twice, and the list says so.
 - **The numbers load after the last step.** Somebody who goes from "Sum" to "Maximum" causes one request, not three.
 - Without any total, "Show the usual totals" brings back those of the type: one for each measure, and the number of rows.
 
@@ -221,13 +243,18 @@ Each row is a column of the table, in the same order: `Revenue ‹ Sum ›`.
 
 A click on the head of a total opens its menu:
 
-| Entry                             | What it does                                        |
-| --------------------------------- | --------------------------------------------------- |
-| "Largest first", "Smallest first" | sorts the groups by this total, on all levels       |
-| "Sum", "Average" and the others   | gives the column another function                   |
-| "Another column"                  | adds a column of the same field, and opens its menu |
-| "Move left", "Move right"         | moves the column. The mouse can also drag the head  |
-| "Remove"                          | takes the column away                               |
+::: picture
+![The open menu of the column Revenue, over the table.](/pictures/totals-menu.webp)
+
+The menu of "Revenue".
+
+1. **"Largest first", "Smallest first"** sort the groups by this total, on all levels.
+2. **"Sum", "Average" and the others** give the column another function.
+3. **"Another column"** adds a column of the same field, and opens its menu.
+4. **"Move left", "Move right"** move the column. The mouse can also drag the head.
+5. **"Remove"** takes the column away.
+
+:::
 
 The head "Group" has "First to last", "Last to first", "Open all" and "Close all".
 
@@ -247,7 +274,17 @@ The tab "Groups and totals" of the [settings](./config-dialog#the-settings) has 
 
 A group of the last level opens its rows: a dialog shows them in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too.
 
-The button "Columns" in the dialog changes its columns and their sorting. They belong to the table around it: they are the same for all groups, stay after the dialog is closed, and are in the [address](./url-state) and in [saved views](./presets).
+::: picture
+![A dialog with the title Germany / Store / August 2026, 10 rows, and a table of the single sales.](/pictures/totals-rows.webp)
+
+The sales of one month.
+
+1. **The group**, with all levels above it, and how many rows it has.
+2. **"Columns"** changes the columns of the dialog and their sorting.
+
+:::
+
+The columns and their sorting belong to the table around it: they are the same for all groups, stay after the dialog is closed, and are in the [address](./url-state) and in [saved views](./presets).
 
 To show the rows on a page of their own, or in a dialog of your own, see [The rows of a group](./own-totals#group-rows).
 

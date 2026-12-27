@@ -77,6 +77,60 @@ How it is made:
 - The dashboard (`AnalyticsSection.vue`) is a drawing that works, so screen readers get it too. All its numbers
   are added up from the sales in `home/sales.ts`.
 
+## Pictures
+
+A page gets a picture when it answers a question faster than the text: where is it, what does it look like,
+what happens next. Pages about code need none. One script makes them all, so that they look alike and can be
+made again when the look changes:
+
+```bash
+pnpm docs:pictures                   # all, after `pnpm build`. About a minute
+pnpm docs:pictures totals-bar        # one
+pnpm docs:pictures --sheet all.png   # and all of them side by side, to compare them
+pnpm docs:pictures --check           # writes nothing, and says which picture is out of date
+```
+
+The check is not a part of `pnpm docs:check`. Run it after a change of the look.
+
+In a page a picture is an image with a caption, and a numbered list that says what its marks are. The list is
+real text: the search, screen readers and `llms.txt` have it, and it has to make sense without the picture.
+
+```md
+::: picture
+![What the picture shows, for somebody who does not see it.](/pictures/totals-bar.webp)
+
+The bar, here with two levels.
+
+1. **A level** is a chip. Its menu changes the period.
+2. **Add a level.**
+
+:::
+```
+
+The site takes the picture for light or dark, and on a phone the narrow one, by itself.
+
+### Add one
+
+`docs/pictures/` is a small shop with its own server and made-up data. `pictures.mjs` says what is on each
+picture: the page, what the user has done, the part to show, and the marks.
+
+- **One shop.** Take its types (`shop/`), its rows (`server/data.ts`) and its pages (`pages/`, all in
+  `ShopPage.vue`), so that the same names and numbers come back on every page. No real people or companies.
+- **The default look.** `shell.css` styles the page around the components, never a component. What looks bad in
+  one is to be corrected in its package.
+- **At most five marks**, in the order of the list. A mark is found by its element. If that is missing, or the
+  number would cover a text or an icon, the picture is not made, and the script says why.
+- **Two versions, light and dark, each wide and for a phone.** They have the size in which they are shown, up to 688
+  and 342 px, so that their text stays readable. If a phone has other buttons than the list names, `DESKTOP` keeps those of the
+  wide one.
+- **Look at each picture** at its full size before you commit it, and at the sheet. Aim below 80 KB for a file.
+- Only what is released.
+
+To look at a page of the shop, start `node docs/pictures/serve.mjs` and open the address that it prints.
+
+A second run on the same computer gives the same files. Another one may have other fonts for the numbers, and
+writes the date inputs in the order of its region: these pictures were made on a Mac.
+
 ## Examples
 
 `pnpm docs:examples` checks the examples of all pages and of the skills against the packages as they are

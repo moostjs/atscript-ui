@@ -6,18 +6,21 @@ description: The dialog of the export button - what the user can change, the pre
 
 [`<AsExportButton>`](./export) opens a dialog with the settings of the export. It starts with the props of the button and is ready to go: a second press on "Export", or Enter, writes the file.
 
-The user sees how many rows there are and which filters are set, and can change:
+::: picture
+![The export dialog of a table of orders: 43 rows, Excel or CSV, how names are written, totals and a sheet with the filters, the columns, and the first rows of the file.](/pictures/export-dialog.webp)
 
-| Setting  | Choices                                                                                                                                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| File     | Excel, CSV                                                                                                                                                                                                              |
-| Contents | Rows, [Groups](./export#groups), Both. Only in a table with a `grouping`                                                                                                                                                |
-| Names    | How a [reference](./filter-pickers#dictionary-bindings) such as a customer is written: as in the table, Name, ID, or Name and ID in two columns. Only if a column has one. [Dates](./export#csv-dates) stay as they are |
-| Also     | [Totals](./export#totals) below, a [sheet with the filters](./export#filters). Totals only if the server has some                                                                                                       |
-| Columns  | Switches single columns off, and sets how each name is written. A status is written as its text or as its code. To add or move a column, the user changes the [table](./config-dialog)                                  |
+The dialog of a table of orders.
 
-Below that stand the first rows of the file, as they will be written. They come from the rows and groups that the table has loaded, so the dialog asks the server for nothing.
+1. **How many rows** there are, and which filters are set.
+2. **The kind of file.** A table with a `grouping` also has "Contents" here: Rows, [Groups](./export#groups) or Both.
+3. **How a name is written.** Only if a column is a [reference](./filter-pickers#dictionary-bindings), such as a customer. "Name and ID" makes two columns. [Dates](./export#csv-dates) stay as they are.
+4. **The columns** open as a list. Single ones can be switched off, and each name can be written in its own way. A status is written as its text or as its code.
+5. **The first rows of the file**, as they will be written. They come from the rows and groups that the table has loaded, so the dialog asks the server for nothing.
 
+:::
+
+- **"Also"** adds [totals](./export#totals) below, if the server has some, and a [sheet with the filters](./export#filters) in an Excel file.
+- **To add or move a column**, the user changes the [table](./config-dialog).
 - **While it runs**, the dialog can be hidden. The button then shows how far it is, and opens it again.
 - **While the user searches**, a server may have [no totals](./export#search). Contents and totals can then not be chosen, and the dialog says why. They come back with the end of the search.
 - **The export goes on** if the user goes to another page of your app meanwhile, and the file comes when it is ready. If it fails by then, React calls `onError`, and in Vue the error goes to `app.config.errorHandler`. It ends when the browser tab is closed or loaded anew.

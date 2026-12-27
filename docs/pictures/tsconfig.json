@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    // The built packages, as in an app.
+    "paths": {}
+  },
+  "include": ["**/*.ts", "**/*.vue"]
+}

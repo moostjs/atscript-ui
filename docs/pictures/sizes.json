@@ -1,0 +1,13 @@
+{
+  "totals-table": { "wide": [688, 535], "phone": [342, 535] },
+  "totals-bar": { "wide": [688, 63], "phone": [342, 137] },
+  "totals-list": { "wide": [688, 433], "phone": [342, 381] },
+  "totals-menu": { "wide": [688, 522], "phone": [342, 555] },
+  "totals-rows": { "wide": [688, 564], "phone": [342, 545] },
+  "filter-field": { "wide": [688, 69], "phone": [342, 113] },
+  "filter-dialog": { "wide": [688, 536], "phone": [342, 600] },
+  "filter-paste": { "wide": [688, 85], "phone": [342, 170] },
+  "export-dialog": { "wide": [688, 638], "phone": [342, 640] },
+  "fields-single": { "wide": [688, 400], "phone": [342, 739] },
+  "fields-several": { "wide": [688, 780], "phone": [342, 1010] }
+}

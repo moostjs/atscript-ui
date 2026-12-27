@@ -278,7 +278,10 @@ export function searchBoost(_id: string, _term: string, stored?: Record<string, 
 
 // ── llms.txt ────────────────────────────────────────────────
 
-/** The blocks with plain labels, for a reader who gets the Markdown: both variants, one after the other. */
+/**
+ * For a reader who gets the Markdown: the blocks with plain labels, both variants one after the other,
+ * and the pictures without a frame.
+ */
 export function labelledBlocks(markdown: string): string {
   const open: string[] = [];
   let fence: string | undefined;
@@ -298,9 +301,12 @@ export function labelledBlocks(markdown: string): string {
       if (!colons) return [line];
       if (name) {
         open.push(name);
+        // The image with its alt text, the caption and the list are plain Markdown.
+        if (name === "picture") return [];
         return name in NAMES ? [`**${NAMES[name as Framework]}:**`] : [line];
       }
-      return (open.pop() ?? "") in NAMES ? [] : [line];
+      const closed = open.pop() ?? "";
+      return closed in NAMES || closed === "picture" ? [] : [line];
     })
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");

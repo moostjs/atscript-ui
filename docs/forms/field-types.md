@@ -8,6 +8,12 @@ The [type of a field](https://atscript.dev/packages/typescript/primitives) decid
 
 ## Single values
 
+::: picture
+![A form with eight fields: a text, a whole number, an amount in euros, a select, a date, a date with a time, a customer to pick, and a checkbox. Below each label stands the type of the field.](/pictures/fields-single.webp)
+
+Below each label stands the type that makes the input. The browser writes a date in the order of its own region.
+:::
+
 | Type                                         | Input                               | Stored value                                                                            |
 | -------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
 | `string`                                     | text                                | text                                                                                    |
@@ -30,6 +36,12 @@ The [type of a field](https://atscript.dev/packages/typescript/primitives) decid
 A date with a time is entered in the time zone of the browser. A date alone has no time zone: everybody sees the same day. More about that is in [Numbers, Currencies and Units](./locale#dates).
 
 ## Several values
+
+::: picture
+![A form with five fields: an input with two chosen values, a list with one email, a section with street and city, a section with the button Invoice beside its title, and a section with length, width and height.](/pictures/fields-several.webp)
+
+Several choices, a list, an object, one of two shapes, and a tuple.
+:::
 
 | Type                               | What the form shows                                           |
 | ---------------------------------- | ------------------------------------------------------------- |
