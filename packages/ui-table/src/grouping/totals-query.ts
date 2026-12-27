@@ -349,6 +349,34 @@ function sortOf(
   return { ...byGroup, [Object.keys(byGroup)[0]!]: direction };
 }
 
+/**
+ * Whether all groups of a level, the other way round, stand as the server sorts them the other way:
+ * by `total`, or without it by the group. Not where only the server knows the order: a group or a
+ * total without a value, which each database puts elsewhere, and equal totals, which stay in the
+ * order of their groups. Totals that are no numbers may be equal for the database alone.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function canReverse(
+  source: TotalsSource,
+  groups: readonly TotalsGroup[],
+  total?: GroupingTotal,
+): boolean {
+  if (groups.length < 2) return true;
+  if (!total) return groups.every(({ path }) => (path.at(-1)!.value ?? null) !== null);
+  const kind = columnOf(source, total.field)?.valueKind;
+  const isExact = kind === "decimal" || kind === "long";
+  const seen = new Set<unknown>();
+  return groups.every(({ totals }) => {
+    const entries = totals[totalKey(total)] ?? [];
+    const value = entries.length === 1 ? entries[0]!.value : undefined;
+    const isNumber = typeof value === "number" || (isExact && typeof value === "string");
+    if (!isNumber) return false;
+    const key = numberText(String(value));
+    return !seen.has(key) && !!seen.add(key);
+  });
+}
+
 // ── Reading the answers ──────────────────────────────────────
 
 const refValue = (row: Row, field: string): unknown => getCellValue(row, field) ?? null;

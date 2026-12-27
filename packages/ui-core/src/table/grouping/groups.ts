@@ -1,5 +1,6 @@
 import { stableValueKey, type ColumnDef } from "@atscript/ui";
 import {
+  canReverse,
   groupFilter,
   groupKey,
   levelKey,
@@ -335,14 +336,17 @@ export function createTableGroups(
     const grouping = state.grouping.value;
     if (!grouping) return null;
     const { by, totals, sort } = grouping;
-    const what = JSON.stringify([totals.map(totalKey).toSorted(), sort]);
-    return { by, totals, sort, what, keys: by.map(levelKey) };
+    const sortedBy = sort?.total && totalKey(sort.total);
+    const what = JSON.stringify([totals.map(totalKey).toSorted(), sortedBy]);
+    const direction = sort?.direction ?? "asc";
+    return { by, totals, sort, direction, what, keys: by.map(levelKey) };
   });
 
-  function signatureOf(depth: number): string {
+  function signatureOf(depth: number, direction = plan.value!.direction): string {
     const { by, keys, what } = plan.value!;
     const hasPeriod = by.slice(0, depth + 1).some((level) => level.period);
-    return [round!.signature, hasPeriod ? round!.clockKey : "", what, keys[depth]].join(" ");
+    const clock = hasPeriod ? round!.clockKey : "";
+    return [round!.signature, clock, what, keys[depth], direction].join(" ");
   }
 
   /** A silent refresh shows where there are no numbers yet that could stay. */
@@ -392,7 +396,10 @@ export function createTableGroups(
     for (const [key, level] of levels) {
       const depth = level.path.length;
       if (visible.has(level)) continue;
-      if (next && levelIn(key, depth) && level.signature === signatureOf(depth)) continue;
+      if (next && levelIn(key, depth)) {
+        turn(level);
+        if (level.signature === signatureOf(depth)) continue;
+      }
       drop(level);
       levels.delete(key);
     }
@@ -452,6 +459,7 @@ export function createTableGroups(
         levels.set(at, level);
       }
       const signature = signatureOf(depth);
+      turn(level);
       if (level.signature !== signature) {
         if (level.load?.signature !== signature) load(level, signature);
         if (level.signature !== signature) return;
@@ -473,6 +481,23 @@ export function createTableGroups(
     if (!total) return false;
     const place = { scope: round!.scope, parent, settled: line.settled(round!) };
     return totalSortIssue(state.tableDef.value!, total, place) !== undefined;
+  }
+
+  /**
+   * Where only the direction is another one and all groups are there, they are the answer of the
+   * server the other way round: nothing is asked for.
+   */
+  function turn(level: Level): void {
+    const depth = level.path.length;
+    const { sort, direction } = plan.value!;
+    if (level.more || level.error) return;
+    if (level.signature !== signatureOf(depth, direction === "asc" ? "desc" : "asc")) return;
+    // Sorted by the group in place of the total, in both directions.
+    if (needsLine(level.path) || level.unsettledFor === level.signature) return;
+    const groups = level.groups.map(({ group }) => group);
+    if (!canReverse(state.tableDef.value!, groups, sort?.total)) return;
+    level.groups.reverse();
+    level.signature = signatureOf(depth);
   }
 
   /** A refresh or a sort does not take back the "more" of the user; another filter does. */
@@ -562,7 +587,9 @@ export function createTableGroups(
 
   const rounds = createRounds(state, {
     also: () =>
-      plan.value ? JSON.stringify([plan.value.what, plan.value.keys, singles.key()]) : "",
+      plan.value
+        ? JSON.stringify([plan.value.what, plan.value.direction, plan.value.keys, singles.key()])
+        : "",
     isAwaited: () => all.loading.value || visibleLevels().some(isOutdated),
     run,
     drop() {
