@@ -9,6 +9,7 @@ import {
   citiesTable,
   officesTable,
   paymentsTable,
+  reviewsTable,
   salesTable,
   productsTable,
   customersTable,
@@ -33,6 +34,7 @@ import {
   seedCities,
   seedOffices,
   seedPayments,
+  seedReviews,
   seedSales,
 } from "../seed";
 
@@ -104,6 +106,7 @@ export class TestController {
       await attributeValuesTable.deleteMany({});
       await officesTable.deleteMany({});
       await paymentsTable.deleteMany({});
+      await reviewsTable.deleteMany({});
       await citiesTable.deleteMany({});
 
       // Reset AUTOINCREMENT counters so the next inserts start at id=1 and
@@ -126,6 +129,7 @@ export class TestController {
       await citiesTable.insertMany(seedCities() as Record<string, unknown>[]);
       await officesTable.insertMany(seedOffices() as Record<string, unknown>[]);
       await paymentsTable.insertMany(seedPayments() as Record<string, unknown>[]);
+      await reviewsTable.insertMany(seedReviews() as Record<string, unknown>[]);
       await salesTable.insertMany(seedSales() as Record<string, unknown>[]);
     });
 

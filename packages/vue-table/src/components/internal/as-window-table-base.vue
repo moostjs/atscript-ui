@@ -180,7 +180,7 @@ function onKeydown(event: KeyboardEvent) {
 function onRowClick(row: Row, event: MouseEvent, absIdx: number) {
   if (isStrayClick(event)) return;
   emit("row-click", row, event);
-  clickRow(state, row, absIdx, props);
+  clickRow(state, row, absIdx, props, event);
 }
 
 function onRowDblClick(row: Row, event: MouseEvent, absIdx: number) {

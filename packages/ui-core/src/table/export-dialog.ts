@@ -17,15 +17,9 @@ import { numberCell } from "@atscript/ui-table/typed-sheet";
 import { computed, ref, shallowRef, type ComputedRef, type Ref, type Unit } from "../reactivity";
 import type { ExportButton, ExportButtonRun } from "./export-button";
 import { askedColumns, formatterOf } from "./export-columns";
-import {
-  createFilterLines,
-  createSheets,
-  filterHeader,
-  isWithoutTotals,
-  MAX_SHEET_ROWS,
-} from "./export-sheets";
+import { createFilterLines, createSheets, filterHeader, isWithoutTotals } from "./export-sheets";
 import { requestShareOf } from "./grouping/request-share";
-import { exportFileName, scalarOf, type ExportSettings } from "./table-export";
+import { exportFileName, MAX_SHEET_ROWS, scalarOf, type ExportSettings } from "./table-export";
 import type { ReactiveTableState } from "./types";
 
 type Row = Record<string, unknown>;
@@ -560,7 +554,7 @@ export function createExportDialog(
       return [...out].map(([label, words]) => `${label}: ${words.join(", ")}`);
     }),
     warning: computed(() =>
-      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: count(1_048_576) }) : "",
+      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: count(MAX_SHEET_ROWS) }) : "",
     ),
     hint: computed(() =>
       !isTooLong.value && hasRows.value && (wanted.value ?? 0) > LONG ? t("UI_EXPORT_LONG") : "",

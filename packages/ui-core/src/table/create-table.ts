@@ -225,6 +225,8 @@ export interface TableOptions {
    * {@link DisplayColumnDef}. Read once.
    */
   displayColumns?: readonly DisplayColumnDef[];
+  /** The table with groups whose rows this one has; see `TableCoreOptions.rowsOf`. */
+  rowsOf?: ReactiveTableState;
 }
 
 /** What a table over an endpoint takes from the app around it. */
@@ -338,6 +340,7 @@ export function createTable(
         onResolved: opts?.onActionResolved,
       },
       displayColumns: opts?.displayColumns,
+      rowsOf: opts?.rowsOf,
       preset: {
         presetsHandle: presets?.handle,
         draftHandle,

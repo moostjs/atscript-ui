@@ -33,6 +33,7 @@ import {
   toggle,
   totalHeader,
   totalsButton,
+  rowsIn,
 } from "./sales-page";
 
 // A sale of the last evening of a year is one of the next year further east.
@@ -83,7 +84,9 @@ test("57.2 open all and close all", async ({ page }) => {
   await page.getByRole("button", { name: "Open all" }).click();
   await settled(page);
   expect(await groupsAt(page, 1)).toHaveLength(COUNTRIES.length * CHANNELS.length);
-  await expect(table(page).locator("tbody [aria-expanded=false]")).toHaveCount(0);
+  // But no single rows.
+  const closed = table(page).locator("tbody [aria-expanded=false]");
+  await expect(closed).toHaveCount(COUNTRIES.length * CHANNELS.length);
   await page.getByRole("button", { name: "Close all" }).click();
   expect(await groupsAt(page, 1)).toEqual([]);
 });
@@ -284,6 +287,7 @@ test("57.10 the rows of a group: as many as the group has, and the focus goes ba
   page,
 }) => {
   await gotoSales(page, "?$group=country,channel");
+  await rowsIn(page, "Dialog");
   await commitPillInput(pillByLabel(page, "Currency"), "EUR");
   await expect(cellLines(page, "DE", 0)).toHaveCount(1);
   await toggle(page, "DE");
@@ -441,6 +445,7 @@ test("57.16 with the keyboard alone", async ({ page, browserName }) => {
   // Safari goes to a button with Option and Tab, unless its settings say otherwise.
   const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await gotoSales(page, "?$group=country,channel");
+  await rowsIn(page, "Dialog");
   await totalHeader(page, "Rows").getByRole("button").focus();
   // From the last header to the first group.
   await page.keyboard.press(tab);
@@ -513,6 +518,7 @@ test("57.18 the rows of a group have the focus; is the group gone meanwhile, the
   page,
 }) => {
   await gotoSales(page, "?$group=country,channel&$totals=count(*)");
+  await rowsIn(page, "Dialog");
   /** Opens the rows of "DE / Store", goes to the next address, closes. */
   const closeAfterForward = async (now: string[]) => {
     await page.goBack();
@@ -547,6 +553,7 @@ test("57.19 a search text: the numbers, the rows of a group and their count agre
   page,
 }) => {
   await gotoSales(page, "?$group=country,productLine&$totals=count(*)&$search=Tea");
+  await rowsIn(page, "Dialog");
   await toggle(page, "DE");
   expect(await groupsAt(page, 1)).toEqual(["Tea"]);
   const count = await cellLines(page, "DE / Tea", 0).innerText();
@@ -699,6 +706,7 @@ test("57.26 a code has its name in the groups and in their rows, a currency come
   page,
 }) => {
   await gotoSales(page, "?$group=sellerId,customerId&$totals=count(*)");
+  await rowsIn(page, "Dialog");
   await expect.poll(() => groupsAt(page, 0)).toContain("alice (4)");
   await toggle(page, "alice \\(4\\)");
   await expect.poll(() => groupsAt(page, 1)).toContain("Customer 1 (1)");

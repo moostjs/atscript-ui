@@ -207,7 +207,7 @@ describe("how many", () => {
     expect(many.hint.value).toContain("can take a minute");
     const { state } = await orders(ROWS, 1_312_400);
     const tooMany = open(state, { format: "xlsx" });
-    expect(tooMany.warning.value).toContain("1,048,576 rows");
+    expect(tooMany.warning.value).toContain("1,048,476 rows");
     expect([tooMany.hint.value, tooMany.canExport.value]).toEqual(["", false]);
     tooMany.set({ format: "csv" });
     expect([tooMany.warning.value, tooMany.canExport.value]).toEqual(["", true]);

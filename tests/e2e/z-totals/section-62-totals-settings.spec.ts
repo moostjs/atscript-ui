@@ -27,6 +27,7 @@ import {
   table,
   totalHeader,
   totalsButton,
+  rowsIn,
 } from "./sales-page";
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
@@ -219,6 +220,7 @@ test("62.6 nothing chosen: the usual totals and some groups are a press away", a
 
 test("62.7 the rows of a group: their columns and sorters, which stay", async ({ page }) => {
   await gotoSales(page, "?$group=channel&$totals=count(*)");
+  await rowsIn(page, "Dialog");
   await group(page, "Store").click();
   const rows = page.locator(".as-group-rows-dialog-content");
   await expect(rows.locator("tbody tr").first()).toContainText("Store");

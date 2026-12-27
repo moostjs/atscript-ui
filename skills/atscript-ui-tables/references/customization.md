@@ -76,10 +76,10 @@ export const Orders = () => (
 
 Vue: `:quick-view="quickView"`, the same object and type from `@atscript/vue-table`.
 
-- For columns whose values are keys: `@db.rel.FK` or `@ui.valueHelp`. On `<AsTable>` and `<AsWindowTable>`.
+- For columns whose values are keys: `@db.rel.FK` or `@ui.valueHelp`. On `<AsTable>` and `<AsWindowTable>`. **The other table needs its own controller**, at the `@db.http.path` of its type: the window reads the record there. `href` needs a page (route) of the app; nothing makes one.
 - The model of the record says what shows: `@ui.dict.label` is the title, `@ui.dict.descr` the line below, `@ui.dict.attr` the facts. They serve the pickers too. No annotation is made for the quick view itself.
 - An entry: `true`, a list of fields, `null` for none, or `{ fields, href, name, hover }`. `href`: a text with `$1` for the key, or `(key) => address`. `name: "link"`: the name is the link, a small button beside it opens the quick view. `hover: true`: also when the mouse rests on it. All but a function is plain data, which may come from the server.
-- A name stays plain text when the user may not read the records, or there is nothing to show: nothing marked, no `fields`, no `href`. The console says the latter in development.
+- A name stays plain text when the user may not read the records, or there is nothing to show: neither `@ui.dict.descr` nor `@ui.dict.attr` (one of them is enough), no `fields`, no `href`. The console says the latter in development.
 - More below the facts: Vue `#quick-view-footer="{ record }"`, React `renderQuickViewFooter`; in place of the facts `#quick-view-content`, `renderQuickViewContent`. `record` has only the fields shown.
 - A cell of yours: `useAsQuickViewName(row, column)` (Vue: two functions, `() => props.row, () => props.column`) gives `isOffered` and `buttonProps` for a `<button>`.
 - A window of yours: `controls.quickView`, with `useAsQuickView()`: `content` (`null` while closed), `close`, `retry`, `onLinkClick`; `useAsQuickViewWindow()` makes a `<dialog>` of yours behave like ours (place, focus, Escape, Tab). Without `<AsTable>`: `<AsQuickView />` once in the root, and `quickView` for `useTableRenderer()`.

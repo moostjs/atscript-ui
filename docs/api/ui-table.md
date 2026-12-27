@@ -243,14 +243,20 @@ function filtersToUniqueryFilter(
 ): FilterExpr | undefined;
 ```
 
-`undefined` if no condition is filled.
+`undefined` if no condition is filled. Several values that a field may equal become one list, `{ status: { $in: ["open", "paid"] } }`, and several that it may not a `$nin`. A server that takes none for a field says so in its `/meta`, and the column has it in `filterOps`:
+
+```ts fragment
+const takesList = (field: string, op: "$in" | "$nin") =>
+  tableDef.columns.find((column) => column.path === field)?.filterOps?.includes(op) ?? true;
+```
 
 #### `FiltersToUniqueryOptions`
 
-| Option   | Default                 | Meaning                                                                                                                                                           |
-| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `encode` | values stay as they are | Writes the values as the columns store them, from [`createColumnValueEncoder()`](#createcolumnvalueencoder). **Needed for dates**, and for values from an address |
-| `now`    | the clock               | The time in milliseconds that `today` is counted from                                                                                                             |
+| Option      | Default                 | Meaning                                                                                                                                                           |
+| ----------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `encode`    | values stay as they are | Writes the values as the columns store them, from [`createColumnValueEncoder()`](#createcolumnvalueencoder). **Needed for dates**, and for values from an address |
+| `takesList` | every field takes one   | `(field, op) => boolean`, with `op` `"$in"` or `"$nin"`. `false`: the server takes no list for this field, and several values are sent one by one                 |
+| `now`       | the clock               | The time in milliseconds that `today` is counted from                                                                                                             |
 
 ### `createColumnValueEncoder()` {#createcolumnvalueencoder}
 
@@ -470,20 +476,21 @@ Makes the request of a table from its state, without the page. Use it to ask for
 
 #### `BuildTableQueryOptions`
 
-| Option               | Default  | Meaning                                                                                             |
-| -------------------- | -------- | --------------------------------------------------------------------------------------------------- |
-| `visibleColumnPaths` | required | The columns to load. With `[]` the server sends all                                                 |
-| `extraSelect`        | none     | More fields to load, without a column                                                               |
-| `filters`            | required | The filters of the user                                                                             |
-| `encodeCondition`    | none     | From [`createColumnValueEncoder()`](#createcolumnvalueencoder), for `filters` and `residualFilters` |
-| `residualFilters`    | none     | [Conditions over several columns](/tables/custom-conditions)                                        |
-| `forceFilters`       | none     | A filter that always holds. Its values are sent as they are                                         |
-| `sorters`            | required | The sorting of the user                                                                             |
-| `forceSorters`       | none     | Comes first. A sorting of the user by the same column is left out                                   |
-| `ignoreSorters`      | `false`  | Leaves out `sorters`, so that the best matches of a search come first                               |
-| `search`             | none     | What the user searches for                                                                          |
-| `searchIndex`        | none     | The search index, if the table has [several](https://db.atscript.dev/search/#target-an-index)       |
-| `includeActions`     | `false`  | Asks which [actions](/tables/actions) each row allows                                               |
+| Option               | Default               | Meaning                                                                                             |
+| -------------------- | --------------------- | --------------------------------------------------------------------------------------------------- |
+| `visibleColumnPaths` | required              | The columns to load. With `[]` the server sends all                                                 |
+| `extraSelect`        | none                  | More fields to load, without a column                                                               |
+| `filters`            | required              | The filters of the user                                                                             |
+| `encodeCondition`    | none                  | From [`createColumnValueEncoder()`](#createcolumnvalueencoder), for `filters` and `residualFilters` |
+| `takesList`          | every field takes one | As in [`filtersToUniqueryFilter()`](#filterstouniqueryfilter), for `filters`                        |
+| `residualFilters`    | none                  | [Conditions over several columns](/tables/custom-conditions)                                        |
+| `forceFilters`       | none                  | A filter that always holds. Its values are sent as they are                                         |
+| `sorters`            | required              | The sorting of the user                                                                             |
+| `forceSorters`       | none                  | Comes first. A sorting of the user by the same column is left out                                   |
+| `ignoreSorters`      | `false`               | Leaves out `sorters`, so that the best matches of a search come first                               |
+| `search`             | none                  | What the user searches for                                                                          |
+| `searchIndex`        | none                  | The search index, if the table has [several](https://db.atscript.dev/search/#target-an-index)       |
+| `includeActions`     | `false`               | Asks which [actions](/tables/actions) each row allows                                               |
 
 `mergeSorters(forceSorters, userSorters)` puts two sortings together in the same way:
 
@@ -1125,6 +1132,8 @@ interface ChartShapePoint {
   start: number;
   share: number;
   isEmptyGroup?: boolean;
+  /** Neither this nor an empty one is a step of a line. */
+  isNoPeriod?: boolean;
 }
 ```
 

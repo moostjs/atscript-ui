@@ -63,8 +63,10 @@ export interface UseTableChartReturn {
   title: string;
   /** The period in use, which can be longer than the one asked for. */
   period: PeriodUnit | undefined;
-  /** There are older periods than the first one here: too many even by the longest period. */
+  /** There are older periods than the first one here, or with `sort: "group"` groups before it. */
   more: boolean;
+  /** The same in words, to stand beside the title: "only the last 12". */
+  moreText: string | undefined;
   /** Also before the first numbers. Not during a silent refresh. */
   loading: boolean;
   /** The points there are will be replaced: newer ones are on their way. */

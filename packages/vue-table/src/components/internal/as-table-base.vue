@@ -259,7 +259,7 @@ function isPkSelected(row: Record<string, unknown>): boolean {
 function onRowClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
   if (isStrayClick(event)) return;
   emit("row-click", row, event);
-  if (isStandalone.value && ctx) clickRow(ctx.state, row, index, props);
+  if (isStandalone.value && ctx) clickRow(ctx.state, row, index, props, event);
 }
 
 function onRowDblClick(row: Record<string, unknown>, event: MouseEvent, index: number) {

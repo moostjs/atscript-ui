@@ -6,7 +6,7 @@ import AsGroupingMenuItem from "./as-grouping-menu-item.vue";
 import AsThMenu from "./as-th-menu.vue";
 
 /** The header of the groups: their order, and all open or closed. */
-defineProps<{ groups: UseTableGroupsReturn }>();
+defineProps<{ groups: Omit<UseTableGroupsReturn, "rows"> }>();
 const { t } = useAsTexts();
 </script>
 

@@ -60,6 +60,11 @@ export const OrdersPage = () => (
 
 It works for the columns whose values are keys of other records: a foreign key (`@db.rel.FK`), or a field with [`@ui.valueHelp`](/tables/annotations). The name keeps the color of the text and gets a fine dotted line. It works in `<AsTable>` and `<AsWindowTable>`, with a mouse, a finger and the keyboard.
 
+Two things have to be there:
+
+- **An address for the customers.** The window reads the record where the [picker of a filter](/tables/filter-pickers#dictionary-bindings) reads it: from the `@db.http.path` of the other type. So the table of the customers needs [a controller](https://db.atscript.dev/http/setup) on your server too, also if your app has no page with it.
+- **A page of yours for `href`**, if you give one: a route such as `/customers/7`. The table makes the link, not the page.
+
 ## What it shows {#facts}
 
 The model of the customer says it, with the annotations that [the pickers](/tables/filter-pickers) use, too:
@@ -88,7 +93,7 @@ export interface Customer {
 
 A page can take other facts: `fields` lists them, in the order to show. Each value is written as in a table: amounts with their currency, dates and labels in the language of the user.
 
-A field that this user [may not read](/tables/hidden-fields) is left out. When the user may read nothing of the records, or no fact is marked and no address given, the names stay plain text.
+A field that this user [may not read](/tables/hidden-fields) is left out. One field with `@ui.dict.descr` or `@ui.dict.attr` is enough for a window, and so are `fields` or `href`. Without any of them, or when the user may read nothing of the records, the names stay plain text.
 
 ## The settings of a column {#settings}
 

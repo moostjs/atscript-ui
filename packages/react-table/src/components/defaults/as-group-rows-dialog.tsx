@@ -14,7 +14,7 @@ import type { AsGroupRowsDialogProps } from "../types";
 
 /** The single rows of a group of `<AsAnalyticalTable>`, as a table in a dialog. */
 export function AsGroupRowsDialog(props: AsGroupRowsDialogProps) {
-  const { open, onOpenChange, row, filter, onCloseAutoFocus } = props;
+  const { open, onOpenChange, onCloseAutoFocus, ...rows } = props;
   return (
     <AsDialog
       open={open}
@@ -24,12 +24,14 @@ export function AsGroupRowsDialog(props: AsGroupRowsDialogProps) {
       firstFocus={(content) => content.querySelector<HTMLElement>("tbody[tabindex='0']")}
       onCloseAutoFocus={onCloseAutoFocus}
     >
-      <Rows key={row.key} row={row} filter={filter} />
+      <Rows key={rows.row.key} {...rows} />
     </AsDialog>
   );
 }
 
-function Rows({ row, filter }: Pick<AsGroupRowsDialogProps, "row" | "filter">) {
+type RowsProps = Omit<AsGroupRowsDialogProps, "open" | "onOpenChange" | "onCloseAutoFocus">;
+
+function Rows({ row, filter, link, rowActionsColumn }: RowsProps) {
   const maps = useAsTableMaps();
   const table = useAsGroupRowsTable(filter);
   const { t } = useAsLocale();
@@ -43,6 +45,11 @@ function Rows({ row, filter }: Pick<AsGroupRowsDialogProps, "row" | "filter">) {
           </Dialog.Description>
         </div>
         <div className="as-group-rows-dialog-actions">
+          {link && (
+            <a className="as-group-rows-dialog-link" href={link.href} onClick={link.follow}>
+              {t("UI_GROUP_ROWS_PAGE")}
+            </a>
+          )}
           {maps.controls?.configDialog !== null && (
             <button
               type="button"
@@ -66,7 +73,7 @@ function Rows({ row, filter }: Pick<AsGroupRowsDialogProps, "row" | "filter">) {
       </div>
       <div className="as-group-rows-dialog-body">
         <AsTableRoot table={table} {...maps}>
-          <AsWindowTable />
+          <AsWindowTable rowActionsColumn={rowActionsColumn} />
         </AsTableRoot>
       </div>
     </>

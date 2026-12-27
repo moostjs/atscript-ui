@@ -789,11 +789,11 @@ The month of a line nearest to the pointer. Call it in `onPointerMove` of the el
 function useTableChart(options: TableChartOptions, table?: AsTableHandle): UseTableChartReturn;
 ```
 
-All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/react-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. A point is the same object as long as it says the same.
+All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `sort`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/react-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. A point is the same object as long as it says the same.
 
 | Member                         | What it is                                                                                                                                                                                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last; periods in the order of time                                                                                                                                         |
+| `points`                       | The bars, in their order: `ChartPoint`. The largest first, "Others" last, or as `sort` says; periods in the order of time                                                                                                                      |
 | `pointCount`                   | So many bars below each other to keep the height of: the most there were for this total by this field. A filter that leaves fewer then moves nothing                                                                                           |
 | `type`                         | How to draw it: `ChartType`. It can be [another one than you asked for](/tables/charts#types), and changes together with the points                                                                                                            |
 | `ticks`, `zero`                | The round numbers of the axis, `ChartTick`, for columns and a line, and the place of zero in percent                                                                                                                                           |
@@ -804,7 +804,7 @@ All of a [chart](/tables/charts) but its elements, for [a chart of your own](/ta
 | `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                                                                                        |
 | `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch                                                                  |
 | `refLabel`                     | The label of the field with the currency or unit                                                                                                                                                                                               |
-| `more`                         | There are older periods than the first one: more than 60 years                                                                                                                                                                                 |
+| `more`, `moreText`             | There are older periods than the first one, or with `sort: "group"` values before it; the same in words, to stand beside the title: "only the last 12", else `undefined`                                                                       |
 | `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                              |
 | `outdated`                     | The same, and old points are there meanwhile                                                                                                                                                                                                   |
 | `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                                                                                                               |
@@ -834,6 +834,8 @@ interface ChartPoint {
   isRest: boolean;
   /** The rows without a value, or with an empty text. */
   isEmptyGroup: boolean;
+  /** Where the others are the periods of a text: a value that is none. */
+  isNoPeriod?: boolean;
   /** `false` for "Others", and where no filter can say it. */
   canChoose: boolean;
   /** Percent of the whole, not rounded; `null` where the points do not add up to one. */
@@ -940,13 +942,13 @@ function useTableGroups(
 ): UseTableGroupsReturn;
 ```
 
-The groups that `<AsAnalyticalTable>` shows, for [a table of your own](/tables/own-totals#groups). The only option is `pageSize`: how many groups a level loads at once, 50 if you do not say it and 100 at most. What the groups are is `grouping` of the [state](#state-table).
+The groups that `<AsAnalyticalTable>` shows, for [a table of your own](/tables/own-totals#groups). The options are `pageSize`: how many groups a level loads at once, 50 if you do not say it and 100 at most; and `singleRows`, `{ limit, fields }`: the first rows [below each group](/tables/own-totals#single-rows) of the last level, or `null` for none (type `SingleRowsOptions`). What the groups are is `grouping` of the [state](#state-table).
 
 It returns:
 
 | Member                | Holds                                                                                                                                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`. Empty while there is an `error`                                                                                                                                                |
+| `rows`                | What can be seen, from the top to the bottom: `TableGroupsRow`, with `singleRows` `TableGroupsOrSingleRow`. Empty while there is an `error`                                                                                                    |
 | `total`               | `{ cells, isTall }`: the line over all rows, or `null`. `isTall`: it has more than 4 lines                                                                                                                                                     |
 | `totals`              | A `TotalHeader` for each column                                                                                                                                                                                                                |
 | `depth`               | How many levels there are                                                                                                                                                                                                                      |
@@ -962,16 +964,18 @@ It returns:
 
 and these functions:
 
-| Function                   | What it does                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `toggle(row)`              | Opens or closes a group                                                                                                               |
-| `openAll()`                | Opens the loaded groups on all levels, at most 100 with one call. Returns `{ opened, stopped }`                                       |
-| `closeAll()`               | Closes all                                                                                                                            |
-| `loadMore(row)`            | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                               |
-| `refresh()`                | Loads all numbers again. Returns the key of the first group                                                                           |
-| `filterOf(row?)`           | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows |
-| `canSort(total)`           | Whether the groups can be sorted by this total                                                                                        |
-| `sortBy(what, direction?)` | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                      |
+| Function                               | What it does                                                                                                                                                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toggle(row)`                          | Opens or closes a group                                                                                                                                                                                         |
+| `openAll()`                            | Opens the loaded groups on all levels, at most 100 with one call, but not single rows. Returns `{ opened, stopped }`                                                                                            |
+| `closeAll()`                           | Closes all                                                                                                                                                                                                      |
+| `loadMore(row)`                        | For a row `"more"` or `"failed"`. Returns the key of the first new group, for the focus                                                                                                                         |
+| `refresh()`                            | Loads all numbers again. Returns the key of the first group                                                                                                                                                     |
+| `filterOf(row?)`                       | A [`SelectionQuery`](/api/ui-table#selection) for the [rows of a group](/tables/own-totals#group-rows), or without `row` for all rows                                                                           |
+| `linkOf(row, { href, forceFilters? })` | The link to [a page with the rows](/tables/totals#rows-page) of a group: `href`, `follow(event)` for its click, `go()`. `undefined` where no address says exactly these rows (types `LinkOfGroup`, `GroupLink`) |
+| `openRow(row, event)`                  | For the click and the double click on a row of kind `"row"`: the [main action](/tables/row-actions#row-level-default-action) of the table                                                                       |
+| `canSort(total)`                       | Whether the groups can be sorted by this total                                                                                                                                                                  |
+| `sortBy(what, direction?)`             | By a total, or by the `"group"` itself. Without a direction, a second call turns the order round                                                                                                                |
 
 ```typescript
 interface GroupRow {
@@ -991,7 +995,7 @@ interface GroupRow {
   /** The same with itself. */
   pathText: string;
   cells: TotalCell[];
-  /** There is a level below it. At the last level: `false`. */
+  /** There is a level below it, or its rows with `singleRows`. */
   canOpen: boolean;
   open: boolean;
   /** It is open, and its groups are on their way. */
@@ -1013,6 +1017,8 @@ interface MoreGroupsRow {
 /** The groups of this place did not load. */
 interface FailedGroupsRow {
   kind: "failed";
+  /** `"rows"`: it is about the single rows of its group. */
+  of: "groups" | "rows";
   key: string;
   level: number;
   path: readonly GroupStep[];
@@ -1021,6 +1027,48 @@ interface FailedGroupsRow {
   error: Error;
 }
 type TableGroupsRow = GroupRow | MoreGroupsRow | FailedGroupsRow;
+
+/** With `singleRows`. */
+interface SingleRow {
+  kind: "row";
+  key: string;
+  /** One deeper than its group. */
+  level: number;
+  /** Of its group, as the next two. */
+  path: readonly GroupStep[];
+  parentKey: string;
+  parents: string;
+  row: Record<string, unknown>;
+  /** From 0, in its group. */
+  index: number;
+  facts: RowFact[];
+  /** In the order of `totals`. Empty below a count. */
+  cells: { key: string; text: string }[];
+  opens: "link" | "action" | undefined;
+  href: string | undefined;
+  /** It is old, and the new ones are on their way. */
+  outdated: boolean;
+}
+interface RowFact {
+  path: string;
+  label: string;
+  /** Empty: the row has nothing there. */
+  text: string;
+  column: ColumnDef;
+}
+/** Below them: there are more, or none any more. */
+interface AllRowsRow {
+  kind: "rows";
+  key: string;
+  level: number;
+  path: readonly GroupStep[];
+  parentKey: string;
+  parents: string;
+  shown: number;
+  /** `undefined`: the server does not tell. */
+  count: number | undefined;
+}
+type TableGroupsOrSingleRow = TableGroupsRow | SingleRow | AllRowsRow;
 
 interface TotalHeader extends TotalRow {
   /** How the groups are sorted by it. */
@@ -1031,13 +1079,36 @@ interface TotalHeader extends TotalRow {
 }
 ```
 
+The parts of a [page with the rows](/tables/totals#rows-page):
+
+```typescript
+interface GroupRowsTarget {
+  href: string | ((page: GroupRowsPage) => string | null | undefined);
+  /** Whether the address says the `forceFilters` of the table, too. */
+  forceFilters?: boolean;
+}
+interface GroupRowsPage {
+  row: GroupRow;
+  /** `country=DE&soldAt='2026-11'&$snapshot` */
+  query: string;
+  /** The same for stateToUrlQueryRecord(). */
+  state: UrlQueryStateLike;
+}
+interface GroupLink {
+  href: string;
+  /** For its click. A plain one goes there; tells whether it was one. */
+  follow: (event: LinkClick) => boolean;
+  go: () => void;
+}
+```
+
 ### `useAsGroupRowsTable()` {#useasgrouprowstable}
 
 ```typescript
 function useAsGroupRowsTable(rows: SelectionQuery, table?: AsTableHandle): AsTableHandle;
 ```
 
-A table with the rows of a group, for `<AsTableRoot table={…}>`. `rows` comes from `filterOf(row)`. It has the address and the search of the table around it, and shares its columns, their widths and the sorting: what the user changes in it stays. It has no saved views and is not in the address of the page.
+A table with the rows of a group, for `<AsTableRoot table={…}>`. `rows` comes from `filterOf(row)`. It has the address and the search of the table around it, and shares its columns, their widths and the sorting: what the user changes in it stays. `rowActions`, `onMainAction` and `onAction` of the table around it count here, too, and an action here loads its totals again. It has no saved views and is not in the address of the page.
 
 ### `useAsGroupingBar()` {#useasgroupingbar}
 
@@ -1576,7 +1647,13 @@ Connects a table with your router, such as [React Router](https://reactrouter.co
 function useTableExport(table?: AsTableHandle): UseTableExportReturn;
 
 interface UseTableExportReturn {
-  exportRows: (options?: ExportRowsOptions) => Promise<ExportResult>;
+  /** A `format` written in the call says what the result has: `rows`, `csv` or `file`. */
+  exportRows: {
+    <F extends "csv" | "xlsx" | "rows">(
+      options: ExportRowsOptions & { format: F },
+    ): Promise<Extract<ExportResult, { format: F }>>;
+    (options?: ExportRowsOptions): Promise<ExportResult>;
+  };
   exporting: boolean;
   /** `{ done, total }` */
   progress: ExportProgress | null;
@@ -1601,7 +1678,7 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 | `formatters`  | —           | A function for a column: `{ total: (value, column, row) => … }`. It returns a value, a `Date` or [`{ value, format }`](/api/ui-table#createxlsx); `undefined` keeps the usual value. In CSV a `Date` is `2026-10-05 12:30` |
 | `formatCell`  | —           | The same for all others                                                                                                                                                                                                    |
 | `pageSize`    | `1000`      | Rows per request                                                                                                                                                                                                           |
-| `concurrency` | `3`         | Requests at the same time, after the first one                                                                                                                                                                             |
+| `concurrency` | `3`         | Requests at the same time, for the pages of rows after the first one, and [for the groups](/tables/export#requests)                                                                                                        |
 | `maxRows`     | all         | Stops after so many rows                                                                                                                                                                                                   |
 | `signal`      | —           | An `AbortSignal`. When it aborts, all requests on their way are cancelled, and the promise rejects at once with an `ExportAbortError`, whose `name` is `"AbortError"`                                                      |
 | `onProgress`  | —           | `(done, total?)`                                                                                                                                                                                                           |
@@ -1735,8 +1812,9 @@ interface UseAsExportDialogReturn {
   /** Why neither groups nor totals can be chosen now, in words; empty: they can. */
   totalsNote: string;
   filters: boolean;
+  /** All that can be in the file, also those that are off. Empty for the groups alone. */
   columns: ExportDialogColumn[];
-  /** `"4 of 6"` */
+  /** How many of the table's columns are in the file: `"all 6 of the table"`, or `"4 of 6"`. */
   columnsText: string;
   fileName: string;
   /** The start of an Excel file; empty for CSV. */

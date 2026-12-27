@@ -87,7 +87,7 @@ export function AsExportButton({
   // From the first opening on: its end can then be seen.
   const [wasOpen, setWasOpen] = useState(open);
   if (open && !wasOpen) setWasOpen(true);
-  const Dialog = OwnDialog ?? ExportDialog;
+  const dialogProps = { exporter, choice, onChoiceChange };
   const shown =
     typeof children === "function"
       ? children({ running, text, part })
@@ -125,12 +125,11 @@ export function AsExportButton({
       <span className="as-sr-only" role="status">
         {open ? "" : message}
       </span>
-      {hasDialog && wasOpen && (
-        <Dialog
-          exporter={exporter}
-          choice={choice}
-          onChoiceChange={onChoiceChange}
-          onFailed={(reason: Error) => {
+      {hasDialog && wasOpen && OwnDialog && <OwnDialog {...dialogProps} />}
+      {hasDialog && wasOpen && !OwnDialog && (
+        <ExportDialog
+          {...dialogProps}
+          onFailed={(reason) => {
             // The next press asks for its code again.
             exporter.setOpen(false);
             setWasOpen(false);
