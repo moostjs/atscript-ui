@@ -460,6 +460,51 @@ for (const width of [320, 390]) {
         }
       }
     });
+
+    test('72.14 "Not set" has the font of the page, in a box as high as the input after it', async ({
+      page,
+    }) => {
+      await page.goto("/forms-demo/optional-fields");
+      const placeholders = page.locator(".as-no-data, .as-no-data-textarea");
+      await expect(placeholders).toHaveCount(6);
+      const font = (el: Locator) => el.evaluate((e) => getComputedStyle(e).fontFamily);
+      const words = placeholders.locator(".as-no-data-text");
+      for (const text of await words.all())
+        expect(await font(text)).toBe(await font(page.locator("body")));
+      const sizes = [13, 16, 20];
+      const heights: number[][] = [];
+      for (const size of sizes) {
+        await setTextSize(page, size);
+        heights.push(
+          await placeholders.evaluateAll((all) =>
+            Promise.all(
+              all.map(async (e) => {
+                // A change of its height is animated.
+                await Promise.all(e.getAnimations().map((each) => each.finished));
+                return e.getBoundingClientRect().height;
+              }),
+            ),
+          ),
+        );
+      }
+      const fields = page.locator(".as-default-field:has(:is(.as-no-data, .as-no-data-textarea))");
+      const names = await fields.locator(".as-field-label").allInnerTexts();
+      while ((await placeholders.count()) > 0) await placeholders.first().click();
+      for (const [at, size] of sizes.entries()) {
+        await setTextSize(page, size);
+        for (const [index, name] of names.entries()) {
+          const input = page
+            .locator(".as-default-field")
+            .filter({
+              has: page.locator(".as-field-label").getByText(name.trim(), { exact: true }),
+            })
+            .locator("input, select, textarea")
+            .first();
+          const { height } = (await input.boundingBox())!;
+          expect(heights[at]![index]!, `${name} at ${size} px`).toBeCloseTo(height, 0);
+        }
+      }
+    });
   });
 }
 

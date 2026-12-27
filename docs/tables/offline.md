@@ -76,6 +76,7 @@ While the network is there, none of this sends a request.
 
 - `queryError` of the state, and `error` of `useTableGroups()`, `useTableTotals()`, `useTableChart()` and `useTableKpis()`, have an error with the `name` `"OfflineError"` and the message "Not available offline". Its `cause` is the error of the request.
 - `useTableOfflineNote()` gives the text "Offline, data from 14:05", or an empty one. `offlineNote` of the four functions above is the same. Only one part of a page has the text at a time, so show it wherever you have it.
+- With [your own styles](/styling/shortcuts), `as-table-offline` is what stands in place of the rows, and `as-table-error` the same for an error.
 - An action that is off has a [`disabledReason`](./action-availability), as one the server has turned off.
 
 The words are [texts of the UI](/guide/i18n), whose codes begin with `UI_OFFLINE_`.

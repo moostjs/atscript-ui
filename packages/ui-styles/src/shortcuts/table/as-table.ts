@@ -135,6 +135,8 @@ export const asTableShortcuts = defineShortcuts({
   "as-table-loading": "flex items-center justify-center p-$xl text-current/65 whitespace-normal",
   "as-table-error":
     "scope-error flex items-center justify-center p-$xl text-current-hl whitespace-normal",
+  // In place of the rows while there is no connection: nothing is broken.
+  "as-table-offline": "as-table-empty",
   "as-table-query-overlay": "as-overlay",
   "as-table-query-overlay-icon": "as-overlay-icon",
 

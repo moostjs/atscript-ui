@@ -7,16 +7,18 @@ const placeholder = {
   [`${whenHover}${whenEnabled}`]: "border-current-hl text-current-hl bg-current-hl/10",
 };
 
+// The height of the input that takes its place goes by the size of the text (`em`): only the words
+// and the icon inside are smaller.
 export const asNoDataShortcuts = defineShortcuts({
   "as-no-data": {
-    "": "flex items-center justify-center gap-$s h-fingertip-m px-$m w-full border-1 border-dashed rounded-base bg-transparent text-current/65 text-callout transition-all duration-140",
+    "": "flex items-center justify-center gap-$s h-fingertip-m px-$m w-full box-border border-1 border-dashed rounded-base bg-transparent text-current/65 transition-all duration-140",
     ...placeholder,
   },
   "as-no-data-textarea": {
-    "": "flex items-center justify-center gap-$s min-h-[5rem] py-$s px-$m w-full border-1 border-dashed rounded-base bg-transparent text-current/65 text-callout transition-all duration-140",
+    "": "flex items-center justify-center gap-$s min-h-[6.2em] py-$s px-$m w-full box-border border-1 border-dashed rounded-base bg-transparent text-current/65 transition-all duration-140",
     ...placeholder,
   },
-  "as-no-data-text": "font-mono text-callout tracking-wide min-w-[8em]",
+  "as-no-data-text": "text-callout min-w-[6em]",
   "as-no-data-icon":
-    "inline-flex items-center justify-center leading-none flex-shrink-0 [&>span]:text-[1.4em]",
+    "inline-flex items-center justify-center text-callout leading-none flex-shrink-0 [&>span]:text-[1.4em]",
 });
