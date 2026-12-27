@@ -255,6 +255,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_CHART_TREND_QUARTER`        | `Trend: {change} per quarter`        |
 | `UI_CHART_TREND_YEAR`           | `Trend: {change} per year`           |
 | `UI_CHART_OTHERS`               | `Others`                             |
+| `UI_CHART_LAST`                 | `only the last {count}`              |
 | `UI_CHART_NO_VALUE`             | `no value`                           |
 | `UI_CHART_FAILED`               | `The chart could not be loaded.`     |
 
