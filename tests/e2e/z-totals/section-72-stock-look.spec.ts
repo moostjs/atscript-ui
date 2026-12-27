@@ -33,6 +33,7 @@ const spaceBehind = (input: Locator, shell: string) =>
     const style = getComputedStyle(field);
     const text = document.createElement("span");
     text.style.font = style.font;
+    text.style.fontVariantNumeric = style.fontVariantNumeric;
     text.style.position = "absolute";
     text.textContent = field.value;
     document.body.append(text);
@@ -219,7 +220,7 @@ for (const [name, options] of Object.entries(SCREENS)) {
     const dialog = (page: Page) => page.locator("[role=dialog]");
 
     test("72.6 above a table: tools, filters, the button for more, the pager", async ({ page }) => {
-      await gotoTable(page, "orders-filters");
+      await gotoTable(page, "orders-filters", { apiPath: "orders" });
       await page.locator(".demo-built-in-trigger").check();
       const more = page.locator(".as-filters-overflow-trigger");
       await expect(more).toBeVisible();
@@ -232,7 +233,7 @@ for (const [name, options] of Object.entries(SCREENS)) {
       await page.keyboard.press("Escape");
       await expect(more.locator(".as-filters-overflow-badge")).toHaveText("1");
       const field = page.locator(".as-page-filters-row .as-filter-field").first();
-      await pasteText(field.locator("input"), "C-1\nC-2\nnobody at all\nnobody else");
+      await pasteText(field.locator("input"), "1\n2\nnobody at all\nnobody else");
       await expect(page.locator(".as-filter-field-note").first()).not.toBeEmpty();
       for (const size of [13, 16]) {
         await setTextSize(page, size);
@@ -261,6 +262,9 @@ for (const [name, options] of Object.entries(SCREENS)) {
         await expectEven(page, dialog(page), `settings, ${await tab.innerText()}`);
       }
       await page.keyboard.press("Escape");
+      await page.getByTestId("sales-export").getByRole("button").click();
+      await expect(dialog(page).locator(".as-export-dialog-grid")).toBeVisible();
+      await expectEven(page, dialog(page), "export");
 
       await gotoTable(page, "products");
       const category = await addFilterPill(page, "Category");
@@ -273,10 +277,6 @@ for (const [name, options] of Object.entries(SCREENS)) {
         .click();
       await expectEven(page, dialog(page), "conditions");
       await page.keyboard.press("Escape");
-
-      await page.getByRole("button", { name: "Export" }).first().click();
-      await expect(dialog(page)).toBeVisible();
-      await expectEven(page, dialog(page), "export");
     });
   });
 }
@@ -286,8 +286,9 @@ test("72.9 the dialog with the rows of a group has its height before they are th
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const dialog = page.locator(".as-group-rows-dialog-content");
-  const heights = async (query: string, name: string) => {
+  const heights = async (query: string, name: string, font?: string) => {
     await gotoSales(page, query);
+    if (font) await page.addStyleTag({ content: `body { font-family: ${font} !important }` });
     await rowsIn(page, "Dialog");
     let answer = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));
@@ -313,6 +314,10 @@ test("72.9 the dialog with the rows of a group has its height before they are th
     return { height: after.height, rows, end: after.y + after.height - (last!.y + last!.height) };
   };
   const few = await heights("?$group=country&$totals=count(*)&id<=12", "DE");
+  // Whatever the font of the page is.
+  for (const font of ["Georgia, serif", "monospace"]) {
+    await heights("?$group=country&$totals=count(*)&id<=12", "DE", font);
+  }
   expect(few.end).toBeLessThan(30);
   const many = await heights("?$group=country&$totals=count(*)", "DE");
   expect(many.height).toBeCloseTo(640, 0);

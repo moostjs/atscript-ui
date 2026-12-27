@@ -20,9 +20,9 @@ export async function clickPaginationNext(page: Page): Promise<void> {
 
 /**
  * Set the rows-per-page selector to `n`. The selector is a plain
- * `<select class="i8-filled">` inside `.table-pagination` (no Reka portal
+ * `<select>` in `.table-pagination-select` (no Reka portal
  * — `selectOption` works directly).
  */
 export async function setItemsPerPage(page: Page, n: number): Promise<void> {
-  await page.locator(".table-pagination select.i8-filled").selectOption(String(n));
+  await page.locator(".table-pagination-select select").selectOption(String(n));
 }
