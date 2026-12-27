@@ -355,7 +355,7 @@ async function sameDates(tab) {
     });
     if (problem) throw new Error(`date input: ${problem.exception?.description}`);
   }
-  await devtools.detach();
+  // The session ends with its page: to detach it would bring back the network of a page that is offline.
 }
 
 /** Runs in the browser, on the inner element of a date input. */

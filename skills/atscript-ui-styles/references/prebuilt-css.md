@@ -4,7 +4,7 @@ Finished stylesheets for apps without UnoCSS. Import is in [SKILL.md](../SKILL.m
 
 | `@atscript/ui-styles/css/…` | For                     | Gzipped     |
 | --------------------------- | ----------------------- | ----------- |
-| `all`                       | everything              | about 55 KB |
+| `all`                       | everything              | about 60 KB |
 | `form`                      | forms only              | about 15 KB |
 | `table`                     | tables only             | about 55 KB |
 | `wf`                        | workflows only          | about 15 KB |

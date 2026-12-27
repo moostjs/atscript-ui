@@ -12,7 +12,10 @@ const content = several(
   css(".as-selection-banner"),
   css(".as-table-scroll-container"),
 );
-const offlineNote = css(".as-offline-note");
+async function goOffline(tab) {
+  await tab.context().setOffline(true);
+  await css(".as-offline-note")(tab).waitFor();
+}
 const withFilters = several(
   css(".shop-filters"),
   css(".shop-actions"),
@@ -250,26 +253,31 @@ export const tables = {
       fields: ["status"],
       columns: ["customerId", "total"],
       actions: true,
-      selected: [1131],
+      selected: [1131, 1130],
       limit: 4,
     },
     steps: [
-      {
-        before: async (tab) => {
-          await tab.context().setOffline(true);
-          await offlineNote(tab).waitFor();
-        },
-        crop: withFilters,
-      },
+      { before: goOffline, crop: withFilters },
       {
         before: async (tab) => {
           await first(".as-filter-field input")(tab).fill("paid");
-          await tab.keyboard.press("Enter");
+          await tab.getByRole("option", { name: "Paid" }).click();
           await tab.keyboard.press("Escape");
           await words("Not available offline")(tab).waitFor();
         },
-        crop: withFilters,
+        // No row is chosen any more, so there are no actions.
+        crop: several(css(".shop-filters"), css(".as-table-outer-wrap")),
       },
     ],
+    phone: {
+      props: {
+        ...plain,
+        fields: ["status"],
+        columns: ["customerId"],
+        actions: true,
+        selected: [1131, 1130],
+        limit: 4,
+      },
+    },
   },
 };
