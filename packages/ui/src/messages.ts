@@ -333,6 +333,9 @@ export const AS_UI_MESSAGES = Object.freeze({
     "Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.",
   UI_EXPORT_WRITER_NOT_LOADED:
     "The part that writes Excel files could not be loaded. Try again, or load the page anew.",
+  /** After an export, when a dictionary did not answer. `{columns}`: their labels. */
+  UI_EXPORT_NO_NAMES:
+    "The file is saved, but the names in {columns} could not be read. It has their codes only.",
   // In the dialog
   UI_EXPORT_DESCRIPTION: "What the file has, and how it starts.",
   /** Above the settings: what is exported. */

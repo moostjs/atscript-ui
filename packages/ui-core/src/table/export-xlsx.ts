@@ -15,6 +15,7 @@ import {
 import { createXlsx, type XlsxSheet } from "@atscript/ui-table/xlsx";
 import type { AggregateQuery } from "@uniqu/core";
 import { createFilterLines, createSheets, filterHeader, isWithoutTotals } from "./export-sheets";
+import type { ExportTexts } from "./export-texts";
 import { createLane, requestShareOf } from "./grouping/request-share";
 import {
   ExportError,
@@ -43,6 +44,7 @@ export interface ExcelOptions {
   /** What the app writes in place of a value; `undefined`: as usual. */
   formatterOf: (column: ColumnDef, value: ExportValue) => (row: Row) => XlsxCell;
   signal: AbortSignal;
+  texts: ExportTexts;
   onGroups: (done: number) => void;
 }
 
@@ -140,7 +142,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
   }
   const rowTotalsLoad = rowTotals.length > 0 ? totalsOf(rowTotals) : undefined;
   const groupsLoad = hasGroups ? loadGroups() : undefined;
-  const filtersLoad = filterLines?.load();
+  const filtersLoad = filterLines?.load(opts.texts);
   const loaded = Promise.all([rowTotalsLoad, groupsLoad, filtersLoad]);
   // Told by whoever waits for it.
   loaded.catch(() => {});
@@ -222,7 +224,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
     if (exportValuesOf(opts.values, field).every((value) => value === "raw")) return;
     // A group has no other field of a row, so the dictionary alone has the label of its code.
     const values = nodes.map(({ path }) => ({ value: path.at(-1)!.value }));
-    await state.loadValueTexts([{ ...column, path: "value", valueLabel: undefined }], values);
+    await opts.texts.load([{ ...column, path: "value", valueLabel: undefined }], values, field);
   }
 
   // ── Writing ─────────────────────────────────────────────────
@@ -305,6 +307,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
         total,
         file,
         cutTexts: book.cutTexts,
+        missingTexts: opts.texts.missing(),
         ...(tree && { groupCount: tree.count, hasMoreGroups: tree.hasMore }),
       };
     },

@@ -1108,7 +1108,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   }
 
   // ── Texts of codes and cells ─────────────────────────────
-  const { text: readText, load: loadTexts } = createValueHelpTexts(texts, opts.clientFactory);
+  const valueHelpTexts = createValueHelpTexts(texts, opts.clientFactory);
+  const { text: readText } = valueHelpTexts;
   // The dictionary bindings a cell has read a text of (`valueText` but a `peek`,
   // `cellText`, `cellItems` — not `textOptions`, the chips' and the export's): a
   // `@ui.table.component` column preloads its texts once its cell has read one.
@@ -1121,11 +1122,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   async function loadValueTexts(
     columns: readonly ColumnDef[],
     rows: readonly Record<string, unknown>[],
+    options?: { isStrict: boolean },
   ): Promise<void> {
+    const load = options?.isStrict ? valueHelpTexts.read : valueHelpTexts.load;
     await Promise.all(
-      columns.flatMap((c) =>
-        c.valueHelpInfo ? [loadTexts(c.valueHelpInfo, cellCodes(c, rows))] : [],
-      ),
+      columns.flatMap((c) => (c.valueHelpInfo ? [load(c.valueHelpInfo, cellCodes(c, rows))] : [])),
     );
   }
 

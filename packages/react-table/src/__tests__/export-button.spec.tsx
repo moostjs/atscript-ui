@@ -180,6 +180,13 @@ describe("<AsExportButton direct>", () => {
 
 it("downloadExport refuses lists of values", () => {
   expect(() =>
-    downloadExport({ format: "rows", columns: [], columnPaths: [], rowCount: 0, rows: [] }),
+    downloadExport({
+      format: "rows",
+      columns: [],
+      columnPaths: [],
+      rowCount: 0,
+      missingTexts: [],
+      rows: [],
+    }),
   ).toThrow("needs a file");
 });

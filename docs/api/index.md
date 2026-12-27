@@ -857,6 +857,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 [`ReactiveTableState`](/api/vue-table-state#reactivetablestate) (Vue) ·
 [`readGroupingUrl`](/api/ui-table-url#readgroupingurl) ·
+[`readValueHelpTexts`](/api/ui-value-help#readvaluehelptexts) ·
 `RebaseOntoResult` ([Vue](/api/vue-form#useasformpatch), [React](/api/react-form#asformhandle)) ·
 [`reconcileColumnWidthDefaults`](/api/ui-table#column-widths) ·
 [`recordFacts`](/api/ui-table#recordfacts) ·

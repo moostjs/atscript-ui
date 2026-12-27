@@ -42,7 +42,7 @@ export interface ExportButton extends Unit {
    */
   run: (options?: ExportButtonRun) => Promise<void>;
   cancel: () => void;
-  /** Whether its dialog is open; a file that is saved closes it. */
+  /** Whether its dialog is open; a file that is saved closes it, unless {@link error} has a word on it. */
   open: Ref<boolean>;
   /** Opens the dialog. */
   show: () => void;
@@ -53,7 +53,7 @@ export interface ExportButton extends Unit {
   text: ComputedRef<string>;
   /** How far it is, in percent; `undefined` while nobody knows. */
   part: ComputedRef<number | undefined>;
-  /** Why the last one gave no file, for the user. */
+  /** Why the last one gave no file, or what is not in it; for the user. */
   error: ComputedRef<string>;
   /** For a screen reader: the start and the end, not each page. */
   message: ComputedRef<string>;
@@ -66,6 +66,8 @@ const ERRORS = {
   writerNotLoaded: "UI_EXPORT_WRITER_NOT_LOADED",
   noTotals: "UI_GROUP_NO_SEARCH",
   other: "UI_EXPORT_FAILED",
+  /** There is a file, with codes in place of names. */
+  noNames: "UI_EXPORT_NO_NAMES",
 } as const;
 const MESSAGES = {
   done: "UI_EXPORT_DONE",
@@ -82,6 +84,7 @@ export function createExportButton(
   const open = ref(false);
   /** Of the export that runs. */
   const current = shallowRef<ExportButtonRun>({});
+  const missing = shallowRef<readonly string[]>([]);
   const outcome = shallowRef<keyof typeof MESSAGES | keyof typeof ERRORS>();
   let abort: AbortController | undefined;
 
@@ -89,6 +92,9 @@ export function createExportButton(
     state.textOptions.value.t!(id, params);
   const count = (value: number) =>
     getNumberFormat(state.textOptions.value.locale, {}).format(value);
+
+  const labelOf = (path: string) =>
+    state.allColumns.value.find((column) => column.path === path)?.label ?? path;
 
   function cancel(): void {
     abort?.abort();
@@ -111,8 +117,9 @@ export function createExportButton(
     try {
       result = await exportRows({ ...current.value, signal });
       downloadExport(result);
-      outcome.value = "done";
-      open.value = false;
+      missing.value = result.missingTexts;
+      outcome.value = missing.value.length > 0 ? "noNames" : "done";
+      if (outcome.value === "done") open.value = false;
     } catch (error) {
       if (signal.aborted) outcome.value = "cancelled";
       else failure = error instanceof Error ? error : new Error(String(error));
@@ -157,7 +164,10 @@ export function createExportButton(
     error: computed(() => {
       const { value } = outcome;
       return value && value in ERRORS
-        ? t(ERRORS[value as keyof typeof ERRORS], { max: count(MAX_SHEET_ROWS) })
+        ? t(ERRORS[value as keyof typeof ERRORS], {
+            max: count(MAX_SHEET_ROWS),
+            columns: missing.value.map(labelOf),
+          })
         : "";
     }),
     message: computed(() => {

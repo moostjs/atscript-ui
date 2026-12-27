@@ -1,6 +1,7 @@
 import {
   loadValueHelpTexts,
   onValueHelpTexts,
+  readValueHelpTexts,
   valueHelpKey,
   valueHelpText,
   type ClientFactory,
@@ -51,6 +52,8 @@ export interface UseValueHelpTextsReturn {
   ) => ValueText | undefined;
   /** Loads the texts of `values` in one batched read (`loadValueHelpTexts`); never rejects. */
   load: (info: ValueHelpInfo, values: Iterable<unknown>) => Promise<void>;
+  /** {@link load} that rejects when a text could not be read (`readValueHelpTexts`). */
+  read: (info: ValueHelpInfo, values: Iterable<unknown>) => Promise<void>;
 }
 
 /**
@@ -72,5 +75,6 @@ export function createValueHelpTexts(
       return valueHelpText(valueHelpInfo, value, opts?.peek ? peekOptions : options);
     },
     load: (info, values) => loadValueHelpTexts(info, values, options),
+    read: (info, values) => readValueHelpTexts(info, values, options),
   };
 }

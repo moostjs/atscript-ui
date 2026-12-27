@@ -1043,6 +1043,8 @@ interface UseValueHelpTextsReturn {
   ) => ValueText | undefined;
   /** Loads several with one request. */
   load: (info: ValueHelpInfo, values: Iterable<unknown>) => Promise<void>;
+  /** The same, but it rejects when a text could not be read. */
+  read: (info: ValueHelpInfo, values: Iterable<unknown>) => Promise<void>;
 }
 ```
 

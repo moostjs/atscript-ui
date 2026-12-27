@@ -23,6 +23,7 @@ import {
 import type { XlsxColumn } from "@atscript/ui-table/xlsx";
 import { createConditionFormat } from "./condition-format";
 import { columnsWithRefs, isCurrencyOf, refColumn } from "./export-columns";
+import type { ExportTexts } from "./export-texts";
 import { groupingSourceOf } from "./grouping/rules";
 import { createGroupingTexts } from "./grouping/texts";
 import type { ReactiveTableState } from "./types";
@@ -281,12 +282,13 @@ export function createFilterLines(state: ReactiveTableState, opts?: { draft?: bo
   });
   return {
     /** The dictionary texts of the codes among them. */
-    async load(): Promise<void> {
+    async load(texts: ExportTexts): Promise<void> {
       await Promise.all(
         filters.map(({ column, conditions }) =>
-          state.loadValueTexts(
+          texts.load(
             [{ ...column, path: "value", valueLabel: undefined }],
             conditions.map(({ value }) => ({ value })),
+            column.path,
           ),
         ),
       );

@@ -1533,6 +1533,8 @@ interface ExportResultBase {
   columnPaths: string[];
   rowCount: number;
   total?: number;
+  /** The columns with a name that could not be read: their codes are in the file. */
+  missingTexts: string[];
 }
 
 interface ExcelExport {
