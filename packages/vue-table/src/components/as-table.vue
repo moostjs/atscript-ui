@@ -18,8 +18,10 @@ import {
 import { useRegisterMainActionListener, useTableContext } from "../composables/use-table-state";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { createColumnHandlers } from "@atscript/ui-core/table";
+import { useTableOfflineNote } from "../composables/use-table-offline-note";
 import { useTableRenderer } from "../composables/use-table-renderer";
 import AsTableBase from "./internal/as-table-base.vue";
+import AsOfflineNote from "./internal/as-offline-note.vue";
 import AsSelectionBanner from "./internal/as-selection-banner.vue";
 import { AsTableQuickView } from "./internal/as-table-quick-view";
 
@@ -161,6 +163,7 @@ const emit = defineEmits<{
 }>();
 
 const { state } = useTableContext();
+const offlineNote = useTableOfflineNote();
 
 const effectiveColumns = useTableRenderer({
   select: () => props.select,
@@ -197,6 +200,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
         <slot name="selection-banner" v-bind="bannerProps" />
       </template>
     </AsSelectionBanner>
+    <AsOfflineNote v-if="offlineNote" :note="offlineNote" />
     <AsTableBase
       render-mode="standalone"
       :columns="effectiveColumns"

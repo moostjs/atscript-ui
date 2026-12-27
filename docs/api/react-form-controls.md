@@ -209,6 +209,8 @@ interface UseAsRefPickerReturn {
   pending: boolean;
   /** The last search was not answered, so there are no `rows`. `true` until one is. */
   failed: boolean;
+  /** It has `failed` because there is no connection. */
+  isOffline: boolean;
   /** Searches at once, when `pending` and no search runs, or when it has `failed`. */
   searchNow: () => void;
   selectedKey: string | undefined;
@@ -368,6 +370,8 @@ interface UseAsValueHelpReturn {
   pending: boolean;
   /** The last search was not answered, so there are no `results`. `true` until one is. */
   failed: boolean;
+  /** It has `failed` because there is no connection. */
+  isOffline: boolean;
   /** Searches at once, when `pending` and no search runs, or when it has `failed`. */
   searchNow: () => void;
   scope: ValueHelpScope;

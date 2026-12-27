@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
+import { isOfflineError } from "@atscript/ui-core/table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { textAround } from "@atscript/ui-table";
 
@@ -25,9 +26,15 @@ const noMatchText = computed(() =>
   <div v-if="queryError" class="as-table-error">
     <slot name="error" :error="queryError" :retry="onRetry">
       <div class="as-vh-empty">
-        <span class="as-vh-error-icon i-as-warning" aria-hidden="true" />
-        <p class="as-vh-empty-title">{{ t("UI_TABLE_LOAD_FAILED") }}</p>
-        <p class="as-vh-empty-body">{{ queryError.message }}</p>
+        <template v-if="isOfflineError(queryError)">
+          <span class="as-vh-offline-icon i-as-offline" aria-hidden="true" />
+          <p class="as-vh-empty-title">{{ queryError.message }}</p>
+        </template>
+        <template v-else>
+          <span class="as-vh-error-icon i-as-warning" aria-hidden="true" />
+          <p class="as-vh-empty-title">{{ t("UI_TABLE_LOAD_FAILED") }}</p>
+          <p class="as-vh-empty-body">{{ queryError.message }}</p>
+        </template>
         <button v-if="onRetry" type="button" class="as-vh-empty-clear" @click="onRetry">
           <span class="i-as-refresh" aria-hidden="true" />
           {{ t("UI_RETRY") }}

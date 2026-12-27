@@ -10,6 +10,7 @@ import {
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
   allRowsText,
+  isOfflineError,
   shimmerDelay,
   tallOf,
   type AllRowsRow,
@@ -410,11 +411,20 @@ interface FailedTextProps {
 /** What could not be loaded, and a button that asks again. */
 export function FailedText(props: FailedTextProps) {
   const { t } = useAsLocale();
+  const { message } = props.error;
+  const isOffline = isOfflineError(props.error);
   return (
     <>
-      <span className="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
-      <span className="as-analytical-table-note-text" title={props.error.message}>
-        {props.text}
+      <span
+        className={
+          isOffline
+            ? "as-offline-note-icon i-as-offline"
+            : "as-analytical-table-note-icon i-as-warning"
+        }
+        aria-hidden="true"
+      />
+      <span className="as-analytical-table-note-text" title={isOffline ? undefined : message}>
+        {isOffline ? message : props.text}
       </span>
       {props.onRetry && (
         <button type="button" className="as-analytical-table-note-btn" onClick={props.onRetry}>

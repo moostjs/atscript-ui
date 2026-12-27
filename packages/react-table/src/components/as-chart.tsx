@@ -23,6 +23,7 @@ import { AsChartPie } from "./defaults/as-chart-pie";
 import { FailedText } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
+import { OfflineNote } from "./internal/offline-note";
 import { SearchNote } from "./internal/search-note";
 import type { AsChartDrawingProps } from "./types";
 
@@ -115,6 +116,7 @@ export function AsChart(props: AsChartProps) {
           />
         )}
       </figcaption>
+      {chart.offlineNote && <OfflineNote note={chart.offlineNote} />}
       <Body
         chart={chart}
         drawnType={drawnType}

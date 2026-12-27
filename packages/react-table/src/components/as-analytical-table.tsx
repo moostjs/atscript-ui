@@ -45,6 +45,7 @@ import { createGroupFocus } from "./internal/group-focus";
 import { GroupingBar } from "./internal/grouping-bar";
 import { GroupsHead } from "./internal/groups-head";
 import { lazyPart } from "./internal/lazy-part";
+import { OfflineNote } from "./internal/offline-note";
 import { QueryOverlay, StatusBlock, type AsTableEmptyState } from "./internal/table-parts";
 import type { AsGroupRowsDialogProps } from "./types";
 
@@ -112,7 +113,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
   const isUngrouped = useTableState((state) => state.grouping?.by.length === 0);
   useAsFullNames();
   const { rows, total, totals, depth, loading, hasNothing, toggle, loadMore, filterOf } = groups;
-  const { searchNote } = groups;
+  const { searchNote, offlineNote } = groups;
   const { groupRowsDialog: OwnDialog } = useAsTableMaps().controls ?? {};
   const [focus] = useState(createGroupFocus);
   const [opened, setOpened] = useState<OpenedRows>();
@@ -200,6 +201,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
           note={groups.note}
         />
       )}
+      {offlineNote && <OfflineNote note={offlineNote} />}
       <div className="as-table-outer-wrap">
         <div className="as-table-scroll-container as-analytical-table-scroll">
           {hasNothing ? (

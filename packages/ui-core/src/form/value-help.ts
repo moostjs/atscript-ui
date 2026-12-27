@@ -22,6 +22,7 @@ import {
   type Unit,
 } from "../reactivity";
 import { createUiLocaleKey } from "../locale/ui-locale-key";
+import { isWithoutAnswer } from "../network";
 import { createWatcher, startUnits } from "../units";
 import type { FieldScope, MaybeFormHandle } from "./context";
 import { createFieldData } from "./field-data";
@@ -62,6 +63,8 @@ export interface UseAsValueHelpReturn {
   pending: ComputedRef<boolean>;
   /** The last search was not answered, so `results` are empty; `true` until one is. */
   failed: Ref<boolean>;
+  /** It has `failed` because nothing has answered: there is no connection. */
+  isOffline: Ref<boolean>;
   /** Searches for `searchText` at once, when `pending` and no search runs, or when it `failed`. */
   searchNow: () => void;
   kickoff: () => Promise<void>;
@@ -160,6 +163,7 @@ export function createValueHelp(
   const results: ShallowRef<Record<string, unknown>[]> = shallowRef([]);
   const searching = ref(false);
   const failed = ref(false);
+  const isOffline = ref(false);
   /** The text `results` are for; `undefined` before the first ones. */
   const searchedText = ref<string>();
   const pending = computed(() => searching.value || searchText.value !== searchedText.value);
@@ -233,8 +237,10 @@ export function createValueHelp(
       results.value = result.items;
       searchedText.value = text;
       failed.value = false;
-    } catch {
+      isOffline.value = false;
+    } catch (error) {
       if (mine !== searchSeq) return;
+      isOffline.value = isWithoutAnswer(error);
       results.value = [];
       searchedText.value = text;
       failed.value = true;
@@ -352,6 +358,7 @@ export function createValueHelp(
     results,
     searching,
     failed,
+    isOffline,
     pending,
     searchNow,
     kickoff,

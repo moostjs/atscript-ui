@@ -15,6 +15,7 @@ import {
   type TotalsGroup,
   type TotalSortIssue,
 } from "@atscript/ui-table";
+import { ageOf, isWithoutAnswer, oldestOf, shownError, type DataAge } from "../../network";
 import {
   computed,
   createKeepSame,
@@ -274,6 +275,10 @@ interface Level {
   signature: string | undefined;
   /** The scope of `signature`. */
   scopeKey: string | undefined;
+  /** What `groups` are, whenever they were asked for. */
+  place: string | undefined;
+  /** How old they are. */
+  age: DataAge | undefined;
   /** How many groups the user asked for with "more", until they are there or refused. */
   wanted: number;
   /** The signature for which `settled` turned out to be wrong. */
@@ -282,6 +287,9 @@ interface Level {
   error: Error | null;
   load: Load | undefined;
 }
+
+/** What a level shows. */
+type Shown = Pick<Level, "groups" | "next" | "more" | "place" | "age">;
 
 const TOP = groupKey([]);
 const keyOf = ({ key }: { key: string }) => key;
@@ -340,6 +348,11 @@ export function createTableGroups(
   /** How many groups were open when `openAll` stopped at its limit; `0`: it has not. */
   let stoppedAt = 0;
   let openings = 0;
+  /**
+   * The last groups at the top, while others cannot be loaded without a connection: the user may go
+   * back.
+   */
+  let kept: Shown | undefined;
   let waiting: (() => void)[] = [];
   /** An answer was shown a moment ago: those that follow wait for its end. */
   let pause: ReturnType<typeof setTimeout> | undefined;
@@ -372,12 +385,19 @@ export function createTableGroups(
     return { by, totals, sort, direction, what, keys: by.map(levelKey) };
   });
 
-  function signatureOf(depth: number, direction = plan.value!.direction): string {
+  function signatureOf(
+    depth: number,
+    direction = plan.value!.direction,
+    of = round!.signature,
+  ): string {
     const { by, keys, what } = plan.value!;
     const hasPeriod = by.slice(0, depth + 1).some((level) => level.period);
     const clock = hasPeriod ? round!.clockKey : "";
-    return [round!.signature, clock, what, keys[depth], direction].join(" ");
+    return [of, clock, what, keys[depth], direction].join(" ");
   }
+
+  /** What names the groups of a level, whenever they are asked for. */
+  const placeOf = (depth: number) => signatureOf(depth, undefined, round!.scopeKey);
 
   /** A silent refresh shows where there are no numbers yet that could stay. */
   const isSilent = (level: Level) => round!.silent && level.signature !== undefined && !level.error;
@@ -481,6 +501,8 @@ export function createTableGroups(
           more: false,
           signature: undefined,
           scopeKey: undefined,
+          place: undefined,
+          age: undefined,
           wanted: 0,
           unsettledFor: undefined,
           error: null,
@@ -530,7 +552,9 @@ export function createTableGroups(
   function turn(level: Level): void {
     if (!canTurn(level)) return;
     level.groups.reverse();
-    level.signature = signatureOf(level.path.length);
+    const depth = level.path.length;
+    level.signature = signatureOf(depth);
+    level.place = placeOf(depth);
   }
 
   /** A refresh or a sort does not take back the "more" of the user; another filter does. */
@@ -569,18 +593,23 @@ export function createTableGroups(
     let settled = level.unsettledFor === signature ? undefined : line.settled(round!);
     let skip = isMore ? level.next : 0;
     let more = true;
+    const place = placeOf(parent.length);
+    const ages = isMore ? [level.age] : [];
     try {
       while (more && groups.size < wanted) {
         const page = await loadTotals(
           state.tableDef.value!,
           { scope, parent, by, totals, sort, limit, skip, clock, settled },
-          (query) =>
-            share.ask(query, {
+          async (query) => {
+            const rows = await share.ask(query, {
               epoch,
               silent: silent && !level.wanted,
               lane: parent.length > 0 ? share.open : undefined,
               signal: abort.signal,
-            }),
+            });
+            ages.push(ageOf(rows));
+            return rows;
+          },
         );
         if (level.load !== mine) return;
         // Rows that came in meanwhile can move a group to the next page. In another currency it is
@@ -606,16 +635,39 @@ export function createTableGroups(
         more = page.more && page.groups.length > 0;
       }
       const found = [...groups].map(([key, group]) => ({ key, group }));
-      Object.assign(level, { groups: found, more, next: skip, error: null });
+      const age = oldestOf(ages);
+      Object.assign(level, { groups: found, more, next: skip, error: null, place, age });
+      if (parent.length === 0) kept = undefined;
       texts.load(by, [...groups.values()]);
     } catch (err) {
       if (level.load !== mine) return;
+      const isCut = isWithoutAnswer(err);
+      const isKept = isCut && !isMore && keep(level, place);
       // After a silent refresh that failed the numbers stay.
-      if (!silent || level.wanted) level.error = toError(err);
-      if (!silent && !isMore) Object.assign(level, { groups: [], more: false });
+      if (isKept) level.error = null;
+      else {
+        if (!silent || level.wanted) level.error = shownError(toError(err), texts.t);
+        if (!silent && !isMore) {
+          Object.assign(level, { groups: [], more: false, place: undefined, age: undefined });
+        }
+      }
     }
     Object.assign(level, { signature, scopeKey, load: undefined, wanted: 0 });
     landed();
+  }
+
+  /** Whether the groups for `place` are there although the server gave no answer. */
+  function keep(level: Level, place: string): boolean {
+    const { groups, next, more, age, place: before } = level;
+    if (level.path.length === 0) {
+      if (before === undefined && kept?.place === place) Object.assign(level, kept);
+      else if (before !== undefined && before !== place) {
+        kept = { groups, next, more, age, place: before };
+      }
+    }
+    if (level.place !== place) return false;
+    level.age &&= { ...level.age, isOld: true };
+    return true;
   }
 
   const rounds = createRounds(state, {
@@ -773,7 +825,18 @@ export function createTableGroups(
       state.dimensions.value.length === 0 &&
       grouped.offered.value.all.length === 0,
   );
-  const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
+  const { searchNote, clearSearch, offlineNote, ...search } = createSearchNote(state, {
+    place: "body",
+    isShown: () => !hasNothing.value,
+    age() {
+      void version.value;
+      return oldestOf([
+        line.age.value,
+        ...visibleLevels().map((level) => level.age),
+        singles.age(),
+      ]);
+    },
+  });
 
   function rowsOf(path: readonly GroupStep[]): SelectionQuery {
     // Another filter may leave all rows as they are.
@@ -813,6 +876,7 @@ export function createTableGroups(
     hasNothing,
     searchNote,
     clearSearch,
+    offlineNote,
     message,
     note,
 

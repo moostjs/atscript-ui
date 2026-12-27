@@ -115,6 +115,7 @@ Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLoc
 | `querying`, `queryingNext` | Rows are on their way; more rows below the loaded ones are                                                                                                                                                                 |
 | `mustRefresh`              | The rows no longer fit the filters and the sorting, and new ones are coming                                                                                                                                                |
 | `queryError`               | Why there are no rows. `null` when a request succeeds                                                                                                                                                                      |
+| `rowsAge`                  | `{ at, isOld, isOther }`: when the rows were read, in milliseconds, and whether they are old for want of [a connection](/tables/offline). `undefined` without rows                                                         |
 | `lastError`                | `{ error, kind }` of the last failure, also of a block of rows. It stays after a later success. Of silent refreshes that fail in a row, it has the first. See [When a request fails](/tables/refresh#when-a-request-fails) |
 
 **The table and its columns.**
@@ -513,6 +514,7 @@ All but `refresh()` are refs.
 | `outdated`      | The same, and old numbers are there meanwhile                                                                                                                                                                                                                                                                                                      |
 | `error`         | Why there are no numbers, else `null`                                                                                                                                                                                                                                                                                                              |
 | `more`          | There are more groups than `limit`                                                                                                                                                                                                                                                                                                                 |
+| `offlineNote`   | `"Offline, data from 14:05"` while the page shows older numbers [without a connection](/tables/offline#own-markup), else empty. One part of a page has it, the others are empty                                                                                                                                                                    |
 | `searchNote`    | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does. The tiles, charts and tables of Atscript UI go first: `"says"` comes here only without any of them |
 | `clearSearch()` | Takes the search text away, and leaves the filters                                                                                                                                                                                                                                                                                                 |
 | `refresh()`     | Asks again                                                                                                                                                                                                                                                                                                                                         |
@@ -644,6 +646,7 @@ A `target` returns nothing where it does not fit the rows, such as those of one 
 | `outdated`           | The same, and old numbers are there meanwhile                                                                                                                                                                                                                            |
 | `error`, `refresh()` | Why there are no numbers, else `null`; asks again                                                                                                                                                                                                                        |
 | `hasNothing`         | This user may not see any of the totals: leave out all of it                                                                                                                                                                                                             |
+| `offlineNote`        | `"Offline, data from 14:05"` while the page shows older numbers [without a connection](/tables/offline#own-markup), else empty. One part of a page has it, the others are empty                                                                                          |
 | `searchNote`         | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does. Its type is `SearchNote` |
 | `clearSearch()`      | Takes the search text away, and leaves the filters                                                                                                                                                                                                                       |
 
@@ -780,6 +783,7 @@ All of a [chart](/tables/charts) but its elements, for [a chart of your own](/ta
 | `error`, `refresh()`           | Why there are no points, else `null`; asks again                                                                                                                                                                                               |
 | `isEmpty`                      | It has loaded, and no row matches                                                                                                                                                                                                              |
 | `hasNothing`                   | There is nothing to draw: this user may not see `by` or `total`, or there is no total                                                                                                                                                          |
+| `offlineNote`                  | `"Offline, data from 14:05"` while the page shows older numbers [without a connection](/tables/offline#own-markup), else empty. One part of a page has it, the others are empty                                                                |
 | `searchNote`                   | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does |
 | `clearSearch()`                | Takes the search text away, and leaves the filters                                                                                                                                                                                             |
 
@@ -926,6 +930,7 @@ It returns these refs:
 | `error`               | Why the first level or the line did not load. A deeper level has a row `"failed"`                                                                                                                                                              |
 | `isEmpty`             | Nothing matches                                                                                                                                                                                                                                |
 | `hasNothing`          | This user may see no field to group by and none to total                                                                                                                                                                                       |
+| `offlineNote`         | `"Offline, data from 14:05"` while the page shows older numbers [without a connection](/tables/offline#own-markup), else empty. One part of a page has it, the others are empty                                                                |
 | `searchNote`          | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does |
 | `clearSearch()`       | Takes the search text away, and leaves the filters                                                                                                                                                                                             |
 | `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                                                                                                                                                                 |
@@ -1260,6 +1265,24 @@ The name in [a cell of your own](/tables/quick-view#own-cell) that opens the qui
 | `buttonProps` | For the `<button>`: opens and closes it. The row hears nothing of the click                                              |
 | `linkProps`   | For an `<a>` with the name, when the column has `name: "link"`; else `undefined`. The button stands beside the link then |
 | `isQuiet`     | Nothing else opens by the mouse or by a long tap on the name, so it may show itself whole there when it is cut off       |
+
+## Without a network {#network}
+
+### `useNetworkStatus()`, `useTableOfflineNote()` {#usenetworkstatus}
+
+```typescript
+function useNetworkStatus(): NetworkStatus;
+
+interface NetworkStatus {
+  /** `false` without a connection. Reactive. */
+  readonly online: boolean;
+}
+
+/** The note for rows of your own. */
+function useTableOfflineNote(): ComputedRef<string>;
+```
+
+`useNetworkStatus()` works in any component, also without a table. `useTableOfflineNote()` gives "Offline, data from 14:05" while the rows are older for want of a connection, else an empty text. Guide: [Without a Network](/tables/offline).
 
 ## Selection {#selection}
 
@@ -1604,6 +1627,8 @@ interface ExportResultBase {
   columnPaths: string[];
   rowCount: number;
   total?: number;
+  /** The columns with a name that could not be read: their codes are in the file. */
+  missingTexts: string[];
 }
 
 interface ExcelExport {
@@ -1668,8 +1693,10 @@ interface UseAsExportButtonReturn {
   text: ComputedRef<string>;
   /** The same in percent; `undefined` while nobody knows. */
   part: ComputedRef<number | undefined>;
-  /** Why the last export gave no file, for the user. */
+  /** Why the last export gave no file, or what is not in it, for the user. */
   error: ComputedRef<string>;
+  /** Why nothing can be exported now, such as "Not possible offline". Empty: it can. */
+  off: ComputedRef<string>;
   /** For a screen reader, in an element with `role="status"`. */
   message: ComputedRef<string>;
   /** For a dialog with settings. A file that is saved closes it. */

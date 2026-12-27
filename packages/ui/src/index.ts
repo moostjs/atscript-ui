@@ -393,6 +393,7 @@ export {
   // Texts of codes bound to a dictionary and the words a value shows as
   valueHelpText,
   loadValueHelpTexts,
+  readValueHelpTexts,
   onValueHelpTexts,
   displayValue,
 } from "./value-help";

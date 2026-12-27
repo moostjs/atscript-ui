@@ -241,6 +241,8 @@ interface UseAsValueHelpReturn {
   pending: ComputedRef<boolean>;
   /** The last search was not answered, so there are no `results`. `true` until one is. */
   failed: Ref<boolean>;
+  /** It has `failed` because there is no connection. */
+  isOffline: Ref<boolean>;
   /** Searches at once, when `pending` and no search runs, or when it has `failed`. */
   searchNow: () => void;
   /** Asks for the first rows. Only needed outside of a component. */

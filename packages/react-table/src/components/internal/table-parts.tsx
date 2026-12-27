@@ -13,7 +13,6 @@ import {
   useTableState,
   type AsGrid,
   type AsHeaderCellView,
-  type AsMeasuredProps,
   type UseAsSelectionBannerReturn,
   type UseAsTableHeaderReturn,
   type UseAsTableStatusReturn,
@@ -21,6 +20,7 @@ import {
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsHeaders, AsSelectHeaderState } from "../types";
 import { Custom } from "./custom";
+import { LoadError } from "./load-error";
 import { useColumnCheck } from "./use-column-check";
 
 /** The widths of the columns. The columns are those of the cells of a row, in the same order. */
@@ -185,17 +185,14 @@ export function StatusBlock({
         {renderError ? (
           renderError({ error, retry })
         ) : (
-          <div className="as-vh-empty">
-            <span className="as-vh-error-icon i-as-warning" aria-hidden="true" />
-            <p className="as-vh-empty-title">{t("UI_TABLE_LOAD_FAILED")}</p>
-            <p className="as-vh-empty-body">{error.message}</p>
+          <LoadError error={error}>
             {retry && (
               <button type="button" className="as-vh-empty-clear" onClick={retry}>
                 <span className="i-as-refresh" aria-hidden="true" />
                 {t("UI_RETRY")}
               </button>
             )}
-          </div>
+          </LoadError>
         )}
       </div>
     );
@@ -247,8 +244,6 @@ export const QueryOverlay = ({ children }: { children?: ReactNode }) => (
 
 export interface SelectionBannerProps {
   scope: "page" | "loaded";
-  /** For its element. */
-  measure?: AsMeasuredProps;
   render: ((banner: UseAsSelectionBannerReturn) => ReactNode) | undefined;
 }
 
@@ -256,7 +251,7 @@ export interface SelectionBannerProps {
  * Its element stays while the table selects several rows, so that screen readers hear what comes
  * into it.
  */
-export function SelectionBanner({ scope, measure, render }: SelectionBannerProps) {
+export function SelectionBanner({ scope, render }: SelectionBannerProps) {
   const { t } = useAsLocale();
   const banner = useAsSelectionBanner(scope);
   const { kind, live, text, totalCount } = banner;
@@ -289,7 +284,6 @@ export function SelectionBanner({ scope, measure, render }: SelectionBannerProps
   const offer = kind === "offer";
   return (
     <div
-      {...measure}
       role="status"
       aria-live="polite"
       className={kind ? "as-selection-banner" : "as-sr-only"}

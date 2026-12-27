@@ -7,7 +7,7 @@ import { valueHelpKey } from "./extract-ref";
 import { knownValueHelpCodes } from "./known-codes";
 import { resolveValueHelp } from "./resolve";
 import { valueHelpSource } from "./source";
-import { loadValueHelpTexts, onValueHelpTexts, valueHelpText } from "./texts";
+import { loadValueHelpTexts, onValueHelpTexts, readValueHelpTexts, valueHelpText } from "./texts";
 import type { ValueHelpInfo } from "./types";
 import { invalidateValueHelpCache, setValueHelpCacheTtl } from "./value-help-client";
 
@@ -502,6 +502,41 @@ describe("the texts cache", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("readValueHelpTexts tells of a failed read, and asks again at once for what is missing", async () => {
+    await loadValueHelpTexts(authors, [1]);
+    failing.add("/authors");
+    await expect(readValueHelpTexts(authors, [1, 2])).rejects.toThrow("403");
+    // A cell asks for nothing meanwhile; one that has all its texts does not fail.
+    expect(valueHelpText(authors, 2)).toBeUndefined();
+    await readValueHelpTexts(authors, [1]);
+    expect(queries).toHaveLength(2);
+
+    failing.clear();
+    const heard = vi.fn();
+    const off = onValueHelpTexts(heard);
+    await readValueHelpTexts(authors, [1, 2]);
+    off();
+    expect(queries.map(({ request }) => request.filter)).toEqual([
+      { id: { $in: [1] } },
+      { id: { $in: [2] } },
+      { id: { $in: [2] } },
+    ]);
+    expect(valueHelpText(authors, 2)?.text).toBe("Bob");
+    expect(heard).toHaveBeenCalledTimes(1);
+    // The cells need not wait any more either.
+    await loadValueHelpTexts(authors, [3]);
+    expect(queries).toHaveLength(4);
+  });
+
+  it("readValueHelpTexts reads a /meta again that has failed", async () => {
+    metaFailing.add("/authors");
+    await loadValueHelpTexts(authors, [1]);
+    await expect(readValueHelpTexts(authors, [1])).rejects.toThrow("403");
+    metaFailing.clear();
+    await readValueHelpTexts(authors, [1]);
+    expect(valueHelpText(authors, 1)?.text).toBe("Ann");
   });
 
   it("a client that throws instead of rejecting does not hang loadValueHelpTexts", async () => {

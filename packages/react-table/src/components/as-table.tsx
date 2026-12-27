@@ -4,12 +4,14 @@ import {
   useAsTableGrid,
   useAsTableLayout,
   useAsTableRows,
+  useTableOfflineNote,
   type AsGrid,
   type AsRow,
   type UseAsSelectionBannerReturn,
   type UseAsTableGridOptions,
 } from "../hooks";
 import { Table, useBodyWithFocus, useCellRenderers } from "./internal/table-body";
+import { OfflineNote } from "./internal/offline-note";
 import {
   SelectionBanner,
   TableColumns,
@@ -79,10 +81,12 @@ export function AsTable<TRow extends Record<string, any> = AsRow>(props: AsTable
     lastRow,
     ...options
   } = props;
+  const offlineNote = useTableOfflineNote();
   const grid = useAsTableGrid(options);
   return (
     <div className={cx("as-table-outer-wrap", className)}>
       <SelectionBanner scope="page" render={renderSelectionBanner} />
+      {offlineNote && <OfflineNote note={offlineNote} />}
       <div {...grid.containerProps} className="as-table-scroll-container" data-virtual-scroll="">
         <Table
           grid={grid}

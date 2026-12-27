@@ -24,7 +24,7 @@ export interface UseAsExportButtonOptions extends OrUndefined<ExportButtonOption
 
 /**
  * `text`: how far it is, "3,000 of 12,345 rows"; `part`: the same in percent. `error`: why the last
- * export gave no file, for the user; `message`: its start and end, for `role="status"`. `open`,
+ * export gave no file, or what is not in it, for the user; `message`: its start and end, for `role="status"`. `open`,
  * `show` and `setOpen` are for a dialog with settings.
  */
 export interface UseAsExportButtonReturn extends Omit<Plain<ExportButton>, "open"> {
@@ -59,7 +59,7 @@ export function useAsExportButton(
     [state],
   );
   const { set, ...view } = useView(unit);
-  const { running, run, cancel } = view;
+  const { running, run, cancel, off } = view;
   return {
     ...view,
     setOpen: useCallback((open: boolean) => set({ open }), [set]),
@@ -67,7 +67,8 @@ export function useAsExportButton(
       ref,
       type: "button",
       "aria-label": running ? t("UI_EXPORT_RUNNING") : undefined,
-      "aria-disabled": running || undefined,
+      "aria-disabled": running || !!off || undefined,
+      title: (!running && off) || undefined,
       "aria-busy": running || undefined,
       onClick: () => void run(),
     },

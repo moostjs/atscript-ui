@@ -19,8 +19,10 @@ import type {
 } from "../types";
 import { useRegisterMainActionListener, useTableContext } from "../composables/use-table-state";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
+import { useTableOfflineNote } from "../composables/use-table-offline-note";
 import { useTableRenderer } from "../composables/use-table-renderer";
 import AsWindowTableBase from "./internal/as-window-table-base.vue";
+import AsOfflineNote from "./internal/as-offline-note.vue";
 import AsSelectionBanner from "./internal/as-selection-banner.vue";
 import { AsTableQuickView } from "./internal/as-table-quick-view";
 
@@ -178,6 +180,7 @@ const emit = defineEmits<{
 }>();
 
 const { state } = useTableContext();
+const offlineNote = useTableOfflineNote();
 
 const effectiveColumns = useTableRenderer({
   select: () => props.select,
@@ -197,25 +200,18 @@ useRegisterMainActionListener(
 
 const containerRef = ref<HTMLElement | null>(null);
 
-// The selection banner sits inside the clamped container, above the rows:
-// its height is part of the chrome the row constraints must leave room for.
-const bannerRef = ref<{ $el?: Element } | null>(null);
-const bannerHeight = ref(0);
-useResizeObserver(
-  () => {
-    // A comment node while the banner renders nothing (not multi-select).
-    const el = bannerRef.value?.$el;
-    return el instanceof HTMLElement ? el : undefined;
-  },
-  (entries) => {
-    const el = entries[0]?.target as HTMLElement | undefined;
-    bannerHeight.value = el?.offsetHeight ?? 0;
-  },
-);
+// The selection banner and the note sit inside the clamped container, above the rows:
+// their height is part of the chrome the row constraints must leave room for.
+const aboveRef = ref<HTMLElement | null>(null);
+const aboveHeight = ref(0);
+useResizeObserver(aboveRef, (entries) => {
+  const el = entries[0]?.target as HTMLElement | undefined;
+  aboveHeight.value = el?.offsetHeight ?? 0;
+});
 const size = createWindowSize(state, {
   container: containerRef,
   limits: () => ({ rows: props.rows, minRows: props.minRows, maxRows: props.maxRows }),
-  extraHeight: bannerHeight,
+  extraHeight: aboveHeight,
 });
 onScopeDispose(size.start());
 
@@ -233,11 +229,14 @@ watch(
 
 <template>
   <div ref="containerRef" class="as-table-outer-wrap as-window-table-outer-wrap">
-    <AsSelectionBanner ref="bannerRef" scope="loaded">
-      <template v-if="$slots['selection-banner']" #default="bannerProps">
-        <slot name="selection-banner" v-bind="bannerProps" />
-      </template>
-    </AsSelectionBanner>
+    <div ref="aboveRef" class="as-window-table-above">
+      <AsSelectionBanner scope="loaded">
+        <template v-if="$slots['selection-banner']" #default="bannerProps">
+          <slot name="selection-banner" v-bind="bannerProps" />
+        </template>
+      </AsSelectionBanner>
+      <AsOfflineNote v-if="offlineNote" :note="offlineNote" />
+    </div>
     <AsWindowTableBase
       :columns="effectiveColumns"
       :row-height="rowHeight"

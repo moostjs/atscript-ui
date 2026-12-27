@@ -109,6 +109,7 @@ export function useAsWindowTableGrid<TRow extends Record<string, any> = AsRow>(
               slot: slot.s,
               clipped: slot.peek,
               failed: slot.errored,
+              note: slot.note,
             })),
           );
         };

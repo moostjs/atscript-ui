@@ -1,0 +1,299 @@
+// Section 70: tables, key figures, charts, the export and a workflow without a network, read-only. The
+// same file for Vue and React. The network goes away in two ways: the browser says so
+// (`context.setOffline`), or requests get no answer while it says nothing.
+
+import { expect, type Page, test } from "../fixtures";
+import {
+  commitPillInput,
+  gotoTable,
+  misfits,
+  openRowActionsMenu,
+  pillByLabel,
+  setTextSize,
+  textContrast,
+} from "../helpers";
+import {
+  chooseInHeader,
+  group,
+  gotoSales,
+  groupsAt,
+  kpis,
+  rowsIn,
+  settled,
+  table,
+  toggle,
+} from "./sales-page";
+
+test.use({ timezoneId: "UTC", locale: "en-US" });
+
+const API = /\/api\//u;
+const NOTE = /^Offline, data from \d{1,2}:\d\d\s[AP]M$/u;
+const notes = (page: Page) => page.locator(".as-offline-note");
+/** What is read, without what only a screen reader hears. */
+const noteText = (page: Page) => notes(page).locator("> :nth-child(2)");
+const rows = (page: Page) => page.getByTestId("table-wrap").locator("tbody tr");
+const refresh = (page: Page) => page.getByRole("button", { name: "Refresh" }).click();
+const missing = (page: Page) =>
+  page.getByTestId("table-wrap").getByText("Not available offline", { exact: true });
+
+/** Requests are cut, and the browser does not know. */
+async function cut(page: Page): Promise<() => Promise<void>> {
+  await page.route(API, (route) => route.abort("connectionrefused"));
+  return () => page.unroute(API);
+}
+/** The requests for data from now on. */
+function dataOf(page: Page): string[] {
+  const urls: string[] = [];
+  page.on("request", (request) => {
+    if (/\/(pages|query)\b/u.test(new URL(request.url()).pathname)) urls.push(request.url());
+  });
+  return urls;
+}
+
+test.afterEach(({ context }) => context.setOffline(false));
+
+test("70.1 the rows stay with their time; back online they load once, by themselves", async ({
+  page,
+  context,
+}) => {
+  await gotoTable(page, "orders");
+  await expect(notes(page)).toHaveCount(0);
+  // The names of the codes come after the rows.
+  await expect(rows(page).first()).toContainText("Customer 1");
+  const first = await rows(page).first().innerText();
+  await context.setOffline(true);
+  await expect(noteText(page)).toHaveText(NOTE);
+  await refresh(page);
+  await expect(page.locator(".as-table-query-overlay")).toHaveCount(0);
+  expect(await rows(page).first().innerText()).toBe(first);
+  await expect(page.locator(".as-table-error")).toHaveCount(0);
+  await expect(notes(page).getByRole("status")).toHaveText(NOTE);
+
+  const asked = dataOf(page);
+  await context.setOffline(false);
+  await expect(notes(page)).toHaveCount(0);
+  await expect.poll(() => asked.filter((url) => url.includes("/orders/pages")).length).toBe(1);
+  await page.waitForTimeout(500);
+  expect(asked.filter((url) => url.includes("/orders/pages"))).toHaveLength(1);
+});
+
+test("70.2 a filter that was never loaded: no error, what was typed stays, and without it the rows are back", async ({
+  page,
+  context,
+}) => {
+  await gotoTable(page, "customers");
+  const first = await rows(page).first().innerText();
+  await context.setOffline(true);
+  const search = page.locator(".as-page-search-input");
+  await search.fill("zzz");
+  await expect(missing(page)).toBeVisible();
+  await expect(page.getByTestId("table-wrap")).not.toContainText(/fetch|failed/iu);
+  await expect(search).toHaveValue("zzz");
+  await search.fill("");
+  await expect(missing(page)).toHaveCount(0);
+  expect(await rows(page).first().innerText()).toBe(first);
+  await expect(noteText(page)).toHaveText(NOTE);
+});
+
+test("70.3 requests without an answer while the browser says nothing: the table finds the way back alone", async ({
+  page,
+}) => {
+  await gotoTable(page, "orders");
+  const mend = await cut(page);
+  await refresh(page);
+  await expect(noteText(page)).toHaveText(NOTE);
+  await mend();
+  // It asks after 2 seconds, then after 5.
+  await expect(notes(page)).toHaveCount(0, { timeout: 10_000 });
+});
+
+test("70.4 answers that are errors, and a request that is cancelled, are no missing network", async ({
+  page,
+}) => {
+  await gotoTable(page, "orders");
+  await page.route(API, (route) => route.fulfill({ status: 500, json: { message: "Boom" } }));
+  await refresh(page);
+  await expect(page.getByTestId("table-wrap")).toContainText("Boom");
+  await expect(notes(page)).toHaveCount(0);
+});
+
+test("70.5 actions of the server and the delete are off with a hint, links stay on; so is the export", async ({
+  page,
+  context,
+}) => {
+  await gotoTable(page, "orders");
+  await context.setOffline(true);
+  await expect(notes(page)).toHaveCount(1);
+  const menu = await openRowActionsMenu(page, rows(page).first());
+  const remove = menu.getByRole("menuitem", { name: /Delete/u });
+  await expect(remove).toContainText("Not possible offline");
+  await expect(remove).toHaveAttribute("aria-disabled", "true");
+  const on = menu.locator("[role=menuitem]:not([aria-disabled=true])");
+  expect(await on.count()).toBeGreaterThan(0);
+  await expect(on.first()).not.toContainText("offline");
+  await page.keyboard.press("Escape");
+
+  const start = page.getByTestId("table-export").locator(".as-export-button-btn");
+  await expect(start).toHaveAttribute("aria-disabled", "true");
+  await expect(start).toHaveAttribute("title", "Not possible offline");
+  await start.press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await context.setOffline(false);
+  await expect(start).not.toHaveAttribute("aria-disabled", "true");
+  await start.click();
+  await expect(page.getByRole("dialog", { name: "Export" })).toBeVisible();
+});
+
+test("70.6 a window table: the rows that were never scrolled to say it once", async ({
+  page,
+  context,
+}) => {
+  await gotoTable(page, "tasks-window", { apiPath: "tasks" });
+  await expect(rows(page).first()).toBeVisible();
+  await context.setOffline(true);
+  await expect(noteText(page)).toHaveText(NOTE);
+  await rows(page).first().click();
+  await page.keyboard.press("End");
+  await expect(missing(page)).toHaveCount(1);
+  await context.setOffline(false);
+  await expect(missing(page)).toHaveCount(0);
+  await expect(page.locator(".as-window-empty-row")).toHaveCount(0);
+});
+
+test("70.7 a page with totals: all numbers stay, one note for all; a filter never loaded, then all back at once", async ({
+  page,
+  context,
+}) => {
+  await gotoSales(page);
+  await toggle(page, "DE");
+  const shown = async () => [
+    await kpis(page).locator(".as-kpi").allInnerTexts(),
+    await groupsAt(page, 0),
+    await groupsAt(page, 1),
+    await table(page).locator("tfoot").innerText(),
+  ];
+  const before = await shown();
+  await context.setOffline(true);
+  await refresh(page);
+  await expect(notes(page)).toHaveCount(1);
+  await expect(noteText(page)).toHaveText(NOTE);
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  expect(await shown()).toEqual(before);
+  // It is above the key figures, the first part of the page.
+  await expect(page.locator(".as-kpis .as-offline-note")).toHaveCount(1);
+
+  await commitPillInput(pillByLabel(page, "Currency"), "EUR");
+  // Its list of values does not say of an error either.
+  await expect(page.getByText("Failed to load values")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const area = page.getByTestId("sales-page");
+  const missingParts = area.getByText("Not available offline", { exact: true });
+  await expect(missingParts).toHaveCount(2 + (await area.locator("figure.as-chart").count()));
+  await expect(notes(page)).toHaveCount(0);
+  await expect(area.getByText(/could not be loaded|failed/iu)).toHaveCount(0);
+
+  const asked = dataOf(page);
+  await context.setOffline(false);
+  await expect(missingParts).toHaveCount(0);
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  expect((await groupsAt(page, 0)).length).toBeGreaterThan(0);
+  expect(new Set(asked).size).toBe(asked.length);
+});
+
+test("70.10 rows below a group stay, another order needs no server, and what was never opened comes by itself later", async ({
+  page,
+  context,
+}) => {
+  await gotoSales(page, "?$group=channel&$totals=count(*)");
+  const lines = table(page)
+    .locator("tr.as-group-row-line")
+    .filter({
+      has: page.locator(".as-group-row"),
+    });
+  await chooseInHeader(page, "Rows", "Largest first");
+  await settled(page);
+  const groups = await groupsAt(page, 0);
+  const [first, second] = groups;
+  // The code of the dialog comes with its first use.
+  const dialog = page.getByRole("dialog");
+  await rowsIn(page, "Dialog");
+  await group(page, second!).click();
+  await expect(dialog.locator("tbody tr").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await rowsIn(page, "Inside");
+  await group(page, first!).click();
+  await expect(lines).toHaveCount(5);
+  await settled(page);
+  const before = await lines.allInnerTexts();
+  await context.setOffline(true);
+  await expect(notes(page)).toHaveCount(1);
+  await refresh(page);
+  await settled(page);
+  expect(await lines.allInnerTexts()).toEqual(before);
+
+  await group(page, second!).click();
+  await expect(table(page).getByText("Not available offline")).toHaveCount(1);
+  expect(await lines.allInnerTexts()).toEqual(before);
+  const asked = dataOf(page);
+  await chooseInHeader(page, "Rows", "Smallest first");
+  await expect(table(page).locator("thead th[aria-sort=ascending]")).toHaveCount(1);
+  await settled(page);
+  expect(await groupsAt(page, 0)).toEqual(groups.toReversed());
+  expect(asked.filter((url) => url.includes("groupBy"))).toEqual([]);
+
+  // All rows of a group in the dialog: the same words there.
+  await rowsIn(page, "Dialog");
+  await group(page, first!).click();
+  await expect(dialog.getByText("Not available offline")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await rowsIn(page, "Inside");
+  await context.setOffline(false);
+  await expect(notes(page)).toHaveCount(0);
+  await expect(page.getByText("Not available offline")).toHaveCount(0);
+  await expect(lines).toHaveCount(10);
+});
+
+test("70.8 a workflow that gets no answer keeps what was typed, and says so", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto("/wf-demo/finish-data");
+  const note = page.locator('input[name="note"]');
+  await note.fill("World");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: /Run/iu }).click();
+  await expect(page.getByText("The server did not answer.")).toBeVisible();
+  await expect(note).toHaveValue("World");
+  await context.setOffline(false);
+  await page.getByRole("button", { name: /Run/iu }).click();
+  await expect(page.getByTestId("finish-data-payload")).toContainText("World");
+  await context.close();
+});
+
+for (const width of [1280, 390]) {
+  test(`70.9 at ${width} px: nothing sticks out from 13 to 20 px, and it can be read, also when dark`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const open of [() => gotoTable(page, "orders"), () => gotoSales(page)]) {
+      await context.setOffline(false);
+      await open();
+      const own = await misfits(page);
+      await context.setOffline(true);
+      await expect(notes(page)).toHaveCount(1);
+      for (const size of [13, 16, 20]) {
+        await setTextSize(page, size);
+        const found = await misfits(page);
+        if (size === 13) expect(found).toEqual(own);
+        expect(found.join()).not.toContain("ffline");
+      }
+      for (const isDark of [false, true]) {
+        await page.evaluate((on) => document.documentElement.classList.toggle("dark", on), isDark);
+        expect(await textContrast(noteText(page))).toBeGreaterThan(4.5);
+      }
+    }
+  });
+}

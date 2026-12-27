@@ -175,6 +175,18 @@ describe("createWfSession", () => {
     expect(result.error.value).toEqual({ message: "Network failure" });
   });
 
+  it.each(["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."])(
+    "says that there is no connection, not %j",
+    async (words) => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError(words)));
+      const { result } = startSession({ path: "/api/wf", name: "test" });
+      await flushPromises();
+      expect(result.error.value).toEqual({
+        message: "The server did not answer. Check your connection, then try again.",
+      });
+    },
+  );
+
   it("retry() re-sends last request", async () => {
     const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
     let callCount = 0;

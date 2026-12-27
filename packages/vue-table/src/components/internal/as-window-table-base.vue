@@ -376,6 +376,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
               :has-select="hasValue"
               :with-filler="withFiller"
               :errored="slot.errored"
+              :note="slot.note"
             />
           </template>
         </tbody>

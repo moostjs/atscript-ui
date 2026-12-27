@@ -15,35 +15,39 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Everywhere
 
-| Code                    | English text        |
-| ----------------------- | ------------------- |
-| `UI_YES`                | `Yes`               |
-| `UI_NO`                 | `No`                |
-| `UI_ITEM`               | `item`              |
-| `UI_CANCEL`             | `Cancel`            |
-| `UI_APPLY`              | `Apply`             |
-| `UI_SAVE`               | `Save`              |
-| `UI_CLOSE`              | `Close`             |
-| `UI_CONFIRM`            | `Confirm`           |
-| `UI_CONFIRMATION`       | `Confirmation`      |
-| `UI_REMOVE`             | `Remove`            |
-| `UI_CLEAR`              | `Clear`             |
-| `UI_CLEAR_ALL`          | `Clear all`         |
-| `UI_CLEAR_SELECTION`    | `Clear selection`   |
-| `UI_SELECT_ALL`         | `Select all`        |
-| `UI_SELECT_PLACEHOLDER` | `Select...`         |
-| `UI_SEARCH_PLACEHOLDER` | `Search...`         |
-| `UI_RESET`              | `Reset`             |
-| `UI_RETRY`              | `Retry`             |
-| `UI_ERROR`              | `Error`             |
-| `UI_MORE`               | `+{count} more`     |
-| `UI_INVALID_VALUE`      | `Invalid value`     |
-| `UI_VALIDATION_FAILED`  | `Validation failed` |
-| `UI_STATUS_GOOD`        | `Good`              |
-| `UI_STATUS_WARNING`     | `Warning`           |
-| `UI_STATUS_ERROR`       | `Error`             |
-| `UI_STATUS_INFO`        | `Information`       |
-| `UI_STATUS_NEUTRAL`     | `Neutral`           |
+| Code                       | English text                                                        |
+| -------------------------- | ------------------------------------------------------------------- |
+| `UI_YES`                   | `Yes`                                                               |
+| `UI_NO`                    | `No`                                                                |
+| `UI_ITEM`                  | `item`                                                              |
+| `UI_CANCEL`                | `Cancel`                                                            |
+| `UI_APPLY`                 | `Apply`                                                             |
+| `UI_SAVE`                  | `Save`                                                              |
+| `UI_CLOSE`                 | `Close`                                                             |
+| `UI_CONFIRM`               | `Confirm`                                                           |
+| `UI_CONFIRMATION`          | `Confirmation`                                                      |
+| `UI_REMOVE`                | `Remove`                                                            |
+| `UI_CLEAR`                 | `Clear`                                                             |
+| `UI_CLEAR_ALL`             | `Clear all`                                                         |
+| `UI_CLEAR_SELECTION`       | `Clear selection`                                                   |
+| `UI_SELECT_ALL`            | `Select all`                                                        |
+| `UI_SELECT_PLACEHOLDER`    | `Select...`                                                         |
+| `UI_SEARCH_PLACEHOLDER`    | `Search...`                                                         |
+| `UI_RESET`                 | `Reset`                                                             |
+| `UI_RETRY`                 | `Retry`                                                             |
+| `UI_ERROR`                 | `Error`                                                             |
+| `UI_MORE`                  | `+{count} more`                                                     |
+| `UI_INVALID_VALUE`         | `Invalid value`                                                     |
+| `UI_VALIDATION_FAILED`     | `Validation failed`                                                 |
+| `UI_STATUS_GOOD`           | `Good`                                                              |
+| `UI_STATUS_WARNING`        | `Warning`                                                           |
+| `UI_STATUS_ERROR`          | `Error`                                                             |
+| `UI_STATUS_INFO`           | `Information`                                                       |
+| `UI_STATUS_NEUTRAL`        | `Neutral`                                                           |
+| `UI_OFFLINE_DATA`          | `Offline, data from {time}`                                         |
+| `UI_OFFLINE_NOT_AVAILABLE` | `Not available offline`                                             |
+| `UI_OFFLINE_ACTION`        | `Not possible offline`                                              |
+| `UI_OFFLINE_NOT_SENT`      | `The server did not answer. Check your connection, then try again.` |
 
 ## Forms
 
@@ -301,66 +305,68 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Export
 
-| Code                          | English text                                                                              |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| `UI_EXPORT`                   | `Export`                                                                                  |
-| `UI_EXPORT_RUNNING`           | `Export is running`                                                                       |
-| `UI_EXPORT_PROGRESS`          | `{count} of {total} rows`                                                                 |
-| `UI_EXPORT_PROGRESS_OPEN`     | `{count} rows`                                                                            |
-| `UI_EXPORT_PROGRESS_GROUPS`   | `{count} groups`                                                                          |
-| `UI_EXPORT_CANCEL`            | `Cancel the export`                                                                       |
-| `UI_EXPORT_CANCELLED`         | `Export cancelled`                                                                        |
-| `UI_EXPORT_DONE`              | `Export finished`                                                                         |
-| `UI_EXPORT_FAILED`            | `The export did not work, and nothing was saved. Try again.`                              |
-| `UI_EXPORT_TOO_MANY_ROWS`     | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`        |
-| `UI_EXPORT_WRITER_NOT_LOADED` | `The part that writes Excel files could not be loaded. Try again, or load the page anew.` |
-| `UI_EXPORT_DESCRIPTION`       | `What the file has, and how it starts.`                                                   |
-| `UI_EXPORT_ROWS`              | `{count} rows`                                                                            |
-| `UI_EXPORT_ROWS_ALL`          | `All rows`                                                                                |
-| `UI_EXPORT_GROUPS_OF`         | `The groups of {count} rows`                                                              |
-| `UI_EXPORT_GROUPS_ALL`        | `All groups`                                                                              |
-| `UI_EXPORT_LONG`              | `So many rows can take a minute. You can go on working here meanwhile.`                   |
-| `UI_EXPORT_TOO_LONG`          | `An Excel sheet holds {max} rows. Set more filters, or take CSV.`                         |
-| `UI_EXPORT_LAST_TIME`         | `These are your settings from last time.`                                                 |
-| `UI_EXPORT_USUAL`             | `Back to the usual ones`                                                                  |
-| `UI_EXPORT_FILE`              | `File`                                                                                    |
-| `UI_EXPORT_CONTENT`           | `Contents`                                                                                |
-| `UI_EXPORT_CONTENT_ROWS`      | `Rows`                                                                                    |
-| `UI_EXPORT_CONTENT_GROUPS`    | `Groups`                                                                                  |
-| `UI_EXPORT_CONTENT_BOTH`      | `Both`                                                                                    |
-| `UI_EXPORT_NAMES`             | `Names`                                                                                   |
-| `UI_EXPORT_AS_SHOWN`          | `As in the table`                                                                         |
-| `UI_EXPORT_NAME`              | `Name`                                                                                    |
-| `UI_EXPORT_KEY`               | `ID`                                                                                      |
-| `UI_EXPORT_NAME_AND_KEY`      | `Name and ID`                                                                             |
-| `UI_EXPORT_DIFFERS`           | `differs, see Columns`                                                                    |
-| `UI_EXPORT_CHOICE_TEXT`       | `Text`                                                                                    |
-| `UI_EXPORT_CHOICE_CODE`       | `Code`                                                                                    |
-| `UI_EXPORT_CHOICE_BOTH`       | `Text and code`                                                                           |
-| `UI_EXPORT_ALSO`              | `Also`                                                                                    |
-| `UI_EXPORT_TOTALS`            | `Totals below`                                                                            |
-| `UI_EXPORT_FILTERS`           | `A sheet with the filters`                                                                |
-| `UI_EXPORT_ONLY_EXCEL`        | `only in Excel`                                                                           |
-| `UI_EXPORT_COLUMNS_ALL`       | `all {count} of the table`                                                                |
-| `UI_EXPORT_COLUMNS_SOME`      | `{count} of {total}`                                                                      |
-| `UI_EXPORT_COLUMN_AS`         | `{label} in the file`                                                                     |
-| `UI_EXPORT_PREVIEW`           | `How the file starts`                                                                     |
-| `UI_EXPORT_SHEETS`            | `Sheets`                                                                                  |
-| `UI_EXPORT_MORE_ROWS`         | `and {count} more rows`                                                                   |
-| `UI_EXPORT_MORE_ROWS_OPEN`    | `and all other rows`                                                                      |
-| `UI_EXPORT_MORE_GROUPS`       | `and all other groups`                                                                    |
-| `UI_EXPORT_HIDE`              | `Hide`                                                                                    |
-| `UI_EXPORT_HIDE_HINT`         | `You can hide this and go on working. The button on the page shows how far it is.`        |
-| `UI_EXPORT_CURRENCY`          | `Currency`                                                                                |
-| `UI_EXPORT_UNIT`              | `Unit`                                                                                    |
-| `UI_EXPORT_ID`                | `{label} ID`                                                                              |
-| `UI_EXPORT_CODE`              | `{label} code`                                                                            |
-| `UI_EXPORT_RAW`               | `{label} (stored value)`                                                                  |
-| `UI_EXPORT_TEXT`              | `{label} (text)`                                                                          |
-| `UI_EXPORT_DATE`              | `Exported on`                                                                             |
-| `UI_EXPORT_SEARCH`            | `Search`                                                                                  |
-| `UI_EXPORT_ROWS_CUT`          | `There are more rows. Only the first {count} are in this file.`                           |
-| `UI_EXPORT_GROUPS_CUT`        | `There are more groups. Only {count} are in this file.`                                   |
+| Code                          | English text                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| `UI_EXPORT`                   | `Export`                                                                                    |
+| `UI_EXPORT_RUNNING`           | `Export is running`                                                                         |
+| `UI_EXPORT_PROGRESS`          | `{count} of {total} rows`                                                                   |
+| `UI_EXPORT_PROGRESS_OPEN`     | `{count} rows`                                                                              |
+| `UI_EXPORT_PROGRESS_GROUPS`   | `{count} groups`                                                                            |
+| `UI_EXPORT_CANCEL`            | `Cancel the export`                                                                         |
+| `UI_EXPORT_CANCELLED`         | `Export cancelled`                                                                          |
+| `UI_EXPORT_DONE`              | `Export finished`                                                                           |
+| `UI_EXPORT_FAILED`            | `The export did not work, and nothing was saved. Try again.`                                |
+| `UI_EXPORT_OFFLINE`           | `The connection was lost, and nothing was saved. Try again when it is back.`                |
+| `UI_EXPORT_TOO_MANY_ROWS`     | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`          |
+| `UI_EXPORT_WRITER_NOT_LOADED` | `The part that writes Excel files could not be loaded. Try again, or load the page anew.`   |
+| `UI_EXPORT_NO_NAMES`          | `The file is saved, but the names in {columns} could not be read. It has their codes only.` |
+| `UI_EXPORT_DESCRIPTION`       | `What the file has, and how it starts.`                                                     |
+| `UI_EXPORT_ROWS`              | `{count} rows`                                                                              |
+| `UI_EXPORT_ROWS_ALL`          | `All rows`                                                                                  |
+| `UI_EXPORT_GROUPS_OF`         | `The groups of {count} rows`                                                                |
+| `UI_EXPORT_GROUPS_ALL`        | `All groups`                                                                                |
+| `UI_EXPORT_LONG`              | `So many rows can take a minute. You can go on working here meanwhile.`                     |
+| `UI_EXPORT_TOO_LONG`          | `An Excel sheet holds {max} rows. Set more filters, or take CSV.`                           |
+| `UI_EXPORT_LAST_TIME`         | `These are your settings from last time.`                                                   |
+| `UI_EXPORT_USUAL`             | `Back to the usual ones`                                                                    |
+| `UI_EXPORT_FILE`              | `File`                                                                                      |
+| `UI_EXPORT_CONTENT`           | `Contents`                                                                                  |
+| `UI_EXPORT_CONTENT_ROWS`      | `Rows`                                                                                      |
+| `UI_EXPORT_CONTENT_GROUPS`    | `Groups`                                                                                    |
+| `UI_EXPORT_CONTENT_BOTH`      | `Both`                                                                                      |
+| `UI_EXPORT_NAMES`             | `Names`                                                                                     |
+| `UI_EXPORT_AS_SHOWN`          | `As in the table`                                                                           |
+| `UI_EXPORT_NAME`              | `Name`                                                                                      |
+| `UI_EXPORT_KEY`               | `ID`                                                                                        |
+| `UI_EXPORT_NAME_AND_KEY`      | `Name and ID`                                                                               |
+| `UI_EXPORT_DIFFERS`           | `differs, see Columns`                                                                      |
+| `UI_EXPORT_CHOICE_TEXT`       | `Text`                                                                                      |
+| `UI_EXPORT_CHOICE_CODE`       | `Code`                                                                                      |
+| `UI_EXPORT_CHOICE_BOTH`       | `Text and code`                                                                             |
+| `UI_EXPORT_ALSO`              | `Also`                                                                                      |
+| `UI_EXPORT_TOTALS`            | `Totals below`                                                                              |
+| `UI_EXPORT_FILTERS`           | `A sheet with the filters`                                                                  |
+| `UI_EXPORT_ONLY_EXCEL`        | `only in Excel`                                                                             |
+| `UI_EXPORT_COLUMNS_ALL`       | `all {count} of the table`                                                                  |
+| `UI_EXPORT_COLUMNS_SOME`      | `{count} of {total}`                                                                        |
+| `UI_EXPORT_COLUMN_AS`         | `{label} in the file`                                                                       |
+| `UI_EXPORT_PREVIEW`           | `How the file starts`                                                                       |
+| `UI_EXPORT_SHEETS`            | `Sheets`                                                                                    |
+| `UI_EXPORT_MORE_ROWS`         | `and {count} more rows`                                                                     |
+| `UI_EXPORT_MORE_ROWS_OPEN`    | `and all other rows`                                                                        |
+| `UI_EXPORT_MORE_GROUPS`       | `and all other groups`                                                                      |
+| `UI_EXPORT_HIDE`              | `Hide`                                                                                      |
+| `UI_EXPORT_HIDE_HINT`         | `You can hide this and go on working. The button on the page shows how far it is.`          |
+| `UI_EXPORT_CURRENCY`          | `Currency`                                                                                  |
+| `UI_EXPORT_UNIT`              | `Unit`                                                                                      |
+| `UI_EXPORT_ID`                | `{label} ID`                                                                                |
+| `UI_EXPORT_CODE`              | `{label} code`                                                                              |
+| `UI_EXPORT_RAW`               | `{label} (stored value)`                                                                    |
+| `UI_EXPORT_TEXT`              | `{label} (text)`                                                                            |
+| `UI_EXPORT_DATE`              | `Exported on`                                                                               |
+| `UI_EXPORT_SEARCH`            | `Search`                                                                                    |
+| `UI_EXPORT_ROWS_CUT`          | `There are more rows. Only the first {count} are in this file.`                             |
+| `UI_EXPORT_GROUPS_CUT`        | `There are more groups. Only {count} are in this file.`                                     |
 
 ## Filters
 

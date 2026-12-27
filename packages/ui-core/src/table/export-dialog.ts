@@ -151,10 +151,12 @@ type Choice = Required<Pick<ExportSettings, "format" | "content" | "totals" | "f
 
 export function createExportDialog(
   state: ReactiveTableState,
-  exporter: Pick<ExportButton, "run" | "options">,
+  exporter: Pick<ExportButton, "run" | "options"> & Partial<Pick<ExportButton, "off">>,
   { choice, onChoice }: ExportDialogOptions = {},
 ): ExportDialog {
   const { options } = exporter;
+  /** Why nothing can be exported now. */
+  const whyNot = computed(() => exporter.off?.value ?? "");
   const share = requestShareOf(state);
   const t = (id: string, params?: Record<string, unknown>) =>
     state.textOptions.value.t!(id, params);
@@ -524,7 +526,9 @@ export function createExportDialog(
     return { text: text.trimEnd(), more: moreRows.value };
   });
 
-  const canExport = computed(() => !isTooLong.value && (!hasRows.value || kept.value.length > 0));
+  const canExport = computed(
+    () => !whyNot.value && !isTooLong.value && (!hasRows.value || kept.value.length > 0),
+  );
   const fileName = computed(() => `${datedName(name.value)}.${format.value}`);
 
   function toSettings(): ExportButtonRun {
@@ -560,7 +564,7 @@ export function createExportDialog(
       return [...out].map(([label, words]) => `${label}: ${words.join(", ")}`);
     }),
     warning: computed(() =>
-      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: count(MAX_SHEET_ROWS) }) : "",
+      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: count(MAX_SHEET_ROWS) }) : whyNot.value,
     ),
     hint: computed(() =>
       !isTooLong.value && hasRows.value && (wanted.value ?? 0) > LONG ? t("UI_EXPORT_LONG") : "",

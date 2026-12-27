@@ -368,3 +368,51 @@ test("63.12 while the user searches a server without totals for that, the dialog
   expect([...sheets.keys()]).toEqual(["sales", "Filters"]);
   expect(sheets.get("sales")!.some(({ cells }) => cells.includes("Total"))).toBe(false);
 });
+
+test("63.13 the names wait when the server is asked too often; without them the file is saved, and the dialog says so", async ({
+  page,
+}) => {
+  let status = 429;
+  const asked: number[] = [];
+  await page.route(
+    (url) => /\/tables\/customers\/query/u.test(url.pathname),
+    async (route) => {
+      asked.push(status);
+      if (status === 200) return route.fallback();
+      return route.fulfill({ status, json: { statusCode: status, message: "No" } });
+    },
+  );
+  await gotoTable(page, "orders");
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await openDialog(page);
+  await choice(page, "File", "CSV").check({ force: true });
+  await choice(page, "Names", "Name").check({ force: true });
+  const names = async (save: () => Promise<{ bytes: Buffer }>) => {
+    const [head, row] = (await save()).bytes.toString("utf8").slice(1).split("\r\n");
+    return row!.split(",")[head!.split(",").indexOf("Customer")]!;
+  };
+
+  // It asks at once, and again after a second.
+  const before = asked.length;
+  const again = expect.poll(() => asked.length).toBe(before + 1);
+  const named = names(async () => {
+    const saved = saveFrom(page);
+    await again;
+    status = 200;
+    return saved;
+  });
+  expect(await named).toMatch(/^Customer \d+ \(\d+\)$/u);
+
+  status = 403;
+  await page.reload();
+  await openDialog(page);
+  const code = await names(async () => {
+    const download = page.waitForEvent("download");
+    await dialogOf(page).getByRole("button", { name: "Export", exact: true }).click();
+    return { bytes: await readFile(await (await download).path()) };
+  });
+  expect(code).toMatch(/^\d+$/u);
+  await expect(dialogOf(page).getByRole("alert")).toHaveText(
+    "The file is saved, but the names in Customer could not be read. It has their codes only.",
+  );
+});

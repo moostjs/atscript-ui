@@ -30,7 +30,7 @@ These you only read:
 | `results`                           | the loaded rows. Each has the fields of the visible columns only, see [Fields a Cell Needs](./extra-fields) |
 | `totalCount`, `loadedCount`         | how many rows match, and how many are loaded                                                                |
 | `loading`, `querying`               | nothing can be shown yet, and: rows are on their way                                                        |
-| `queryError`, `metadataError`       | [what went wrong](./refresh#when-a-request-fails)                                                           |
+| `queryError`, `metadataError`       | [what went wrong](./refresh#when-a-request-fails), also [without a network](./offline#own-markup)           |
 | `tableDef`, `allColumns`, `columns` | what the server said about the table, all columns, and the visible ones                                     |
 | `dimensions`, `measures`            | the columns that a [table with totals](./totals) can be grouped by, and those with a total                  |
 | `selectedCount`                     | how many rows are selected                                                                                  |

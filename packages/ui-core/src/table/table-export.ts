@@ -17,6 +17,7 @@ import {
   type XlsxCell,
 } from "@atscript/ui-table";
 import { askedColumns, columnsWithRefs, formatterOf } from "./export-columns";
+import { createExportTexts, type ExportTexts } from "./export-texts";
 import { loadExcel } from "./load-excel";
 import { serverWaitOf } from "./server-wait";
 import type { ReactiveTableState } from "./types";
@@ -122,6 +123,11 @@ export interface ExportResultBase {
   rowCount: number;
   /** Total the endpoint reported for the query, when it reported one. */
   total?: number;
+  /**
+   * Paths of the columns with a name or a text that could not be read from its dictionary: the file
+   * has the code alone there. Empty: none is missing.
+   */
+  missingTexts: string[];
 }
 
 /** A finished export. `format` discriminates the payload. */
@@ -205,6 +211,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     opts: ExportRowsOptions,
     use: {
       signal?: AbortSignal;
+      texts: ExportTexts;
       mapRow: (row: Row) => T;
       onRows?: (rows: T[]) => Promise<void>;
       /** Of the first page: may refuse the export. */
@@ -256,7 +263,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
         const count = result.more ? undefined : result.count;
         if (page === 1 && count !== undefined) use.onTotal?.(count);
         options[0]!.signal.throwIfAborted();
-        await state.loadValueTexts(texted, result.data ?? []);
+        await use.texts.load(texted, result.data ?? []);
         return { ...result, count };
       },
       mapRow: (row) => {
@@ -299,8 +306,10 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
         };
       }),
     );
+    const texts = createExportTexts(state, opts.signal);
     const { rows, rowCount, total } = await loadRows(columns, opts, {
       signal: opts.signal,
+      texts,
       mapRow: (row) => parts.map(({ read }) => read(row)),
     });
     const base: ExportResultBase = {
@@ -308,6 +317,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
       columnPaths: parts.map(({ path }) => path),
       rowCount,
       total,
+      missingTexts: texts.missing(),
     };
     if (opts.format === "rows") return { ...base, format: "rows", rows };
     return {
@@ -328,6 +338,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     try {
       const { content = "rows" } = opts;
       const name = exportFileName(opts.filename);
+      const texts = createExportTexts(state, signal);
       const excel = startExcel(state, {
         ...opts,
         content,
@@ -336,6 +347,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
         columns: askedColumns(state, opts),
         formatterOf: (column, value) => formatterOf(state, column, value, opts),
         signal,
+        texts,
         onGroups: (done) => {
           if (content !== "groups") return;
           progress.value = { done };
@@ -348,6 +360,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
           ? undefined
           : loadRows(excel.columns, opts, {
               signal,
+              texts,
               mapRow: excel.row,
               onRows: excel.addRows,
               onTotal: excel.checkTotal,

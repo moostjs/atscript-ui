@@ -1,6 +1,7 @@
 import { ref, shallowRef } from "../reactivity";
 import type { PageResult } from "@atscript/db-client";
 import { optionValue, type ColumnDef, type UiT } from "@atscript/ui";
+import { isWithoutAnswer, learn, shownError } from "../network";
 import type { ReactiveTableState } from "./types";
 
 type Row = Record<string, unknown>;
@@ -38,7 +39,7 @@ export function optionRows(column: Pick<ColumnDef, "options">): Row[] {
  */
 export function createDistinctPicker(
   column: ColumnDef,
-  state: Pick<ReactiveTableState, "valuePickers">,
+  state: Pick<ReactiveTableState, "valuePickers" | "textOptions">,
   opts: { limit?: number } = {},
 ) {
   const { limit = 100 } = opts;
@@ -47,6 +48,8 @@ export function createDistinctPicker(
   const querying = ref(false);
   const queryError = shallowRef<Error | null>(null);
   let searches = 0;
+  /** The text whose hits are listed. */
+  let shownFor: string | undefined;
 
   async function search(text: string): Promise<void> {
     const mine = ++searches;
@@ -54,11 +57,20 @@ export function createDistinctPicker(
     let page: PageResult<Row> | undefined;
     let error: Error | null = null;
     try {
-      page = await state.valuePickers.distinctPager(column)(text, 1, limit);
+      page = await learn(state.valuePickers.distinctPager(column)(text, 1, limit), true);
     } catch (err) {
-      error = err instanceof Error ? err : new Error(String(err));
+      if (mine === searches && isWithoutAnswer(err) && text === shownFor) {
+        // Without a connection the list stays for the text it is for.
+        querying.value = false;
+        return;
+      }
+      error = shownError(
+        err instanceof Error ? err : new Error(String(err)),
+        state.textOptions.value.t!,
+      );
     }
     if (mine !== searches) return;
+    shownFor = error ? undefined : text;
     results.value = page?.data ?? [];
     more.value = !!page && page.count > limit;
     queryError.value = error;

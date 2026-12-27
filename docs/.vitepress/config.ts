@@ -324,6 +324,7 @@ const tablesSidebar = [
       { text: "Pages", link: "/tables/pagination" },
       { text: "Scroll Thousands of Rows", link: "/tables/window-table" },
       { text: "Refresh and Failures", link: "/tables/refresh" },
+      { text: "Without a Network", link: "/tables/offline" },
       { text: "Sorting", link: "/tables/sorting" },
       { text: "Search", link: "/tables/search" },
     ],

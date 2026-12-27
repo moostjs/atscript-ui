@@ -63,6 +63,7 @@ export const defaultAsIconAliases: Record<string, string> = {
   trash: "iconoir:trash",
   loading: "loading",
   warning: "ph:warning-circle",
+  offline: "ph:wifi-slash",
   // Of a status: each has another shape.
   "status-good": "ph:check-circle-fill",
   "status-warning": "ph:warning-fill",

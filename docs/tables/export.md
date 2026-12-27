@@ -246,11 +246,14 @@ The rows come in pages of `pageSize`. The first page goes alone, as it brings th
 
 With [groups](#groups), each group that has groups in it is a request: a table with three levels can need 40. They go in bundles: `concurrency` of them together, and the next ones when these are answered. A client that makes one request of calls made together, such as a `$batch` of OData, sends each bundle as one. `content: "both"` loads rows and groups side by side, `concurrency` of each.
 
+Without a connection the button is [off](./offline). An export that loses it on the way ends, says so, and saves nothing.
+
 ### A server with a limit {#throttled}
 
 Some servers allow only so many requests in a second and answer the others with the status 429. The export then waits and asks again: after 1, 2 and 4 seconds, or after the time that the server names, 10 seconds at most. While it waits, it asks for no other page or group. The progress stays where it is, and a cancel works at once. If the server still refuses after the third time, the export fails with its error.
 
 - The time comes from [`params.retryAfter`](https://db.atscript.dev/http/errors) in an entry of the error, in seconds. With it, a 503 is asked again too. A `queryFn` or a client of your own can throw such an error: `{ status: 429, errors: [{ path: "", message: "Busy", params: { retryAfter: 5 } }] }`.
+- The names that codes have in their dictionary wait too. If the server still refuses, the export goes on [without them](#missing-texts).
 - The groups and totals of a [table](./totals) wait in the same way. Nothing that writes is ever sent twice.
 - To meet the limit less often, set `concurrency` to 1, or `maxGroups` to fewer groups.
 
@@ -278,6 +281,10 @@ const file = await exportRows({
 ```
 
 Two of them make two columns, here "Customer ID" and "Customer". A path that is not named is a `"cell"`. In an Excel file dates stay dates and numbers stay numbers with all three. A [formatter](#formatters) is not asked for a column that is named as `"raw"`.
+
+### When a name cannot be read {#missing-texts}
+
+A dictionary may not answer, or the user may not read it. The file is saved all the same, with the codes alone in that column, and the user is told: the dialog stays open and names the columns. With `direct` the message stands beside the button. `missingTexts` of the result has the paths of these columns, for a [button of your own](#own-button).
 
 ## What is written {#cell-values}
 

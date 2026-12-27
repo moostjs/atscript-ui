@@ -126,7 +126,9 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
             </div>
           ) : rows.length === 0 ? (
             <div className="as-ref-status">
-              {t(picker.failed ? "UI_FORM_SEARCH_FAILED" : "UI_FORM_NO_RESULTS")}
+              {picker.isOffline
+                ? t("UI_OFFLINE_NOT_AVAILABLE")
+                : t(picker.failed ? "UI_FORM_SEARCH_FAILED" : "UI_FORM_NO_RESULTS")}
             </div>
           ) : (
             rows.map((row, index) => (

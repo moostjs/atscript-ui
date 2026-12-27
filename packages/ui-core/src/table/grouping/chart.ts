@@ -778,7 +778,11 @@ export function createTableChart(
   const hasNothing = computed(
     () => !!state.tableDef.value && !!state.grouping.value && !asked.value,
   );
-  const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
+  const { searchNote, clearSearch, offlineNote, ...search } = createSearchNote(state, {
+    place: "body",
+    isShown: () => !hasNothing.value,
+    age: () => loader.age.value,
+  });
 
   return {
     type,
@@ -838,6 +842,7 @@ export function createTableChart(
     hasNothing,
     searchNote,
     clearSearch,
+    offlineNote,
     refresh: loads.refresh,
     start: () =>
       startUnits([

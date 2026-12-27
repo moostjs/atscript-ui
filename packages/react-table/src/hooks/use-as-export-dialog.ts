@@ -20,6 +20,10 @@ export interface UseAsExportDialogOptions {
   onChoiceChange?: ((choice: ExportSettings | undefined) => void) | undefined;
 }
 
+/** What the dialog takes of {@link useAsExportButton}. */
+type Exporter = Pick<UseAsExportButtonReturn, "run" | "options"> &
+  Partial<Pick<UseAsExportButtonReturn, "off">>;
+
 export interface UseAsExportDialogReturn extends Omit<Plain<ExportDialog>, "set" | "sheet"> {
   sheet: ExportPreviewSheet["key"];
   setSheet: (sheet: ExportPreviewSheet["key"]) => void;
@@ -31,23 +35,27 @@ export interface UseAsExportDialogReturn extends Omit<Plain<ExportDialog>, "set"
  * a component that is there while the dialog is open: each opening begins anew.
  */
 export function useAsExportDialog(
-  exporter: Pick<UseAsExportButtonReturn, "run" | "options">,
+  exporter: Exporter,
   { choice, onChoiceChange }: UseAsExportDialogOptions = {},
   table?: AsTableHandle,
 ): UseAsExportDialogReturn {
   const state = useCoreState("useAsExportDialog", table);
-  const { run, options } = exporter;
+  const { run, options, off } = exporter;
   const unit = useUnit(
-    (live: UseAsExportDialogOptions & Pick<UseAsExportButtonReturn, "run" | "options">) => {
+    (live: UseAsExportDialogOptions & Exporter) => {
       const dialog = createExportDialog(
         state,
-        { run: (own) => live.run(own), options: computed(() => live.options) },
+        {
+          run: (own) => live.run(own),
+          options: computed(() => live.options),
+          off: computed(() => live.off ?? ""),
+        },
         { choice: () => live.choice, onChoice: (next) => live.onChoiceChange?.(next) },
       );
       // `set` of a view writes its refs.
       return { ...dialog, ...keepSame(dialog), change: dialog.set };
     },
-    { run, options, choice, onChoiceChange },
+    { run, options, off, choice, onChoiceChange },
     [state],
   );
   const { set, change, ...view } = useView(unit);

@@ -1,4 +1,5 @@
 import type { AskApp } from "../ask-app";
+import type { DataAge } from "../network";
 import type { QuickViewMap } from "./quick-view";
 import type { CellStatusMap, UiStatusInfo } from "./status";
 import type {
@@ -844,6 +845,11 @@ export interface ReactiveTableState extends TableStateMethods {
    * until rows load again or a query that is not silent runs.
    */
   lastError: Ref<{ error: Error; kind: QueryErrorKind } | null>;
+  /**
+   * When the loaded rows were read (`at`, in milliseconds), and whether they could not be read again
+   * without a connection or come from the device (`isOld`). `undefined` without rows.
+   */
+  rowsAge: ComputedRef<DataAge | undefined>;
   mustRefresh: Ref<boolean>;
   searchTerm: Ref<string>;
   /**
@@ -917,7 +923,8 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * Loads the dictionary texts {@link valueText} reads for the codes of
    * `rows` in `columns` — batched; resolves once they are known, never
-   * rejects. The export awaits it per page. The table runs it for every page
+   * rejects unless `isStrict`: then with the error of a read that failed. The
+   * export awaits it so, per page. The table runs it for every page
    * or range that lands: on the stock cells' columns, and on a
    * `@ui.table.component` column once its cell has read a text
    * ({@link valueText} but a `peek`, {@link cellText}, {@link cellItems}; not
@@ -926,6 +933,7 @@ export interface ReactiveTableState extends TableStateMethods {
   loadValueTexts: (
     columns: readonly ColumnDef[],
     rows: readonly Record<string, unknown>[],
+    options?: { isStrict: boolean },
   ) => Promise<void>;
   /**
    * How the table words its values (`CellTextOptions`): the cell locale's

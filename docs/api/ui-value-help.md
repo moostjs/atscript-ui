@@ -380,6 +380,18 @@ function loadValueHelpTexts(
 
 Loads the texts of many values, for example before you write a file. Afterwards `valueHelpText()` knows them. It never rejects: a code whose text could not be read stays alone.
 
+### `readValueHelpTexts()` {#readvaluehelptexts}
+
+```typescript
+function readValueHelpTexts(
+  info: ValueHelpInfo,
+  values: Iterable<unknown>,
+  options?: ValueHelpSourceOptions,
+): Promise<void>;
+```
+
+The same, for code that has to know: it rejects with the error of the server when a text could not be read. Called again, it asks at once, and only for the codes that still have no text.
+
 ## For adapters
 
 Exported for the packages for Vue and React, and for an adapter of your own. An app does not need them.

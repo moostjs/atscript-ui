@@ -359,6 +359,7 @@ describe("downloadExport", () => {
         columns: [],
         columnPaths: [],
         rowCount: 0,
+        missingTexts: [],
         rows: [],
       }),
     ).toThrow(/needs a file/);

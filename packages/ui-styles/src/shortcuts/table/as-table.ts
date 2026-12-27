@@ -142,6 +142,8 @@ export const asTableShortcuts = defineShortcuts({
   "as-vh-empty-icon":
     "inline-grid place-items-center size-[2.4em] rounded-full bg-current-hl/50 text-current-hl text-[1.54em] flex-shrink-0",
   "as-vh-error-icon": "as-vh-empty-icon scope-error",
+  // There is no connection: nothing is broken.
+  "as-vh-offline-icon": "as-vh-empty-icon scope-neutral",
   "as-vh-empty-title": "font-600 text-current m-0",
   "as-vh-empty-body":
     "text-callout text-current/65 max-w-[44ch] leading-[1.5] m-0 whitespace-normal break-words",

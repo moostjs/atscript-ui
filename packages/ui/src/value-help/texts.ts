@@ -75,6 +75,10 @@ export type ValueHelpTextOptions = ValueHelpSourceOptions & {
  * the cache is dropped; a promise while resolving.
  */
 let labels = new Map<string, ValueLabel | null | Promise<ValueLabel | null>>();
+/** Why the `/meta` of a binding's dictionary could not be read, by its `labelId`. */
+let labelErrors = new Map<string, unknown>();
+/** The error of a tick's lookup that failed, in part or as a whole, by what its codes wait on. */
+const lookupErrors = new WeakMap<Promise<void>, { error: unknown }>();
 /** The sources texts were read through: their `/meta` failing fails their binding's label. */
 const watched = new WeakSet<ValueHelpSource>();
 const listeners = new Set<(binding?: string) => void>();
@@ -122,7 +126,11 @@ function textsFor(
   if (!watched.has(source)) {
     watched.add(source);
     const map = labels;
-    source.entry.meta.catch(() => map.set(id, null));
+    const errors = labelErrors;
+    source.entry.meta.catch((error: unknown) => {
+      map.set(id, null);
+      errors.set(id, error);
+    });
   }
   return textsOf(clientStore(source.entry.client), info, label.field);
 }
@@ -155,11 +163,16 @@ function labelOf(
 ): ValueLabel | null | Promise<ValueLabel | null> {
   let label = labels.get(id);
   if (label === undefined) {
+    const errors = labelErrors;
+    errors.delete(id);
     const pending = valueHelpSource(info, options)
       .resolve()
       .then(
         (r) => codeLabel(r, info) ?? null,
-        () => null,
+        (error: unknown) => {
+          errors.set(id, error);
+          return null;
+        },
       );
     labels.set(id, (label = pending));
     void pending.then((resolved) => {
@@ -210,10 +223,10 @@ function rowTexts(
 /**
  * Ask for the text of `code`: it joins this tick's batch of `texts`, read
  * once the tick's reads have queued their codes. Nothing while a failed
- * lookup waits to retry. Returns what the code's slot waits on.
+ * lookup waits to retry, unless asked `now`. Returns what the code's slot waits on.
  */
-function ask(texts: Texts, code: string, value: unknown): Promise<void> | undefined {
-  if (texts.retry !== undefined) return undefined;
+function ask(texts: Texts, code: string, value: unknown, now = false): Promise<void> | undefined {
+  if (texts.retry !== undefined && !now) return undefined;
   let batch = texts.batch;
   if (!batch) {
     let settle!: () => void;
@@ -265,9 +278,10 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
             if (text !== null || typeof texts.stale?.get(code) === "string") notifyViews = true;
           }
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           // no access, no network: the codes show alone, asked again after a while
           failed = true;
+          lookupErrors.set(done, { error });
           for (const [code] of chunk) if (slots.get(code) === done) slots.delete(code);
         }),
     );
@@ -280,6 +294,11 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
       texts.retry = undefined;
       notify(texts.binding);
     }, RETRY_MS);
+  } else if (texts.retry !== undefined) {
+    // It answers again, asked by one that did not wait: the others need not either.
+    clearTimeout(texts.retry);
+    texts.retry = undefined;
+    notifyViews = true;
   }
   trim(slots);
   batch.settle();
@@ -337,10 +356,32 @@ export function valueHelpText(
  * an export writes its rows, or as a table's rows land. Without a code among
  * them it reads nothing, not even the dictionary's `/meta`. Never rejects.
  */
-export async function loadValueHelpTexts(
+export function loadValueHelpTexts(
   info: ValueHelpInfo,
   values: Iterable<unknown>,
   options?: ValueHelpSourceOptions,
+): Promise<void> {
+  return loadTexts(info, values, options, false);
+}
+
+/**
+ * {@link loadValueHelpTexts} for a reader that has to know: rejects with the error of the server when
+ * a text could not be read, and asks at once for what has failed before, only for the codes that
+ * still miss their text.
+ */
+export function readValueHelpTexts(
+  info: ValueHelpInfo,
+  values: Iterable<unknown>,
+  options?: ValueHelpSourceOptions,
+): Promise<void> {
+  return loadTexts(info, values, options, true);
+}
+
+async function loadTexts(
+  info: ValueHelpInfo,
+  values: Iterable<unknown>,
+  options: ValueHelpSourceOptions | undefined,
+  isStrict: boolean,
 ): Promise<void> {
   if (typeof window === "undefined") return;
   const codes = new Map<string, unknown>();
@@ -350,18 +391,27 @@ export async function loadValueHelpTexts(
   }
   if (codes.size === 0) return;
   const id = labelId(info);
+  if (isStrict && labels.get(id) === null && labelErrors.has(id)) labels.delete(id);
   const label = await labelOf(info, id, options);
-  if (!label) return;
+  if (!label) {
+    if (isStrict && labelErrors.has(id)) throw labelErrors.get(id);
+    return;
+  }
   const texts = textsFor(info, id, label, options);
   const waits = new Set<Promise<void>>();
   for (const [code, value] of codes) {
     const slot = texts.slots.get(code);
-    const wait = slot === undefined ? ask(texts, code, value) : slot;
+    const wait = slot === undefined ? ask(texts, code, value, isStrict) : slot;
     if (wait instanceof Promise) waits.add(wait);
     // Asked for now: not among the first to go when others come in before it is read.
     else if (slot !== undefined) touch(texts.slots, code, slot);
   }
   await Promise.all(waits);
+  if (!isStrict || ![...codes.keys()].some((code) => texts.slots.get(code) === undefined)) return;
+  for (const wait of waits) {
+    const failure = lookupErrors.get(wait);
+    if (failure) throw failure.error;
+  }
 }
 
 /**
@@ -429,5 +479,6 @@ export function staleValueHelpTexts(client?: ClientLike): void {
 export function resetValueHelpTexts(): void {
   dropClientStores();
   labels = new Map();
+  labelErrors = new Map();
   notify();
 }

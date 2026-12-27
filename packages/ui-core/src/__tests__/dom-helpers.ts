@@ -82,3 +82,13 @@ export function countListeners(el: EventTarget) {
   } as never;
   return () => live.size;
 }
+
+/** What `@atscript/db-client` throws when nothing answers. */
+export function noAnswer(message = "Failed to fetch"): Error {
+  return Object.assign(new TypeError(message), { name: "TransportError", aborted: false });
+}
+/** What the browser says of the network. */
+export function setBrowserOnline(isOnline: boolean): void {
+  Object.defineProperty(navigator, "onLine", { configurable: true, get: () => isOnline });
+  window.dispatchEvent(new Event(isOnline ? "online" : "offline"));
+}

@@ -11,6 +11,7 @@ import {
   type TTableActionInfo,
 } from "@atscript/ui-table";
 import type { Uniquery } from "@uniqu/core";
+import { ageOf, isWithoutAnswer, oldestOf, passAge, shownError, type DataAge } from "../../network";
 import { computed } from "../../reactivity";
 import { isDeadLink, resolveRowActions } from "../resolve-row-actions";
 import { isStrayClick } from "../row-clicks";
@@ -99,6 +100,9 @@ interface Page {
   rows: readonly Row[];
   count: number | undefined;
   signature: string | undefined;
+  /** What `rows` are, whenever they were asked for; `undefined`: there are none. */
+  place: string | undefined;
+  age: DataAge | undefined;
   error: Error | null;
   load: Load | undefined;
 }
@@ -135,6 +139,8 @@ export interface SingleRows {
   need: (key: string, path: readonly GroupStep[]) => void;
   /** The user waits for the rows of an open group. */
   isLoading: (key: string) => boolean;
+  /** How old the rows below the open groups are. */
+  age: () => DataAge | undefined;
   /** Something is under way. */
   isBusy: () => boolean;
   /** Asks again for the rows that could not be loaded. */
@@ -201,11 +207,14 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
     };
   });
 
-  function signatureOf(path: readonly GroupStep[]): string | undefined {
+  function signatureOf(
+    path: readonly GroupStep[],
+    of: "signature" | "scopeKey" = "signature",
+  ): string | undefined {
     const round = source.round();
     if (!round || !plan.value) return undefined;
     const clock = path.some((step) => step.period) ? round.clockKey : "";
-    return [round.signature, clock, plan.value.key].join(" ");
+    return [round[of], clock, plan.value.key].join(" ");
   }
   const isOld = (page: Page) => page.signature !== signatureOf(page.path);
   /** A silent refresh shows where there are no rows yet that could stay. */
@@ -236,8 +245,8 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
       page: {
         size,
         async load(options) {
-          const { data, count, more } = await state.fetchPage(query, 1, size, options);
-          return { data, count: more ? undefined : count };
+          const page = await state.fetchPage(query, 1, size, options);
+          return passAge(page, { data: page.data, count: page.more ? undefined : page.count });
         },
       },
     });
@@ -247,16 +256,23 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
     cancel(page);
     const silent = isQuiet(page);
     const mine: Load = { signature, silent, abort: new AbortController() };
+    const place = signatureOf(page.path, "scopeKey");
     page.load = mine;
     try {
       const found = await askFor(source.queryOf(page.path), mine.abort.signal, silent);
       if (page.load !== mine) return;
       void state.loadValueTexts(plan.value?.columns ?? [], found.data);
-      Object.assign(page, { rows: found.data, count: found.count, error: null });
+      const age = ageOf(found);
+      Object.assign(page, { rows: found.data, count: found.count, error: null, place, age });
     } catch (error) {
       if (page.load !== mine) return;
-      // After a silent refresh that failed the rows stay.
-      if (!silent) Object.assign(page, { rows: [], count: undefined, error: toError(error) });
+      if (isWithoutAnswer(error) && page.place === place) {
+        Object.assign(page, { error: null, age: page.age && { ...page.age, isOld: true } });
+      } else if (!silent) {
+        // After a silent refresh that failed the rows stay.
+        const none = { rows: [], count: undefined, place: undefined, age: undefined };
+        Object.assign(page, { ...none, error: shownError(toError(error), texts.t) });
+      }
     }
     Object.assign(page, { signature, load: undefined });
     source.landed();
@@ -304,6 +320,8 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
           rows: [],
           count: undefined,
           signature: undefined,
+          place: undefined,
+          age: undefined,
           error: null,
           load: undefined,
         };
@@ -317,6 +335,7 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
       const page = pages.get(key);
       return !page || isOutdated(page);
     },
+    age: () => oldestOf([...pages].map(([key, page]) => (open.has(key) ? page.age : undefined))),
     isBusy: () => [...pages.values()].some((page) => page.load),
     retry(key) {
       const page = pages.get(key);

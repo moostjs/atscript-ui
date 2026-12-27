@@ -209,6 +209,8 @@ export interface AsRowView {
   clipped?: boolean;
   /** In a window table: loading it failed. */
   failed?: boolean;
+  /** Why, at the first of the failed rows, when there is no connection: "Not available offline". */
+  note?: string;
 }
 
 /** A column's header cell as it is shown. The same object for as long as it says the same. */

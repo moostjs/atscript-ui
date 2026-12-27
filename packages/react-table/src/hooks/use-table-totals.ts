@@ -57,6 +57,11 @@ export interface UseTableTotalsReturn {
    * `clearSearch`; `"quiet"`: another part of the page does, such as the tiles or a chart.
    */
   searchNote: SearchNote | undefined;
+  /**
+   * "Offline, data from 14:05" while there is no connection and the page shows older data. Only the
+   * first part of a page has it, the others have an empty text.
+   */
+  offlineNote: string;
   /** Takes the search text away, and leaves the filters. */
   clearSearch: () => void;
   refresh: () => void;
@@ -139,6 +144,11 @@ export interface UseTableGroupsReturn<R extends TableGroupsOrSingleRow = TableGr
    * `clearSearch`; `"quiet"`: another part of the page does.
    */
   searchNote: SearchNote | undefined;
+  /**
+   * "Offline, data from 14:05" while there is no connection and the page shows older data. Only the
+   * first part of a page has it, the others have an empty text.
+   */
+  offlineNote: string;
   /** Takes the search text away, and leaves the filters. */
   clearSearch: () => void;
   /** For a screen reader, in an element with `role="status"`: how many groups or rows the one opened last has, or the `note`. */

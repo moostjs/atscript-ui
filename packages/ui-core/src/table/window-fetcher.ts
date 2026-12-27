@@ -39,7 +39,9 @@ export interface WindowFetcherInputs {
   dispatchPages: (query: Uniquery, page: number, size: number) => Promise<LoadedPage>;
   reportError: (error: Error, kind: QueryErrorKind) => void;
   /** A block has come. */
-  onLoaded: () => void;
+  onLoaded: (page: LoadedPage) => void;
+  /** `error` as the row in its place shows it. */
+  shownError: (error: Error) => Error;
 }
 
 /** Loads the rows the viewport shows while started; a stop holds back a pending jump. */
@@ -88,6 +90,7 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     dispatchPages,
     reportError,
     onLoaded,
+    shownError,
   } = inputs;
 
   const windowCache = shallowRef<Map<number, Row>>(new Map());
@@ -127,7 +130,7 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
       nextLoading.delete(s.firstIndex);
       if (s.kind === "ok") {
         const { data, count, more } = s.page;
-        onLoaded();
+        onLoaded(s.page);
         for (let i = 0; i < data.length; i++) nextCache.set(s.firstIndex + i, data[i] as Row);
         nextErrors.delete(s.firstIndex);
         // A block with more rows behind it says only how many there are at least.
@@ -135,7 +138,7 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
         else if (!known) nextTotal = Math.max(nextTotal, count);
         known ||= !more;
       } else {
-        nextErrors.set(s.firstIndex, s.error);
+        nextErrors.set(s.firstIndex, shownError(s.error));
         reportError(s.error, s.sourceKind);
       }
     }

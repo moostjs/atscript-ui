@@ -163,6 +163,16 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_TABLE_MOVE_DOWN: "Move down",
   UI_TABLE_MOVE_BOTTOM: "Move to bottom",
 
+  // ── Without a connection ──────────────────────────────────
+  /** On the page, while its data cannot be read again; `{time}`: "14:05", with the date for another day. */
+  UI_OFFLINE_DATA: "Offline, data from {time}",
+  /** In place of data that were not loaded before. */
+  UI_OFFLINE_NOT_AVAILABLE: "Not available offline",
+  /** Why an action, the delete or the export is off. */
+  UI_OFFLINE_ACTION: "Not possible offline",
+  /** After a form or an action was sent; nobody knows whether it was done. */
+  UI_OFFLINE_NOT_SENT: "The server did not answer. Check your connection, then try again.",
+
   // ── Groups and totals ─────────────────────────────────────
   UI_GROUP_BY: "Group by",
   UI_GROUP_TOTALS: "Totals",
@@ -344,10 +354,14 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_EXPORT_CANCELLED: "Export cancelled",
   UI_EXPORT_DONE: "Export finished",
   UI_EXPORT_FAILED: "The export did not work, and nothing was saved. Try again.",
+  UI_EXPORT_OFFLINE: "The connection was lost, and nothing was saved. Try again when it is back.",
   UI_EXPORT_TOO_MANY_ROWS:
     "Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.",
   UI_EXPORT_WRITER_NOT_LOADED:
     "The part that writes Excel files could not be loaded. Try again, or load the page anew.",
+  /** After an export, when a dictionary did not answer. `{columns}`: their labels. */
+  UI_EXPORT_NO_NAMES:
+    "The file is saved, but the names in {columns} could not be read. It has their codes only.",
   // In the dialog
   UI_EXPORT_DESCRIPTION: "What the file has, and how it starts.",
   /** Above the settings: what is exported. */

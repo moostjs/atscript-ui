@@ -9,6 +9,7 @@ import {
   type ExportRowsOptions,
   type ExportSettings,
 } from "./table-export";
+import { isOffline, isWithoutAnswer } from "../network";
 import type { ReactiveTableState } from "./types";
 
 /** What a button to export has besides its two events. */
@@ -42,7 +43,7 @@ export interface ExportButton extends Unit {
    */
   run: (options?: ExportButtonRun) => Promise<void>;
   cancel: () => void;
-  /** Whether its dialog is open; a file that is saved closes it. */
+  /** Whether its dialog is open; a file that is saved closes it, unless {@link error} has a word on it. */
   open: Ref<boolean>;
   /** Opens the dialog. */
   show: () => void;
@@ -53,8 +54,10 @@ export interface ExportButton extends Unit {
   text: ComputedRef<string>;
   /** How far it is, in percent; `undefined` while nobody knows. */
   part: ComputedRef<number | undefined>;
-  /** Why the last one gave no file, for the user. */
+  /** Why the last one gave no file, or what is not in it; for the user. */
   error: ComputedRef<string>;
+  /** Why nothing can be exported now: there is no connection. Empty: it can. */
+  off: ComputedRef<string>;
   /** For a screen reader: the start and the end, not each page. */
   message: ComputedRef<string>;
   /** Says that the export did not work, such as when its dialog could not be loaded. */
@@ -65,7 +68,10 @@ const ERRORS = {
   tooManyRows: "UI_EXPORT_TOO_MANY_ROWS",
   writerNotLoaded: "UI_EXPORT_WRITER_NOT_LOADED",
   noTotals: "UI_GROUP_NO_SEARCH",
+  offline: "UI_EXPORT_OFFLINE",
   other: "UI_EXPORT_FAILED",
+  /** There is a file, with codes in place of names. */
+  noNames: "UI_EXPORT_NO_NAMES",
 } as const;
 const MESSAGES = {
   done: "UI_EXPORT_DONE",
@@ -82,25 +88,34 @@ export function createExportButton(
   const open = ref(false);
   /** Of the export that runs. */
   const current = shallowRef<ExportButtonRun>({});
+  const missing = shallowRef<readonly string[]>([]);
   const outcome = shallowRef<keyof typeof MESSAGES | keyof typeof ERRORS>();
   let abort: AbortController | undefined;
+  // Rows that the app reads itself may be there without a connection.
+  const off = computed(() =>
+    isOffline() && state.grouped.hasServer ? t("UI_OFFLINE_ACTION") : "",
+  );
 
   const t = (id: string, params?: Record<string, unknown>) =>
     state.textOptions.value.t!(id, params);
   const count = (value: number) =>
     getNumberFormat(state.textOptions.value.locale, {}).format(value);
 
+  const labelOf = (path: string) =>
+    state.allColumns.value.find((column) => column.path === path)?.label ?? path;
+
   function cancel(): void {
     abort?.abort();
   }
 
   function fail(error: Error): void {
-    outcome.value = error instanceof ExportError ? error.code : "other";
+    if (error instanceof ExportError) outcome.value = error.code;
+    else outcome.value = isWithoutAnswer(error) ? "offline" : "other";
     onError?.(error);
   }
 
   async function run(own?: ExportButtonRun): Promise<void> {
-    if (running.value) return;
+    if (running.value || off.value) return;
     current.value = { ...options.value, ...own };
     running.value = true;
     outcome.value = undefined;
@@ -111,8 +126,9 @@ export function createExportButton(
     try {
       result = await exportRows({ ...current.value, signal });
       downloadExport(result);
-      outcome.value = "done";
-      open.value = false;
+      missing.value = result.missingTexts;
+      outcome.value = missing.value.length > 0 ? "noNames" : "done";
+      if (outcome.value === "done") open.value = false;
     } catch (error) {
       if (signal.aborted) outcome.value = "cancelled";
       else failure = error instanceof Error ? error : new Error(String(error));
@@ -129,7 +145,9 @@ export function createExportButton(
     run,
     cancel,
     open,
+    off,
     show() {
+      if (!running.value && off.value) return;
       if (!running.value) outcome.value = undefined;
       // It gets the focus back from the dialog: a press in Safari does not give it.
       button.value?.focus({ preventScroll: true });
@@ -157,7 +175,10 @@ export function createExportButton(
     error: computed(() => {
       const { value } = outcome;
       return value && value in ERRORS
-        ? t(ERRORS[value as keyof typeof ERRORS], { max: count(MAX_SHEET_ROWS) })
+        ? t(ERRORS[value as keyof typeof ERRORS], {
+            max: count(MAX_SHEET_ROWS),
+            columns: missing.value.map(labelOf),
+          })
         : "";
     }),
     message: computed(() => {

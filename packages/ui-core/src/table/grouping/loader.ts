@@ -7,6 +7,7 @@ import {
   type ShallowRef,
   type Unit,
 } from "../../reactivity";
+import { ageOf, isWithoutAnswer, oldestOf, shownError, type DataAge } from "../../network";
 import type { ReactiveTableState } from "../types";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, type Round, type RoundsOptions } from "./rounds";
@@ -48,6 +49,8 @@ export interface Loader<T> {
   outdated: ComputedRef<boolean>;
   /** Why there are no numbers. */
   error: ShallowRef<Error | null>;
+  /** How old those of `page` are. */
+  age: ComputedRef<DataAge | undefined>;
   run: (round: Round | null) => void;
   /** Cancels what is under way. */
   drop: () => void;
@@ -70,6 +73,13 @@ export function createLoader<A extends Asked, T>(
   const pageKey = shallowRef<string>();
   const error = shallowRef<Error | null>(null);
   const busy = ref<false | "silent" | "loud">(false);
+  const age = shallowRef<DataAge>();
+  /** What the numbers of `page` are, whenever they were asked for. */
+  let pagePlace = "";
+  /** The last numbers, while others cannot be loaded without a connection: the user may go back. */
+  let kept:
+    | { page: T; key: string | undefined; place: string; age: DataAge | undefined }
+    | undefined;
   let load: { signature: string; abort: AbortController } | undefined;
   let loadedFor: string | undefined;
   /** The round of `page`: after a silent refresh that failed, an older one than in `loadedFor`. */
@@ -81,8 +91,28 @@ export function createLoader<A extends Asked, T>(
     busy.value = false;
   }
 
-  const signatureOf = (round: Round, what: A) =>
-    [round.signature, what.hasPeriods && round.clockKey, what.key].join(" ");
+  const signatureOf = (round: Round, what: A, of = round.signature) =>
+    [of, what.hasPeriods && round.clockKey, what.key].join(" ");
+
+  /** Whether the numbers for `place` are there although the server gave no answer. */
+  function keep(place: string, round: Round): boolean {
+    if (page.value !== null && pagePlace !== place) {
+      kept = { page: page.value, key: pageKey.value, place: pagePlace, age: age.value };
+    } else if (page.value === null && kept?.place === place) {
+      page.value = kept.page;
+      pageKey.value = kept.key;
+      pagePlace = place;
+      age.value = kept.age;
+    }
+    if (page.value === null || pagePlace !== place) return false;
+    pageRound = round.signature;
+    error.value = null;
+    markOld();
+    return true;
+  }
+  function markOld(): void {
+    if (age.value) age.value = { ...age.value, isOld: true };
+  }
 
   async function ask(what: A, round: Round, signature: string): Promise<void> {
     drop();
@@ -92,24 +122,34 @@ export function createLoader<A extends Asked, T>(
     busy.value = silent ? "silent" : "loud";
     let next: T | null = null;
     let failure: Error | null = null;
+    const answers: DataAge[] = [];
     try {
       const { signal } = mine.abort;
-      next = await opts.load(what, round, (query) =>
-        share.ask(query, { epoch: round.epoch, silent, signal }),
-      );
+      next = await opts.load(what, round, async (query) => {
+        const rows = await share.ask(query, { epoch: round.epoch, silent, signal });
+        answers.push(ageOf(rows));
+        return rows;
+      });
     } catch (err) {
       failure = toError(err);
     }
     if (load !== mine) return;
     load = undefined;
     loadedFor = signature;
+    const place = signatureOf(round, what, round.scopeKey);
+    const isCut = failure !== null && isWithoutAnswer(failure);
     // After a silent refresh that failed the numbers stay.
     if (next || busy.value === "loud") {
-      page.value = next;
-      pageKey.value = what.key;
-      pageRound = round.signature;
-      error.value = failure;
-    }
+      if (!isCut || !keep(place, round)) {
+        page.value = next;
+        pageKey.value = what.key;
+        pageRound = round.signature;
+        pagePlace = place;
+        error.value = failure && shownError(failure, state.textOptions.value.t!);
+        age.value = next ? oldestOf(answers) : undefined;
+        if (next) kept = undefined;
+      }
+    } else if (isCut) markOld();
     if (next) opts.onLoaded?.(next, what, round);
     busy.value = false;
     opts.onLanded?.();
@@ -128,12 +168,14 @@ export function createLoader<A extends Asked, T>(
     loading,
     outdated: computed(() => loading.value && page.value !== null),
     error,
+    age: computed(() => (page.value === null ? undefined : age.value)),
     run(round) {
       const what = opts.asked();
       if (!round || !what) {
         drop();
         page.value = null;
         error.value = null;
+        kept = undefined;
         loadedFor = undefined;
         return;
       }

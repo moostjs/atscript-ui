@@ -1,6 +1,7 @@
 import { computed, type ComputedRef } from "../reactivity";
 import type { ColumnDef } from "@atscript/ui";
 import type { SelectionMode } from "@atscript/ui-table";
+import { isOfflineError } from "../network";
 import type { ReactiveTableState, SelectAllState } from "./types";
 import {
   hasRowHooks,
@@ -33,6 +34,8 @@ export interface WindowSlot extends RowMeta {
   pk: unknown;
   /** Loading the row failed. */
   errored: boolean;
+  /** What stands in place of the failed rows, at the first one of them: "Not available offline". */
+  note: string;
   selected: boolean;
   /** `undefined` for a table without selection. */
   ariaSelected: "true" | "false" | undefined;
@@ -103,6 +106,7 @@ export function createWindowRows(state: ReactiveTableState, opts: WindowRowsOpti
     const hooks = opts.hooks();
     const hasHooks = hasRowHooks(state, hooks);
     const out: WindowSlot[] = [];
+    let isTold = false;
     for (let s = 0; s < count; s++) {
       const abs = top + s;
       const row = rows ? rows[abs] : state.dataAt(abs);
@@ -112,13 +116,17 @@ export function createWindowRows(state: ReactiveTableState, opts: WindowRowsOpti
         hasHooks && row !== undefined
           ? resolveRowMeta(state, hooks, row, abs, () => selected)
           : PLAIN_ROW_META;
+      const error = row === undefined ? state.errorAt(abs) : null;
+      const note: string = !isTold && isOfflineError(error) ? error!.message : "";
+      isTold ||= note !== "";
       out.push({
         s,
         abs,
         peek: s === viewport,
         row,
         pk,
-        errored: row === undefined && state.errorAt(abs) !== null,
+        errored: error !== null,
+        note,
         selected,
         ariaSelected: hasSelection ? (selected ? "true" : "false") : undefined,
         selectable: meta.selectable,

@@ -10,6 +10,7 @@ import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import type { TSerializedAnnotatedType } from "@atscript/typescript/utils";
 import { createAsFormDef } from "../form/create-as-form-def";
 import { isSameForm } from "../form/same-form";
+import { isWithoutAnswer } from "../network";
 import { ref, shallowRef, toRaw, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import type { WfFinished } from "./finish-types";
 import { sessionRunEntry, type SessionRun } from "./session-run";
@@ -810,7 +811,10 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     } catch (err) {
       if (sentIn !== runId || (err instanceof DOMException && err.name === "AbortError")) return;
       if (!signal.aborted) settleAuto();
-      error.value = { message: err instanceof Error ? err.message : t("UI_WF_NETWORK_ERROR") };
+      let message = err instanceof Error ? err.message : t("UI_WF_NETWORK_ERROR");
+      // The words of the browser are for developers: "Failed to fetch".
+      if (isWithoutAnswer(err)) message = t("UI_OFFLINE_NOT_SENT");
+      error.value = { message };
     } finally {
       // A request a newer one aborted leaves `loading` to that one.
       if (abortController.signal === signal) loading.value = false;

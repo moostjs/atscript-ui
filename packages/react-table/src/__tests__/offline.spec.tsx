@@ -1,0 +1,203 @@
+import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { noAnswer, setBrowserOnline } from "../../../ui-core/src/__tests__/dom-helpers";
+import {
+  AsAnalyticalTable,
+  AsChart,
+  AsExportButton,
+  AsKpis,
+  AsTable,
+  AsTableRoot,
+  AsWindowTable,
+  useNetworkStatus,
+  useTable,
+  useTableOfflineNote,
+  type AsTableHandle,
+} from "../index";
+import { click, render, settle } from "./helpers";
+import { salesServer } from "./sales";
+
+const NOTE = /^Offline, data from \d{1,2}:\d\d\s[AP]M$/u;
+let api: Awaited<ReturnType<typeof salesServer>>;
+let read: ReturnType<(typeof api)["pages"]["getMockImplementation"]>;
+let readMeta: ReturnType<(typeof api)["meta"]["getMockImplementation"]>;
+beforeEach(async () => {
+  api = await salesServer();
+  read = api.pages.getMockImplementation();
+  readMeta = api.meta.getMockImplementation();
+});
+afterEach(async () => {
+  setBrowserOnline(true);
+  await settle();
+});
+
+/** Nothing answers any more, and the browser says so. */
+async function lose() {
+  api.gate.fail(noAnswer());
+  api.pages.mockRejectedValue(noAnswer());
+  api.meta.mockRejectedValue(noAnswer());
+  setBrowserOnline(false);
+  await settle();
+}
+async function find() {
+  api.gate.fail(null);
+  api.pages.mockImplementation(read!);
+  api.meta.mockImplementation(readMeta!);
+  setBrowserOnline(true);
+  await settle();
+  await settle();
+}
+
+async function open(children: ReactNode) {
+  let table!: AsTableHandle;
+  function Page() {
+    table = useTable({
+      url: api.url,
+      clientFactory: api.clientFactory,
+      defaultGrouping: { by: ["country"], totals: [{ fn: "sum", field: "revenue" }] },
+    });
+    return <AsTableRoot table={table}>{children}</AsTableRoot>;
+  }
+  const { container } = await render(<Page />);
+  await vi.waitFor(() => expect(table.getState().loadingMetadata).toBe(false));
+  await settle();
+  await settle();
+  const refresh = async () => {
+    table.query();
+    await settle();
+    await settle();
+  };
+  const filter = async (value: string) => {
+    table.setFieldFilter("channel", [{ type: "eq", value: [value] }]);
+    await settle();
+    await refresh();
+  };
+  const notes = () => container.querySelectorAll(".as-offline-note");
+  const missing = () => container.textContent!.split("Not available offline").length - 1;
+  const text = (selector: string) => container.querySelector(selector)!.textContent!;
+  return { container, table, refresh, filter, notes, missing, text };
+}
+const ALL = (
+  <>
+    <AsTable />
+    <AsAnalyticalTable />
+    <AsChart by="country" total="revenue" />
+    <AsKpis tiles={[{ total: "revenue" }]} compare={false} />
+  </>
+);
+
+describe("without a network", () => {
+  it("rows, groups, a chart and tiles stay; the tiles say it for all, and a screen reader hears it", async () => {
+    const { container, refresh, notes, text } = await open(ALL);
+    const shown = () =>
+      [".as-table tbody", ".as-analytical-table tbody", ".as-kpis .as-kpi"].map(text);
+    const before = shown();
+    expect(notes()).toHaveLength(0);
+    await lose();
+    await refresh();
+    expect(shown()).toEqual(before);
+    expect(notes()).toHaveLength(1);
+    expect(text(".as-kpis .as-offline-note [role=status]")).toMatch(NOTE);
+    expect(container.querySelector("[role=alert]")).toBeNull();
+    await find();
+    expect(notes()).toHaveLength(0);
+  });
+
+  it("a filter that was never loaded: each part says that it is not available, and it stays", async () => {
+    const { table, filter, notes, missing } = await open(ALL);
+    await lose();
+    await filter("web");
+    expect([missing(), notes().length]).toEqual([4, 0]);
+    expect(Object.keys(table.getState().filters)).toEqual(["channel"]);
+    api.aggregate.mockClear();
+    api.pages.mockClear();
+    await find();
+    expect([missing(), notes().length, api.pages.mock.calls.length]).toEqual([0, 0, 1]);
+    const asked = api.aggregate.mock.calls.map(([query]) => JSON.stringify(query));
+    expect(new Set(asked).size).toBe(asked.length);
+  });
+
+  it("the window table has the note above its rows, and keeps them", async () => {
+    const { refresh, notes, text } = await open(<AsWindowTable />);
+    await lose();
+    await refresh();
+    expect(notes()).toHaveLength(1);
+    expect(text(".as-window-table-above")).toContain("Offline, data from");
+  });
+
+  it("own rows get the text from useTableOfflineNote(), and it is there once beside <AsTable>", async () => {
+    const Own = () => <p className="own">{useTableOfflineNote()}</p>;
+    const alone = await open(<Own />);
+    const beside = await open(
+      <>
+        <Own />
+        <AsTable />
+      </>,
+    );
+    await lose();
+    await alone.refresh();
+    await beside.refresh();
+    expect(alone.text(".own")).toMatch(NOTE);
+    expect(beside.container.textContent!.match(/Offline, data/gu)).toHaveLength(1);
+  });
+
+  it("an export is off with a hint, and does not start", async () => {
+    const { container } = await open(<AsExportButton />);
+    const button = () => container.querySelector<HTMLElement>(".as-export-button-btn")!;
+    expect(button().getAttribute("aria-disabled")).toBeNull();
+    await lose();
+    expect([button().getAttribute("aria-disabled"), button().title]).toEqual([
+      "true",
+      "Not possible offline",
+    ]);
+    await click(button());
+    await settle();
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    await find();
+    expect(button().getAttribute("aria-disabled")).toBeNull();
+  });
+});
+
+describe("useNetworkStatus()", () => {
+  const Status = () => <p className="status">{String(useNetworkStatus().online)}</p>;
+
+  it("follows the browser, and the requests of a table while it says nothing", async () => {
+    const { refresh, text } = await open(<Status />);
+    expect(text(".status")).toBe("true");
+    await lose();
+    expect(text(".status")).toBe("false");
+    await find();
+    expect(text(".status")).toBe("true");
+    api.pages.mockRejectedValue(noAnswer());
+    await refresh();
+    expect(text(".status")).toBe("false");
+    api.pages.mockImplementation(read!);
+    await refresh();
+    expect(text(".status")).toBe("true");
+  });
+
+  it("is true in a server render, also where the browser says no", () => {
+    setBrowserOnline(false);
+    expect(renderToString(<Status />)).toContain(">true<");
+  });
+});
+
+it("while the network is there, a page renders and asks as often as without a watcher", async () => {
+  let renders = 0;
+  function Counted() {
+    const { online } = useNetworkStatus();
+    const note = useTableOfflineNote();
+    renders++;
+    return <p>{`${online}${note}`}</p>;
+  }
+  const { refresh } = await open(<Counted />);
+  const [first, pages, meta] = [renders, api.pages.mock.calls.length, api.meta.mock.calls.length];
+  expect(pages).toBe(1);
+  await refresh();
+  expect([renders, api.pages.mock.calls.length, api.meta.mock.calls.length]).toEqual([
+    first,
+    pages + 1,
+    meta,
+  ]);
+});

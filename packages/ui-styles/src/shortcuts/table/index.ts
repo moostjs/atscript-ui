@@ -18,6 +18,7 @@ import { asFpillShortcuts } from "./as-fpill";
 import { asGroupingShortcuts } from "./as-grouping";
 import { asKpisShortcuts } from "./as-kpis";
 import { asNameBubbleShortcuts } from "./as-name-bubble";
+import { asOfflineNoteShortcuts } from "./as-offline-note";
 import { asOrderableListShortcuts } from "./as-orderable-list";
 import { asPageShortcuts } from "./as-page";
 import { asPresetDialogShortcuts } from "./as-preset-dialog";
@@ -57,6 +58,7 @@ export {
   asGroupingShortcuts,
   asKpisShortcuts,
   asNameBubbleShortcuts,
+  asOfflineNoteShortcuts,
   asOrderableListShortcuts,
   asPageShortcuts,
   asPresetDialogShortcuts,
@@ -111,6 +113,7 @@ export const tableShortcuts = mergeVunorShortcuts([
   asGroupingShortcuts,
   asKpisShortcuts,
   asNameBubbleShortcuts,
+  asOfflineNoteShortcuts,
   asExportButtonShortcuts,
   asExportDialogShortcuts,
   asChartShortcuts,
