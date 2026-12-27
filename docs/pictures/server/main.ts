@@ -14,6 +14,7 @@ import { MoostHttp, Post } from "@moostjs/event-http";
 import { Moost } from "moost";
 import { Customer, DocsCustomer } from "../shop/customer.as";
 import { Postpone } from "../shop/forms.as";
+import { Month } from "../shop/month.as";
 import { Order } from "../shop/order.as";
 import { Sale } from "../shop/sale.as";
 import * as data from "./data";
@@ -23,6 +24,7 @@ const customers = db.getTable(Customer);
 const docsCustomers = db.getTable(DocsCustomer);
 const orders = db.getTable(Order);
 const sales = db.getTable(Sale);
+const months = db.getTable(Month);
 const presets = db.getTable(AsPresetEntry);
 
 @TableController(customers, "customers")
@@ -76,6 +78,9 @@ class PresetsController extends AsPresetsController {
 @TableController(sales, "sales")
 class SalesController extends AsDbController<typeof Sale> {}
 
+@TableController(months, "months")
+class MonthsController extends AsDbController<typeof Month> {}
+
 // The table of the page "What Is Atscript UI", made of the type that stands there.
 const { types } = await import("../from-docs/index");
 const small = createAdapter(":memory:");
@@ -91,7 +96,7 @@ class OrdersOfGuideController extends AsDbController<typeof OrderOfGuide> {
   }
 }
 
-await syncSchema(db, [Customer, DocsCustomer, Order, Sale, AsPresetEntry]);
+await syncSchema(db, [Customer, DocsCustomer, Order, Sale, Month, AsPresetEntry]);
 await syncSchema(small, [OrderOfGuide]);
 await ordersOfGuide.insertMany(
   data.orders.map(({ id, total, status, due }) => ({ id, total, status, due })),
@@ -100,6 +105,7 @@ await customers.insertMany(data.customers);
 await docsCustomers.insertMany(data.customers.map(({ id, name, city }) => ({ id, name, city })));
 await orders.insertMany(data.orders);
 await sales.insertMany(data.sales);
+await months.insertMany(data.months);
 await presets.insertOne(data.savedView);
 
 const silent = () => {};
@@ -115,6 +121,7 @@ app.registerControllers(
   CustomersController,
   OrdersController,
   SalesController,
+  MonthsController,
 );
 await app.init();
 await http.listen(3000);

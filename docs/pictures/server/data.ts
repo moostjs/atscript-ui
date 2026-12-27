@@ -1,4 +1,5 @@
 import type { Customer } from "../shop/customer.as";
+import type { Month } from "../shop/month.as";
 import type { Order } from "../shop/order.as";
 import type { Sale } from "../shop/sale.as";
 
@@ -100,6 +101,21 @@ export const sales: Row<Sale>[] = (() => {
     sale.shippingCost = (sale.parcels * (3.4 + 3 * nextCost()) * (1 - index / 60_000)).toFixed(2);
   }
   return all;
+})();
+
+/** The sales in euros by month, as a text. In February the shop was closed. */
+export const months: Row<Month>[] = (() => {
+  const sums = new Map<string, number>();
+  for (const { currency, soldAt, revenue } of sales) {
+    const orderMonth = new Date(soldAt).toISOString().slice(0, 7);
+    if (currency !== "EUR" || orderMonth === "2026-02") continue;
+    sums.set(orderMonth, (sums.get(orderMonth) ?? 0) + Number(revenue));
+  }
+  return Array.from(sums, ([orderMonth, sum], index) => ({
+    id: index + 1,
+    orderMonth,
+    revenue: sum.toFixed(2),
+  }));
 })();
 
 /** A view that the user has saved. */

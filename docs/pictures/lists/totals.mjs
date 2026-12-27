@@ -29,6 +29,9 @@ async function openGermany(tab) {
   await group("Germany / Web shop / June 2026")(tab).waitFor();
 }
 
+/** The line below the rows of a group. */
+const allRows = css(".as-analytical-table-note-btn");
+
 export const totals = {
   "totals-table": {
     page: "sales",
@@ -156,5 +159,39 @@ export const totals = {
       { at: (tab) => tab.getByRole("button", { name: /^Columns/ }), from: "top", arrow: true },
     ],
     phone: { height: 505, props: { columns: ["id", "revenue", "parcels"] } },
+  },
+  "totals-inside": {
+    page: "sales",
+    props: {
+      by: ["country", "channel"],
+      totals: [
+        { fn: "sum", field: "revenue" },
+        { fn: "sum", field: "parcels" },
+      ],
+      columns: ["id", "soldAt", "revenue", "parcels"],
+      groupRows: "inside",
+    },
+    before: async (tab) => {
+      await group("Germany")(tab).click();
+      await group("Germany / Web shop")(tab).click();
+      await allRows(tab).waitFor();
+    },
+    crop: table,
+    marks: [
+      { at: toggle("Germany / Web shop"), from: "left", arrow: true },
+      { at: first(".as-group-row-facts"), text: true, from: "left" },
+      { at: allRows, text: true, from: "left" },
+    ],
+    phone: {
+      props: {
+        by: ["country", "channel"],
+        totals: [{ fn: "sum", field: "revenue" }],
+        columns: ["id", "soldAt", "revenue"],
+        groupRows: "inside",
+        currency: "EUR",
+        // The first column is as wide as on a real phone, the picture less.
+        zoom: 0.84,
+      },
+    },
   },
 };

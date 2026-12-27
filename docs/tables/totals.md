@@ -320,6 +320,17 @@ const totals = <AsAnalyticalTable groupRows="inside" />;
 
 :::
 
+::: picture
+![The table with totals, sorted by country and channel. Below "Germany" and "Web shop" stand five single sales with number, time, revenue and parcels, then the button "All 69 rows".](/pictures/totals-inside.webp)
+
+The last sales of the web shop in Germany.
+
+1. **A click on the last level** opens its first rows.
+2. **A single sale**, with each number under its total.
+3. **"All 69 rows"** opens the dialog.
+
+:::
+
 - **What stands there:** the first four columns the table shows, but those of the groups and totals, which say it already. `{ open: "inside", fields: ["orderNo", "status"] }` takes others. On a phone they are the first three, one below the other.
 - **The numbers** under a sum, an average, a minimum and a maximum are those of the row, in its own currency. Under a count the cell is empty.
 - **How many:** five, or `limit`. The line below, "All 132 rows", opens the dialog; with `href` it is a link to [your page](#rows-page), such as `{ open: "inside", href: "/orders" }`. If only one more is left, it stands there too.

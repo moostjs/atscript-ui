@@ -71,4 +71,12 @@ export const numbers = {
     crop: charts,
     phone: { props: { currency: "EUR", charts: ofEachType, chartHeight: "10em" } },
   },
+  "charts-months": {
+    page: "months",
+    crop: charts,
+    marks: [
+      { at: chart(0), from: "top", phone: { from: "left" } },
+      { at: chart(1), from: "top", phone: { from: "left" } },
+    ],
+  },
 };
