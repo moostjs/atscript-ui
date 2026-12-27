@@ -206,6 +206,10 @@ function onAction(
 ) {
   // Custom processor: dispatch only — no server hit. Wire the export here.
   if (action.processor === "custom" && action.name === "export-csv") {
+    if (!navigator.onLine) {
+      pushToast(false, "Not possible offline");
+      return;
+    }
     pushToast(true, `Exporting ${props.path} (${ids.length || "all"} rows)…`);
     void downloadCsv(apiPath.value, ids).catch((err) => {
       pushToast(false, `Export failed: ${err instanceof Error ? err.message : String(err)}`);

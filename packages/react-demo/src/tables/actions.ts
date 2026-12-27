@@ -27,6 +27,10 @@ export function onAction(
   result: Result,
 ): void {
   if (action.processor === "custom" && action.name === "export-csv") {
+    if (!navigator.onLine) {
+      toast(false, "Not possible offline");
+      return;
+    }
     toast(true, `Exporting ${path} (${ids.length || "all"} rows)…`);
     void downloadCsv(apiPath, ids).catch((error) =>
       toast(false, `Export failed: ${messageOf(error)}`),

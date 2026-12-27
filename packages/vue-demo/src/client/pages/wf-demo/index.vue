@@ -106,8 +106,8 @@ const variations: Variation[] = [
           Each variation drives a workflow round-trip and exercises one branch of the unified
           <code>WfFinished</code> envelope or a workflow-loop pattern.
         </p>
-        <RouterLink to="/login" class="text-callout text-current/60 underline mt-$xs self-start">
-          ← back to sign-in
+        <RouterLink to="/" class="text-callout text-current/60 underline mt-$xs self-start">
+          ← home
         </RouterLink>
       </header>
 

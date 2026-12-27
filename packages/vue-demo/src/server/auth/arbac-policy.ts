@@ -120,7 +120,7 @@ const DECLARATIVE_ACTIONS = [
     "edit",
     "copy-invite-link",
   ]),
-  allowTableAction<DemoUserAttrs, ArbacDbScope>("orders", ["export-csv", "open"]),
+  allowTableAction<DemoUserAttrs, ArbacDbScope>("orders", ["open"]),
   allowTableAction<DemoUserAttrs, ArbacDbScope>("products", ["export-csv", "edit"]),
   allowTableAction<DemoUserAttrs, ArbacDbScope>("customers", ["view-orders"]),
 ];
