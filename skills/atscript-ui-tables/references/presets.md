@@ -64,7 +64,7 @@ Give the list to `preset.systemPresets`. **Such a view sets everything**, also w
 
 ## What a view holds
 
-`columns` (choice, order, widths), `filters` (which **inputs** show), `filterOps` (the **conditions**), `sorters`, `grouping` (in a [table with totals](totals.md)), and `itemsPerPage` only when you name all parts in `preset.aspects`. Never: search text, page, selection, [conditions no field can hold](filtering.md#conditions-no-field-can-hold).
+`columns` (choice, order, widths), `filters` (which **inputs** show), `filterOps` (the **conditions**), `sorters`, `grouping` (in a [table with totals](totals.md)), `charts` (what the user chose in [charts with a `name`](charts.md#the-user-chooses)), and `itemsPerPage` only when you name all parts in `preset.aspects`. Never: search text, page, selection, [conditions no field can hold](filtering.md#conditions-no-field-can-hold).
 
 - A view of your app with groups: `content: { grouping: { by: ["channel"], totals: [{ fn: "count", field: "*" }] } }`. Without `totals` it shows all; without `grouping` it brings back that of the page.
 - A part that is missing leaves the table as it is; an empty one clears it: `{ filterOps: {} }` removes all filters.

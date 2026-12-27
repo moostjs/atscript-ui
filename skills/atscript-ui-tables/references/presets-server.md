@@ -52,12 +52,12 @@ app.registerControllers(OrdersController, PresetsController);
 - The limit is no protection against abuse. Limit the requests of a user and the size of a body in front of the server.
 - When you delete a user, delete the records with this `user`.
 
-| Request                                        |                                                                                                                                    |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /capabilities?app=…&tableKey=…`           | `{ canPublish, presetLimit, userId }`                                                                                              |
-| `GET /query`, `/pages`                         | own records and public views. The filter needs one `app` and one `tableKey` (`type=appConf`: only `app`), else `400 missing_scope` |
-| `POST`, `PATCH` with one record, `DELETE /:id` | own ones only. `type`, `app`, `tableKey`, `user` cannot change                                                                     |
-| `PUT`, lists                                   | `405 action_unsupported`                                                                                                           |
+| Request                                        |                                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /capabilities?app=…&tableKey=…`           | `{ canPublish, presetLimit, userId, aspects }`; `aspects`: the parts of a view that this server stores. An own answer keeps them, else views come without `charts` |
+| `GET /query`, `/pages`                         | own records and public views. The filter needs one `app` and one `tableKey` (`type=appConf`: only `app`), else `400 missing_scope`                                 |
+| `POST`, `PATCH` with one record, `DELETE /:id` | own ones only. `type`, `app`, `tableKey`, `user` cannot change                                                                                                     |
+| `PUT`, lists                                   | `405 action_unsupported`                                                                                                                                           |
 
 Refusals have a `code`: `403 publish_forbidden`, `409 public_name_conflict`, `409 preset_limit_reached`, `400 reserved_id` (ids with `sys:`, `uc:`, `ac:`), `404 preset_not_found` (also for a record of somebody else).
 

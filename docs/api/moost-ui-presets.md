@@ -54,7 +54,7 @@ Those of every [table controller](https://db.atscript.dev/http/routes), with the
 
 | Request                              | Rule                                                                                                                                                                                                   |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /capabilities?app=…&tableKey=…` | Answers `{ canPublish, presetLimit, userId }` for the current user (`PresetCapabilities`)                                                                                                              |
+| `GET /capabilities?app=…&tableKey=…` | Answers `{ canPublish, presetLimit, userId, aspects }` for the current user (`PresetCapabilities`)                                                                                                     |
 | `GET /query`, `GET /pages`           | Own records and public views. The filter must have one value for `app` and one for `tableKey`, on the top level or in an `$and`. With `type=appConf`, `app` is enough. Otherwise `400 missing_scope`   |
 | `GET /one/:id`                       | An own record or a public view                                                                                                                                                                         |
 | `POST`, one record                   | The server sets `user`, `userLabel`, `label`, `publicLabel`, `aspects` and `updatedAt`, whatever was sent. For a `userConf` and an `appConf` it sets the `id` too, so a second one is a `409 CONFLICT` |
@@ -93,7 +93,7 @@ What `data` holds. Only the `label` is required. In brackets: the allowed length
 
 | Kind of record | Fields                                                                                                                                                                                                                                       | Type in TypeScript |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `preset`       | `label` (1–128), `content` with `columns`, `filters`, `filterOps`, `sorters`, `itemsPerPage`, `grouping` (up to 16 levels and 128 totals)                                                                                                    | `PresetData`       |
+| `preset`       | `label` (1–128), `content` with `columns`, `filters`, `filterOps`, `sorters`, `itemsPerPage`, `grouping` (up to 16 levels and 128 totals), `charts` (up to 64, each with a `name` of 1–128)                                                  | `PresetData`       |
 | `userConf`     | `defaultPresetId`, `favPresetIds`                                                                                                                                                                                                            | `UserConfData`     |
 | `appConf`      | `appearance` (`"system"`, `"light"`, `"dark"`), `language` (2–5), `timezone` (3–64), `density` (`"compact"`, `"cozy"`, `"comfortable"`), `dateFormat` (`"iso"`, `"us"`, `"eu"`), `firstDayOfWeek` (`0`, `1`, `6`), `customJson` (up to 1024) | `AppConfData`      |
 

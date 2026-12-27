@@ -379,11 +379,14 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`CellLocale`](/api/vue-table#providecelllocale) (Vue) ·
 `CellStatusMap` ([Vue](/api/vue-table#cellstatusmap), [React](/api/react-table#cellstatusmap)) ·
 [`CellTextOptions`](/api/ui-table#celltextoptions) ·
+`ChartByChoice` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+`ChartChoice` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`chartLine`](/api/ui-table#chartline) ·
 [`ChartLine`](/api/ui-table#chartline) ·
 `ChartName` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
 `chartNames` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
 [`ChartNode`](/api/ui-table#chartline) ·
+[`ChartPick`](/api/ui-table#tablecharts) ·
 `ChartPoint` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 `ChartRef` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`chartScale`](/api/ui-table#chartscale) ·
@@ -814,6 +817,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`PRESET_ASPECTS`](/api/ui-table-presets#presetsnapshot) ·
 [`PresetAspect`](/api/ui-table-presets#presetsnapshot) ·
 [`PresetCapabilities`](/api/ui-table-presets#presets-application-types) ·
+[`PresetChartEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetColumnWidthEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetData`](/api/ui-table-presets#presets-application-types) ·
 [`PresetDraft`](/api/ui-table-presets#presets-local-draft) ·
@@ -968,6 +972,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 [`TableActionsModel`](/api/ui-tables#tableactionsmodel) ·
 `TableChartOptions` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+[`TableCharts`](/api/ui-table#tablecharts) ·
 [`TableContext`](/api/vue-table-state#usetablecontext) (Vue) ·
 [`TableDef`](/api/ui-tables#tabledef) ·
 [`TableGrouping`](/api/ui-table#tablegrouping) ·

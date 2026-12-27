@@ -267,6 +267,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_CHART_LAST`                 | `only the last {count}`              |
 | `UI_CHART_NO_VALUE`             | `no value`                           |
 | `UI_CHART_FAILED`               | `The chart could not be loaded.`     |
+| `UI_CHART_MENU`                 | `Change this chart`                  |
+| `UI_CHART_MENU_BY`              | `By`                                 |
+| `UI_CHART_MENU_TOTAL`           | `Shows`                              |
 
 ## Key figures
 
@@ -528,6 +531,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_PRESET_ASPECT_SORTERS`     | `Sorters`                                                                   |
 | `UI_PRESET_ASPECT_PAGE_SIZE`   | `Page size`                                                                 |
 | `UI_PRESET_ASPECT_GROUPING`    | `Groups and totals`                                                         |
+| `UI_PRESET_ASPECT_CHARTS`      | `Charts`                                                                    |
 | `UI_PRESET_DIALOG_TITLE`       | `Presets`                                                                   |
 | `UI_PRESET_DIALOG_DESCRIPTION` | `Rename, share, favorite, pin as default or delete your saved table views.` |
 | `UI_PRESET_SEARCH`             | `Search by name or owner…`                                                  |

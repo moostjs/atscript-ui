@@ -121,15 +121,17 @@ This gives two charts side by side, and one below the other on a phone:
 - **"Revenue by month"**: columns in the order of time, with an axis. A timestamp is grouped by its [period](./totals#periods), by month if you say nothing.
 - **"Revenue by country"**: bars, the longest first, each with its amount.
 
-| Prop    | Example                                            | Left out                                                                |
-| ------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
-| `by`    | `"country"`, `{ field: "soldAt", period: "week" }` | needed                                                                  |
-| `total` | `"revenue"`, `{ fn: "avg", field: "revenue" }`     | the first total of the `grouping`                                       |
-| `sort`  | `"group"`                                          | the largest first: [the order](#order)                                  |
-| `limit` | `5`                                                | 10 bars or 5 slices, then ["Others"](#others). At most 100, or 8 slices |
-| `type`  | `"line"`, `"donut"`                                | columns for periods, bars for all else: [Which type](#types)            |
-| `trend` | `true`                                             | no [trend line](#trend)                                                 |
-| `label` | `"Where we sell"`                                  | the title says the total and the field                                  |
+| Prop                        | Example                                            | Left out                                                                |
+| --------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| `by`                        | `"country"`, `{ field: "soldAt", period: "week" }` | needed without [`byChoices`](#choices)                                  |
+| `total`                     | `"revenue"`, `{ fn: "avg", field: "revenue" }`     | the first total of the `grouping`                                       |
+| `sort`                      | `"group"`                                          | the largest first: [the order](#order)                                  |
+| `limit`                     | `5`                                                | 10 bars or 5 slices, then ["Others"](#others). At most 100, or 8 slices |
+| `type`                      | `"line"`, `"donut"`                                | columns for periods, bars for all else: [Which type](#types)            |
+| `trend`                     | `true`                                             | no [trend line](#trend)                                                 |
+| `label`                     | `"Where we sell"`                                  | the title says the total and the field                                  |
+| `byChoices`, `totalChoices` | `["soldAt", "country"]`                            | the user [chooses](#choices) nothing                                    |
+| `name`                      | `"main"`                                           | the choice is [not kept](#name)                                         |
 
 - A month that is a text, such as `2026-11`, takes a `period` too: [Months that are a text](#text-periods).
 - A field alone as `total` takes the total from its [annotation](./totals#marks), else the sum. For the number of rows write `{ fn: "count", field: "*" }`.
@@ -276,6 +278,132 @@ Stars, price classes or fiscal periods have an order of their own. `sort="group"
 - **With more values than `limit`, the last ones stay**, and the title says "only the last 10". There is no "Others".
 - The bar "empty" stands last.
 - A donut and a pie always begin with the largest value.
+
+## Let the user choose {#choices}
+
+"Revenue by month" answers one question. **Name the fields, and the user asks the next one in the same chart:** the title becomes a button with a small menu.
+
+```text
+Revenue by month ⌄
+┌──────────────────────┐
+│ BY                   │
+│ ✓ Sold at  Month     │
+│   Country            │
+│   Channel            │
+│ ──────────────────── │
+│ SHOWS                │
+│ ✓ Revenue            │
+│   Quantity           │
+└──────────────────────┘
+```
+
+::: vue
+
+```vue
+<!-- src/MainChart.vue -->
+<script setup lang="ts">
+import { AsChart, type ChartByChoice } from "@atscript/vue-table";
+
+const byChoices: ChartByChoice[] = [
+  { field: "soldAt", period: "month" },
+  "country",
+  { by: "channel", type: "donut" },
+];
+const totalChoices = ["revenue", "quantity"];
+</script>
+
+<template>
+  <AsChart name="main" :by-choices="byChoices" :total-choices="totalChoices" />
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/main-chart.tsx
+import { AsChart, type ChartByChoice } from "@atscript/react-table";
+
+const BY: ChartByChoice[] = [
+  { field: "soldAt", period: "month" },
+  "country",
+  { by: "channel", type: "donut" },
+];
+const TOTALS = ["revenue", "quantity"];
+
+export const MainChart = () => <AsChart name="main" byChoices={BY} totalChoices={TOTALS} />;
+```
+
+:::
+
+- **The chart starts with the first of each list**, or with `by` and `total` when you name them too. You can give one of the two lists alone.
+- **You decide what is in the menu.** Take the fields that answer a question about your business, five at most. Two periods of one timestamp are two entries: `{ field: "soldAt", period: "quarter" }`.
+- **`type`, `sort`, `limit` and `trend` of the chart count for each field they fit.** So `type="line"` draws the months as a line, and the countries as bars. A choice can have its own, as the donut above.
+- **The filters stay.** A user who clicks November and then chooses "Country" sees the countries of November. Back at the months, November is still marked, and a second click on it brings the filter of before back.
+- A field that [this user may not see](./hidden-fields) is not in the menu. With only one left, the title is plain text again.
+- A chart with `byChoices` always has the [full height](#size), so nothing below it moves. Only a donut or a pie needs more on a phone, where its legend is below.
+- Leave `label` out: it would stay the same with each choice.
+
+::: tip Tiles that choose the total
+With [KPI tiles](./kpis#choose) that say what the charts show, give the charts `byChoices` alone. The user would have two controls for one thing.
+:::
+
+### Keep the choice {#name}
+
+With a `name` the choice is in the [address](./url-state) of the page, `$chart.main=country`, and in [saved views](./presets#aspects). A reload, the Back button and a link to a colleague then show the same chart. Give each chart of a table a name of its own. Without a name the chart starts anew each time.
+
+- The address needs [your router](./url-state). While the chart is as at the start, there is nothing in it.
+- An address may name a field that you no longer offer, or that this user may not see. The chart then shows its start.
+
+### From your code {#held-choice}
+
+::: vue
+
+`v-model:by` and `v-model:total` hold the choice in your page. When your page writes another value, the chart shows that. It can also be a field that is not in the menu.
+
+```vue
+<!-- src/HeldChart.vue -->
+<script setup lang="ts">
+import { AsChart, type GroupingField } from "@atscript/vue-table";
+import { ref } from "vue";
+
+const by = ref<string | GroupingField>("country");
+</script>
+
+<template>
+  <button type="button" @click="by = 'channel'">Where do they buy?</button>
+  <AsChart v-model:by="by" :by-choices="['country', 'channel']" total="revenue" />
+</template>
+```
+
+:::
+
+::: react
+
+`by` with `onByChange`, and `total` with `onTotalChange`, hold the choice in your page. When your page sets another value, the chart shows that. It can also be a field that is not in the menu.
+
+```tsx
+// src/held-chart.tsx
+import { AsChart, type GroupingField } from "@atscript/react-table";
+import { useState } from "react";
+
+const BY = ["country", "channel"];
+
+export function HeldChart() {
+  const [by, setBy] = useState<string | GroupingField>("country");
+  return (
+    <>
+      <button type="button" onClick={() => setBy("channel")}>
+        Where do they buy?
+      </button>
+      <AsChart by={by} onByChange={setBy} byChoices={BY} total="revenue" />
+    </>
+  );
+}
+```
+
+:::
 
 ## The size {#size}
 
@@ -473,27 +601,27 @@ When no row matches, the chart says "No matching values". To say something else,
 
 ::: vue
 
-| Slot             | Replaces                                                             | Gets                                                                              |
-| ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
-| `#tools`         | nothing: your [controls](#tools) come into the head                  | nothing                                                                           |
-| `#empty`         | the text when nothing matches                                        | nothing                                                                           |
-| the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`                       |
+| Slot             | Replaces                                                             | Gets                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`, `byChoices`, `totalChoices`, `setBy()`, `setTotal()` |
+| `#tools`         | nothing: your [controls](#tools) come into the head                  | nothing                                                                                                                                 |
+| `#empty`         | the text when nothing matches                                        | nothing                                                                                                                                 |
+| the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`                                                                             |
 
 :::
 
 ::: react
 
-| Prop          | Replaces                                                             | Gets                                                                              |
-| ------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
-| `renderTools` | nothing: your [controls](#tools) come into the head                  | nothing                                                                           |
-| `renderEmpty` | the text when nothing matches                                        | nothing                                                                           |
-| `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`                       |
+| Prop          | Replaces                                                             | Gets                                                                                                                                    |
+| ------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`, `byChoices`, `totalChoices`, `setBy()`, `setTotal()` |
+| `renderTools` | nothing: your [controls](#tools) come into the head                  | nothing                                                                                                                                 |
+| `renderEmpty` | the text when nothing matches                                        | nothing                                                                                                                                 |
+| `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`                                                                             |
 
 :::
 
-With a head of your own there are no tools: the whole line is yours. A title of yours in the head needs the `id`: it names the chart for screen readers. With a [trend](#trend), write `trend.label` there too, in an element with `trendId` as its id: it describes the chart. `trend` is `undefined` when there is none. Write `moreText` beside the title: it is "only the last 12" when there are older months, else `undefined`.
+With a head of your own there are no tools: the whole line is yours. A title of yours in the head needs the `id`: it names the chart for screen readers. With a [trend](#trend), write `trend.label` there too, in an element with `trendId` as its id: it describes the chart. `trend` is `undefined` when there is none. Write `moreText` beside the title: it is "only the last 12" when there are older months, else `undefined`. With [choices](#choices) the menu is yours too: see [Choices of the user](./own-charts#choices).
 
 ## Limits {#limits}
 

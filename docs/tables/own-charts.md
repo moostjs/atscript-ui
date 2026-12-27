@@ -539,22 +539,88 @@ Put it inside `<AsTableRoot>` with a [`grouping`](./totals#grouping), like `<AsC
 
 **The rest of the chart:**
 
-| Member                          | What it is                                                                                                                                                                                                     |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`, `period`               | `"Revenue by week"`, `"week"`. The period can be longer than you asked for: [at most 60](./charts#periods)                                                                                                     |
-| `more`, `moreText`              | There are older months, or [values before the first one](./charts#sort): `true`, and "only the last 12" to write beside the title                                                                              |
-| `type`                          | How to draw it. It can be [another one than you asked for](./charts#types), so take this one                                                                                                                   |
-| `trend`                         | With the option `trend`: `{ from, to, perStep, label }`, the [straight line](./charts#trend) and its text. `undefined` when there is none                                                                      |
-| `whole`                         | All points together, with "Others": `{ value, label }`. `undefined` where they do not add up                                                                                                                   |
-| `ticks`, `zero`                 | The round numbers of the axis, `{ value, text, place }`. Places are in percent                                                                                                                                 |
-| `choose(point)`, `clear()`      | Sets the filter, or takes it back                                                                                                                                                                              |
-| `hasChoice`                     | Something is chosen, perhaps a value inside of "Others". Pale the points that are not                                                                                                                          |
-| `refs`, `ref`, `setRef()`       | The currencies or units, `{ value, text }`; the one that shows; another one. **The points have one currency at a time**. With [KPI tiles](./kpis#currencies) in the table `refs` is empty, and `ref` is theirs |
-| `loading`, `outdated`           | Numbers are on their way; the same, and old points are there meanwhile. `loading` is `true` in both cases, so ask `outdated` first                                                                             |
-| `error`, `refresh()`, `isEmpty` | It did not load; ask again; nothing matches                                                                                                                                                                    |
-| `hasNothing`                    | This user may not see the field or the total, or there is no total: leave out the chart                                                                                                                        |
+| Member                                               | What it is                                                                                                                                                                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `period`                                    | `"Revenue by week"`, `"week"`. The period can be longer than you asked for: [at most 60](./charts#periods)                                                                                                     |
+| `more`, `moreText`                                   | There are older months, or [values before the first one](./charts#sort): `true`, and "only the last 12" to write beside the title                                                                              |
+| `type`                                               | How to draw it. It can be [another one than you asked for](./charts#types), so take this one                                                                                                                   |
+| `trend`                                              | With the option `trend`: `{ from, to, perStep, label }`, the [straight line](./charts#trend) and its text. `undefined` when there is none                                                                      |
+| `whole`                                              | All points together, with "Others": `{ value, label }`. `undefined` where they do not add up                                                                                                                   |
+| `ticks`, `zero`                                      | The round numbers of the axis, `{ value, text, place }`. Places are in percent                                                                                                                                 |
+| `choose(point)`, `clear()`                           | Sets the filter, or takes it back                                                                                                                                                                              |
+| `hasChoice`                                          | Something is chosen, perhaps a value inside of "Others". Pale the points that are not                                                                                                                          |
+| `refs`, `ref`, `setRef()`                            | The currencies or units, `{ value, text }`; the one that shows; another one. **The points have one currency at a time**. With [KPI tiles](./kpis#currencies) in the table `refs` is empty, and `ref` is theirs |
+| `loading`, `outdated`                                | Numbers are on their way; the same, and old points are there meanwhile. `loading` is `true` in both cases, so ask `outdated` first                                                                             |
+| `error`, `refresh()`, `isEmpty`                      | It did not load; ask again; nothing matches                                                                                                                                                                    |
+| `hasNothing`                                         | This user may not see the field or the total, or there is no total: leave out the chart                                                                                                                        |
+| `byChoices`, `totalChoices`, `setBy()`, `setTotal()` | What the user can [choose](#choices), and the two functions for it                                                                                                                                             |
 
 The whole list is in the reference for [Vue](/api/vue-table-state#usetablechart) and [React](/api/react-table-state#usetablechart).
+
+### Choices of the user {#choices}
+
+With the options `byChoices` and `totalChoices` the user can [choose another field or total](./charts#choices). `useTableChart()` gives what your menu needs, without the fields this user may not see:
+
+::: vue
+
+```vue
+<!-- src/ChartBy.vue -->
+<script setup lang="ts">
+import { useTableChart } from "@atscript/vue-table";
+
+const { title, byChoices, setBy } = useTableChart({
+  name: "main",
+  byChoices: [{ field: "soldAt", period: "month" }, "country"],
+  total: "revenue",
+});
+</script>
+
+<template>
+  <h2>{{ title }}</h2>
+  <button
+    v-for="{ key, label, period, isChosen } of byChoices"
+    :key="key"
+    type="button"
+    :aria-pressed="isChosen"
+    @click="setBy(key)"
+  >
+    {{ label }} {{ period }}
+  </button>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/chart-by.tsx
+import { useTableChart, type ChartByChoice } from "@atscript/react-table";
+
+const BY: ChartByChoice[] = [{ field: "soldAt", period: "month" }, "country"];
+
+export function ChartBy() {
+  const { title, byChoices, setBy } = useTableChart({
+    name: "main",
+    byChoices: BY,
+    total: "revenue",
+  });
+  return (
+    <>
+      <h2>{title}</h2>
+      {byChoices.map(({ key, label, period, isChosen }) => (
+        <button key={key} type="button" aria-pressed={isChosen} onClick={() => setBy(key)}>
+          {label} {period}
+        </button>
+      ))}
+    </>
+  );
+}
+```
+
+:::
+
+`setBy()` and `setTotal()` take the `key` of a choice, and do nothing for any other. The options `onByChange` and `onTotalChange` tell your page of a choice; together with `by` or `total` your page [holds it](./charts#held-choice).
 
 ## The shapes of a line and a ring {#shapes}
 

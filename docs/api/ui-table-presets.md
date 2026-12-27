@@ -40,13 +40,22 @@ interface PresetSnapshot {
   itemsPerPage?: number;
   /** The groups and totals of a table with totals. */
   grouping?: TableGroupingInput;
+  /** What is chosen in charts, by their `name`: `{ main: { by: "country" } }`. */
+  charts?: TableCharts;
 }
 ```
 
 Each key is one part of a view. **A missing part and an empty one are different:** `{ filterOps: {} }` removes all filters, `{}` leaves them as they are.
 
 ```typescript
-type PresetAspect = "columns" | "filters" | "filterOps" | "sorters" | "itemsPerPage" | "grouping";
+type PresetAspect =
+  | "columns"
+  | "filters"
+  | "filterOps"
+  | "sorters"
+  | "itemsPerPage"
+  | "grouping"
+  | "charts";
 const PRESET_ASPECTS: readonly PresetAspect[];
 
 /** Which parts a view has. */
@@ -124,7 +133,13 @@ What a table with `persistDrafts` keeps in the browser.
 ```typescript
 /** A view without its conditions: they are never in a draft. */
 type PresetDraft = Omit<PresetSnapshot, "filterOps">;
-type DraftPersistedAspect = "columns" | "filters" | "sorters" | "itemsPerPage" | "grouping";
+type DraftPersistedAspect =
+  | "columns"
+  | "filters"
+  | "sorters"
+  | "itemsPerPage"
+  | "grouping"
+  | "charts";
 const DRAFT_PERSISTED_ASPECTS: readonly DraftPersistedAspect[];
 
 /** Only the parts in `availableAspects`. */
@@ -305,6 +320,8 @@ interface PresetCapabilities {
   /** How many views a user may have for one table. */
   presetLimit: number;
   userId: string;
+  /** What this server stores in a view. Missing on an older one: a table then sends no `charts`. */
+  aspects?: readonly PresetAspect[];
 }
 ```
 
@@ -337,6 +354,7 @@ interface PresetSnapshotWire {
   sorters?: PresetSorterEntry[];
   itemsPerPage?: number;
   grouping?: PresetGrouping;
+  charts?: PresetChartEntry[];
 }
 interface PresetColumnWidthEntry {
   field: string;
@@ -354,6 +372,12 @@ interface PresetGrouping {
   by: GroupingField[];
   totals?: GroupingTotal[];
   sort?: GroupingSort;
+}
+interface PresetChartEntry {
+  /** The `name` of the chart. */
+  name: string;
+  by?: string;
+  total?: string;
 }
 ```
 
