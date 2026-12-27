@@ -760,6 +760,25 @@ describe("a row renders alone", () => {
     expect(lines(wrapper)).toEqual(shown);
   });
 
+  it("turned round, the groups move and render nothing", async () => {
+    // As a template has it: the same function when the page around the table renders again.
+    const group = Object.assign(
+      vi.fn(({ text }: any) => [h("b", text)]),
+      { _n: true },
+    );
+    const { wrapper, state } = await setup(
+      { by: ["channel"], totals: [COUNT] },
+      { slots: { group } },
+    );
+    const before = lines(wrapper);
+    group.mockClear();
+    state.grouping.value = { ...state.grouping.value!, sort: { direction: "desc" } };
+    await settle();
+    expect(lines(wrapper)).toEqual(before.toReversed());
+    expect(group).not.toHaveBeenCalled();
+    await expectFresh(wrapper);
+  });
+
   it("the filter and the address of a group follow the table, also when no number changes", async () => {
     const props = { groupRows: { open: "page", href: "/orders" } };
     const rows = ({ text, filter, href }: any) => `${text} ${JSON.stringify(filter)} ${href}`;

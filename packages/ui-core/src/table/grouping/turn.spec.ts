@@ -233,8 +233,15 @@ describe("another direction of the sort", () => {
     sent.length = 0;
     pages.mockClear();
 
+    const rowsBefore = new Set(groups.rows.value);
     groups.sortBy("group", "desc");
+    // A view that reads them at once, as one of React does, sees no old numbers.
+    expect([groups.loading.value, groups.rows.value.every((row) => rowsBefore.has(row))]).toEqual([
+      false,
+      true,
+    ]);
     await nextTick();
+    expect(groups.rows.value.every((row) => rowsBefore.has(row))).toBe(true);
     const top = groups.rows.value.filter((row) => row.level === 0);
     expect(top.map((row) => row.kind === "group" && row.text)).toEqual(["web", "shop"]);
     expect(groups.rows.value).toHaveLength(closed);

@@ -366,7 +366,7 @@ export function createTableGroups(
   /** Whether the user waits for the numbers of a level. */
   function isOutdated(level: Level): boolean {
     if (!round || grouped.isHeld.value || isSilent(level)) return false;
-    return level.signature !== signatureOf(level.path.length);
+    return level.signature !== signatureOf(level.path.length) && !canTurn(level);
   }
 
   /** The level in a group, if it is the one the grouping has there. */
@@ -498,17 +498,20 @@ export function createTableGroups(
    * Where only the direction is another one and all groups are there, they are the answer of the
    * server the other way round: nothing is asked for.
    */
-  function turn(level: Level): void {
-    const depth = level.path.length;
+  function canTurn(level: Level): boolean {
     const { sort, direction } = plan.value!;
-    if (level.more || level.error) return;
-    if (level.signature !== signatureOf(depth, direction === "asc" ? "desc" : "asc")) return;
+    if (level.more || level.error) return false;
+    const before = signatureOf(level.path.length, direction === "asc" ? "desc" : "asc");
+    if (level.signature !== before) return false;
     // Sorted by the group in place of the total, in both directions.
-    if (needsLine(level.path) || level.unsettledFor === level.signature) return;
+    if (needsLine(level.path) || level.unsettledFor === level.signature) return false;
     const groups = level.groups.map(({ group }) => group);
-    if (!canReverse(state.tableDef.value!, groups, sort?.total)) return;
+    return canReverse(state.tableDef.value!, groups, sort?.total);
+  }
+  function turn(level: Level): void {
+    if (!canTurn(level)) return;
     level.groups.reverse();
-    level.signature = signatureOf(depth);
+    level.signature = signatureOf(level.path.length);
   }
 
   /** A refresh or a sort does not take back the "more" of the user; another filter does. */
