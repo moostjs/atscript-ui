@@ -3,7 +3,7 @@ import type { QuickView } from "./quick-view";
 import { closeSoon, stayOpen } from "./quick-view-name";
 
 /** Narrower than this it comes from below and covers the page. The styles say the same. */
-const NARROW = "(max-width: 639.9px)";
+export const NARROW = "(max-width: 639.9px)";
 /** From the name to the window, and from the window to the edge of the page, in px. */
 const GAP = 6;
 const EDGE = 8;

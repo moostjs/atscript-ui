@@ -65,6 +65,40 @@ export function OrdersPage() {
 
 The table loads the rows when nothing has changed for half a second, and starts at page 1.
 
+### Fold the bar to one line {#fold}
+
+On a phone four inputs fill the first screen. With `fold` they give way to one line that says what is on:
+
+::: vue
+
+```vue-html
+<AsFilters fold />
+```
+
+:::
+
+::: react
+
+```tsx
+import { AsFilters } from "@atscript/react-table";
+
+<AsFilters fold />;
+```
+
+:::
+
+> 2 filters · Country DE · Sold at this year
+
+The line is a button, before the inputs and as high as one. Below 640 px the bar starts folded, on a wider screen open. A user who opens or folds it keeps that until they leave the page; it is not in the address and not in a saved view. The bar never folds by itself.
+
+- **The line counts every filter of the user**, also one without an input, such as from a press on a chart. The open bar shows an input for it, for as long as it filters.
+- **The filters stand in the order they were set.** A new one comes last, so the first words of the line stay where they are.
+- **Not in it:** the search text, and the [conditions of your page](/tables/forced-scope).
+- **A text that is typed and not confirmed** is there again when the bar opens.
+- **The inputs then have an element around them**, with `display: contents`. They stand in your row as before, but a rule such as `.filters > *` no longer meets them.
+
+To decide in your page whether it is folded: `v-model:folded` in Vue, `folded` with `onFoldedChange` in React. For a line of your own markup: [`useFilterSummary()`](./own-filters#fold).
+
 ::: warning A hidden input still filters
 Which inputs are shown and which conditions are set are two things. A user who takes the field "Status" out of the bar keeps its condition. The same is true for `addFilterField()` and `removeFilterField()` in your code. To clear a condition, use `removeFieldFilter()` or `resetFilters()`.
 :::

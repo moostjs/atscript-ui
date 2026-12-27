@@ -9,11 +9,14 @@ import {
   createFilterBar,
   createFilterDialog,
   createFilterField,
+  createFilterFold,
   createFilterInput,
+  createFilterSummary,
   type FilterChip,
   type FilterDialogChip,
   type FilterDialogTab,
   type FilterPasteResult,
+  type FilterSummaryItem,
 } from "@atscript/ui-core/table";
 import {
   formatColumnValue,
@@ -38,6 +41,8 @@ export interface UseAsFilterBarOptions {
   fields?: string[] | undefined;
   /** Fields shown in the bar itself; default all. */
   maxVisible?: number | undefined;
+  /** Shows a field that filters the table and is none of them too, for as long as it does. */
+  withActive?: boolean | undefined;
 }
 
 export interface UseAsFilterBarReturn {
@@ -56,16 +61,84 @@ export function useAsFilterBar(
   table?: AsTableHandle,
 ): UseAsFilterBarReturn {
   const state = useCoreState("useAsFilterBar", table);
-  const { fields, maxVisible } = options;
+  const { fields, maxVisible, withActive = false } = options;
   const bar = useMemo(
-    () => createFilterBar(state, { fields: () => fields, maxVisible: () => maxVisible }),
-    [state, fields, maxVisible],
+    () =>
+      createFilterBar(state, {
+        fields: () => fields,
+        maxVisible: () => maxVisible,
+        withActive: () => withActive,
+      }),
+    [state, fields, maxVisible, withActive],
   );
   return {
     visible: useTracked(bar.visible),
     overflow: useTracked(bar.overflow),
     activeOverflowCount: useTracked(bar.activeOverflowCount),
     residualFilters: useTracked(state.residualFilters),
+  };
+}
+
+export interface UseFilterSummaryReturn {
+  /** One for each field, in the order they were set; custom filters last. */
+  items: FilterSummaryItem[];
+  count: number;
+  /** `2 filters`, or `No filters`; empty until the fields are known. */
+  text: string;
+  /** All in one line, for a screen reader: `2 filters: Country DE; Sold at this year`. */
+  label: string;
+}
+
+/**
+ * What filters the table, in words: what the line of `<AsFilters fold>` says, for markup of your own.
+ * Each filter has a `clear()`. The search text and `forceFilters` are not in it.
+ */
+export function useFilterSummary(table?: AsTableHandle): UseFilterSummaryReturn {
+  const state = useCoreState("useFilterSummary", table);
+  const summary = useMemo(() => createFilterSummary(state), [state]);
+  return {
+    items: useTracked(summary.items),
+    count: useTracked(summary.count),
+    text: useTracked(summary.text),
+    label: useTracked(summary.label),
+  };
+}
+
+export interface UseAsFilterFoldOptions {
+  /** Given: the page decides, and `toggle` only calls `onChange`. */
+  folded?: boolean | undefined;
+  onChange?: ((folded: boolean) => void) | undefined;
+}
+
+export interface UseAsFilterFoldReturn {
+  /** `"auto"` until the page runs in the browser: the styles decide by the width. */
+  fold: "folded" | "open" | "auto";
+  toggle: () => void;
+  /** For the button, which gets the focus of a field that is folded away. */
+  buttonRef: (element: HTMLElement | null) => void;
+  /** For the element around the fields. Hide it and keep it, so that a typed text stays. */
+  fieldsRef: (element: HTMLElement | null) => void;
+}
+
+/** Whether a filter bar is folded to one line, as in `<AsFilters fold>`: it starts folded below 640 px. */
+export function useAsFilterFold(options: UseAsFilterFoldOptions = {}): UseAsFilterFoldReturn {
+  const button = useElement();
+  const fields = useElement();
+  const unit = useUnit(
+    (live: UseAsFilterFoldOptions) =>
+      createFilterFold({
+        folded: () => live.folded,
+        onChange: (folded) => live.onChange?.(folded),
+        button: button.el,
+        fields: fields.el,
+      }),
+    options,
+  );
+  return {
+    fold: useTracked(unit.fold),
+    toggle: unit.toggle,
+    buttonRef: button.ref,
+    fieldsRef: fields.ref,
   };
 }
 

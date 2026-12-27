@@ -386,6 +386,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FILTER_SHOW_FILTERS`      | `Show filters`                                                  |
 | `UI_FILTER_HIDE_FILTERS`      | `Hide filters`                                                  |
 | `UI_FILTER_CUSTOM`            | `Custom filter`                                                 |
+| `UI_FILTER_COUNT_NONE`        | `No filters`                                                    |
+| `UI_FILTER_COUNT_ONE`         | `{count} filter`                                                |
+| `UI_FILTER_COUNT`             | `{count} filters`                                               |
 | `UI_FILTER_REMOVE_CUSTOM`     | `Remove custom filter`                                          |
 | `UI_FILTER_ONE_CURRENCY`      | `Filter by one currency first`                                  |
 | `UI_FILTER_VALUES_COUNT`      | `{count} values`                                                |

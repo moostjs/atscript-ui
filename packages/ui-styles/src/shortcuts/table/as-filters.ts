@@ -1,5 +1,5 @@
 import { defineShortcuts } from "vunor/theme";
-import { popperCapped, popupMinWidth } from "./_shared";
+import { focusRing, popperCapped, popupMinWidth } from "./_shared";
 
 /**
  * `<AsFilters>` — the inline filter-field row's overflow affordance.
@@ -25,6 +25,35 @@ export const asFiltersShortcuts = defineShortcuts({
   // right now" badge in the system) in the primary scope instead of error.
   "as-filters-overflow-badge":
     "scope-primary surface-700 inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-$xxs rounded-r0 text-callout as-digits font-600 leading-none shrink-0",
+
+  // `<AsFilters fold>`: one button as high as a field, in the row of the fields and before them.
+  // Folded it says what is on, and ends with "…" where there is no room; open it says how many there
+  // are. `data-fold` is "auto" until the page runs: then the width alone decides, here and below.
+  "as-filters-fold": {
+    "": "scope-neutral c8-chrome btn h-fingertip-m px-$s gap-$xs justify-start self-start min-w-0 max-w-full font-400 tracking-normal text-start",
+    "max-sm:": "basis-full",
+    // Beside its fields it keeps its words.
+    "sm:[&:not([data-fold=folded])]:": "shrink-0",
+    "focus-visible:": `scope-primary ${focusRing}`,
+  },
+  "as-filters-fold-icon": "text-[1.25em] text-current/65 shrink-0",
+  "as-filters-fold-text": "min-w-0 truncate max-sm:flex-1 [&>b]:font-600",
+  "as-filters-fold-words": {
+    "": "text-current/70",
+    "[[data-fold=open]_&]:": "hidden",
+    "sm:[[data-fold=auto]_&]:": "hidden",
+  },
+  "as-filters-fold-chevron": {
+    "": "text-[1em] text-current/65 shrink-0",
+    "[[data-fold=open]>&]:": "rotate-180",
+    "sm:[[data-fold=auto]>&]:": "rotate-180",
+  },
+  // Without a box, so that the fields stand in the row of the page as they do without `fold`.
+  "as-filters-fields": {
+    "": "contents",
+    "[&[data-fold=folded]]:": "hidden",
+    "max-sm:[&[data-fold=auto]]:": "hidden",
+  },
 
   // Vertical stack — the popover is narrow, so the fields go one per row
   // rather than trying to reproduce the toolbar's wrapping flow.

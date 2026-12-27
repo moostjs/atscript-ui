@@ -241,6 +241,8 @@ export {
 } from "./composables/use-as-filter-field";
 // The words of filter chips; `draft` ones read only known texts
 export { useConditionFormat } from "./composables/use-condition-format";
+export { useFilterSummary } from "./composables/use-filter-summary";
+export { type FilterSummary, type FilterSummaryItem } from "@atscript/ui-core/table";
 // The picker table over a binding's dictionary, for a custom filter or picker
 export {
   useValueHelpTable,

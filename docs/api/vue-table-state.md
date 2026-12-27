@@ -451,6 +451,34 @@ function useConditionFormat(
 
 The words for a chip. Call the functions while rendering: the text of a code may come later. With `{ draft: true }` it loads no texts of codes, for conditions that the user is still editing.
 
+### `useFilterSummary()` {#usefiltersummary}
+
+```typescript
+function useFilterSummary(): FilterSummary;
+
+interface FilterSummary {
+  items: ComputedRef<FilterSummaryItem[]>;
+  count: ComputedRef<number>;
+  /** `"2 filters"` */
+  text: ComputedRef<string>;
+  /** All in one line, for `aria-label`. */
+  label: ComputedRef<string>;
+}
+
+interface FilterSummaryItem {
+  /** `undefined` for a condition that no field can hold. */
+  path: string | undefined;
+  /** `"Country"` */
+  label: string;
+  /** `"DE, FR"`; empty for a custom filter. */
+  text: string;
+  /** Takes the filter away. */
+  clear: () => void;
+}
+```
+
+What filters the table, in words, one item for each field in the order they were set. It is the line of [`<AsFilters fold>`](/tables/filtering#fold), for [markup of your own](/tables/own-filters#fold). The search text and `forceFilters` are not in it.
+
 ### `TableValuePickers` {#value-pickers}
 
 `state.valuePickers`, for a filter of your own that offers the same values as ours.

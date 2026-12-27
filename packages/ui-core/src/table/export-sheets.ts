@@ -24,6 +24,7 @@ import type { XlsxColumn } from "@atscript/ui-table/xlsx";
 import { createConditionFormat } from "./condition-format";
 import { columnsWithRefs, isCurrencyOf, refColumn } from "./export-columns";
 import { groupingSourceOf } from "./grouping/rules";
+import { filtersOf } from "./filter-summary";
 import { createGroupingTexts } from "./grouping/texts";
 import type { ReactiveTableState } from "./types";
 
@@ -275,10 +276,7 @@ export function createFilterLines(state: ReactiveTableState, opts?: { draft?: bo
   const { t } = state.textOptions.value;
   const search = state.searchTerm.value;
   const residual = state.residualFilters.value;
-  const filters = Object.entries(state.filters.value).flatMap(([path, conditions]) => {
-    const column = state.allColumns.value.find((one) => one.path === path);
-    return column && conditions.length > 0 ? [{ column, conditions }] : [];
-  });
+  const filters = filtersOf(state);
   return {
     /** The dictionary texts of the codes among them. */
     async load(): Promise<void> {

@@ -432,6 +432,10 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_FILTER_SHOW_FILTERS: "Show filters",
   UI_FILTER_HIDE_FILTERS: "Hide filters",
   UI_FILTER_CUSTOM: "Custom filter",
+  // The line of a folded filter bar, before the filters themselves
+  UI_FILTER_COUNT_NONE: "No filters",
+  UI_FILTER_COUNT_ONE: "{count} filter",
+  UI_FILTER_COUNT: "{count} filters",
   UI_FILTER_REMOVE_CUSTOM: "Remove custom filter",
   // An amount in cents, whose digits are those of the currency of each row
   UI_FILTER_ONE_CURRENCY: "Filter by one currency first",

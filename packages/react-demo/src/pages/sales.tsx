@@ -152,7 +152,8 @@ function Sales() {
       </header>
       <div className="flex flex-col flex-1 gap-$m px-$l pb-$l min-w-0">
         <div className="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
-          <AsFilters />
+          {/* `/sales#fold`: the bar as one line. */}
+          <AsFilters fold={hash === "#fold"} />
         </div>
         <AsKpis
           tiles={TILES}

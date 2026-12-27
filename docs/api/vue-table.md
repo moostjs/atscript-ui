@@ -292,22 +292,25 @@ A user who may not see the field or the total gets no chart. `controls.chart` re
 
 The filter bar: one input for each filter field. It has no element of its own: other attributes go to every input.
 
-| Prop           | Default            | Meaning                                                             |
-| -------------- | ------------------ | ------------------------------------------------------------------- |
-| `filterFields` | those of the table | The columns to show                                                 |
-| `maxVisible`   | all                | How many stand in the bar. The others go behind a button            |
-| `overflow`     | `"popover"`        | `"none"` leaves the others out                                      |
-| `residual`     | `true`             | Shows the [conditions no field can hold](/tables/custom-conditions) |
-| `overflowOpen` | —                  | Whether the popover is open. With `v-model:overflow-open`           |
+| Prop           | Default            | Meaning                                                                          |
+| -------------- | ------------------ | -------------------------------------------------------------------------------- |
+| `filterFields` | those of the table | The columns to show                                                              |
+| `maxVisible`   | all                | How many stand in the bar. The others go behind a button                         |
+| `overflow`     | `"popover"`        | `"none"` leaves the others out                                                   |
+| `residual`     | `true`             | Shows the [conditions no field can hold](/tables/custom-conditions)              |
+| `overflowOpen` | —                  | Whether the popover is open. With `v-model:overflow-open`                        |
+| `fold`         | `false`            | The bar can be [folded to one line](/tables/filtering#fold), and is below 640 px |
+| `folded`       | by the width       | With `fold`: whether it is folded. With `v-model:folded`                         |
 
 | Event                                                     | When                                                                       |
 | --------------------------------------------------------- | -------------------------------------------------------------------------- |
 | `@overflow-open-auto-focus`, `@overflow-close-auto-focus` | The popover moves the focus. `event.preventDefault()` keeps it where it is |
 
-| Slot               | Gets                  | Is                         |
-| ------------------ | --------------------- | -------------------------- |
-| `overflow-trigger` | `activeCount`, `open` | The button                 |
-| `overflow`         | `columns`, `close()`  | The content of the popover |
+| Slot               | Gets                               | Is                                                                                                                    |
+| ------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `overflow-trigger` | `activeCount`, `open`              | The button                                                                                                            |
+| `overflow`         | `columns`, `close()`               | The content of the popover                                                                                            |
+| `fold-trigger`     | `text`, `count`, `items`, `folded` | What is in the button that folds the bar. `items` as in [`useFilterSummary()`](/api/vue-table-state#usefiltersummary) |
 
 Guides: [The filter bar](/tables/filtering#asfilters-—-the-filter-bar), [Fewer inputs in the bar](/tables/own-filters#overflow).
 

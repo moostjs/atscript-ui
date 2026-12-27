@@ -15,6 +15,7 @@ export {
   AsFilters,
   type AsFiltersOverflowState,
   type AsFiltersProps,
+  type AsFiltersFoldState,
   type AsFiltersTriggerState,
 } from "./components/as-filters";
 export { AsExportButton, type AsExportButtonProps } from "./components/as-export-button";
@@ -124,6 +125,7 @@ export type {
   FilterPasteResult,
   FilterDialogChip,
   FilterDialogTab,
+  FilterSummaryItem,
   AddableField,
   FnChoice,
   GroupingListRow,
