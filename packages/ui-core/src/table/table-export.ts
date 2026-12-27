@@ -143,7 +143,9 @@ export type ExportErrorCode =
   /** More rows than a sheet of Excel holds. */
   | "tooManyRows"
   /** The code that writes Excel files did not load: no connection, or a new version of the app. */
-  | "writerNotLoaded";
+  | "writerNotLoaded"
+  /** Groups alone, while the rows are searched and the server has no totals for that. */
+  | "noTotals";
 
 /** An export that did not take place. A request that failed rejects with its own error. */
 export class ExportError extends Error {

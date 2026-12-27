@@ -63,6 +63,7 @@ export interface ExportButton extends Unit {
 const ERRORS = {
   tooManyRows: "UI_EXPORT_TOO_MANY_ROWS",
   writerNotLoaded: "UI_EXPORT_WRITER_NOT_LOADED",
+  noTotals: "UI_GROUP_NO_SEARCH",
   other: "UI_EXPORT_FAILED",
 } as const;
 const MESSAGES = {

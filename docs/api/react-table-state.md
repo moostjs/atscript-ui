@@ -1631,7 +1631,7 @@ interface ExcelExport {
 class ExportError extends Error {
   readonly code: ExportErrorCode;
 }
-type ExportErrorCode = "tooManyRows" | "writerNotLoaded";
+type ExportErrorCode = "tooManyRows" | "writerNotLoaded" | "noTotals";
 
 /** The options that are data: what an app can keep, or let a user change. */
 interface ExportSettings {
@@ -1730,6 +1730,8 @@ interface UseAsExportDialogReturn {
   ways: readonly ExportOption<ExportWay>[];
   totals: boolean;
   hasTotals: boolean;
+  /** Why neither groups nor totals can be chosen now, in words; empty: they can. */
+  totalsNote: string;
   filters: boolean;
   columns: ExportDialogColumn[];
   /** `"4 of 6"` */

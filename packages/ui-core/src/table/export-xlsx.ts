@@ -14,7 +14,13 @@ import {
 } from "@atscript/ui-table";
 import { createXlsx, XLSX_MAX_ROWS, type XlsxSheet } from "@atscript/ui-table/xlsx";
 import type { AggregateQuery } from "@uniqu/core";
-import { createFilterLines, createSheets, filterHeader, MAX_SHEET_ROWS } from "./export-sheets";
+import {
+  createFilterLines,
+  createSheets,
+  filterHeader,
+  isWithoutTotals,
+  MAX_SHEET_ROWS,
+} from "./export-sheets";
 import { requestShareOf } from "./grouping/request-share";
 import { ExportError, type ExcelExport, type ExportResultBase } from "./table-export";
 import type { ReactiveTableState } from "./types";
@@ -61,10 +67,20 @@ const LEVELS_AT_ONCE = 6;
 export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel {
   const { content, signal } = opts;
   const { grouped } = state;
-  const hasRows = content !== "groups";
-  const hasGroups = content !== "rows";
   const def = state.tableDef.value;
+  const hasRows = content !== "groups";
+  /** The server would refuse them: the rows alone are written, and the file says so. */
+  const isSearched = isWithoutTotals(state);
+  if (isSearched && !hasRows) {
+    throw new ExportError(
+      "noTotals",
+      "The server has no totals while the rows are searched, so there are no groups to export.",
+    );
+  }
   const grouping = state.grouping.value;
+  // The user may have taken all levels away: then there are the totals alone.
+  const isUngrouped = hasRows && grouping?.by.length === 0;
+  const hasGroups = content !== "rows" && !isSearched && !isUngrouped;
   if (hasGroups && (!def || !grouping)) {
     throw new Error(
       "[atscript-ui] An export of the groups needs a table with a `grouping`, whose server totals the rows.",
@@ -111,7 +127,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
 
   // ── What comes from the database besides them ───────────────
 
-  const rowTotals = hasRows && opts.totals ? totalsBelow() : [];
+  const rowTotals = hasRows && opts.totals && !isSearched ? totalsBelow() : [];
   function totalsBelow(): GroupingTotal[] {
     const totals = rowsPart.totals();
     if (DEV && totals.length === 0) {
@@ -225,7 +241,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
     const sheet = book.sheet(t("UI_TABLE_GROUPS"), part.header, {
       // Sorting would tear the groups from those they stand in.
       filter: false,
-      levels: grouping!.by.length - 1,
+      levels: Math.max(0, grouping!.by.length - 1),
     });
     const visit = async (nodes: readonly GroupNode[]): Promise<void> => {
       for (const { group, children } of nodes) {
@@ -262,6 +278,9 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
         rowsSheet.endData();
         await writeRowTotals(rowsSheet);
         if (isCut) await rowsSheet.add([[], [cut]]);
+        if (isSearched && (opts.totals || content === "both")) {
+          await rowsSheet.add([[], [t("UI_GROUP_NO_SEARCH")]]);
+        }
       }
       const tree = await groupsLoad;
       const groupColumns = tree && (await writeGroups());

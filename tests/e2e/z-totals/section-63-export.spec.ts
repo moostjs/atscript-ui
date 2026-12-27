@@ -346,3 +346,25 @@ test("63.11 the code of the dialog is loaded with the first press; when that fai
   await expect(area.getByRole("alert")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("63.12 while the user searches a server without totals for that, the dialog says so and exports the rows", async ({
+  page,
+}) => {
+  await page.route(/\/api\/db\/tables\/sales\/meta/u, async (route) => {
+    const response = await route.fetch();
+    const json = { ...(await response.json()), aggregateSearch: false };
+    await route.fulfill({ response, json });
+  });
+  const sentence = "There are no totals while you search.";
+  await page.goto("/sales?$search=tea&$snapshot");
+  await expect(page.getByText(sentence).first()).toBeVisible();
+  await openDialog(page, "sales-export");
+  await expect(dialogOf(page).getByText(sentence)).toBeVisible();
+  await expect(choice(page, "Contents", "Rows")).toBeChecked();
+  await expect(choice(page, "Contents", "Both")).toBeDisabled();
+  await expect(dialogOf(page).getByRole("tab")).toHaveText(["sales", "Filters"]);
+  const { bytes } = await saveFrom(page);
+  const sheets = await sheetsOf(bytes);
+  expect([...sheets.keys()]).toEqual(["sales", "Filters"]);
+  expect(sheets.get("sales")!.some(({ cells }) => cells.includes("Total"))).toBe(false);
+});

@@ -19,6 +19,7 @@ The user sees how many rows there are and which filters are set, and can change:
 Below that stand the first rows of the file, as they will be written. They come from the rows and groups that the table has loaded, so the dialog asks the server for nothing.
 
 - **While it runs**, the dialog can be hidden. The button then shows how far it is, and opens it again.
+- **While the user searches**, a server may have [no totals](./export#search). Contents and totals can then not be chosen, and the dialog says why. They come back with the end of the search.
 - **The export goes on** if the user goes to another page of your app meanwhile, and the file comes when it is ready. If it fails by then, React calls `onError`, and in Vue the error goes to `app.config.errorHandler`. It ends when the browser tab is closed or loaded anew.
 - **An amount [in cents](./cells#numbers)** is always written in the main unit. The file name gets the date, and a CSV file the [mark](./export#csv) with which Excel reads "Müller" right.
 - **The code of the dialog** is loaded with the first press on the button.

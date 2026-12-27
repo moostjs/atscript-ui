@@ -261,6 +261,12 @@ On a table with [totals per group](./totals), `content: "groups"` writes the gro
 
 More than 2,000 groups are not loaded. The file then says so, and those of the first level come first. `maxGroups` changes the number; each group that has groups in it is a request.
 
+The file has the groups as the user has set them. If the user has taken all levels away, `"both"` writes the rows alone.
+
+### While the user searches {#search}
+
+Some servers, such as most OData services, can search rows, but not [total what a search finds](./kpis#search). While there is a search text, the export has the rows alone then, and says below them "There are no totals while you search." With `content: "groups"` there is nothing to write: `exportRows` rejects with an `ExportError` whose `code` is `"noTotals"`. The dialog says the same sentence and exports the rows.
+
 ### Filters {#filters}
 
 With `filters: true` the last sheet says what the user had set: the filters in words, the search, when it was exported, and how many rows there are. What your page sets itself with [`forceFilters`](./forced-scope) is not written.

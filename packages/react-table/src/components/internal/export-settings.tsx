@@ -89,7 +89,8 @@ function Settings({ dialog, error }: { dialog: UseAsExportDialogReturn; error: s
   const { t } = useAsLocale();
   const id = useId();
   const [showsColumns, setShowsColumns] = useState(false);
-  const { warning, hint, format, contents, ways, names, columns, set, setColumn } = dialog;
+  const { warning, hint, format, contents, totalsNote, ways, names, columns, set, setColumn } =
+    dialog;
   const isCsv = format === "csv";
   /** Enter on a choice exports; on a button it presses the button. */
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -140,7 +141,7 @@ function Settings({ dialog, error }: { dialog: UseAsExportDialogReturn; error: s
             label={t("UI_EXPORT_CONTENT")}
             options={contents}
             value={dialog.content}
-            disabled={isCsv}
+            disabled={!!totalsNote}
             onPick={(next) => set({ content: next })}
           />
         )}
@@ -160,8 +161,8 @@ function Settings({ dialog, error }: { dialog: UseAsExportDialogReturn; error: s
           <div className="as-export-dialog-ticks">
             {dialog.hasTotals && (
               <Tick
-                checked={dialog.totals && !isCsv}
-                disabled={isCsv}
+                checked={dialog.totals && !totalsNote}
+                disabled={!!totalsNote}
                 onChange={(isOn) => set({ totals: isOn })}
               >
                 {t("UI_EXPORT_TOTALS")}
@@ -174,7 +175,7 @@ function Settings({ dialog, error }: { dialog: UseAsExportDialogReturn; error: s
             >
               {t("UI_EXPORT_FILTERS")}
             </Tick>
-            {isCsv && <span className="as-export-dialog-note">{t("UI_EXPORT_ONLY_EXCEL")}</span>}
+            {totalsNote && <span className="as-export-dialog-note">{totalsNote}</span>}
           </div>
         </div>
         {columns.length > 0 && (

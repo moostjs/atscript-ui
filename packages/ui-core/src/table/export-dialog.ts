@@ -17,7 +17,13 @@ import { numberCell } from "@atscript/ui-table/typed-sheet";
 import { computed, ref, shallowRef, type ComputedRef, type Ref, type Unit } from "../reactivity";
 import type { ExportButton, ExportButtonRun } from "./export-button";
 import { askedColumns, formatterOf } from "./export-columns";
-import { createFilterLines, createSheets, filterHeader, MAX_SHEET_ROWS } from "./export-sheets";
+import {
+  createFilterLines,
+  createSheets,
+  filterHeader,
+  isWithoutTotals,
+  MAX_SHEET_ROWS,
+} from "./export-sheets";
 import { requestShareOf } from "./grouping/request-share";
 import { exportFileName, scalarOf, type ExportSettings } from "./table-export";
 import type { ReactiveTableState } from "./types";
@@ -109,6 +115,8 @@ export interface ExportDialog extends Unit {
   totals: ComputedRef<boolean>;
   /** Totals can be chosen: the server has some for these columns. */
   hasTotals: ComputedRef<boolean>;
+  /** Why neither groups nor totals are in the file now, in words; empty: they can be. */
+  totalsNote: ComputedRef<string>;
   filters: ComputedRef<boolean>;
   /** Empty when the groups alone are exported. */
   columns: ComputedRef<ExportDialogColumn[]>;
@@ -243,8 +251,10 @@ export function createExportDialog(
   const hasGroups = computed(
     () => state.grouping.value !== null && state.grouping.value.by.length > 0,
   );
+  /** The rows are searched, and the page has no totals then either. */
+  const isSearched = computed(() => isWithoutTotals(state));
   const content = computed(() =>
-    isExcel.value && hasGroups.value ? chosen.value.content : "rows",
+    isExcel.value && hasGroups.value && !isSearched.value ? chosen.value.content : "rows",
   );
   const hasRows = computed(() => content.value !== "groups");
   const asked = computed(() => askedColumns(state, options.value));
@@ -359,6 +369,7 @@ export function createExportDialog(
   });
   const rowsPart = computed(() => layout.value.rows(kept.value));
   const rowTotals = computed(() => rowsPart.value.totals());
+  const hasRowTotals = computed(() => chosen.value.totals && !isSearched.value);
 
   /** The total as it is on the page, else one for each currency of the loaded rows, without a number. */
   const allRows = computed<TotalsGroup>(() => {
@@ -446,7 +457,7 @@ export function createExportDialog(
     const out: ExportPreviewSheet[] = [];
     if (hasRows.value) {
       const { parts, totalLines } = rowsPart.value;
-      const withTotals = chosen.value.totals && rowTotals.value.length > 0;
+      const withTotals = hasRowTotals.value && rowTotals.value.length > 0;
       out.push(
         sheetOf(
           "rows",
@@ -521,6 +532,7 @@ export function createExportDialog(
     return {
       ...chosen.value,
       content: content.value,
+      totals: hasRowTotals.value,
       values: values.value,
       filename: fileName.value,
       ...(!isAll && { columns: kept.value.map(({ path }) => path) }),
@@ -578,6 +590,11 @@ export function createExportDialog(
     names,
     ways: computed(() => (hasRows.value && namedColumns.value.length > 0 ? nameWays.value : [])),
     totals: computed(() => chosen.value.totals),
+    totalsNote: computed(() => {
+      if (!isExcel.value) return t("UI_EXPORT_ONLY_EXCEL");
+      const isMissed = isSearched.value && (hasGroups.value || rowTotals.value.length > 0);
+      return isMissed ? t("UI_GROUP_NO_SEARCH") : "";
+    }),
     // The sheet with the groups has them in any case.
     hasTotals: computed(() => hasRows.value && rowTotals.value.length > 0),
     filters: computed(() => chosen.value.filters),

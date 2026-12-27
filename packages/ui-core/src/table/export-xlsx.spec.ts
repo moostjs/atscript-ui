@@ -348,6 +348,47 @@ describe("the groups", () => {
     expect(done).toEqual([[120, 120]]);
   });
 
+  it("are those that the user has set now", async () => {
+    const { run, state } = await setup(grouping);
+    const { totals } = state.grouping.value!;
+    state.grouping.value = {
+      by: [{ field: "channel" }],
+      totals: [{ fn: "avg", field: "score" }, ROWS],
+      sort: { total: ROWS, direction: "desc" },
+    };
+    const [head, ...lines] = cells((await run({ content: "both" })).sheet("Groups"));
+    expect(head).toEqual(["Channel", "Score Average", "Rows"]);
+    const counts = lines.slice(0, -1).map((line) => numberOf(line[2]));
+    expect(counts).toEqual(counts.toSorted((a, b) => b - a));
+    expect(lines.at(-1)).toMatchObject({ 0: "Total", 2: "120|0" });
+
+    state.grouping.value = { by: [], totals };
+    expect([...(await run({ content: "both" })).sheets.keys()]).toEqual(["export"]);
+    const alone = cells((await run({ content: "groups" })).sheet("Groups"));
+    expect(alone[0]).toEqual(["Currency", "Revenue", "Rows"]);
+    expect(alone.slice(1).map(([currency]) => currency)).toEqual([null, "EUR", "JPY", "USD"]);
+  });
+
+  // WHY: many OData services answer a search with totals with a 400, and the whole export failed.
+  it("a server without totals for a search: the rows alone, and the file says why", async () => {
+    const def = { ...sales.def, totals: { ...sales.def.totals!, search: false as const } };
+    const { run, state, sent, exportRows } = await setup(grouping, { def });
+    state.searchTerm.value = "DE";
+    sent.length = 0;
+    const { sheets, sheet } = await run({ content: "both", totals: true, columns: ["revenue"] });
+    expect([...sheets.keys()]).toEqual(["export"]);
+    expect(cells(sheet("export")).slice(-2)).toEqual([
+      [],
+      ["There are no totals while you search."],
+    ]);
+    await expect(exportRows({ format: "xlsx", content: "groups" })).rejects.toMatchObject({
+      code: "noTotals",
+    });
+    expect(sent).toEqual([]);
+    state.searchTerm.value = "";
+    expect([...(await run({ content: "groups" })).sheets.keys()]).toEqual(["Groups"]);
+  });
+
   it("needs a grouping, and Excel", async () => {
     const { run, exportRows } = await setup(null);
     await expect(run({ content: "both" })).rejects.toThrow("needs a table with a `grouping`");

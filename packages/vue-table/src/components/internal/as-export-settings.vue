@@ -28,6 +28,7 @@ const {
   ways,
   totals,
   hasTotals,
+  totalsNote,
   filters,
   columns,
   columnsText,
@@ -110,7 +111,7 @@ const wayIn = (event: Event) => (event.target as HTMLSelectElement).value as Exp
         :label="t('UI_EXPORT_CONTENT')"
         :options="contents"
         :value="content"
-        :disabled="format === 'csv'"
+        :disabled="!!totalsNote"
         @pick="set({ content: $event })"
       />
       <AsExportChoice
@@ -127,8 +128,8 @@ const wayIn = (event: Event) => (event.target as HTMLSelectElement).value as Exp
           <label v-if="hasTotals" class="as-export-dialog-tick">
             <input
               type="checkbox"
-              :checked="totals && format === 'xlsx'"
-              :disabled="format === 'csv'"
+              :checked="totals && !totalsNote"
+              :disabled="!!totalsNote"
               @change="set({ totals: isChecked($event) })"
             />
             <span>{{ t("UI_EXPORT_TOTALS") }}</span>
@@ -142,9 +143,7 @@ const wayIn = (event: Event) => (event.target as HTMLSelectElement).value as Exp
             />
             <span>{{ t("UI_EXPORT_FILTERS") }}</span>
           </label>
-          <span v-if="format === 'csv'" class="as-export-dialog-note">{{
-            t("UI_EXPORT_ONLY_EXCEL")
-          }}</span>
+          <span v-if="totalsNote" class="as-export-dialog-note">{{ totalsNote }}</span>
         </div>
       </div>
       <div v-if="columns.length > 0" class="as-export-dialog-row">

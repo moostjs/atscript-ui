@@ -1,4 +1,4 @@
-import { str, type ColumnDef } from "@atscript/ui";
+import { str, type ColumnDef, type TableDef } from "@atscript/ui";
 import type { TableGroupingInput } from "@atscript/ui-table";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readSheets } from "../../../ui-table/src/__tests__/xlsx-reader";
@@ -355,8 +355,8 @@ describe("a table with groups", () => {
       { fn: "count", field: "*" },
     ],
   };
-  async function setup() {
-    const table = await startSales(sales, { grouping });
+  async function setup(def?: TableDef) {
+    const table = await startSales(sales, { grouping, def });
     await table.load();
     const { state } = table;
     state.fetchPage = async (query, page, size) => {
@@ -444,6 +444,31 @@ describe("a table with groups", () => {
     expect(own).toEqual(lines.map((line) => line.slice(0, 2)));
     expect(str(inFile[lines.length]!.cells[1] ?? "")).not.toBe("");
     stop();
+  });
+
+  it("offers neither groups nor totals while the server has none for the search", async () => {
+    const { state } = await setup({
+      ...sales.def,
+      totals: { ...sales.def.totals!, search: false },
+    });
+    const { set, content, contents, totals, totalsNote, sheets, run, exported } = open(state, {
+      ...given,
+      content: "both",
+    });
+    expect(totalsNote.value).toBe("");
+    state.searchTerm.value = "DE";
+    expect(totalsNote.value).toBe("There are no totals while you search.");
+    expect([contents.value.length, content.value, totals.value]).toEqual([3, "rows", true]);
+    expect(sheets.value.map(({ key, totals: lines }) => [key, lines.length])).toEqual([
+      ["rows", 0],
+    ]);
+    run();
+    expect(exported()).toMatchObject({ content: "rows", totals: false });
+    // The choice comes back with the totals.
+    state.searchTerm.value = "";
+    expect([totalsNote.value, content.value]).toEqual(["", "both"]);
+    set({ format: "csv" });
+    expect(totalsNote.value).toBe("only in Excel");
   });
 
   it("the names of the groups alone are written as the app says", async () => {
