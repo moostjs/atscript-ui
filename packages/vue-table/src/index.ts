@@ -181,6 +181,8 @@ export type {
   GroupRowsPage,
   GroupRowsSetting,
   GroupRowsTarget,
+  LinkClick,
+  LinkOfGroup,
   Kpi,
   KpiChange,
   KpiJudged,
@@ -198,6 +200,11 @@ export type {
   PeriodChoice,
   TableGroupsOptions,
   TableChartOptions,
+  AllRowsRow,
+  RowFact,
+  SingleRow,
+  SingleRowsOptions,
+  TableGroupsOrSingleRow,
   TableGroupsRow,
   TableKpisOptions,
   TableTotalsOptions,
@@ -258,6 +265,7 @@ export type {
   SelectionQuery,
   UnsupportedFilter,
   UnsupportedFilterReason,
+  UrlQueryStateLike,
   UrlQuerySync,
 } from "@atscript/ui-table";
 export { ExportAbortError } from "@atscript/ui-table";

@@ -1,5 +1,6 @@
 import type { RowActionsConfig } from "@atscript/ui-table";
 import type { TableActionsOptions } from "./table-state";
+import type { MainActionRegistry } from "./main-action-registry";
 import type { MainActionRequest, ReactiveTableState } from "./types";
 
 /**
@@ -10,6 +11,8 @@ export interface RowsHost {
   /** The app listens for the main action of a row. */
   hasMainActionListener: () => boolean;
   tellMainAction: (request: MainActionRequest) => void;
+  /** Of a row that this table shows below its group. */
+  runMainAction: MainActionRegistry["runMainAction"];
   rowActions: () => RowActionsConfig | undefined;
   refreshOnAction: () => boolean;
   /** An action has changed rows: the totals and the rows of this table are old, too. */

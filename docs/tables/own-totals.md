@@ -417,6 +417,39 @@ const Cells = ({ cells }: { cells: TotalCell[] }) =>
 - **For a menu at the head**, `sortBy(head.total, "desc")` sorts in one direction, and `head.direction` says which one is on. `head` is also a row of the [list of totals](#own-list): give its `id` to the functions there, to change the function, move the column or remove it. Take `head.id` as the key too: it stays when the function changes, and `head.key` does not.
 - `openAll()`, `closeAll()`, `pageSize` and all others are in the reference for [Vue](/api/vue-table-state#usetablegroups) and [React](/api/react-table-state#usetablegroups).
 
+### Single rows below a group {#single-rows}
+
+With `singleRows` the groups of the last level open too, and `rows` has the first rows of each. The other groups stay as they are:
+
+::: vue
+
+```ts
+import { useTableGroups } from "@atscript/vue-table";
+
+const { rows, toggle, openRow, linkOf } = useTableGroups({ singleRows: { limit: 5 } });
+```
+
+:::
+
+::: react
+
+```tsx
+import { useTableGroups } from "@atscript/react-table";
+
+export function useSales() {
+  return useTableGroups({ singleRows: { limit: 5 } });
+}
+```
+
+:::
+
+There are two more kinds of rows then:
+
+- **`"row"`** is a single row: `facts` are its texts (`label`, `text`), `cells` its own numbers in the order of `totals`, `row` the data. Give `openRow(row, event)` the click on it and the double click: it does what the table does with the [main action](./row-actions#row-level-default-action) of a row. `opens` is `"link"` when `href` has an address for an `<a>`, `"action"` for a button, and `undefined` when nothing would happen.
+- **`"rows"`** stands below them when there are more: `shown` and `count`, for "All 132 rows". `count` is `undefined` when the server does not tell it. With `shown: 0` the group has no rows any more.
+
+A row `"failed"` with `of: "rows"` is about them, and `loadMore(row)` asks again. `fields` names other columns for `facts`. `singleRows: null` turns all this off again.
+
 ### Choose the groups {#choose}
 
 `useAsGroupingBar()` is the bar above our table without its elements. This one shows the groups as chips. The mouse can drag them, and a button takes one away or adds one:
@@ -775,7 +808,7 @@ export const SalesTable = () => (
 
 ## The rows of a group {#group-rows}
 
-A group of the last level opens a dialog with its rows, or [a page of yours](./totals#rows-page). To show them in another place, turn the dialog off and listen:
+A group of the last level opens a dialog with its rows, or shows them [below it](./totals#rows-inside) or on [a page of yours](./totals#rows-page). To show them in another place, turn the dialog off and listen:
 
 ::: vue
 

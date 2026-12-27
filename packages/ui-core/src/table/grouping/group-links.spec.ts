@@ -10,7 +10,7 @@ import {
   type SalesTableOptions,
 } from "../../__tests__/sales-helpers";
 import type { GroupLink } from "./group-links";
-import { groupWayOf, type GroupRowsSetting } from "./group-ways";
+import { allRowsWayOf, groupWayOf, singleRowsOf, type GroupRowsSetting } from "./group-ways";
 import { createTableGroups, type GroupRow } from "./groups";
 
 const rows = saleRows();
@@ -27,8 +27,12 @@ afterEach(() => {
 const COUNT = { fn: "count" as const, field: "*" };
 const eq = (value: string): FilterCondition[] => [{ type: "eq", value: [value] }];
 
-async function setup(by: TableGroupingInput["by"], opts: SalesTableOptions = {}) {
-  const table = await startSales(sales, { ...opts, grouping: { by, totals: [COUNT] } });
+async function setup(
+  by: TableGroupingInput["by"],
+  opts: SalesTableOptions = {},
+  of: Sales = sales,
+) {
+  const table = await startSales(of, { ...opts, grouping: { by, totals: [COUNT] } });
   const groups = createTableGroups(table.state, () => ({ pageSize: 100 }));
   stops.push(groups.start(), table.stop);
   await table.load();
@@ -39,19 +43,30 @@ async function setup(by: TableGroupingInput["by"], opts: SalesTableOptions = {})
   return { ...table, groups, last };
 }
 
-/** The rows the table of the page with this address shows. */
-async function rowsAt(href: string, query: SalesTableOptions["query"] = {}) {
-  const page = await startSales(sales, { grouping: null, query });
-  stops.push(page.stop);
-  await page.load();
-  page.state.applyUrlQuery(href.slice(href.indexOf("?") + 1).replace(/#.*$/u, ""));
-  await settle();
-  const { filter, search } = createTableGroups(page.state, () => ({})).filterOf();
-  const ids = (await sales.find(filter ?? ({} as FilterExpr))).map((row) => row.id as number);
-  return { ids: ids.toSorted((a, b) => a - b), search, state: page.state };
+/** The table of a page, which shows the rows of any address. */
+async function openPage(of: Sales = sales, query: SalesTableOptions["query"] = {}) {
+  const { state, stop, load } = await startSales(of, { grouping: null, query });
+  stops.push(stop);
+  await load();
+  const read = createTableGroups(state, () => ({}));
+  const goTo = async (href: string) => {
+    state.applyUrlQuery(href.slice(href.indexOf("?") + 1).replace(/#.*$/u, ""));
+    await settle();
+    return read.filterOf();
+  };
+  return {
+    state,
+    goTo,
+    idsAt: async (href: string) => idsOf((await goTo(href)).filter ?? ({} as FilterExpr), of),
+  };
 }
-const idsOf = async (filter: FilterExpr) =>
-  (await sales.find(filter)).map((row) => row.id as number).toSorted((a, b) => a - b);
+async function rowsAt(href: string, query?: SalesTableOptions["query"]) {
+  const { state, goTo } = await openPage(sales, query);
+  const { filter, search } = await goTo(href);
+  return { ids: await idsOf(filter ?? ({} as FilterExpr)), search, state };
+}
+const idsOf = async (filter: FilterExpr, of: Sales = sales) =>
+  (await of.find(filter)).map((row) => row.id as number).toSorted((a, b) => a - b);
 
 describe("the page of a group", () => {
   const ways: [string, TableGroupingInput["by"], string[]][] = [
@@ -82,6 +97,55 @@ describe("the page of a group", () => {
     // The rows without a time also are those that have none a period can be made of.
     expect([...new Set(missing)]).toEqual(without);
   });
+
+  // Both change the clock; the second one is half an hour beside the others.
+  const zones = {
+    "Europe/Amsterdam": ["2026-03-29T01:00:00Z", "2026-10-25T01:00:00Z"],
+    "Australia/Adelaide": ["2026-04-04T16:30:00Z", "2026-10-03T16:30:00Z"],
+  };
+  const units = ["hour", "day", "week", "month", "quarter", "year"] as const;
+  const cases = Object.keys(zones).flatMap((zone) => units.map((unit) => [zone, unit] as const));
+  it.each(cases)(
+    "has exactly its rows in %s, by %s, also where the clock changes",
+    async (...of) => {
+      const [timeZone, period] = of;
+      const HALF_HOUR = 30 * 60_000;
+      // A week of half hours around each change, and both ends of a year.
+      const times = zones[timeZone as keyof typeof zones].flatMap((change) =>
+        Array.from({ length: 96 }, (_, i) => Date.parse(change) + (i - 48) * HALF_HOUR),
+      );
+      for (let i = -48; i < 48; i++) times.push(Date.UTC(2027, 0, 1) + i * HALF_HOUR);
+      // The last moment of an hour, too.
+      const at = times.flatMap((time) => [time, time + HALF_HOUR - 1]);
+      const own = await openSales(
+        at.map((soldAt, i) => ({ ...rows[0]!, id: i + 1, soldAt })),
+        units,
+      );
+      const query = { timeZone };
+      const { groups, last } = await setup([{ field: "soldAt", period }], { query }, own);
+      const page = await openPage(own, query);
+      // More hours than a level loads at once.
+      for (let more; (more = groups.rows.value.find((row) => row.kind === "more"));) {
+        await groups.loadMore(more);
+      }
+      let found = 0;
+      const without: unknown[] = [];
+      for (const row of last()) {
+        const ids = await idsOf(groups.filterOf(row).filter!, own);
+        found += ids.length;
+        const link = groups.linkOf(row, { href: "/orders" });
+        if (link) expect([row.text, await page.idsAt(link.href)]).toEqual([row.text, ids]);
+        else without.push(row.value);
+      }
+      expect(found).toBe(at.length);
+      // The hour that comes twice has no words, and nothing else has none.
+      const twice = {
+        "Europe/Amsterdam": "2026-10-25T02:00",
+        "Australia/Adelaide": "2026-04-05T02:00",
+      };
+      expect(without).toEqual(period === "hour" ? [twice[timeZone as keyof typeof twice]] : []);
+    },
+  );
 
   it("says the filters, the search and the order of the rows, and what of a period they leave", async () => {
     const { state, groups, last } = await setup([{ field: "soldAt", period: "month" }]);
@@ -178,8 +242,12 @@ describe("the address", () => {
     const link = groups.linkOf(last()[0]!, { href: "/orders" })!;
     vi.spyOn(state.grouped, "goTo").mockImplementation(navigate);
     const click = (over: Partial<MouseEvent> = {}) => ({
-      ...{ defaultPrevented: false, button: 0 },
-      ...{ metaKey: false, ctrlKey: false, shiftKey: false, altKey: false },
+      defaultPrevented: false,
+      button: 0,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
       preventDefault: vi.fn(),
       ...over,
     });
@@ -232,5 +300,24 @@ describe("where a group leads", () => {
     expect(way(null).opens).toBeUndefined();
     expect(way(null, { hasListener: true }).opens).toBe("app");
     expect(way("dialog", { hasDialog: false, hasListener: true }).opens).toBe("app");
+  });
+
+  it("below it, and from there to the page or into the dialog", () => {
+    expect(way("inside").opens).toBe("inside");
+    expect(singleRowsOf("inside")).toEqual({ limit: undefined, fields: undefined });
+    expect(singleRowsOf({ open: "inside", limit: 3, href: "/x" })).toEqual({ limit: 3 });
+    expect(singleRowsOf(undefined)).toBeNull();
+    expect(singleRowsOf(null)).toBeNull();
+    const all = (setting: GroupRowsSetting, { hasPage = true, hasDialog = true } = {}) =>
+      allRowsWayOf(row, {
+        setting,
+        linkOf: () => (hasPage ? link : undefined),
+        hasDialog,
+        hasListener: false,
+      }).opens;
+    expect(all("inside")).toBe("dialog");
+    expect(all("inside", { hasDialog: false })).toBeUndefined();
+    expect(all({ open: "inside", href: "/x" })).toBe("page");
+    expect(all({ open: "inside", href: "/x" }, { hasPage: false })).toBe("dialog");
   });
 });

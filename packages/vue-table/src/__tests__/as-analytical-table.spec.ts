@@ -570,6 +570,114 @@ describe("a page with the rows of a group", () => {
   });
 });
 
+describe("the rows of a group below it", () => {
+  const inside = { groupRows: "inside" };
+  const byChannel = { by: ["channel"], totals: [REVENUE, COUNT] };
+  const singles = (wrapper: VueWrapper) => wrapper.findAll("tr.as-group-row-line th");
+  const facts = (wrapper: VueWrapper, at: number) =>
+    singles(wrapper)
+      [at]!.findAll(".as-group-row-fact")
+      .map((fact) => fact.text());
+  const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
+  const status = (wrapper: VueWrapper) => wrapper.get("[role=status]").text();
+
+  it("the first five, each number under its total; the rest in the dialog, which gives the focus back", async () => {
+    const onOpenRows = vi.fn();
+    const { wrapper } = await setup(byChannel, { props: { ...inside, onOpenRows } });
+    const web = () => button(wrapper.element, "web");
+    expect(web().getAttribute("aria-expanded")).toBe("false");
+    await press(wrapper.element, "web");
+    expect(web().getAttribute("aria-expanded")).toBe("true");
+    const total = count((row) => row.channel === "web");
+    expect(status(wrapper)).toBe(`web: 5 of ${total} rows`);
+    expect(singles(wrapper)).toHaveLength(5);
+    expect(facts(wrapper, 0)).toEqual(["Id: 2", "Country: FR", "Is Paid: Yes", "Customer Id: 7"]);
+    // The labels are written once, and not read twice.
+    expect(wrapper.findAll(".as-group-row-labels")).toHaveLength(1);
+    expect(wrapper.get(".as-group-row-labels").attributes("aria-hidden")).toBe("true");
+    const cells = wrapper.get("tr.as-group-row-line").findAll("td");
+    expect(cells.map((cell) => cell.text())).toEqual(["$9.25", ""]);
+    // Nothing opens a row here: no key stops at one.
+    expect(wrapper.find(".as-group-row a, .as-group-row button").exists()).toBe(false);
+    expect(onOpenRows).not.toHaveBeenCalled();
+
+    const all = button(wrapper.element, `All ${total} rows, web`);
+    expect(all.getAttribute("aria-haspopup")).toBe("dialog");
+    all.focus();
+    all.click();
+    await settle();
+    expect(onOpenRows).toHaveBeenCalledTimes(1);
+    expect(trimmed(dialog()!.querySelector("p")!)).toBe(`${total} rows`);
+    dialog()!.querySelector<HTMLElement>(".as-group-rows-dialog-close")!.click();
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(document.activeElement).toBe(all);
+    await press(wrapper.element, "web");
+    expect(singles(wrapper)).toHaveLength(0);
+  });
+
+  it("'All rows' is a link to the page with `href`, and a text where nothing opens them", async () => {
+    const root = { controls: { groupRowsDialog: null } };
+    const { wrapper } = await setup(byChannel, {
+      root,
+      props: { groupRows: { open: "inside", href: "/orders", limit: 2, fields: ["branch"] } },
+    });
+    await press(wrapper.element, "shop");
+    expect([singles(wrapper).length, facts(wrapper, 1)]).toEqual([2, ["Branch: Jena"]]);
+    const link = wrapper.get<HTMLAnchorElement>("a.as-analytical-table-note-btn");
+    expect(link.text()).toBe("All 40 rows, shop");
+    expect(link.attributes("href")).toMatch(/^\/orders\?channel=shop&/);
+    wrapper.unmount();
+
+    const plain = await setup(byChannel, { root, props: inside });
+    await press(plain.wrapper.element, "shop");
+    expect(plain.wrapper.find("a.as-analytical-table-note-btn").exists()).toBe(false);
+    expect(lines(plain.wrapper).at(-1)).toMatch(/^web/);
+    expect(lines(plain.wrapper)).toContain("The first 5 of 40 rows");
+  });
+
+  it("the first text opens a row, and so does a double click", async () => {
+    const onMainAction = vi.fn();
+    const { wrapper } = await setup(byChannel, { root: { onMainAction }, props: inside });
+    await press(wrapper.element, "web");
+    const name = wrapper.get<HTMLElement>(".as-group-row button");
+    expect(name.text()).toBe("Id: 2");
+    await name.trigger("click");
+    await name.trigger("dblclick");
+    expect(onMainAction).toHaveBeenCalledTimes(1);
+    expect(onMainAction.mock.calls[0]!.slice(0, 2)).toEqual([
+      expect.objectContaining({ id: 2 }),
+      0,
+    ]);
+    await wrapper.findAll("tr.as-group-row-line td")[2]!.trigger("dblclick");
+    expect(onMainAction.mock.calls[1]!.slice(0, 2)).toEqual([
+      expect.objectContaining({ id: 3 }),
+      1,
+    ]);
+  });
+
+  it("rows that could not be loaded: a line says so, and asks again", async () => {
+    const { wrapper } = await setup(byChannel, { props: inside });
+    const read = sales.pages.getMockImplementation()!;
+    sales.pages.mockRejectedValueOnce(new Error("down"));
+    await press(wrapper.element, "web");
+    expect(wrapper.get("[role=alert]").text()).toContain("These rows could not be loaded.");
+    sales.pages.mockImplementation(read);
+    await press(wrapper.element, "Try again");
+    expect(singles(wrapper)).toHaveLength(5);
+    expect(focused()).toBe("web");
+  });
+
+  it("the slot `rows` has the name, and its `open()` opens them there", async () => {
+    const { wrapper } = await setup(byChannel, {
+      props: inside,
+      slots: { rows: ({ text, open }: any) => h("button", { onClick: open }, `my ${text}`) },
+    });
+    await press(wrapper.element, "my web");
+    expect(singles(wrapper)).toHaveLength(5);
+  });
+});
+
 describe("the slots", () => {
   it("group, total, rows and empty", async () => {
     const { wrapper } = await setup(byCountry, {

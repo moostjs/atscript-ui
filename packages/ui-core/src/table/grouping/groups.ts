@@ -22,6 +22,12 @@ import { groupingListsOf } from "./lists";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, pageSizeOf, type Round } from "./rounds";
 import { createSearchNote, type SearchNotePart } from "./search-note";
+import {
+  createSingleRows,
+  type AllRowsRow,
+  type SingleRow,
+  type SingleRowsOptions,
+} from "./single-rows";
 import { createGroupingTexts, type TotalCell } from "./texts";
 import type { TotalRow } from "./total-list";
 import { createTotalsPart } from "./totals";
@@ -29,6 +35,11 @@ import { createTotalsPart } from "./totals";
 export interface TableGroupsOptions {
   /** Groups a level loads at once: 50 by default, 100 at most. */
   pageSize?: number;
+  /**
+   * The groups of the last level open too, and have single rows below them: `rows` then also has
+   * those of `kind` `"row"` and `"rows"`. `null`: they do not, as by default.
+   */
+  singleRows?: SingleRowsOptions | null;
 }
 
 /** A group and its totals. */
@@ -51,10 +62,13 @@ export interface GroupRow {
   pathText: string;
   /** In the order of `totals`. */
   cells: TotalCell[];
-  /** There is a level below it; without one its rows can be opened (`filterOf`). */
+  /**
+   * There is a level below it, or its rows with `singleRows`; without either its rows can be shown
+   * elsewhere (`filterOf`, `linkOf`).
+   */
   canOpen: boolean;
   open: boolean;
-  /** It is open, and the groups in it are on their way. */
+  /** It is open, and what is in it is on its way. */
   loading: boolean;
   /** Its numbers are from before the last change; the new ones are on their way. */
   outdated: boolean;
@@ -82,10 +96,15 @@ export interface MoreGroupsRow extends NoteRow {
 /** The groups that belong here could not be loaded: `loadMore` asks again. */
 export interface FailedGroupsRow extends NoteRow {
   kind: "failed";
+  /** `"rows"`: it is about the single rows of its group (`singleRows`). */
+  of: "groups" | "rows";
   error: Error;
 }
 
 export type TableGroupsRow = GroupRow | MoreGroupsRow | FailedGroupsRow;
+
+/** What `rows` has with `singleRows`. */
+export type TableGroupsOrSingleRow = TableGroupsRow | SingleRow | AllRowsRow;
 
 /** The header of a total, with what its menu has. */
 export interface TotalHeader extends TotalRow {
@@ -101,9 +120,10 @@ export interface TotalHeader extends TotalRow {
  * The groups of a table with totals (`state.grouping`): a level loads when its group is opened. The
  * levels, the totals and the sort are changed through the model alone.
  */
-export interface TableGroups extends Unit, SearchNotePart {
+export interface TableGroups<R extends TableGroupsOrSingleRow = TableGroupsRow>
+  extends Unit, SearchNotePart {
   /** What there is to see, from the top: a flat list. Empty while `error` is there. */
-  rows: ComputedRef<TableGroupsRow[]>;
+  rows: ComputedRef<R[]>;
   /**
    * The totals over all rows, in the order of `totals`; `null` before they are loaded, with an
    * `error`, without totals and in a table without data. `isTall`: more than 4 lines.
@@ -127,15 +147,15 @@ export interface TableGroups extends Unit, SearchNotePart {
   isEmpty: ComputedRef<boolean>;
   /** This user may see no field to group by and none to total: there is nothing to choose either. */
   hasNothing: ComputedRef<boolean>;
-  /** For a screen reader: how many groups the one opened last has, or the `note`. */
+  /** For a screen reader: how many groups or rows the one opened last has, or the `note`. */
   message: ComputedRef<string>;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
   note: ComputedRef<string>;
 
   /** Opens or closes a group. */
-  toggle: (row: TableGroupsRow) => void;
+  toggle: (row: TableGroupsOrSingleRow) => void;
   /**
-   * Opens the loaded groups, level by level, up to 100 in one call. `stopped`: it has not opened all
+   * Opens the loaded groups, level by level, up to 100 in one call, but not their single rows. `stopped`: it has not opened all
    * of them; another call goes on.
    */
   openAll: () => Promise<{ opened: number; stopped: boolean }>;
@@ -144,14 +164,19 @@ export interface TableGroups extends Unit, SearchNotePart {
    * Gets the groups behind those of a "more" row, or asks again for those of a "failed" one. Gives
    * the key of the first new group.
    */
-  loadMore: (row: TableGroupsRow) => Promise<string | undefined>;
+  loadMore: (row: TableGroupsOrSingleRow) => Promise<string | undefined>;
   /** Loads all numbers again. Gives the key of the first group. */
   refresh: () => Promise<string | undefined>;
   /**
    * The single rows of a group, for a table of their own: `filter` for its `forceFilters` (with the
    * filters of this table), `search` and `index` as this table has them. Without a row: all of them.
    */
-  filterOf: (row?: TableGroupsRow) => SelectionQuery;
+  filterOf: (row?: TableGroupsOrSingleRow) => SelectionQuery;
+  /**
+   * For a click, a double click or a key on a single row (`singleRows`): what the table does with
+   * the main action of a row. A click with a key on its link is the browser's.
+   */
+  openRow: (row: SingleRow, event: KeyboardEvent | MouseEvent) => void;
   /**
    * The link to a page of the app with the rows of a group: the group, the filters, the search and
    * the sorters of this table are in the address, and a table there that is connected with the
@@ -172,7 +197,7 @@ export interface TableGroups extends Unit, SearchNotePart {
  * around it that is still there, else the first one. `undefined`: there is none.
  */
 export function nearestGroup(
-  rows: readonly TableGroupsRow[],
+  rows: readonly TableGroupsOrSingleRow[],
   { path }: GroupRow,
 ): string | undefined {
   const keys = new Set(rows.map(({ key }) => key));
@@ -243,8 +268,16 @@ const hasOtherRefs = (a: TotalsGroup, b: TotalsGroup): boolean =>
 
 export function createTableGroups(
   state: ReactiveTableState,
+  options: () => TableGroupsOptions & { singleRows: SingleRowsOptions | null },
+): TableGroups<TableGroupsOrSingleRow>;
+export function createTableGroups(
+  state: ReactiveTableState,
+  options?: () => TableGroupsOptions,
+): TableGroups;
+export function createTableGroups(
+  state: ReactiveTableState,
   options: () => TableGroupsOptions = () => ({}),
-): TableGroups {
+): TableGroups<TableGroupsOrSingleRow> {
   const { grouped } = state;
   const share = requestShareOf(state);
   const texts = createGroupingTexts(state);
@@ -257,6 +290,14 @@ export function createTableGroups(
   );
 
   const all = line.view;
+  const singles = createSingleRows(state, {
+    options: () => options().singleRows,
+    share,
+    texts,
+    round: () => round,
+    queryOf: (path) => rowsOf(path),
+    landed: () => landed(),
+  });
 
   /** By the key of the group they are in. Plain: `version` tells of every change. */
   const levels = new Map<string, Level>();
@@ -354,6 +395,7 @@ export function createTableGroups(
       drop(level);
       levels.delete(key);
     }
+    singles.sweep((key) => [...visible].some((one) => one.groups.some((g) => g.key === key)));
     changed();
   }
 
@@ -368,7 +410,7 @@ export function createTableGroups(
    */
   function landed(): void {
     loadMissing();
-    if (![...levels.values()].some((level) => level.load)) {
+    if (!singles.isBusy() && ![...levels.values()].some((level) => level.load)) {
       clearTimeout(pause);
       pause = undefined;
       changed();
@@ -415,7 +457,11 @@ export function createTableGroups(
       }
       // "More" was asked for, and something in between has cancelled it.
       if (level.wanted && !level.load) load(level, signature, true);
-      for (const { key, group } of level.groups) if (open.has(key)) visit(key, group.path);
+      const isLast = depth === by.length - 1;
+      for (const { key, group } of level.groups) {
+        if (isLast && singles.isOpen(key)) singles.need(key, group.path);
+        if (!isLast && open.has(key)) visit(key, group.path);
+      }
     };
     visit(TOP, []);
   }
@@ -514,7 +560,8 @@ export function createTableGroups(
   }
 
   const rounds = createRounds(state, {
-    also: () => (plan.value ? JSON.stringify([plan.value.what, plan.value.keys]) : ""),
+    also: () =>
+      plan.value ? JSON.stringify([plan.value.what, plan.value.keys, singles.key()]) : "",
     isAwaited: () => all.loading.value || visibleLevels().some(isOutdated),
     run,
     drop() {
@@ -523,6 +570,7 @@ export function createTableGroups(
       pause = undefined;
       line.drop();
       for (const level of levels.values()) drop(level);
+      singles.drop();
       changed();
     },
   });
@@ -561,7 +609,7 @@ export function createTableGroups(
 
   const rows = computed(() => {
     void version.value;
-    const out: TableGroupsRow[] = [];
+    const out: TableGroupsOrSingleRow[] = [];
     if (!round || !plan.value || error.value) return out;
     const { by, totals } = plan.value;
     const visit = (at: string, depth: number, parents: string) => {
@@ -573,10 +621,11 @@ export function createTableGroups(
         const step = group.path.at(-1)!;
         const text = texts.group(step);
         const pathText = parents ? `${parents} / ${text}` : text;
-        const canOpen = depth < by.length - 1;
-        const isOpen = canOpen && open.has(key);
-        const below = isOpen ? levelIn(key, depth + 1) : undefined;
-        out.push({
+        const isLast = depth === by.length - 1;
+        const isOpen = isLast ? singles.isOpen(key) : open.has(key);
+        const below = isOpen && !isLast ? levelIn(key, depth + 1) : undefined;
+        const isAwaited = isLast ? singles.isLoading(key) : !below || isOutdated(below);
+        const row: GroupRow = {
           kind: "group",
           key,
           level: depth,
@@ -588,17 +637,26 @@ export function createTableGroups(
           parents,
           pathText,
           cells: texts.cells(group, totals),
-          canOpen,
+          canOpen: !isLast || singles.key() !== "",
           open: isOpen,
-          loading: isOpen && !grouped.isHeld.value && (!below || isOutdated(below)),
+          loading: isOpen && !grouped.isHeld.value && isAwaited,
           outdated,
-        });
-        if (isOpen) visit(key, depth + 1, pathText);
+        };
+        out.push(row);
+        if (!isOpen) continue;
+        if (isLast) out.push(...singles.rowsOf(row));
+        else visit(key, depth + 1, pathText);
       }
       const parentKey = depth > 0 ? at : undefined;
       const place = { level: depth, path: level.path, parentKey, parents };
       if (level.error) {
-        out.push({ kind: "failed", key: `${at} failed`, ...place, error: level.error });
+        out.push({
+          kind: "failed",
+          of: "groups",
+          key: `${at} failed`,
+          ...place,
+          error: level.error,
+        });
       } else if (level.more) {
         out.push({ kind: "more", key: `${at} more`, ...place, loading: level.wanted > 0 });
       }
@@ -614,6 +672,7 @@ export function createTableGroups(
   const message = computed(() => {
     void version.value;
     if (note.value) return note.value;
+    if (openedLast !== undefined && singles.isOpen(openedLast)) return singles.message(openedLast);
     const level = openedLast === undefined ? undefined : levels.get(openedLast);
     if (!level || level.error || isOutdated(level)) return "";
     const count = level.groups.length;
@@ -648,6 +707,12 @@ export function createTableGroups(
   );
   const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
 
+  function rowsOf(path: readonly GroupStep[]): SelectionQuery {
+    const { scope, clock } = round ?? { scope: grouped.scope(), clock: grouped.clock.value };
+    const filter = mergeFilters(scope.filter, groupFilter(path, clock));
+    return { ...scope, ...(filter && { filter }) };
+  }
+
   const links = createGroupLinks(state);
   return {
     rows,
@@ -681,8 +746,9 @@ export function createTableGroups(
 
     toggle(row) {
       if (row.kind !== "group" || !row.canOpen) return;
-      const isOpen = !open.delete(row.key);
-      if (isOpen) open.add(row.key);
+      let isOpen: boolean;
+      if (row.level === plan.value!.by.length - 1) isOpen = singles.toggle(row.key);
+      else if ((isOpen = !open.delete(row.key))) open.add(row.key);
       told(isOpen ? row.key : undefined);
       sync();
     },
@@ -715,9 +781,17 @@ export function createTableGroups(
       openings++;
       told();
       open.clear();
+      singles.closeAll();
       changed();
     },
     async loadMore({ kind, path }) {
+      if (path.length > 0 && path.length === plan.value?.by.length) {
+        const key = groupKey(path);
+        if (!singles.retry(key)) return undefined;
+        sync();
+        while (singles.isOpen(key) && singles.isLoading(key)) await nextChange();
+        return undefined;
+      }
       const level = levelIn(groupKey(path), path.length);
       if (kind === "group" || !round || !level || level.load || grouped.isHeld.value) {
         return undefined;
@@ -740,11 +814,8 @@ export function createTableGroups(
       while (rounds.isRunning() && loading.value) await nextChange();
       return rows.value[0]?.key;
     },
-    filterOf(row) {
-      const { scope, clock } = round ?? { scope: grouped.scope(), clock: grouped.clock.value };
-      const filter = mergeFilters(scope.filter, groupFilter(row?.path ?? [], clock));
-      return { ...scope, ...(filter && { filter }) };
-    },
+    filterOf: (row) => rowsOf(row?.path ?? []),
+    openRow: singles.openRow,
     linkOf: (row, target) => links.value(row, target),
     canSort: (total) => sortIssueOf(total) === undefined,
     sortBy(what, asked) {

@@ -1542,6 +1542,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     registerMainActionListener,
     tellMainAction,
     requestMainAction,
+    runMainAction,
   } = mainAction;
 
   // 6. Nav controller — reads/writes the orchestrator-owned `navMode` passed in.
@@ -2110,6 +2111,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     hasMainActionListener: () => hasMainActionListener.value || !!host?.hasMainActionListener(),
     tellMainAction: (request) =>
       (hasMainActionListener.value ? tellMainAction : host?.tellMainAction)?.(request),
+    runMainAction,
     rowActions: () => rowActions.value ?? host?.rowActions(),
     refreshOnAction,
     refreshAfterAction() {

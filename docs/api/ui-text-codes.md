@@ -212,6 +212,14 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_GROUP_ANOTHER_COLUMN`          | `Another column`                                                                        |
 | `UI_GROUP_ROWS_COLUMNS`            | `Columns and sorters`                                                                   |
 | `UI_GROUP_ROWS_PAGE`               | `Open as a page`                                                                        |
+| `UI_GROUP_ROWS_ALL`                | `All {rows}`                                                                            |
+| `UI_GROUP_ROWS_ALL_UNKNOWN`        | `All rows`                                                                              |
+| `UI_GROUP_ROWS_FIRST`              | `The first {shown} of {rows}`                                                           |
+| `UI_GROUP_ROWS_FIRST_UNKNOWN`      | `The first {shown} rows`                                                                |
+| `UI_GROUP_ROWS_FAILED`             | `These rows could not be loaded.`                                                       |
+| `UI_GROUP_ROWS_NONE`               | `No rows any more.`                                                                     |
+| `UI_GROUP_ROWS_OPENED`             | `{group}: {rows}`                                                                       |
+| `UI_GROUP_ROWS_OPENED_FIRST`       | `{group}: {shown} of {rows}`                                                            |
 | `UI_GROUP_ONE_UNIT`                | `Filter by one unit first`                                                              |
 | `UI_GROUP_EMPTY_TEXT`              | `(empty text)`                                                                          |
 | `UI_GROUP_WEEK`                    | `Week of {date}`                                                                        |

@@ -54,7 +54,7 @@ const TILES: KpiTile[] = [
 ];
 
 /** Where a click on a group of the last level leads. */
-const ROWS_IN = { dialog: "Dialog", page: "Page" };
+const ROWS_IN = { inside: "Inside", dialog: "Dialog", page: "Page" };
 
 /** A table with totals: key figures on top, then charts, then groups, all over the filters of one table. */
 export default function Page() {
@@ -98,7 +98,7 @@ function Sales() {
   });
   // A click on a tile shows its number in the charts.
   const [total, setTotal] = useState<string | GroupingTotal>("revenue");
-  const [rowsIn, setRowsIn] = useState<keyof typeof ROWS_IN>("dialog");
+  const [rowsIn, setRowsIn] = useState<keyof typeof ROWS_IN>("inside");
   return (
     <AsTableRoot table={table} types={types} components={components}>
       <header className="as-page-header flex-wrap">

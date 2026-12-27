@@ -840,6 +840,138 @@ describe("a page with the rows of a group", () => {
   });
 });
 
+describe("the rows of a group below it", () => {
+  const byCountry = { defaultGrouping: { by: ["country"], totals: [SUM, COUNT] } };
+  const singles = (root: ParentNode) => all(root, "tr.as-group-row-line th");
+  const facts = (row: ParentNode) => all(row, ".as-group-row-fact").map(textOf);
+  const doubleClick = (target: Element) =>
+    act(async () => target.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+
+  it("the first five, each number under its total; the rest in the dialog, which gives the focus back", async () => {
+    const onOpenRows = vi.fn();
+    const { container } = await page(await salesServer(), {
+      table: byCountry,
+      groupRows: "inside",
+      onOpenRows,
+    });
+    const germany = group(container, "DE");
+    expect(germany.getAttribute("aria-expanded")).toBe("false");
+    await click(germany);
+    await settle();
+    expect(germany.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelector("[role=status]")!.textContent).toBe("DE: 5 of 8 rows");
+    expect(singles(container)).toHaveLength(5);
+    expect(facts(singles(container)[0]!)[0]).toMatch(/^Id: \d+$/);
+    // The labels are written once, and not read twice.
+    const labels = all(container, ".as-group-row-labels");
+    expect(labels.map((one) => one.getAttribute("aria-hidden"))).toEqual(["true"]);
+    const [sum, count] = all(container.querySelector("tr.as-group-row-line")!, "td").map(textOf);
+    expect([sum, count]).toEqual([expect.stringMatching(/^[€$][\d.]+$/), ""]);
+    expect(container.querySelector(".as-group-row a, .as-group-row button")).toBeNull();
+    expect(onOpenRows).not.toHaveBeenCalled();
+
+    const rest = button(container, "All 8 rows, DE");
+    rest.focus();
+    await click(rest);
+    expect(onOpenRows).toHaveBeenCalledTimes(1);
+    expect(textOf((await dialog()).querySelector("p")!)).toBe("8 rows");
+    press(document.activeElement!, "Escape");
+    await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull());
+    await settle();
+    expect(document.activeElement).toBe(rest);
+    await click(germany);
+    expect(singles(container)).toHaveLength(0);
+  });
+
+  it("'All rows' is a link to the page with `href`, and a text where nothing opens them", async () => {
+    const controls = { groupRowsDialog: null };
+    const { container, unmount } = await page(await salesServer(), {
+      table: byCountry,
+      controls,
+      groupRows: { open: "inside", href: "/orders", limit: 2, fields: ["channel"] },
+    });
+    await click(group(container, "FR"));
+    await settle();
+    expect(singles(container).map(facts)).toEqual([
+      [expect.stringMatching(/^Channel: /)],
+      [expect.stringMatching(/^Channel: /)],
+    ]);
+    const link = container.querySelector("a.as-analytical-table-note-btn")!;
+    expect(textOf(link)).toBe("All 8 rows, FR");
+    expect(link.getAttribute("href")).toMatch(/^\/orders\?country=FR&/);
+    unmount();
+
+    const plain = await page(await salesServer(), {
+      table: byCountry,
+      controls,
+      groupRows: "inside",
+    });
+    await click(group(plain.container, "FR"));
+    await settle();
+    expect(plain.container.querySelector("a.as-analytical-table-note-btn")).toBeNull();
+    expect(plain.container.querySelector("tbody")!.textContent).toContain("The first 5 of 8 rows");
+  });
+
+  it("the first text opens a row, and so does a double click", async () => {
+    const onMainAction = vi.fn();
+    const { container } = await page(await salesServer(), {
+      table: { ...byCountry, onMainAction },
+      groupRows: "inside",
+    });
+    await click(group(container, "DE"));
+    await settle();
+    const name = container.querySelector<HTMLElement>(".as-group-row button")!;
+    await click(name);
+    await doubleClick(name);
+    expect(onMainAction).toHaveBeenCalledTimes(1);
+    expect(onMainAction.mock.calls[0]!.slice(0, 2)).toEqual([
+      expect.objectContaining({ country: "DE" }),
+      0,
+    ]);
+    await doubleClick(all(container, "tr.as-group-row-line td")[2]!);
+    expect(onMainAction.mock.calls[1]![1]).toBe(1);
+  });
+
+  it("rows that could not be loaded: a line says so, and asks again; an open one renders no other", async () => {
+    const api = await salesServer();
+    const renderTotal = vi.fn(({ text }: { text: string }) => text);
+    const { container } = await page(api, { table: byCountry, groupRows: "inside", renderTotal });
+    const read = api.pages.getMockImplementation()!;
+    api.pages.mockRejectedValueOnce(new Error("down"));
+    await click(group(container, "DE"));
+    await settle();
+    expect(textOf(container.querySelector("[role=alert]")!)).toContain(
+      "These rows could not be loaded.",
+    );
+    api.pages.mockImplementation(read);
+    await click(button(container, "Try again"));
+    await settle();
+    expect(singles(container)).toHaveLength(5);
+    expect(document.activeElement).toBe(group(container, "DE"));
+    const rendered = renderTotal.mock.calls.length;
+    await click(group(container, "FR"));
+    await settle();
+    expect(singles(container)).toHaveLength(10);
+    // The cells of the group that opens alone, once it loads and once it is there.
+    expect(renderTotal.mock.calls.length - rendered).toBeLessThanOrEqual(6);
+  });
+
+  it("`renderRows` has the name, and its `open()` opens them there", async () => {
+    const { container } = await page(await salesServer(), {
+      table: byCountry,
+      groupRows: "inside",
+      renderRows: ({ text, open }) => (
+        <button type="button" onClick={open}>
+          {`my ${text}`}
+        </button>
+      ),
+    });
+    await click(group(container, "my DE"));
+    await settle();
+    expect(singles(container)).toHaveLength(5);
+  });
+});
+
 it("the app renders names, numbers and what opens the rows", async () => {
   const onOpenRows = vi.fn();
   const { container, table } = await page(await salesServer(), {

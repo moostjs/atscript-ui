@@ -67,7 +67,7 @@ const hasTrend = ref(false);
 const countryKind = ref<"bars" | "donut" | "pie">("bars");
 
 // Where a click on a group of the last level leads.
-const rowsIn = ref<"dialog" | "page">("dialog");
+const rowsIn = ref<"inside" | "dialog" | "page">("inside");
 const groupRows = computed<GroupRowsSetting>(() => ({ open: rowsIn.value, href: "/sales-list" }));
 
 // Back undoes a step: another level, another order.
@@ -204,6 +204,7 @@ const { loaded } = useMe();
               v-model="rowsIn"
               label="Rows of a group"
               :kinds="[
+                ['inside', 'Inside'],
                 ['dialog', 'Dialog'],
                 ['page', 'Page'],
               ]"

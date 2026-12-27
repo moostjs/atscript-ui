@@ -18,6 +18,8 @@ export interface MainActionRegistry {
   /** Tells the listeners. */
   tellMainAction: (req: MainActionRequest) => void;
   requestMainAction: (event: KeyboardEvent | MouseEvent) => void;
+  /** The same for a row that is not the active one, such as one below its group. */
+  runMainAction: (row: Row, absIndex: number, event: KeyboardEvent | MouseEvent) => void;
 }
 
 export interface CreateMainActionRegistryOpts {
@@ -70,11 +72,13 @@ export function createMainActionRegistry(opts: CreateMainActionRegistryOpts): Ma
     const abs = opts.getActiveIndex();
     if (abs < 0) return;
     const row = opts.getActiveRow();
-    if (row === undefined) return;
+    if (row !== undefined) runMainAction(row, abs, event);
+  }
 
+  function runMainAction(row: Row, absIndex: number, event: KeyboardEvent | MouseEvent): void {
     if (listeners.size > 0 || isHostAsked()) {
       const tell = listeners.size > 0 ? tellMainAction : opts.host!.tellMainAction;
-      tell({ row, absIndex: abs, event });
+      tell({ row, absIndex, event });
       return;
     }
 
@@ -89,6 +93,7 @@ export function createMainActionRegistry(opts: CreateMainActionRegistryOpts): Ma
     registerMainActionListener,
     tellMainAction,
     requestMainAction,
+    runMainAction,
   };
 }
 

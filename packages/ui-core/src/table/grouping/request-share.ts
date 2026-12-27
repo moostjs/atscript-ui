@@ -21,7 +21,7 @@ export const createLane = (size = DEFAULT_EXPORT_CONCURRENCY): Lane => ({
   running: 0,
 });
 
-export interface AskOptions {
+export interface AskOptions<T = readonly Row[]> {
   /** A request under way answers only one of the same epoch: after a refresh it is too old. */
   epoch: string;
   /** Cancels the request once nobody waits for it any more. */
@@ -32,6 +32,8 @@ export interface AskOptions {
   lane?: Lane;
   /** `false`: whoever asks tells of a failure. Only for an `epoch` of its own. */
   isReported?: boolean;
+  /** Single rows in place of totals: the query alone does not say how many. */
+  page?: { size: number; load: (options: { signal: AbortSignal }) => Promise<T> };
 }
 
 /** In all: the rows, and the rest of the page, need room as well. */
@@ -53,7 +55,7 @@ export interface RequestShare {
   refreshes: number;
   /** For the groups that are open on the page. */
   open: Lane;
-  ask: (query: AggregateQuery, options: AskOptions) => Promise<readonly Row[]>;
+  ask: <T = readonly Row[]>(query: AskedQuery, options: AskOptions<T>) => Promise<T>;
   /** The currencies or units of the rows of a round, by the fields that hold them. */
   refs: {
     get: (round: Pick<Round, "signature">, fields: readonly string[]) => Row[] | undefined;
@@ -61,8 +63,12 @@ export interface RequestShare {
   };
 }
 
+type AskedQuery = Pick<AggregateQuery, "filter"> & {
+  controls: AggregateQuery["controls"] | object;
+};
+
 interface Request {
-  answer: Promise<readonly Row[]>;
+  answer: Promise<unknown>;
   users: number;
   silent: boolean;
   lane: Lane | undefined;
@@ -134,13 +140,13 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
 
   function create(
     key: string,
-    query: AggregateQuery,
-    { silent, lane, isReported = true }: AskOptions,
+    query: AskedQuery,
+    { silent, lane, isReported = true, page }: AskOptions<unknown>,
   ): Request {
     const abort = new AbortController();
-    let resolve!: (rows: readonly Row[]) => void;
+    let resolve!: (answer: unknown) => void;
     let reject!: (error: unknown) => void;
-    const answer = new Promise<readonly Row[]>((...both) => ([resolve, reject] = both));
+    const answer = new Promise<unknown>((...both) => ([resolve, reject] = both));
     let isOver = false;
     function end(): void {
       isOver = true;
@@ -155,12 +161,16 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
       silent,
       lane,
       send() {
-        grouped.aggregate(query, { signal: abort.signal }).then(
-          (rows) => {
+        const { signal } = abort;
+        const sent: Promise<unknown> = page
+          ? page.load({ signal })
+          : grouped.aggregate(query as AggregateQuery, { signal });
+        sent.then(
+          (found) => {
             if (isOver) return;
             hasFailed = false;
             end();
-            resolve(rows);
+            resolve(found);
             sendNext();
           },
           (error) => {
@@ -202,12 +212,12 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
         refs.set(refsKey(round, fields), list);
       },
     },
-    async ask(query, options) {
-      const { epoch, signal, silent, lane } = options;
+    async ask<T>(query: AskedQuery, options: AskOptions<T>) {
+      const { epoch, signal, silent, lane, page } = options;
       signal.throwIfAborted();
       // The order of `$sort` counts, that of other keys does not.
-      const order = Object.keys(query.controls.$sort ?? {});
-      const key = [epoch, order, stableValueKey(query)].join(" ");
+      const order = Object.keys((query.controls as AggregateQuery["controls"]).$sort ?? {});
+      const key = [epoch, page?.size, order, stableValueKey(query)].join(" ");
       const one = requests.get(key) ?? create(key, query, options);
       one.users++;
       one.silent &&= silent;
@@ -221,7 +231,7 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
         },
         { once: true },
       );
-      return one.answer;
+      return one.answer as Promise<T>;
     },
   };
 }

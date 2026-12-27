@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { saysSame, useSame, type OrUndefined } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
@@ -8,7 +8,10 @@ import {
   queryFnOfGroup,
   type LinkOfGroup,
   type SearchNote,
+  type SingleRow,
+  type SingleRowsOptions,
   type TableGroupsOptions,
+  type TableGroupsOrSingleRow,
   type TableGroupsRow,
   type TableTotalsOptions,
   type TotalCell,
@@ -19,6 +22,7 @@ import {
 } from "@atscript/ui-core/table";
 import { computed } from "@atscript/ui-core/reactivity";
 import type { GroupingTotal, SelectionQuery } from "@atscript/ui-table";
+import { asCoreEvent, type AsTableEvent } from "../events";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { useView } from "./plain";
@@ -102,13 +106,13 @@ const keyOf = ({ key }: { key: string }) => key;
 
 export interface UseTableGroupsOptions extends OrUndefined<TableGroupsOptions> {}
 
-export interface UseTableGroupsReturn {
+export interface UseTableGroupsReturn<R extends TableGroupsOrSingleRow = TableGroupsRow> {
   /**
    * What there is to see, from the top, as a flat list: the groups, and below those of a level a
    * row that says that there are more, or that they could not be loaded. Each is the same object
    * while it says the same. Empty while there is an `error`.
    */
-  rows: TableGroupsRow[];
+  rows: R[];
   /**
    * The totals over all rows, in the order of `totals`; `null` before they are loaded, with an
    * `error`, without totals and in a table without data. `isTall`: more than 4 lines.
@@ -137,15 +141,15 @@ export interface UseTableGroupsReturn {
   searchNote: SearchNote | undefined;
   /** Takes the search text away, and leaves the filters. */
   clearSearch: () => void;
-  /** For a screen reader, in an element with `role="status"`: how many groups the one opened last has, or the `note`. */
+  /** For a screen reader, in an element with `role="status"`: how many groups or rows the one opened last has, or the `note`. */
   message: string;
   /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
   note: string;
 
   /** Opens or closes a group. */
-  toggle: (row: TableGroupsRow) => void;
+  toggle: (row: TableGroupsOrSingleRow) => void;
   /**
-   * Opens the loaded groups, level by level, up to 100 in one call. `stopped`: it has not opened all
+   * Opens the loaded groups, level by level, up to 100 in one call, but not their single rows. `stopped`: it has not opened all
    * of them; another call goes on.
    */
   openAll: () => Promise<{ opened: number; stopped: boolean }>;
@@ -154,7 +158,7 @@ export interface UseTableGroupsReturn {
    * Gets the groups behind those of a "more" row, or asks again for those of a "failed" one. Gives
    * the key of the first new group.
    */
-  loadMore: (row: TableGroupsRow) => Promise<string | undefined>;
+  loadMore: (row: TableGroupsOrSingleRow) => Promise<string | undefined>;
   /** Loads all numbers again. Gives the key of the first group. */
   refresh: () => Promise<string | undefined>;
   /**
@@ -162,7 +166,12 @@ export interface UseTableGroupsReturn {
    * search index of this table. For a table with them: `useAsGroupRowsTable`. Without a row: all of
    * them.
    */
-  filterOf: (row?: TableGroupsRow) => SelectionQuery;
+  filterOf: (row?: TableGroupsOrSingleRow) => SelectionQuery;
+  /**
+   * For a click, a double click or a key on a single row (`singleRows`): what the table does with
+   * the main action of a row. A click with a key on its link is the browser's.
+   */
+  openRow: (row: SingleRow, event: AsTableEvent) => void;
   /**
    * The link to a page of the app with the rows of a group: `<a href={link.href}
    * onClick={link.follow}>`. The group, the filters, the search and the sorters of this table are in
@@ -187,18 +196,33 @@ export interface UseTableGroupsReturn {
  * ```tsx
  * const { rows, totals, toggle } = useTableGroups();
  * ```
+ *
+ * With `singleRows` the groups of the last level open too, and `rows` also has the first single rows
+ * of each (`kind` `"row"` and `"rows"`).
  */
+export function useTableGroups(
+  options: UseTableGroupsOptions & { singleRows: SingleRowsOptions | null },
+  table?: AsTableHandle,
+): UseTableGroupsReturn<TableGroupsOrSingleRow>;
+export function useTableGroups(
+  options?: UseTableGroupsOptions,
+  table?: AsTableHandle,
+): UseTableGroupsReturn;
 export function useTableGroups(
   options: UseTableGroupsOptions = {},
   table?: AsTableHandle,
-): UseTableGroupsReturn {
+): UseTableGroupsReturn<TableGroupsOrSingleRow> {
   const state = useCoreState("useTableGroups", table);
   const { pageSize } = options;
+  const singleRows = useSame(options.singleRows);
   const groups = useUnit(
     (live) => {
-      const unit = createTableGroups(state, () => live as TableGroupsOptions);
-      const keepRows = createKeepSame<TableGroupsRow>(keyOf, {
-        same: { path: saysSame, cells: saysSame } as object,
+      const unit = createTableGroups(
+        state,
+        () => live as TableGroupsOptions & { singleRows: SingleRowsOptions | null },
+      );
+      const keepRows = createKeepSame<TableGroupsOrSingleRow>(keyOf, {
+        same: { path: saysSame, cells: saysSame, facts: saysSame } as object,
       });
       const keepTotals = createKeepSame<TotalHeader>(keyOf, {
         same: { fns: saysSame, previous: saysSame, next: saysSame } as object,
@@ -208,9 +232,14 @@ export function useTableGroups(
         rows: computed(() => keepRows(unit.rows.value)),
         totals: computed(() => keepTotals(unit.totals.value)),
         linkOf: createGroupLinks(state),
+        openRow: (row: SingleRow, event: AsTableEvent) =>
+          unit.openRow(
+            row,
+            asCoreEvent(event as SyntheticEvent<Element, KeyboardEvent | MouseEvent>),
+          ),
       };
     },
-    { pageSize },
+    { pageSize, singleRows },
     [state],
   );
   return useView(groups, ["filterOf", "canSort"]);

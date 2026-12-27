@@ -115,9 +115,18 @@ export {
   type MoreGroupsRow,
   type TableGroups,
   type TableGroupsOptions,
+  type TableGroupsOrSingleRow,
   type TableGroupsRow,
   type TotalHeader,
 } from "./table/grouping/groups";
+export {
+  allRowsText,
+  factTracks,
+  type AllRowsRow,
+  type RowFact,
+  type SingleRow,
+  type SingleRowsOptions,
+} from "./table/grouping/single-rows";
 export {
   createTableTotals,
   type TableTotals,
@@ -177,6 +186,8 @@ export {
 export {
   groupRowsSettings,
   groupWayOf,
+  allRowsWayOf,
+  singleRowsOf,
   type GroupRowsSetting,
   type GroupWay,
 } from "./table/grouping/group-ways";

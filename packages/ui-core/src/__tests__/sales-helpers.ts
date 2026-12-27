@@ -2,7 +2,13 @@ import { metaSerializeOptions, serializeMetaType } from "@atscript/db/meta";
 import { createAdapter } from "@atscript/db-sqlite";
 import { syncSchema } from "@atscript/db/sync";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import { createTableDef, getUiTexts, type MetaResponse, type TableDef } from "@atscript/ui";
+import {
+  createTableDef,
+  getUiTexts,
+  type MetaResponse,
+  type PeriodUnit,
+  type TableDef,
+} from "@atscript/ui";
 import type { TableGroupingInput } from "@atscript/ui-table";
 import type { AggregateQuery, FilterExpr } from "@uniqu/core";
 import { parseUrl } from "@uniqu/url";
@@ -55,7 +61,10 @@ export function saleRows(): Row[] {
 }
 
 /** `rows` in a real database, asked with an address as the client does it, its `/meta` and definition. */
-export async function openSales(rows: Row[]) {
+export async function openSales(
+  rows: Row[],
+  bucketUnits: readonly PeriodUnit[] = ["day", "month", "year"],
+) {
   const space = createAdapter(":memory:");
   await syncSchema(space, [SaleRow], { force: true });
   const table = space.getTable(SaleRow);
@@ -75,7 +84,7 @@ export async function openSales(rows: Row[]) {
     searchable: false,
     vectorSearchable: false,
     aggregateFns: ["sum", "avg", "min", "max", "count", "countDistinct", "first", "last"],
-    bucketUnits: ["day", "month", "year"],
+    bucketUnits,
   } as unknown as MetaResponse;
   const def: TableDef = createTableDef(meta);
   return {
