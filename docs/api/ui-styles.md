@@ -214,7 +214,7 @@ import { AsResolver } from "@atscript/ui-styles/vite";
 function AsResolver(): ComponentResolverObject;
 ```
 
-Only for Vue: lets [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) import our tags. The set-up is in [Installation](/guide/installation).
+Only for Vue: lets [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) import our tags. The set-up is in [Installation](/guide/installation#asresolver), with what the [file in `dts`](/guide/installation#components-d-ts) is for.
 
 ```ts
 // vite.config.ts
@@ -224,7 +224,7 @@ import Components from "unplugin-vue-components/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [vue(), Components({ resolvers: [AsResolver()] })],
+  plugins: [vue(), Components({ dts: "src/components.d.ts", resolvers: [AsResolver()] })],
 });
 ```
 

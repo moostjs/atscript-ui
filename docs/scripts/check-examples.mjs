@@ -1,7 +1,7 @@
 // Checks the examples of the docs and the skills against the built packages: `pnpm docs:examples`,
 // after a build. Which blocks it takes, and what `fragment` means: `docs/README.md`.
 import { spawnSync } from "node:child_process";
-import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "@atscript/core";
@@ -246,6 +246,7 @@ const started = performance.now();
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const block of examples) write(block);
+cpSync(join(docs, "scripts/v-models.ts"), join(out, "v-models.ts"));
 const types = await checkTypes();
 
 try {
@@ -280,6 +281,9 @@ writeFileSync(
       emitDecoratorMetadata: true,
       types: ["node"],
     },
+    // As in an app that asks for it: an unknown prop and a `v-model` of another type are errors.
+    // `data-*` belongs to any element, and has to be named for this.
+    vueCompilerOptions: { strictTemplates: true, dataAttributes: ["data-*"] },
     // By name: a folder with a dot is left out of a pattern.
     files: ["*.d.ts", "*.ts", "*.tsx", "*.vue"].flatMap((pattern) =>
       globSync(pattern, { cwd: out }),

@@ -4,6 +4,8 @@ Each component is a file of its own, and a bundler leaves out what is not import
 
 ## JavaScript
 
+**First load each page when it is opened**: Vue Router `component: () => import("./Orders.vue")`, without a router `defineAsyncComponent(() => import("./Orders.vue"))`; React `lazy(() => import("./orders"))` (default export) in `<Suspense>`. Pages that `App` imports directly put the code of all fields, tables and charts into the first download (about 350 KB gzipped). It helps pages without our components most (Vue 40 KB, React 80 KB); a form alone is about 230 to 255 KB, a table 275 to 315 KB. Then:
+
 | Fact                                                                                                                                                                                                                                  | So                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The dialogs of `<AsTableRoot>` load when first opened (settings, filter, saved views, rows of a group, export), the writer of Excel files with the first export, the one with the form of an action when the table has such an action | nothing to do. `AsConfirmDialog` is small and always there                                                                                           |

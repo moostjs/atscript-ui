@@ -70,10 +70,6 @@ const KNOBS = [
 </template>
 
 <style scoped>
-/* Without JavaScript the drawings stay in the default theme. */
-html:not([data-framework]) .needs-script {
-  display: none;
-}
 .knobs {
   display: grid;
   gap: 14px;

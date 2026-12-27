@@ -95,6 +95,8 @@ await http.listen(3000);
 
 `npx asc`, `npm run dev`; then `/api/orders/meta` describes the table, `/api/orders/pages` has the rows, and in the browser `new Client<typeof Order>("/api/orders")` of `@atscript/db-client` writes: `insert(order)`, `update({ id, ...patch })`, `replace(order)`. A write that the server refuses rejects with a `ClientError`; its `errors` are `{ path, message }[]` for the fields of the form. The API takes values as they are stored: a `decimal` as text, an amount in cents as `1999`.
 
+**A server of its own**, next to the app: its Vite config has `atscript()` and `moostVite({ entry: "/src/server/main.ts" })` without `middleware` and `prefix` (skill `moostjs`), and `npx vite` runs it on port 3000. The app has no `moostVite()`, but `server: { proxy: { "/api": "http://localhost:3000" } }`, so every `url` stays `/api/…`. The proxy is for development only: online the web server has to pass `/api` on. Keep one `order.as` for both, such as `import { Order } from "../../server/src/order.as"` in the app.
+
 | Rule                                                                       | Why                                                          |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Before it goes online, add permissions and row rules (`atscript-db`)       | as it stands everybody can read, change and delete every row |

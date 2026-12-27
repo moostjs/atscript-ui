@@ -76,6 +76,8 @@ export interface Sale {
 
 The first two belong to the database: see [Dimensions, Measures and Units](https://db.atscript.dev/api/dimensions). The server then refuses to group by other fields, or to total them.
 
+**Is the type a form too?** Then let the database fill `id` and `soldAt`: hide both with `@ui.form.hidden`, and give the time a `?` and `@db.default.now`, like `createdAt` in [the type of an order](/guide/server#_3-the-type).
+
 ::: warning The first mark counts for the whole table
 Without any mark, the server can group by nearly every field. With one, it groups only by the marked ones. So mark each field too that offers [its own values in a filter](./filter-pickers#distinct-values): that list is made with groups.
 :::
@@ -146,6 +148,7 @@ export const SalesPage = () => (
 
 - **All parts follow the same filters.** A filter, a search or [a filter of your page](./forced-scope) changes the groups, the line "Total", and the [KPI tiles](./kpis) and [charts](./charts) of the same table.
 - **`queryRows` is `false` because this page shows no rows.** The table then does not ask for them. If `<AsTable>` stands on the page as well, leave it out.
+- **Tiles and charts above it** need some CSS of yours, as no part has a margin of its own. [The whole page](./kpis#whole-page) has all of them together.
 - `label` is the name of the table for screen readers.
 
 ### A table that scrolls {#height}
@@ -283,7 +286,7 @@ If one level does not load, the message stands below its group, with "Try again"
 
 ## Limits {#limits}
 
-- **It needs a server that can total.** A table with [`rows`](./local-rows) or with your own [query function](./query-function#path-b-custom-queryfn) shows no groups and no totals. The console says why during development.
+- **It needs a server that can total**, with Atscript DB 0.1.257 or newer: an older one offers no totals. A table with [`rows`](./local-rows) or with your own [query function](./query-function#path-b-custom-queryfn) shows no groups and no totals. The console says why during development.
 - **Not every server totals what a search finds.** While the user searches there, the page says that there are [no totals](./kpis#search).
 - **A field of a related table** cannot make groups. Join both tables in a [view](https://db.atscript.dev/views/joins), and show the view.
 - **Groups come 50 at a time**, with "More groups" below. `pageSize` of `<AsAnalyticalTable>` changes the number, up to 100.

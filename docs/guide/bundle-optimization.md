@@ -6,6 +6,66 @@ description: What of Atscript UI reaches the browser, and how to make it less - 
 
 You only pay for the components that you use: each is a file of its own in the packages, and a bundler leaves out what you do not import. This page says what loads later by itself, and what you can still leave out.
 
+## Load a page when it is opened {#pages}
+
+An app that imports all its pages at the start sends the code of all fields, tables and charts with the first page. Vite then warns: "Some chunks are larger than 500 kB after minification". Import each page with `import()`, and its code loads when somebody opens it:
+
+::: vue
+
+```ts
+// src/router.ts
+import { createRouter, createWebHistory } from "vue-router";
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: "/orders/new", component: () => import("./NewOrder.vue") },
+    { path: "/orders", component: () => import("./Orders.vue") },
+  ],
+});
+```
+
+More: [Lazy Loading Routes](https://router.vuejs.org/guide/advanced/lazy-loading.html). Without a router, [`defineAsyncComponent(() => import("./Orders.vue"))`](https://vuejs.org/guide/components/async.html) makes a component that loads late.
+
+:::
+
+::: react
+
+```tsx fragment
+// src/App.tsx
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router";
+
+// lazy() takes the default export of the file
+const NewOrder = lazy(() => import("./new-order"));
+const Orders = lazy(() => import("./orders"));
+
+export const App = () => (
+  <Suspense fallback="Loading…">
+    <Routes>
+      <Route path="/orders/new" element={<NewOrder />} />
+      <Route path="/orders" element={<Orders />} />
+    </Routes>
+  </Suspense>
+);
+```
+
+More: [`lazy`](https://react.dev/reference/react/lazy) of React.
+
+:::
+
+The JavaScript of the first page in a small app, gzipped, with the framework and the router:
+
+| The user opens first                                                     | Vue    | React  |
+| ------------------------------------------------------------------------ | ------ | ------ |
+| any page, when all are in one file                                       | 350 KB | 375 KB |
+| a page without our components, such as a start page                      | 40 KB  | 80 KB  |
+| a form with all [types of fields](#name-only-the-fields-you-use)         | 230 KB | 255 KB |
+| a table with filters                                                     | 275 KB | 315 KB |
+| [filters, tiles, charts and totals](/tables/kpis#whole-page) on one page | 310 KB | 350 KB |
+
+So it helps a start page most. Forms and tables share much of their code, and the next page only loads what is new.
+
 ## What loads late
 
 The dialogs of a table are not in the first download:

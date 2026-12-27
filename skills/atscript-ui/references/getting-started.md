@@ -52,7 +52,9 @@ export default defineConfig({ plugins: [atscript(), vue()] });
 
 `unplugin-atscript` has entries for `webpack`, `rollup`, `rolldown` and `esbuild` too.
 
-Vue only, tags without imports: `npm i -D unplugin-vue-components`, then `Components({ resolvers: [AsResolver()] })` with `AsResolver` from `@atscript/ui-styles/vite`. It finds `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`, `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsQuickView`, `AsFacts`, `AsStatusBadge`, `AsWfForm`, `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`. Everything else, such as `AsInput` or `useAsForm`, needs an import.
+Vue only, tags without imports: `npm i -D unplugin-vue-components`, then `Components({ dts: "src/components.d.ts", resolvers: [AsResolver()] })` with `AsResolver` from `@atscript/ui-styles/vite`. It finds `AsForm`, `AsField`, `AsFieldScope`, `AsIterator`, `AsCollapsible`, `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsAnalyticalTable`, `AsKpis`, `AsChart`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsExportButton`, `AsQuickView`, `AsFacts`, `AsStatusBadge`, `AsWfForm`, `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`, `AsPasskey`. Everything else, such as `AsInput` or `useAsForm`, needs an import.
+
+The plugin writes the types of these tags into the file in `dts`. **Keep it in `src`**, where the `tsconfig` of the Vite template finds it (the default is next to `package.json`, outside of `include`), and commit it. `npm run build` of the template checks the types before Vite writes the file, so run `npx vite build` once before.
 
 ## Styles and start
 
@@ -96,5 +98,6 @@ Translations: [i18n.md](i18n.md).
 | Inputs without styles                                                | with UnoCSS: `content.pipeline.include` misses the `.ts` file that calls `createDefaultTypes()`. Else: the stylesheet or the reset is not imported |
 | Hidden fields show, computed values stay empty, own rules do not run | `installDynamicResolver()` was not called before the first form                                                                                    |
 | A field for a reference is a plain input                             | the other type has no `@db.http.path`                                                                                                              |
+| TS7006 in a template, such as `:row-status="(row) => …"`             | `src/components.d.ts` is missing: [Vite](#vite)                                                                                                    |
 | TypeScript does not know a new field                                 | run `npx asc`                                                                                                                                      |
 | A native database driver breaks a server build                       | `ssr: { external: ["better-sqlite3"] }` in the Vite config                                                                                         |
