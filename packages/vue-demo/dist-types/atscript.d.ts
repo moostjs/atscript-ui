@@ -30,6 +30,7 @@ declare global {
     "expect.int": { message?: string } | true
     "expect.minKeys": { count: number, message?: string }
     "expect.maxKeys": { count: number, message?: string }
+    "expect.unknownProps": string
     "expect.message": string
     "expect.pattern": ({ pattern: string, flags?: string, message?: string })[]
     "expect.array.uniqueItems": { message?: string } | true
