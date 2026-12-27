@@ -643,8 +643,11 @@ export interface GroupedSource {
   settled: ShallowRef<number>;
   /** A URL is being restored: its changes do not wait. */
   isRestoring: () => boolean;
-  /** Counts the refreshes, and those that show it. */
-  refreshes: ShallowRef<{ all: number; loud: number }>;
+  /**
+   * Counts the refreshes, and those that show it. `since`: the last one is only for what is missing
+   * or was read before this time.
+   */
+  refreshes: ShallowRef<{ all: number; loud: number; since?: number }>;
   resolve: (input: TableGroupingInput) => TableGrouping;
   /** Reports what this table does not have of `input`, once. */
   report: (input: TableGroupingInput) => void;

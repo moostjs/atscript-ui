@@ -24,7 +24,7 @@ When the network drops, a table keeps what it shows and says from when it is. Yo
 | Actions of the server, the delete, the export                                       | off, with the hint "Not possible offline"                                                                   |
 | Links, and [actions of your app](./actions)                                         | stay on                                                                                                     |
 | A [workflow](/workflows/) or an [action with a form](./actions#input-forms) is sent | the form stays open with what was typed, and says that the server did not answer                            |
-| The network is back                                                                 | all parts of the page load again by themselves, without a sign of loading where something is shown          |
+| The network is back                                                                 | all parts of the page that are older load again by themselves, without a sign of loading                    |
 
 This needs nothing in your app. After a new start of the app a table has no rows without a network, unless [they are kept on the device](#store).
 
@@ -103,12 +103,15 @@ It works anywhere in the app, also outside of a table. When the server renders t
 
 ## When it is offline {#when}
 
-- The browser says that there is no network, or a request of a table gets **no answer at all**. An answer that is an error, such as 500 or 429, is an answer. A cancelled request says nothing.
-- It is online again with the next answer, or when the browser says that the network is back.
-- Wi-Fi without a way to the server is not seen by the browser. The table then asks the server itself for its `/meta`, as a rule a "304 Not Modified" without content: after 2, 5, 10, 20 and 40 seconds, then each minute. In a tab that is hidden it does not ask.
+- The browser says that there is no network, or a request of a table gets **no answer at all** and the server does not answer a question either. The question is the `/meta` of a table, as a rule a "304 Not Modified" without content.
+- **One request that fails alone** does not make the page offline. An ad blocker, a missing CORS header or a second API that is down stops one chart, and that chart shows its error with "Try again". The others go on.
+- An answer that is an error, such as 500 or 429, is an answer. A cancelled request says nothing. A 502, 503 or 504 comes from a proxy: by itself it is an error like any other, and it does not end the time offline.
+- It is online again when the server answers something that was asked since, or when the browser says that the network is back.
+- Wi-Fi without a way to the server is not seen by the browser. The table then repeats its question after 2, 5, 10, 20 and 40 seconds, then each minute. In a tab that is hidden it does not ask.
+- **A connection that comes and goes** does not load the page again and again: after each loss that follows within two minutes, the page waits longer before it takes the server for back, up to a minute.
 - With a [`queryFn`](./query-function) of your own, an error counts when it is a `TypeError` of `fetch` or has the `name` `"TransportError"`. The export stays on, as your rows may come from anywhere.
 
-While the network is there, none of this sends a request.
+While all requests are answered, none of this sends one.
 
 ## With your own markup {#own-markup}
 

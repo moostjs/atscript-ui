@@ -9,7 +9,7 @@ import {
   type ValueHelpInfo,
   type ValueHelpSource,
 } from "@atscript/ui";
-import { isWithoutAnswer, learn, shownError } from "../network";
+import { isByLoss, learn, shownError } from "../network";
 import type { ReactiveTableState } from "./types";
 import { createTable, type Table, type TableOptions } from "./create-table";
 import type { TableEnv } from "./table-state";
@@ -139,7 +139,7 @@ export function createValueHelpTable(
       shownFor = text;
     } catch (err) {
       // Without a connection the list stays for the text it is for.
-      if (isWithoutAnswer(err) && text === shownFor) items = state.results.value;
+      if (isByLoss(err) && text === shownFor) items = state.results.value;
       else {
         error = shownError(err instanceof Error ? err : new Error(String(err)), texts.t);
         shownFor = undefined;

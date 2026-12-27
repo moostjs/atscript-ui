@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Client, TDbActionInfo } from "@atscript/db-client";
-import { mockColumn, mockTableDef, startCore } from "../__tests__/table-helpers";
+import { flushPromises, mockColumn, mockTableDef, startCore } from "../__tests__/table-helpers";
 import type { RowActionsConfig } from "@atscript/ui-table";
 
 interface StartOpts {
@@ -120,8 +120,7 @@ describe("main-action fallback", () => {
     state.setActive(0);
     const ev = new MouseEvent("click");
     state.requestMainAction(ev);
-    await Promise.resolve();
-    await Promise.resolve();
+    await flushPromises();
     // The fallback path goes through actions.invoke, which records lastResult.
     expect(state.actions.lastResult.value.has("block")).toBe(true);
   });

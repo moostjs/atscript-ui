@@ -43,7 +43,7 @@ async function setup({ blockSize = 25, actions = {} as Partial<Record<string, un
   });
   const calls = { action: vi.fn(async () => ({})), remove: vi.fn(async () => ({})) };
   const def = { ...mockTableDef(COLUMNS), ...actions };
-  const { state } = startTableState({
+  const { state, stop } = startTableState({
     columns: COLUMNS,
     client: stubClient({ pages, ...calls } as never),
     def,
@@ -51,7 +51,7 @@ async function setup({ blockSize = 25, actions = {} as Partial<Record<string, un
     timeZone: "Europe/Berlin",
   });
   const part = createRowsPart(state);
-  stops.push(part.start());
+  stops.push(stop, part.start());
   state.columnNames.value = ["id", "name"];
   await state.queryImmediate();
   await flushPromises();

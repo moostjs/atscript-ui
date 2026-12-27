@@ -1,7 +1,7 @@
 import { ref, shallowRef } from "../reactivity";
 import type { PageResult } from "@atscript/db-client";
 import { optionValue, type ColumnDef, type UiT } from "@atscript/ui";
-import { isWithoutAnswer, learn, shownError } from "../network";
+import { isByLoss, learn, shownError } from "../network";
 import type { ReactiveTableState } from "./types";
 
 type Row = Record<string, unknown>;
@@ -59,7 +59,7 @@ export function createDistinctPicker(
     try {
       page = await learn(state.valuePickers.distinctPager(column)(text, 1, limit), true);
     } catch (err) {
-      if (mine === searches && isWithoutAnswer(err) && text === shownFor) {
+      if (mine === searches && isByLoss(err) && text === shownFor) {
         // Without a connection the list stays for the text it is for.
         querying.value = false;
         return;

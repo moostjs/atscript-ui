@@ -7,7 +7,7 @@ import {
   type ShallowRef,
   type Unit,
 } from "../../reactivity";
-import { ageOf, isWithoutAnswer, oldestOf, shownError, type DataAge } from "../../network";
+import { ageOf, isByLoss, isSince, oldestOf, shownError, type DataAge } from "../../network";
 import type { ReactiveTableState } from "../types";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, type Round, type RoundsOptions } from "./rounds";
@@ -114,6 +114,10 @@ export function createLoader<A extends Asked, T>(
     if (age.value) age.value = { ...age.value, isOld: true };
   }
 
+  /** Whether the numbers for `place` need not be read for the round: they have come since the loss. */
+  const isRead = (place: string, { since }: Round) =>
+    page.value !== null && pagePlace === place && !error.value && isSince(age.value, since);
+
   async function ask(what: A, round: Round, signature: string): Promise<void> {
     drop();
     const silent = round.silent && page.value !== null;
@@ -137,7 +141,7 @@ export function createLoader<A extends Asked, T>(
     load = undefined;
     loadedFor = signature;
     const place = signatureOf(round, what, round.scopeKey);
-    const isCut = failure !== null && isWithoutAnswer(failure);
+    const isCut = failure !== null && isByLoss(failure);
     // After a silent refresh that failed the numbers stay.
     if (next || busy.value === "loud") {
       if (!isCut || !keep(place, round)) {
@@ -183,7 +187,11 @@ export function createLoader<A extends Asked, T>(
       if (load?.signature === signature) return;
       // What is under way is for a filter or for totals that were taken back.
       if (loadedFor === signature) drop();
-      else void ask(what, round, signature);
+      else if (isRead(signatureOf(round, what, round.scopeKey), round)) {
+        drop();
+        loadedFor = signature;
+        pageRound = round.signature;
+      } else void ask(what, round, signature);
     },
     drop,
     isOf: (round) => round.signature === pageRound,

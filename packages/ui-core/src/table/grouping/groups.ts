@@ -15,7 +15,7 @@ import {
   type TotalsGroup,
   type TotalSortIssue,
 } from "@atscript/ui-table";
-import { ageOf, isWithoutAnswer, oldestOf, shownError, type DataAge } from "../../network";
+import { ageOf, isByLoss, isSince, oldestOf, shownError, type DataAge } from "../../network";
 import {
   computed,
   createKeepSame,
@@ -512,6 +512,11 @@ export function createTableGroups(
       }
       const signature = signatureOf(depth);
       turn(level);
+      if (level.signature !== signature && isRead(level)) {
+        drop(level);
+        if (level.unsettledFor === level.signature) level.unsettledFor = signature;
+        level.signature = signature;
+      }
       if (level.signature !== signature) {
         if (level.load?.signature !== signature) load(level, signature);
         if (level.signature !== signature) return;
@@ -526,6 +531,13 @@ export function createTableGroups(
     };
     visit(TOP, []);
   }
+
+  /** Whether the numbers of a level need not be read for the round: they have come since the loss. */
+  const isRead = (level: Level) =>
+    !level.error &&
+    !level.wanted &&
+    level.place === placeOf(level.path.length) &&
+    isSince(level.age, round!.since);
 
   /** Whether a level can be sorted as asked only with what the line over all rows finds. */
   function needsLine(parent: readonly GroupStep[]): boolean {
@@ -641,7 +653,7 @@ export function createTableGroups(
       texts.load(by, [...groups.values()]);
     } catch (err) {
       if (level.load !== mine) return;
-      const isCut = isWithoutAnswer(err);
+      const isCut = isByLoss(err);
       const isKept = isCut && !isMore && keep(level, place);
       // After a silent refresh that failed the numbers stay.
       if (isKept) level.error = null;

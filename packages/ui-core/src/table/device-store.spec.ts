@@ -21,9 +21,12 @@ beforeAll(async () => {
 });
 
 let isLost = false;
+/** The server behind the proxy is gone. */
+let isBad = false;
 let stops: (() => void)[] = [];
 beforeEach(() => {
   isLost = false;
+  isBad = false;
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-06-10T12:05:00Z") });
 });
 afterEach(() => {
@@ -42,6 +45,7 @@ function lose(time = "13:30"): void {
 function serve(kept: "seen" | "all") {
   return async (url: string | URL | Request): Promise<Response> => {
     if (isLost) throw new TypeError("Failed to fetch");
+    if (isBad) return new Response("Bad gateway", { status: 502 });
     const { pathname, search } = new URL(url as string, "http://localhost");
     const { filter, controls } = parseUrl(search.slice(1));
     const { $page = 1, $size, $limit, $skip = 0 } = controls as Record<string, number>;
@@ -168,13 +172,13 @@ it.each([
     const { client } = await openStore("seen");
     const def = { ...sales.def, crud } as TableDef;
     async function openWindow() {
-      const { state } = startTableState({
+      const { state, stop } = startTableState({
         client: client() as never,
         def,
         timeZone: "Europe/Berlin",
       });
       const part = createRowsPart(state);
-      stops.push(part.start());
+      stops.push(stop, part.start());
       state.navMode.value = "window";
       state.viewportRowCount.value = 10;
       const at = async (row: number) => {
@@ -212,4 +216,23 @@ it("nobody sees what another user has loaded", async () => {
   await expect(client().pages({} as never, 1, 10)).rejects.toMatchObject({
     name: "TransportError",
   });
+});
+
+it("a proxy says 502, and only a part is on the device: the page stays offline and does not ask again and again", async () => {
+  const { client } = await openStore("seen");
+  await openPage(client());
+  await written();
+  isBad = true;
+  const page = await openPage(client());
+  expect(page.notes()).toHaveLength(1);
+  const asked = page.aggregate.mock.calls.length;
+  // Never asked for: the server says 502 itself, beside the answers of the device.
+  const other = page.groups.rows.value.filter((row) => row.kind === "group")[1];
+  page.groups.toggle(other as never);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  expect(page.aggregate.mock.calls.length - asked).toBeLessThan(4);
+  expect(page.notes()).toHaveLength(1);
+  isBad = false;
+  void page.groups.refresh();
+  await vi.waitFor(() => expect(page.notes()).toEqual([]), 4000);
 });

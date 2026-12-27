@@ -106,7 +106,9 @@ import {
   ageOf,
   createNetworkWatch,
   isCut,
-  isWithoutAnswer,
+  isByLoss,
+  isSince,
+  lostAt,
   learn,
   oldestOf,
   passAge,
@@ -1627,10 +1629,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // ── Groups and totals ───────────────────────────────────────────────────
   // Their queries are those of the parts that show them (`createTableGroups`, `createTableTotals`).
   /** Counts the refreshes somebody asked for, also while the rows are not asked for. */
-  const refreshes = shallowRef({ all: 0, loud: 0 });
-  function refreshGrouped(silent: boolean): void {
+  const refreshes: ReactiveTableState["grouped"]["refreshes"] = shallowRef({ all: 0, loud: 0 });
+  function refreshGrouped(silent: boolean, since?: number): void {
     const { all, loud } = refreshes.value;
-    refreshes.value = { all: all + 1, loud: silent ? loud : loud + 1 };
+    refreshes.value = { all: all + 1, loud: silent ? loud : loud + 1, since };
   }
   const isGroupedAsked = () => queryOpts?.queryOnMount !== false || refreshes.value.all > 0;
   const groupedReady = computed(
@@ -1748,7 +1750,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     } catch (err) {
       if (thisGen !== generation) return;
       const error = err instanceof Error ? err : new Error(String(err));
-      const hasRows = query !== undefined && isWithoutAnswer(err) && keepRows(query);
+      const hasRows = query !== undefined && isByLoss(err) && keepRows(query);
       if (silent || hasRows) {
         // A timer fails again and again while the server is away.
         if (!silent) reportError(error, kind);
@@ -1982,13 +1984,16 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     scheduleQuery("query", { silent: landed && queryError.value === null });
   }
 
-  // All parts of the page together: they hear of it in the same tick.
+  // All parts of the page together: they hear of it in the same tick. What the server has answered
+  // since the loss is not asked for again.
   onChange(isCut, (cut) => {
     if (cut) return;
     opts.onNetworkBack?.();
-    if (isGroupedAsked()) refreshGrouped(true);
+    if (isGroupedAsked()) refreshGrouped(true, lostAt());
+    const isRead = !queryError.value && errors.value.size === 0 && isSince(rowsAge.value, lostAt());
     // Rows that were never asked for are not wanted now either.
-    if (queryDetected) scheduleQuery("query", { silent: landed && queryError.value === null });
+    if (queryDetected && !isRead)
+      scheduleQuery("query", { silent: landed && queryError.value === null });
   });
 
   function requestRefresh(): void {

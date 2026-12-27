@@ -10,7 +10,7 @@ import {
   type TableDef,
 } from "@atscript/ui";
 import type { ClientLike } from "@atscript/db-client";
-import { isWithoutAnswer, learn, shownError } from "../network";
+import { isByLoss, isWithoutAnswer, learn, shownError } from "../network";
 import type { MaybeRefOrGetter, Ref, Unit } from "../reactivity";
 import type { FilterExpr } from "@uniqu/core";
 import type {
@@ -386,28 +386,35 @@ export function createTable(
       const prepared = internals.prepare();
       if (prepared) definition = Promise.all([definition, prepared]).then(([def]) => def);
     }
-    function follow(): void {
+    function follow(isRepeated = false): void {
+      let isOver = true;
       definition
         ?.then((def) => {
           internals.init(def);
         })
         .catch((err) => {
+          // The server answers others: once more at once, such as after a change of the network.
+          if (isWithoutAnswer(err) && !isByLoss(err) && !isRepeated && release) {
+            isOver = false;
+            again(true);
+            return;
+          }
           const error = err instanceof Error ? err : new Error(String(err));
           state.metadataError.value = shownError(error, texts.t);
           if (isWithoutAnswer(err)) load = again;
         })
         .finally(() => {
-          state.loadingMetadata.value = false;
+          if (isOver) state.loadingMetadata.value = false;
         });
     }
-    function again(): void {
+    function again(isRepeated = false): void {
       load = undefined;
       release?.();
       open();
       release = retainMetaEntry(entry!);
       state.metadataError.value = null;
       state.loadingMetadata.value = true;
-      follow();
+      follow(isRepeated);
     }
 
     if (typeof window !== "undefined") {
