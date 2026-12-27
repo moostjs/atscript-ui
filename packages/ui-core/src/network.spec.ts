@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fromDevice, noAnswer, setBrowserOnline } from "./__tests__/dom-helpers";
-import { createNetworkWatch, isByLoss, isCut, isOffline, isWithoutAnswer, learn } from "./network";
+import {
+  createNetworkWatch,
+  isByLoss,
+  isCut,
+  isOffline,
+  isWithoutAnswer,
+  learn,
+  renewals,
+} from "./network";
 import { startUnits } from "./units";
 
 let stops: (() => void)[] = [];
@@ -344,6 +352,38 @@ it("an answer from the device is none of the server: neither a request nor a que
   isBack = true;
   await later(5000);
   expect([ask.mock.calls.length, isOffline()]).toEqual([3, false]);
+});
+
+it("data from the device are asked for again after growing pauses while the server is there, and not offline", async () => {
+  const stored = await fromDevice({});
+  const ask = there();
+  follow(ask);
+  const first = renewals();
+  const counts = () => renewals() - first;
+  for (const [i, seconds] of [2, 5, 10, 20, 40, 60, 60].entries()) {
+    // Many parts are one.
+    await learn(Promise.resolve(stored));
+    await learn(Promise.resolve(stored));
+    await later(seconds * 1000 - 1);
+    expect(counts()).toBe(i);
+    await later(1);
+    expect(counts()).toBe(i + 1);
+  }
+  await later(600_000);
+  expect(counts()).toBe(7);
+  await learn(Promise.resolve(stored));
+  setHidden(true);
+  await later(60_000);
+  expect(counts()).toBe(7);
+  setHidden(false);
+  await later(2000);
+  expect(counts()).toBe(8);
+  // Offline, it comes with the rest.
+  await learn(Promise.resolve(stored));
+  ask.mockImplementation(gone());
+  await fails(noAnswer());
+  await later(600_000);
+  expect([counts(), isCut()]).toEqual([8, true]);
 });
 
 describe("while the network is there", () => {

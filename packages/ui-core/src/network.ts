@@ -46,11 +46,15 @@ interface Network {
   /** The last one sent before the loss: an answer to it was on its way already. */
   sentBeforeLoss: number;
   lostAt: number;
-  backAt: number;
-  /** How many losses followed the one before within {@link QUIET_MS}. */
+  /** When the page was loaded again the last time. */
+  reloadedAt: number;
+  /** How often something was missing again within {@link QUIET_MS} after that. */
   relapses: number;
   /** The server has answered, too soon after the last loss. */
   isHeld: boolean;
+  /** Counts how often data from the device are to be asked for again; see {@link renew}. */
+  renewals: Ref<number>;
+  renewTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 let network: Network | undefined;
@@ -68,9 +72,11 @@ const own = (): Network =>
     answered: 0,
     sentBeforeLoss: 0,
     lostAt: -Infinity,
-    backAt: -Infinity,
+    reloadedAt: -Infinity,
     relapses: 0,
     isHeld: false,
+    renewals: shallowRef(0),
+    renewTimer: undefined,
   });
 
 const isBrowser = () => typeof window !== "undefined";
@@ -82,6 +88,8 @@ const pauseAfter = (times: number) => PAUSES_MS[Math.min(times, PAUSES_MS.length
 export const isOffline = (): boolean => isBrowser() && own().isOffline.value;
 /** As {@link isOffline}, and requests have shown it. */
 export const isCut = (): boolean => isBrowser() && own().isCut.value;
+/** Counts up when data from the device are to be asked for again, although the page is online. */
+export const renewals = (): number => own().renewals.value;
 /** When the connection was lost the last time. */
 export const lostAt = (): number => own().lostAt;
 
@@ -117,9 +125,10 @@ function leave(net: Network): void {
   window.removeEventListener("offline", onOffline);
   document.removeEventListener("visibilitychange", onVisible);
   rest(net);
+  stopRenewal(net);
   net.question = undefined;
   net.asked = 0;
-  net.backAt = -Infinity;
+  net.reloadedAt = -Infinity;
   net.relapses = 0;
   net.isHeld = false;
   net.isOffline.value = false;
@@ -151,13 +160,14 @@ function back(net: Network): void {
   net.question = undefined;
   if (net.isCut.value) {
     const pause = net.relapses > 0 ? pauseAfter(net.relapses) : 0;
-    const left = net.backAt + pause - Date.now();
+    const left = net.reloadedAt + pause - Date.now();
     if (left > 0) {
       net.isHeld = true;
       plan(net, left);
       return;
     }
-    net.backAt = Date.now();
+    net.reloadedAt = Date.now();
+    stopRenewal(net);
   }
   net.isHeld = false;
   forgetOfflineMeta();
@@ -222,11 +232,16 @@ async function isThere({ askers }: Network, limit: number): Promise<boolean> {
   return Promise.race([anyAnswer(), late]).finally(() => clearTimeout(timeout));
 }
 
+/** Something is missing: soon after the last time, everything waits longer. */
+function relapse(net: Network): void {
+  net.relapses = Date.now() - net.reloadedAt < QUIET_MS ? net.relapses + 1 : 0;
+}
+
 function cut(net: Network): void {
   if (!net.isCut.value) {
     net.lostAt = Date.now();
     net.sentBeforeLoss = net.sent;
-    net.relapses = net.lostAt - net.backAt < QUIET_MS ? net.relapses + 1 : 0;
+    relapse(net);
     net.asked = net.relapses;
   }
   net.isHeld = false;
@@ -250,7 +265,7 @@ export function learn<T>(request: Promise<T>, isOther = false): Promise<T> {
       if (typeof answer === "object" && answer !== null) {
         ages.set(answer, { at: time ?? Date.now(), isOld: time !== undefined, isOther });
       }
-      if (time !== undefined) void doubt(net, nth);
+      if (time !== undefined) void doubt(net, nth).then(() => renew(net));
       else if (!isOther) answered(net, nth);
       return answer;
     },
@@ -276,6 +291,34 @@ async function doubt(net: Network, nth: number): Promise<void> {
   }
 }
 
+/**
+ * An answer came from the device, and the server is there: it was back in between, or it cannot
+ * answer this one. Asks for such data again after pauses that grow; an error waits for the user.
+ */
+function renew(net: Network): void {
+  if (net.renewTimer !== undefined || net.users === 0 || net.isCut.value) return;
+  relapse(net);
+  const go = () => {
+    net.renewTimer = undefined;
+    // Back again, everything that is old is loaded anyway.
+    if (net.isCut.value) return;
+    if (isHidden()) {
+      wait();
+      return;
+    }
+    net.reloadedAt = Date.now();
+    net.renewals.value++;
+  };
+  const wait = () => {
+    net.renewTimer = setTimeout(go, pauseAfter(net.relapses));
+  };
+  wait();
+}
+function stopRenewal(net: Network): void {
+  clearTimeout(net.renewTimer);
+  net.renewTimer = undefined;
+}
+
 // ── How old the data are ──────────────────────────────────────
 
 /** What a part of a page shows. */
@@ -290,6 +333,8 @@ export interface DataAge {
 
 const ages = new WeakMap<object, DataAge>();
 
+/** As the time of {@link isSince}: only data from the device are old. */
+export const DEVICE_ONLY = -Infinity;
 /** Whether data of this age were read after `time`. */
 export const isSince = (age: DataAge | undefined, time: number | undefined): boolean =>
   time !== undefined && age !== undefined && !age.isOld && age.at > time;

@@ -7,7 +7,15 @@ import {
   type ShallowRef,
   type Unit,
 } from "../../reactivity";
-import { ageOf, isByLoss, isSince, oldestOf, shownError, type DataAge } from "../../network";
+import {
+  ageOf,
+  DEVICE_ONLY,
+  isByLoss,
+  isSince,
+  oldestOf,
+  shownError,
+  type DataAge,
+} from "../../network";
 import type { ReactiveTableState } from "../types";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, type Round, type RoundsOptions } from "./rounds";
@@ -114,9 +122,12 @@ export function createLoader<A extends Asked, T>(
     if (age.value) age.value = { ...age.value, isOld: true };
   }
 
-  /** Whether the numbers for `place` need not be read for the round: they have come since the loss. */
+  /** Whether what is there for `place` need not be read for the round: it has come since the loss. */
   const isRead = (place: string, { since }: Round) =>
-    page.value !== null && pagePlace === place && !error.value && isSince(age.value, since);
+    pagePlace === place &&
+    (error.value
+      ? since === DEVICE_ONLY && !load
+      : page.value !== null && isSince(age.value, since));
 
   async function ask(what: A, round: Round, signature: string): Promise<void> {
     drop();

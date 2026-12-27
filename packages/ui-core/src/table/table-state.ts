@@ -106,9 +106,11 @@ import {
   ageOf,
   createNetworkWatch,
   isCut,
+  DEVICE_ONLY,
   isByLoss,
   isSince,
   lostAt,
+  renewals,
   learn,
   oldestOf,
   passAge,
@@ -1986,6 +1988,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   // All parts of the page together: they hear of it in the same tick. What the server has answered
   // since the loss is not asked for again.
+  onChange(renewals, () => {
+    if (isGroupedAsked()) refreshGrouped(true, DEVICE_ONLY);
+    if (queryDetected && rowsAge.value?.isOld) scheduleQuery("query", { silent: true });
+  });
   onChange(isCut, (cut) => {
     if (cut) return;
     opts.onNetworkBack?.();

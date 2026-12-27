@@ -219,8 +219,11 @@ const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a sto
   ["everything is back after 20 seconds", ({ at }) => at < 20_000, "lost"],
   ["the same with 502", ({ at }) => at < 20_000, 502],
 ];
-/** Loading the page takes 14 requests at most, and it may do so four times; the rest are questions. */
-const MOST = 60;
+/**
+ * Loading the page takes 14 requests at most, with the question. It may do so five times in the first
+ * minute, and then once in a minute.
+ */
+const MOST = 70;
 
 describe.each([
   ["totals", 1],
@@ -246,10 +249,11 @@ describe.each([
         expect(Object.keys(page.errors()).filter((part) => part !== "paid")).toEqual([]);
       }
 
-      // Offline, it heals by itself; an error of its own waits for the user, as ever.
-      const wasCut = isCut();
+      // Offline, it heals by itself, and so do data from the device; an error of its own waits for the
+      // user, as ever.
+      const hasFailed = Object.keys(page.errors()).length > 0;
       goWrong(() => undefined);
-      if (!wasCut) page.refresh();
+      if (hasFailed) page.refresh();
       await pass(61_000);
       expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
       expect(sent.length).toBeLessThan(MOST);

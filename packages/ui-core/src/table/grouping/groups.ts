@@ -15,7 +15,15 @@ import {
   type TotalsGroup,
   type TotalSortIssue,
 } from "@atscript/ui-table";
-import { ageOf, isByLoss, isSince, oldestOf, shownError, type DataAge } from "../../network";
+import {
+  ageOf,
+  DEVICE_ONLY,
+  isByLoss,
+  isSince,
+  oldestOf,
+  shownError,
+  type DataAge,
+} from "../../network";
 import {
   computed,
   createKeepSame,
@@ -532,12 +540,13 @@ export function createTableGroups(
     visit(TOP, []);
   }
 
-  /** Whether the numbers of a level need not be read for the round: they have come since the loss. */
-  const isRead = (level: Level) =>
-    !level.error &&
-    !level.wanted &&
-    level.place === placeOf(level.path.length) &&
-    isSince(level.age, round!.since);
+  /** Whether what a level has need not be read for the round: it has come since the loss. */
+  function isRead(level: Level): boolean {
+    const { since } = round!;
+    if (level.wanted) return false;
+    if (level.error) return since === DEVICE_ONLY && !level.load && level.signature !== undefined;
+    return level.place === placeOf(level.path.length) && isSince(level.age, since);
+  }
 
   /** Whether a level can be sorted as asked only with what the line over all rows finds. */
   function needsLine(parent: readonly GroupStep[]): boolean {

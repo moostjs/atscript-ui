@@ -27,7 +27,10 @@ export interface Round {
   epoch: string;
   /** It brings newer numbers for the same: nothing on the page tells of it. */
   silent: boolean;
-  /** Only what was read before this time is old, or is missing; `undefined`: all is. */
+  /**
+   * Only what was read before this time is old, or is missing; `undefined`: all is. With
+   * `DEVICE_ONLY` an error stays, too.
+   */
   since?: number;
 }
 
@@ -168,7 +171,8 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
             }
           }
           const isQuiet = isRefresh && loud === known.refreshes.loud;
-          go(isQuiet && isSame && next.clock === known.clock, isQuiet ? since : undefined);
+          const isSilent = isQuiet && isSame && next.clock === known.clock;
+          go(isSilent, isSilent && next.scope === known.scope ? since : undefined);
         },
         { immediate: true },
       );

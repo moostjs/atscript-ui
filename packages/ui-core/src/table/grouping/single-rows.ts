@@ -13,6 +13,7 @@ import {
 import type { Uniquery } from "@uniqu/core";
 import {
   ageOf,
+  DEVICE_ONLY,
   isByLoss,
   isSince,
   oldestOf,
@@ -336,8 +337,11 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
         pages.set(key, page);
       }
       if (page.signature === signature || page.load?.signature === signature) return;
-      const isRead = !page.error && page.place === signatureOf(path, "scopeKey");
-      if (isRead && isSince(page.age, source.round()!.since)) {
+      const { since } = source.round()!;
+      const isRead = page.error
+        ? since === DEVICE_ONLY && !page.load && page.signature !== undefined
+        : page.place === signatureOf(path, "scopeKey") && isSince(page.age, since);
+      if (isRead) {
         cancel(page);
         page.signature = signature;
       } else void load(page, signature);

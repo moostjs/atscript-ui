@@ -645,7 +645,7 @@ export interface GroupedSource {
   isRestoring: () => boolean;
   /**
    * Counts the refreshes, and those that show it. `since`: the last one is only for what is missing
-   * or was read before this time.
+   * or was read before this time; with `DEVICE_ONLY` for what is from the device.
    */
   refreshes: ShallowRef<{ all: number; loud: number; since?: number }>;
   resolve: (input: TableGroupingInput) => TableGrouping;

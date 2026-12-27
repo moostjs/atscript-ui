@@ -60,6 +60,7 @@ export async function setUser(id: string | null) {
 - **With a sign-in**, let the server name the user of each answer too, so that nobody ever gets the rows of the user before. Aooth does it, and its [example for the app](https://aooth.moost.org/auth/client#offline) shows the start, a session that ends and a refresh that fails. Without Aooth: [`offlineOwner()`](https://db.atscript.dev/http/offline#owner).
 - The rows are **not encrypted**, so leave the annotation out where they must not lie on a shared computer. What is kept, for how long, and what the server can delete: [Work offline](https://db.atscript.dev/http/offline) of Atscript DB.
 - A table with [columns of codes](./value-labels) reads the names from their own table: mark that one, too.
+- When the server answers all but one request, the rows of the device stand for that one, with the note. The table asks for them again after pauses that grow, up to a minute.
 - Actions of the server, the delete and the [export](./export) stay off. Nothing that a user writes waits on the device.
 - A form that saves what it has read should ask the server: `client.one(id, undefined, { offline: false })`.
 - With a [`queryFn`](./query-function), return the answer of the client itself, or the time is lost: a copy such as `{ ...page }` does not have it.
