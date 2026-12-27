@@ -180,8 +180,8 @@ export interface FilterPasteOptions {
   /** The typed text. */
   search: () => string;
   setSearch: (text: string) => void;
-  /** Values were added: the dropdown would cover the message. */
-  onAdded: () => void;
+  /** There is a message: the dropdown would cover it. */
+  onSaid: () => void;
 }
 
 /** The pasting of {@link FilterField}. */
@@ -267,6 +267,7 @@ export function createFilterPaste(
       opts.setSearch(corrected ? text : inOneLine(all));
       const count = corrected?.count ?? { ...pasted, rest: [], unknown: [], added: 0 };
       session.value = { ...start, count, refused: done.refused, written: opts.conditions() };
+      opts.onSaid();
       return;
     }
     const { next, count } = done;
@@ -278,7 +279,7 @@ export function createFilterPaste(
       count.unchecked ||= corrected.count.unchecked;
     }
     session.value = { ...start, count, refused: undefined, written: next };
-    if (count.added > 0) opts.onAdded();
+    opts.onSaid();
   }
 
   /** `shown`: the text in the input; `corrected`: the paste it is left from. */

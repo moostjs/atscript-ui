@@ -281,6 +281,16 @@ describe("many values", () => {
     expect(filter()).toEqual([over]);
   });
 
+  it("close the list also when none of them goes into the filter: it would cover the message", () => {
+    for (const text of ["x\ny", range(5_001).join("\n")]) {
+      const { field, filter, message } = setup(year, { preSorted: true });
+      field.open.value = true;
+      field.paste(text);
+      expect([field.open.value, filter()]).toEqual([false, undefined]);
+      expect(message()).toBeTruthy();
+    }
+  });
+
   it("are refused above 5,000, and stay in the input", () => {
     const { field, filter, message } = setup(year, { preSorted: true });
     field.paste(range(5_001).join("\n"));

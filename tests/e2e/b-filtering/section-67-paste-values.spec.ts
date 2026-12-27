@@ -1,4 +1,4 @@
-// Section 66 — Many values pasted into a filter: cells of a spreadsheet, or a list.
+// Section 67 — Many values pasted into a filter: cells of a spreadsheet, or a list.
 
 import { type Locator, type Page, expect, test } from "../fixtures";
 
@@ -27,7 +27,7 @@ const rows = (page: Page): Locator => page.locator("table[data-as-main-table] tb
 const queryOf = (url: string) => decodeURIComponent(url).replaceAll("'", "");
 const press = (page: Page, keys: string) => page.keyboard.press(keys);
 
-test.describe("Section 66.1 — Cells and lists", () => {
+test.describe("Section 67.1 — Cells and lists", () => {
   for (const [name, text] of [
     ["a row", `${sku(1)}\t${sku(2)}\t${sku(3)}\n`],
     ["a column", `${sku(1)}\r\n${sku(2)}\r\n${sku(3)}\r\n`],
@@ -72,7 +72,7 @@ test.describe("Section 66.1 — Cells and lists", () => {
   });
 });
 
-test.describe("Section 66.2 — What does not fit, and the undo", () => {
+test.describe("Section 67.2 — What does not fit, and the undo", () => {
   test("The rest stays in the input, and Enter reads it again", async ({ page }) => {
     await gotoTable(page, "products");
     const { input, chips, said, note } = await field(page, "Price");
@@ -112,10 +112,16 @@ test.describe("Section 66.2 — What does not fit, and the undo", () => {
     await expect(chips).toHaveCount(2);
     await expect(input).toHaveValue("999");
     await expect(page.locator(".as-filter-field-dropdown")).toHaveCount(0);
+    // Nor does the list cover the message when nothing fits.
+    await input.fill("");
+    await expect(page.locator(".as-filter-field-dropdown")).toBeVisible();
+    await pasteText(input, "x\ny\n");
+    await expect(said).toHaveText("2 do not fit: x, y");
+    await expect(page.locator(".as-filter-field-dropdown")).toHaveCount(0);
   });
 });
 
-test.describe("Section 66.3 — Many values", () => {
+test.describe("Section 67.3 — Many values", () => {
   test("Are one chip, which opens the list of them", async ({ page }) => {
     await gotoTable(page, "products");
     const { input, chips, pill } = await field(page, "SKU");
@@ -179,7 +185,7 @@ test.describe("Section 66.3 — Many values", () => {
   });
 });
 
-test("Section 66.4 — The dialog: a row per value, and all except these", async ({ page }) => {
+test("Section 67.4 — The dialog: a row per value, and all except these", async ({ page }) => {
   await gotoTable(page, "products");
   const { input, chips } = await field(page, "Price");
   await input.press("F4");

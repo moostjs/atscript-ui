@@ -191,7 +191,7 @@ export function createFilterField(
       setConditions,
       search: () => search.value,
       setSearch: writeSearch,
-      onAdded: () => (open.value = false),
+      onSaid: () => (open.value = false),
     },
     state,
   );
