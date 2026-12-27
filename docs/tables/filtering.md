@@ -98,7 +98,13 @@ import { AsFilters } from "@atscript/react-table";
 
 :::
 
-> 2 filters · Country DE · Sold at this year
+::: picture
+![The filter bar twice. Folded it is one button with the text "2 filters · Country DE · Sold at this year". Open the button says "2 filters", followed by the inputs Country and Sold at with their conditions.](/pictures/filter-fold.webp)
+
+1. **Folded:** the line says how many filters are on, and which. It ends with "…" where there is no more room.
+2. **Open:** the inputs stand after the button, in the row of your page.
+
+:::
 
 The line is a button, before the inputs and as high as one. Below 640 px the bar starts folded, on a wider screen open. A user who opens or folds it keeps that until they leave the page; it is not in the address and not in a saved view. The bar never folds by itself.
 

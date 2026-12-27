@@ -16,6 +16,11 @@ function paste(input, text) {
     if (element.dispatchEvent(event)) document.execCommand("insertText", false, value);
   }, text);
 }
+/** The bar as one line or open, whatever it is on this screen. */
+const fold = (isFolded) => async (tab) => {
+  const line = tab.locator(".as-filters-fold");
+  if ((await line.getAttribute("aria-expanded")) === String(isFolded)) await line.click();
+};
 const idsFrom = (id, count) => Array.from({ length: count }, (_, i) => id + i).join("\n");
 
 export const filters = {
@@ -67,6 +72,14 @@ export const filters = {
         },
         crop: filterBar,
       },
+    ],
+  },
+  "filter-fold": {
+    page: "numbers",
+    props: { fold: true, country: "DE" },
+    steps: [
+      { before: fold(true), crop: filterBar },
+      { before: fold(false), crop: filterBar },
     ],
   },
 };

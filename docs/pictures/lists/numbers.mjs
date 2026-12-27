@@ -11,6 +11,7 @@ const filterBar = css(".shop-filters");
 const tiles = css(".as-kpis");
 const charts = css(".shop-charts");
 const chart = (index) => (tab) => tab.locator(".as-chart").nth(index);
+const choices = (index) => (tab) => tab.getByRole("menu").getByRole("group").nth(index);
 const firstTile = (selector) => (tab) => tab.locator(".as-kpi").first().locator(selector);
 
 export const numbers = {
@@ -70,6 +71,18 @@ export const numbers = {
     props: { currency: "EUR", charts: ofEachType },
     crop: charts,
     phone: { props: { currency: "EUR", charts: ofEachType, chartHeight: "10em" } },
+  },
+  "charts-choices": {
+    page: "numbers",
+    props: { choices: true, currency: "EUR" },
+    before: (tab) => tab.locator(".as-chart-title-btn").click(),
+    focus: true,
+    crop: several(css(".as-chart"), css("[role=menu]")),
+    marks: [
+      { at: css(".as-chart-title-btn"), from: "left", arrow: true },
+      { at: choices(0), from: "left", bracket: true },
+      { at: choices(1), from: "left", bracket: true },
+    ],
   },
   "charts-months": {
     page: "months",

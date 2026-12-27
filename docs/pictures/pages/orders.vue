@@ -7,6 +7,7 @@ import {
   AsTable,
   AsTableActions,
   AsTableRoot,
+  browserPresets,
   type CellStatusMap,
   createDefaultCellTypes,
   type QuickViewMap,
@@ -38,6 +39,7 @@ const {
   quick,
   status,
   views,
+  viewsIn = "server",
 } = defineProps<{
   url?: string;
   fields?: string[];
@@ -61,6 +63,7 @@ const {
   status?: boolean;
   /** The menu of the saved views. */
   views?: boolean;
+  viewsIn?: "server" | "browser";
 }>();
 
 const types = createDefaultCellTypes();
@@ -85,7 +88,11 @@ const systemPresets: SystemPresetInput[] = [
     content: { filterOps: { status: [{ type: "eq", value: ["open"] }] } },
   },
 ];
-const preset = { url: "/api/presets", tableKey: "orders", systemPresets };
+const preset = {
+  ...(viewsIn === "browser" ? { store: browserPresets() } : { url: "/api/presets" }),
+  tableKey: "orders",
+  systemPresets,
+};
 
 const select = selected ? "multi" : "none";
 </script>
