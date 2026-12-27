@@ -111,7 +111,7 @@ export const SalesPage = () => (
 
 The choice is in the [address](url.md) (`$group`, `$totals`, `$groupSort`) and in [saved views](presets.md) (`grouping`).
 
-**Not possible**: tables with `rows` or a `queryFn`; fields of a related table (make a view that joins, skill `atscript-db`); more than 100 groups in one request (`pageSize`, default 50, then "More groups"); an export of the totals; own widths of the columns. "Open all" stops after 100 groups, another click goes on. On MongoDB a dimension with `@db.column.collate 'nocase'` gives wrong rows for a group: store it with `@normalize.lowercase`.
+**Not possible**: tables with `rows` or a `queryFn`; fields of a related table (make a view that joins, skill `atscript-db`); more than 100 groups in one request (`pageSize`, default 50, then "More groups"); an export of the totals; own widths of the columns. "Open all" stops after 100 groups, another click goes on.
 
 ## Own cards and lists
 
