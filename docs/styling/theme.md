@@ -40,6 +40,18 @@ You give one color for each role, and the lighter and darker shades are [made fr
 | `grey`    | `#64748b` | borders                                                                                             |
 | `error`   | `#dc2626` | errors, and the mark of a required field                                                            |
 
+::: picture
+![A dialog "Postpone the order" with an empty date, the message "When is it due?" in red, a select, and the buttons Cancel and Postpone.](/pictures/style-colors.webp)
+
+The four colors, with their defaults.
+
+1. **`neutral`**: the dialog and its text.
+2. **`error`**: the message, and the mark of a required field.
+3. **`grey`**: the borders.
+4. **`primary`**: the button.
+
+:::
+
 A color that you leave out keeps its default. There are [three more roles](https://vunor.atscript.dev/guide/colors), `good`, `warn` and `secondary`. Our components show them in few places, such as the message at the end of a workflow, and you can use them in your own markup.
 
 ## Try it in the Theme Builder {#theme-builder}

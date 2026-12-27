@@ -48,7 +48,18 @@ async address(@WfInput() input: AddressForm, @WorkflowParam("context") ctx: Chec
 }
 ```
 
-The page keeps the form and what the user has typed, and shows the errors. Nothing is needed there.
+The page shows the form again. Nothing is needed there:
+
+::: picture
+![The form with "We do not deliver there yet" in red below the zip code, and a red box "Please choose another address" above the button.](/pictures/workflow-errors.webp)
+
+An answer with both options of `requireInput()`.
+
+1. **`errors`** stand at their fields.
+2. **`formMessage`** stands above the button.
+3. **What the user has typed** is still there.
+
+:::
 
 | Option        | Meaning                                                                      |
 | ------------- | ---------------------------------------------------------------------------- |

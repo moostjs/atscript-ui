@@ -65,3 +65,79 @@
   background: #ae99fc;
   color: #15102b;
 }
+
+/* Who does what in which order: `../sequence.ts`. */
+.sequence {
+  padding: 16px 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--vp-c-divider);
+}
+.sequence svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.sequence-narrow {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .sequence-wide {
+    display: none !important;
+  }
+  .sequence-narrow {
+    display: block !important;
+  }
+}
+.sequence-text {
+  fill: var(--vp-c-text-1);
+  text-anchor: middle;
+}
+.sequence-title {
+  font-weight: 600;
+}
+.sequence-quiet {
+  fill: var(--vp-c-text-2);
+}
+.sequence-head,
+.sequence-note {
+  fill: var(--vp-c-bg-soft);
+  stroke: var(--vp-c-divider);
+}
+/* The line of a lane does not run through a text. */
+.sequence-label {
+  paint-order: stroke;
+  stroke: var(--vp-c-bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.sequence-pause {
+  fill: var(--vp-c-bg);
+  stroke: var(--vp-c-divider);
+  stroke-dasharray: 3 4;
+}
+.sequence-lane {
+  stroke: var(--vp-c-divider);
+}
+.sequence-arrow {
+  fill: none;
+  stroke: var(--vp-c-brand-1);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sequence-mark {
+  fill: #471aec;
+}
+.sequence-number {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.dark .sequence-mark {
+  fill: #ae99fc;
+}
+.dark .sequence-number {
+  fill: #15102b;
+}

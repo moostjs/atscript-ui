@@ -5,7 +5,28 @@ description: A workflow that sends a link by email and waits until somebody open
 # Pause for an Email
 
 A step can send an email with a link and wait until somebody opens it, for hours or days. On this page a customer asks
-for the approval of an order, and a manager decides behind the link.
+for the approval of an order, and a manager decides behind the link:
+
+::: picture
+
+```sequence
+Customer | Server | Manager
+Customer -> Server: 1. asks for the approval
+Server -> Manager: 2. an email with a link
+Server -> Customer: "a message has been sent"
+~ hours or days
+Manager -> Server: 3. opens the link
+Server -> Manager: the form with the order
+Manager -> Server: 4. approves or rejects
+Server -> Manager: the end
+```
+
+1. **The customer** answers the first form on your page.
+2. **The step that sends** the email pauses the run. No page and no request has to stay open.
+3. **The link** has the token of the run. It goes on where it has stopped, on the page of the manager.
+4. **The decision** is the answer to the second form.
+
+:::
 
 For a code that the user types into the same page, do not use this. Send it from an ordinary step, see
 [Send a code instead of a link](https://moost.org/wf/email-links#send-a-code-instead-of-a-link).

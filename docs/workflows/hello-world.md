@@ -220,8 +220,15 @@ export function Checkout() {
 
 :::
 
-Show it in your `App` component, run `npx asc` for the types, start `npm run dev` and open the page. A zip code of four digits is refused, by the page at
-once and by the server for a client that skips the page. A valid address ends with the message.
+Show it in your `App` component, run `npx asc` for the types, start `npm run dev` and open the page. Then try it:
+
+::: picture
+![First the form "Where should it go?" with the zip code 1011 and the message "Enter 5 digits". Then the message "Thank you! It is on its way to Berlin."](/pictures/workflow-first.webp)
+
+1. **A zip code of four digits** is refused, by the page at once, and by the server for a client that skips the page.
+2. **A valid address** ends the run with the message.
+
+:::
 
 ## What goes over the wire
 
