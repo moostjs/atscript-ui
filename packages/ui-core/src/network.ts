@@ -3,8 +3,13 @@ import { deviceTimeOf } from "./device-data";
 import { shallowRef, type Ref, type Unit } from "./reactivity";
 
 // Whether the server can be reached, for all that is on the page. It is offline when the browser says
-// so, and after a request without any answer; until the next answer, or until the browser says that
-// the network is back.
+// so, and when a request had no answer and a question to the server has none either: one request can
+// fail for good while the others are answered (an ad blocker, CORS, a second API that is down), and
+// that is an error of its own. It lasts until the server answers something that was asked since, or
+// until the browser says that the network is back.
+//
+// Back, everything on the page is loaded again. Whatever goes wrong, that must not become a loop: a
+// connection that is lost again soon is taken for back only after a pause, and the pauses grow.
 
 /**
  * The waits before the server is asked whether it is there again. The browser does not tell when the
@@ -13,6 +18,10 @@ import { shallowRef, type Ref, type Unit } from "./reactivity";
 const PAUSES_MS = [2000, 5000, 10_000, 20_000, 40_000, 60_000];
 /** Without an answer for so long, a question has none. */
 const QUESTION_MS = 10_000;
+/** The same while a part of the page waits to say why it has no data. */
+const DOUBT_MS = 5000;
+/** A loss that comes sooner after the last one belongs to it. Longer than each pause. */
+const QUIET_MS = 120_000;
 
 /** Asks the server for something small. */
 export type AskServer = () => Promise<unknown>;
@@ -20,7 +29,7 @@ export type AskServer = () => Promise<unknown>;
 interface Network {
   /** The browser says so, or {@link isCut}. */
   isOffline: Ref<boolean>;
-  /** A request has shown it: the word of the browser alone can be wrong. */
+  /** Requests have shown it: the word of the browser alone can be wrong. */
   isCut: Ref<boolean>;
   users: number;
   askers: Set<AskServer>;
@@ -28,8 +37,24 @@ interface Network {
   /** How many questions had no answer. */
   asked: number;
   lastAsked: number;
-  /** The question on its way; another one takes its place. */
-  question: object | undefined;
+  /** The question on its way. */
+  question: Promise<void> | undefined;
+  /** Counts the requests and the questions in the order they are sent. */
+  sent: number;
+  /** The last one sent of those the server has answered. */
+  answered: number;
+  /** The last one sent before the loss: an answer to it was on its way already. */
+  sentBeforeLoss: number;
+  lostAt: number;
+  /** When the page was loaded again the last time. */
+  reloadedAt: number;
+  /** How often something was missing again within {@link QUIET_MS} after that. */
+  relapses: number;
+  /** The server has answered, too soon after the last loss. */
+  isHeld: boolean;
+  /** Counts how often data from the device are to be asked for again; see {@link renew}. */
+  renewals: Ref<number>;
+  renewTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 let network: Network | undefined;
@@ -43,20 +68,35 @@ const own = (): Network =>
     asked: 0,
     lastAsked: -Infinity,
     question: undefined,
+    sent: 0,
+    answered: 0,
+    sentBeforeLoss: 0,
+    lostAt: -Infinity,
+    reloadedAt: -Infinity,
+    relapses: 0,
+    isHeld: false,
+    renewals: shallowRef(0),
+    renewTimer: undefined,
   });
 
 const isBrowser = () => typeof window !== "undefined";
 const isOfflineByBrowser = () => navigator.onLine === false;
 const isHidden = () => document.visibilityState === "hidden";
+const pauseAfter = (times: number) => PAUSES_MS[Math.min(times, PAUSES_MS.length - 1)]!;
 
 /** Nothing can be expected of the server now. Reactive; `false` in a server render. */
 export const isOffline = (): boolean => isBrowser() && own().isOffline.value;
-/** As {@link isOffline}, and a request has shown it. */
+/** As {@link isOffline}, and requests have shown it. */
 export const isCut = (): boolean => isBrowser() && own().isCut.value;
+/** Counts up when data from the device are to be asked for again, although the page is online. */
+export const renewals = (): number => own().renewals.value;
+/** When the connection was lost the last time. */
+export const lostAt = (): number => own().lostAt;
 
 /**
- * Follows the network while started. `ask`: how to find out that the server is there again, when
- * nothing else asks it; the one started last is taken. In a server render it does nothing.
+ * Follows the network while started. `ask`: how to find out whether the server is there; the one
+ * started last is taken, and the others only when that one has no answer. In a server render it does
+ * nothing.
  */
 export function createNetworkWatch(ask?: AskServer): Unit {
   return {
@@ -85,7 +125,12 @@ function leave(net: Network): void {
   window.removeEventListener("offline", onOffline);
   document.removeEventListener("visibilitychange", onVisible);
   rest(net);
+  stopRenewal(net);
+  net.question = undefined;
   net.asked = 0;
+  net.reloadedAt = -Infinity;
+  net.relapses = 0;
+  net.isHeld = false;
   net.isOffline.value = false;
   net.isCut.value = false;
 }
@@ -95,7 +140,8 @@ const onOnline = () => back(own());
 const onOffline = () => {
   const net = own();
   net.isOffline.value = true;
-  if (!isHidden()) question(net);
+  net.sentBeforeLoss = net.sent;
+  if (!isHidden()) void question(net);
 };
 const onVisible = () => {
   const net = own();
@@ -106,12 +152,24 @@ const onVisible = () => {
 function rest(net: Network): void {
   clearTimeout(net.timer);
   net.timer = undefined;
-  net.question = undefined;
 }
 
 /** It answers again, or may. */
 function back(net: Network): void {
   rest(net);
+  net.question = undefined;
+  if (net.isCut.value) {
+    const pause = net.relapses > 0 ? pauseAfter(net.relapses) : 0;
+    const left = net.reloadedAt + pause - Date.now();
+    if (left > 0) {
+      net.isHeld = true;
+      plan(net, left);
+      return;
+    }
+    net.reloadedAt = Date.now();
+    stopRenewal(net);
+  }
+  net.isHeld = false;
   forgetOfflineMeta();
   retryValueHelpTexts();
   net.asked = 0;
@@ -120,88 +178,145 @@ function back(net: Network): void {
 }
 
 function plan(net: Network, ms?: number): void {
-  if (net.timer !== undefined || net.question || net.askers.size === 0 || isHidden()) return;
+  if (net.timer !== undefined || net.question || isHidden()) return;
+  if (net.askers.size === 0 && !net.isHeld) return;
   // The browser tells when it is back.
   if (ms === undefined && isOfflineByBrowser()) return;
-  const pause = ms ?? PAUSES_MS[Math.min(net.asked, PAUSES_MS.length - 1)]!;
   net.timer = setTimeout(
     () => {
       net.timer = undefined;
-      question(net);
+      if (net.askers.size > 0) void question(net);
+      else back(net);
     },
-    Math.max(0, pause),
+    Math.max(0, ms ?? pauseAfter(net.asked)),
   );
 }
 
-function question(net: Network): void {
-  const ask = [...net.askers].at(-1);
-  if (!ask) return;
+/** Asks the server whether it is there. Settles once the page knows. */
+function question(net: Network, limit = QUESTION_MS): Promise<void> {
   rest(net);
-  const mine = (net.question = {});
+  const nth = ++net.sent;
   net.lastAsked = Date.now();
   net.asked++;
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<false>((resolve) => {
-    timeout = setTimeout(() => resolve(false), QUESTION_MS);
-  });
-  const answer = Promise.resolve()
-    .then(ask)
-    .then(
-      (result) => deviceTimeOf(result) === undefined,
-      (error) => !isWithoutAnswer(error),
-    );
-  void Promise.race([answer, late]).then((isThere) => {
-    clearTimeout(timeout);
+  const mine = isThere(net, limit).then((isAnswered) => {
     if (net.question !== mine) return;
     net.question = undefined;
-    if (isThere) {
-      // The pauses go on growing until something real is answered.
-      const { asked } = net;
-      back(net);
-      net.asked = asked;
-    } else {
-      cut(net);
-    }
+    if (isAnswered) answered(net, nth);
+    // Unless one that was sent after it has an answer.
+    else if (net.answered < nth) cut(net);
   });
+  return (net.question = mine);
+}
+
+async function isAnswer(ask: AskServer): Promise<boolean> {
+  try {
+    return deviceTimeOf(await ask()) === undefined;
+  } catch (error) {
+    return !isWithoutAnswer(error) && !isOfProxy(error);
+  }
+}
+
+async function isThere({ askers }: Network, limit: number): Promise<boolean> {
+  const [last, ...others] = [...askers].toReversed();
+  if (!last) return false;
+  // One server of several may be down for good, and the page is not offline for that.
+  const anyAnswer = async () =>
+    (await isAnswer(last)) ||
+    Promise.any(others.map(async (ask) => (await isAnswer(ask)) || Promise.reject())).catch(
+      () => false,
+    );
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timeout = setTimeout(() => resolve(false), limit);
+  });
+  return Promise.race([anyAnswer(), late]).finally(() => clearTimeout(timeout));
+}
+
+/** Something is missing: soon after the last time, everything waits longer. */
+function relapse(net: Network): void {
+  net.relapses = Date.now() - net.reloadedAt < QUIET_MS ? net.relapses + 1 : 0;
 }
 
 function cut(net: Network): void {
+  if (!net.isCut.value) {
+    net.lostAt = Date.now();
+    net.sentBeforeLoss = net.sent;
+    relapse(net);
+    net.asked = net.relapses;
+  }
+  net.isHeld = false;
   net.isOffline.value = true;
   net.isCut.value = true;
   plan(net);
 }
 
 /**
- * Learns from a request whether the server can be reached, and gives it back as it is. `isOther`: its
- * answer may come from somewhere else than the server, so that only a failure says something.
+ * Learns from a request whether the server can be reached, and gives its answer as it is. A request
+ * without one fails once it is known whether the page is offline. `isOther`: its answer may come from
+ * somewhere else than the server, so that only a failure says something.
  */
 export function learn<T>(request: Promise<T>, isOther = false): Promise<T> {
   if (!isBrowser()) return request;
-  Promise.resolve(request).then(
+  const net = own();
+  const nth = ++net.sent;
+  return Promise.resolve(request).then(
     (answer) => {
       const time = deviceTimeOf(answer);
       if (typeof answer === "object" && answer !== null) {
         ages.set(answer, { at: time ?? Date.now(), isOld: time !== undefined, isOther });
       }
-      if (time !== undefined) failed();
-      else if (!isOther) answered();
+      if (time !== undefined) void doubt(net, nth).then(() => renew(net));
+      else if (!isOther) answered(net, nth);
+      return answer;
     },
-    (error: unknown) => {
-      if (isWithoutAnswer(error)) failed();
-      else if (typeof (error as { status?: unknown } | null)?.status === "number") answered();
+    async (error: unknown) => {
+      if (isWithoutAnswer(error)) await doubt(net, nth);
+      else if (typeof statusOf(error) === "number" && !isOfProxy(error)) answered(net, nth);
+      throw error;
     },
   );
-  return request;
 }
 
-function answered(): void {
-  const net = own();
-  net.asked = 0;
-  if (net.isOffline.value) back(net);
+function answered(net: Network, nth: number): void {
+  net.answered = Math.max(net.answered, nth);
+  if (net.isOffline.value && nth > net.sentBeforeLoss) back(net);
 }
-function failed(): void {
-  const net = own();
-  if (net.users > 0) cut(net);
+
+/** The server did not answer: only this one, or is it gone? */
+async function doubt(net: Network, nth: number): Promise<void> {
+  // One that was sent later and has an answer says that it is there.
+  while (net.users > 0 && !net.isCut.value && net.answered < nth) {
+    if (net.askers.size === 0) cut(net);
+    else await (net.question ?? question(net, DOUBT_MS));
+  }
+}
+
+/**
+ * An answer came from the device, and the server is there: it was back in between, or it cannot
+ * answer this one. Asks for such data again after pauses that grow; an error waits for the user.
+ */
+function renew(net: Network): void {
+  if (net.renewTimer !== undefined || net.users === 0 || net.isCut.value) return;
+  relapse(net);
+  const go = () => {
+    net.renewTimer = undefined;
+    // Back again, everything that is old is loaded anyway.
+    if (net.isCut.value) return;
+    if (isHidden()) {
+      wait();
+      return;
+    }
+    net.reloadedAt = Date.now();
+    net.renewals.value++;
+  };
+  const wait = () => {
+    net.renewTimer = setTimeout(go, pauseAfter(net.relapses));
+  };
+  wait();
+}
+function stopRenewal(net: Network): void {
+  clearTimeout(net.renewTimer);
+  net.renewTimer = undefined;
 }
 
 // ── How old the data are ──────────────────────────────────────
@@ -217,6 +332,12 @@ export interface DataAge {
 }
 
 const ages = new WeakMap<object, DataAge>();
+
+/** As the time of {@link isSince}: only data from the device are old. */
+export const DEVICE_ONLY = -Infinity;
+/** Whether data of this age were read after `time`. */
+export const isSince = (age: DataAge | undefined, time: number | undefined): boolean =>
+  time !== undefined && age !== undefined && !age.isOld && age.at > time;
 
 /** That of an answer that {@link learn} has seen; else it is new. */
 export const ageOf = (answer: object): DataAge =>
@@ -270,6 +391,20 @@ export function isWithoutAnswer(error: unknown): boolean {
   return error instanceof TypeError && FETCH_FAILED.test(String(message));
 }
 
+const statusOf = (error: unknown) => (error as { status?: unknown } | null | undefined)?.status;
+/** A proxy says so while the server behind it is gone, so it is no sign that this one is there. */
+const isOfProxy = (error: unknown): boolean => [502, 503, 504].includes(Number(statusOf(error)));
+
+/**
+ * Whether a request that {@link learn} has seen failed because the page has no connection. Not where
+ * the server answers others: that is an error like any other. Where nobody can be asked, each request
+ * without an answer counts.
+ */
+export const isByLoss = (error: unknown): boolean =>
+  isWithoutAnswer(error)
+    ? isCut() || !isBrowser() || own().askers.size === 0
+    : isCut() && isOfProxy(error);
+
 /**
  * `answer`, if the server gave it. One from the device is taken for none: a file would not say how
  * old its rows are.
@@ -288,14 +423,12 @@ export class OfflineError extends Error {
   override readonly name = "OfflineError";
 }
 
-/** `error` as a page shows it: in place of a request without an answer, that there is no connection. */
+/** `error` as a page shows it: in place of one {@link isByLoss}, that there is no connection. */
 export const shownError = (
   error: Error,
   t: (id: string, params?: Record<string, unknown>) => string,
 ): Error =>
-  isWithoutAnswer(error)
-    ? new OfflineError(t("UI_OFFLINE_NOT_AVAILABLE"), { cause: error })
-    : error;
+  isByLoss(error) ? new OfflineError(t("UI_OFFLINE_NOT_AVAILABLE"), { cause: error }) : error;
 /** By its name: a page can have the code twice. */
 export const isOfflineError = (error: unknown): boolean =>
   (error as { name?: unknown } | null | undefined)?.name === "OfflineError";

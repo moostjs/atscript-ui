@@ -22,7 +22,7 @@ import {
   type ComputedRef,
   type ShallowRef,
 } from "../reactivity";
-import { shownError } from "../network";
+import { learn, shownError } from "../network";
 import { followLink } from "./follow-link";
 import { toError } from "./grouping/request-share";
 import type { ReactiveTableState } from "./types";
@@ -195,7 +195,7 @@ function createQuickView(
   async function resolveTarget(info: ValueHelpInfo): Promise<ResolvedValueHelp> {
     const target = targetOf(info);
     try {
-      const resolved = await valueHelpSource(info, sourceOptions).resolve();
+      const resolved = await learn(valueHelpSource(info, sourceOptions).resolve(), true);
       target.value = resolved;
       return resolved;
     } catch (error) {
@@ -309,10 +309,8 @@ function createQuickView(
       const { label, descrField, targetType } = resolved;
       const paths = factPaths(settingsOf(column), resolved);
       const wanted = [label?.field, descrField, ...paths].filter((path) => path !== undefined);
-      read = await valueHelpSource(info, sourceOptions).record(
-        value,
-        factFields(targetType, wanted),
-      );
+      const source = valueHelpSource(info, sourceOptions);
+      read = await learn(source.record(value, factFields(targetType, wanted)), true);
       next = read ? "ready" : "none";
     } catch (error) {
       if (mine !== run) return;

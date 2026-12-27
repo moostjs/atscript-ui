@@ -11,7 +11,16 @@ import {
   type TTableActionInfo,
 } from "@atscript/ui-table";
 import type { Uniquery } from "@uniqu/core";
-import { ageOf, isWithoutAnswer, oldestOf, passAge, shownError, type DataAge } from "../../network";
+import {
+  ageOf,
+  DEVICE_ONLY,
+  isByLoss,
+  isSince,
+  oldestOf,
+  passAge,
+  shownError,
+  type DataAge,
+} from "../../network";
 import { computed } from "../../reactivity";
 import { isDeadLink, resolveRowActions } from "../resolve-row-actions";
 import { isStrayClick } from "../row-clicks";
@@ -266,7 +275,7 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
       Object.assign(page, { rows: found.data, count: found.count, error: null, place, age });
     } catch (error) {
       if (page.load !== mine) return;
-      if (isWithoutAnswer(error) && page.place === place) {
+      if (isByLoss(error) && page.place === place) {
         Object.assign(page, { error: null, age: page.age && { ...page.age, isOld: true } });
       } else if (!silent) {
         // After a silent refresh that failed the rows stay.
@@ -327,9 +336,15 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
         };
         pages.set(key, page);
       }
-      if (page.signature !== signature && page.load?.signature !== signature) {
-        void load(page, signature);
-      }
+      if (page.signature === signature || page.load?.signature === signature) return;
+      const { since } = source.round()!;
+      const isRead = page.error
+        ? since === DEVICE_ONLY && !page.load && page.signature !== undefined
+        : page.place === signatureOf(path, "scopeKey") && isSince(page.age, since);
+      if (isRead) {
+        cancel(page);
+        page.signature = signature;
+      } else void load(page, signature);
     },
     isLoading(key) {
       const page = pages.get(key);

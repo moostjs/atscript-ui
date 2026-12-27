@@ -153,8 +153,8 @@ describe("useNetworkStatus()", () => {
     },
   });
 
-  it("follows the browser, and the requests of a table while it says nothing", async () => {
-    const { wrapper, refresh } = await open(() => [h(Status)]);
+  it("follows the browser", async () => {
+    const { wrapper } = await open(() => [h(Status)]);
     const online = () => wrapper.get(".status").text();
     expect(online()).toBe("true");
     lose();
@@ -162,10 +162,19 @@ describe("useNetworkStatus()", () => {
     expect(online()).toBe("false");
     await find();
     expect(online()).toBe("true");
+  });
+
+  it("follows the requests of a table while the browser says nothing, but not a single one", async () => {
+    const { wrapper, refresh } = await open(() => [h(Status)]);
+    const online = () => wrapper.get(".status").text();
     sales.pages.mockRejectedValue(noAnswer());
+    await refresh();
+    expect(online()).toBe("true");
+    sales.meta.mockRejectedValue(noAnswer());
     await refresh();
     expect(online()).toBe("false");
     sales.pages.mockImplementation(read!);
+    sales.meta.mockImplementation(readMeta!);
     await refresh();
     expect(online()).toBe("true");
   });

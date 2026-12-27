@@ -5,7 +5,18 @@
 import type { Browser } from "@playwright/test";
 import { type BrowserContext, expect, type Page, test } from "../fixtures";
 import { authFileFor, commitPillInput, type DemoRole, gotoTable, pillByLabel } from "../helpers";
-import { gotoSales, groupsAt, kpis, settled, table, toggle } from "./sales-page";
+import {
+  asksFor,
+  dismissServerErrors,
+  gotoSales,
+  groupsAt,
+  kpis,
+  requestsOf,
+  routeOf,
+  settled,
+  table,
+  toggle,
+} from "./sales-page";
 
 const NOTE = /^Offline, data from (.+, )?\d{1,2}:\d\d\s[AP]M$/u;
 /** Not the modules in the folder `api` of the demo. */
@@ -157,6 +168,42 @@ test("80.3 totals: tiles, charts and groups for a filter that was never asked, a
   await context.close();
   await online.context.close();
 });
+
+for (const [name, isIt] of [
+  ["everything", () => true],
+  ["the key figures alone", asksFor.tiles],
+] as const) {
+  test(`80.6 a proxy answers 502 to ${name}: the numbers of the device, and few requests`, async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000);
+    const { context, page } = await open(browser, "admin");
+    await dismissServerErrors(page);
+    await gotoSales(page);
+    await kept(page, "sales", "shippingCost");
+    await kept(page, "sales", "meta");
+    const tiles = await kpis(page).locator(".as-kpi").allInnerTexts();
+    const asked = requestsOf(page);
+    const bad = routeOf(isIt);
+    await context.route(bad, (route) => route.fulfill({ status: 502, body: "Bad gateway" }));
+    const refresh = page.getByRole("button", { name: "Refresh" });
+    await refresh.click();
+    await page.waitForTimeout(15_000);
+    test.info().annotations.push({ type: "requests", description: String(asked.length) });
+    // Once for each part, then the question, or the key figures and the question, after 2 and 7 s.
+    expect(asked.length).toBeLessThan(22);
+    await expect(page.locator(".as-offline-note")).toHaveCount(1);
+    await expect(noteText(page)).toHaveText(NOTE);
+    expect(await kpis(page).locator(".as-kpi").allInnerTexts()).toEqual(tiles);
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+
+    await context.unroute(bad);
+    // By itself, after the next pause.
+    await expect(page.locator(".as-offline-note")).toHaveCount(0, { timeout: 25_000 });
+    await settled(page);
+    await context.close();
+  });
+}
 
 test("80.4 two users in one browser never see the rows of each other", async ({ browser }) => {
   const { context, page } = await open(browser, "admin");

@@ -9,7 +9,7 @@ import {
   type ExportRowsOptions,
   type ExportSettings,
 } from "./table-export";
-import { isOffline, isWithoutAnswer } from "../network";
+import { isByLoss, isOffline } from "../network";
 import { serverWaitOf } from "./server-wait";
 import type { ReactiveTableState } from "./types";
 
@@ -115,7 +115,7 @@ export function createExportButton(
 
   function fail(error: Error): void {
     if (error instanceof ExportError) outcome.value = error.code;
-    else outcome.value = isWithoutAnswer(error) ? "offline" : "other";
+    else outcome.value = isByLoss(error) ? "offline" : "other";
     onError?.(error);
   }
 

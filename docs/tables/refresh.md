@@ -187,7 +187,7 @@ It is called once for each failure. `kind` says what failed:
 | `"refresh"`                  | a [silent refresh](#silent-live-refresh), also the one after an action. The rows stay |
 | `"dialog"`                   | the code of a dialog did not load, see below                                          |
 
-- **The columns did not load:** `/meta` failed. There is no `kind` for it, and the listener is not called. `<AsTable>` shows the message, and the state has it as `metadataError`. Only a new table asks again: change the `key` of `<AsTableRoot>`. Where there was [no answer](./offline), it asks again by itself.
+- **The columns did not load:** `/meta` failed. There is no `kind` for it, and the listener is not called. `<AsTable>` shows the message, and the state has it as `metadataError`. Only a new table asks again: change the `key` of `<AsTableRoot>`. Where there was [no answer](./offline), it asks once more at once, and again when the network is back.
 - **No answer at all**, as without a network, is no error to the user: the rows stay, with the time they are from, or it says "Not available offline". They load again by themselves: [Without a Network](./offline). Your listener is called all the same.
 - **To show the errors yourself**, replace [what stands in place of the rows](./customization#around-the-rows). The state has the error as `queryError`.
 - An error of the server is a [`ClientError`](https://db.atscript.dev/http/client#errors) with its `status` and `body.code`.

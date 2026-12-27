@@ -27,6 +27,11 @@ export interface Round {
   epoch: string;
   /** It brings newer numbers for the same: nothing on the page tells of it. */
   silent: boolean;
+  /**
+   * Only what was read before this time is old, or is missing; `undefined`: all is. With
+   * `DEVICE_ONLY` an error stays, too.
+   */
+  since?: number;
 }
 
 /** What names a round for these rows. */
@@ -99,7 +104,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
     timer = setTimeout(() => go(false), ms);
   }
 
-  function go(isSilent: boolean): void {
+  function go(isSilent: boolean, since?: number): void {
     stopWaiting();
     if (!isRunning || grouped.isHeld.value || !grouped.ready.value) return;
     if (grouped.hasNoTotals.value) return;
@@ -118,6 +123,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
       signature,
       epoch,
       silent: isSilent && isSame && !opts.isAwaited(),
+      since,
     });
   }
 
@@ -147,7 +153,7 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
           }
           // Held back, a change has waited already, and what was under way is to be asked for again.
           if (!known || before === HELD) return go(false);
-          const { all, loud } = next.refreshes;
+          const { all, loud, since } = next.refreshes;
           const isRefresh = all !== known.refreshes.all;
           const isSame = next.also === known.also;
           if (!isRefresh && next.clock === known.clock) {
@@ -165,7 +171,8 @@ export function createRounds(state: ReactiveTableState, opts: RoundsOptions): Ro
             }
           }
           const isQuiet = isRefresh && loud === known.refreshes.loud;
-          go(isQuiet && isSame && next.clock === known.clock);
+          const isSilent = isQuiet && isSame && next.clock === known.clock;
+          go(isSilent, isSilent && next.scope === known.scope ? since : undefined);
         },
         { immediate: true },
       );

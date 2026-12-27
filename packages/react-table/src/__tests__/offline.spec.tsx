@@ -162,17 +162,25 @@ describe("without a network", () => {
 describe("useNetworkStatus()", () => {
   const Status = () => <p className="status">{String(useNetworkStatus().online)}</p>;
 
-  it("follows the browser, and the requests of a table while it says nothing", async () => {
-    const { refresh, text } = await open(<Status />);
+  it("follows the browser", async () => {
+    const { text } = await open(<Status />);
     expect(text(".status")).toBe("true");
     await lose();
     expect(text(".status")).toBe("false");
     await find();
     expect(text(".status")).toBe("true");
+  });
+
+  it("follows the requests of a table while the browser says nothing, but not a single one", async () => {
+    const { refresh, text } = await open(<Status />);
     api.pages.mockRejectedValue(noAnswer());
+    await refresh();
+    expect(text(".status")).toBe("true");
+    api.meta.mockRejectedValue(noAnswer());
     await refresh();
     expect(text(".status")).toBe("false");
     api.pages.mockImplementation(read!);
+    api.meta.mockImplementation(readMeta!);
     await refresh();
     expect(text(".status")).toBe("true");
   });

@@ -318,8 +318,8 @@ export function startCore({
   ...opts
 }: Omit<TableCoreOptions, "client"> & { client: Client }) {
   const table = createTableCore({ ...opts, client: () => client }, env);
-  table.start();
-  return { state: table.state, internals: table.internals };
+  const stop = table.start();
+  return { state: table.state, internals: table.internals, stop };
 }
 
 /** A started table over in-memory rows. */
@@ -333,6 +333,7 @@ interface StartedTable {
   state: ReactiveTableState;
   pagesFn: ReturnType<typeof vi.fn>;
   client: Client;
+  stop: () => void;
 }
 
 /**
@@ -344,12 +345,12 @@ export function startTableState(opts: TableStateOptions = {}): StartedTable {
     data: [{ id: 1 }, { id: 2 }],
     count: 10,
   });
-  const { state, internals } = startCore({
+  const { state, internals, stop } = startCore({
     ...coreOptions({ ...opts, queryOnMount: opts.queryOnMount ?? false }),
     client: opts.client ?? client,
   });
   internals.init(opts.def ?? mockTableDef(columns, opts.fetchableExtra));
-  return { state, pagesFn, client };
+  return { state, pagesFn, client, stop };
 }
 
 /** Like `startTableState`, but it loads when the test calls `init()`. */
@@ -357,8 +358,11 @@ export function startTableStateDeferred(
   opts: TableStateOptions = {},
 ): StartedTable & { init: (def?: TableDef) => void } {
   const { client, pagesFn, columns } = buildClient(opts, { data: [], count: 0 });
-  const { state, internals } = startCore({ ...coreOptions(opts), client: opts.client ?? client });
+  const { state, internals, stop } = startCore({
+    ...coreOptions(opts),
+    client: opts.client ?? client,
+  });
   const init = (def?: TableDef) =>
     internals.init(def ?? mockTableDef(columns, opts.fetchableExtra));
-  return { state, pagesFn, client, init };
+  return { state, pagesFn, client, stop, init };
 }
