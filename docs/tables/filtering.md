@@ -64,7 +64,7 @@ export function OrdersPage() {
 ::: picture
 ![Two inputs of the filter bar: Status with the conditions Open and Paid, and Total with the condition >=100.](/pictures/filter-field.webp)
 
-The inputs of two columns.
+Inputs of the filter bar.
 
 1. **A condition** that is set. Its × removes it.
 2. **The input** for [the next one](#what-a-user-can-type).

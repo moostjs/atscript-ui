@@ -38,7 +38,7 @@ Without `finishWf()`, the run ends and the page shows nothing. The context is ne
 ::: picture
 ![Two endings. The first has the message "Thank you! Your order has the number 1133.", the filled button "Show the order" and below it "Back to the shop". The second has "Thank you!", the button "Go now" that is filled up to a part, and "Continuing in 4…".](/pictures/workflow-ends.webp)
 
-1. **Buttons:** `primary` is the filled one, `options` stand below it.
+1. **Buttons:** `primary` is the filled one, `options` are the others.
 2. **A countdown** goes on by itself. The button fills up meanwhile.
 
 :::
