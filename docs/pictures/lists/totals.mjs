@@ -143,7 +143,7 @@ export const totals = {
   "totals-rows": {
     page: "sales",
     props: { columns: ["id", "soldAt", "revenue", "parcels"] },
-    height: 665,
+    height: 625,
     before: async (tab) => {
       await group("Germany")(tab).click();
       await group("Germany / Store")(tab).click();
@@ -155,6 +155,6 @@ export const totals = {
       { at: css(".as-group-rows-dialog-title"), text: true, from: "left" },
       { at: (tab) => tab.getByRole("button", { name: /^Columns/ }), from: "top", arrow: true },
     ],
-    phone: { height: 545, props: { columns: ["id", "revenue", "parcels"] } },
+    phone: { height: 505, props: { columns: ["id", "revenue", "parcels"] } },
   },
 };

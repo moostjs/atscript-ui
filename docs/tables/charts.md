@@ -6,13 +6,12 @@ description: Bars, columns, lines with a trend, donuts and pies above a table, f
 
 Revenue by month and by country, above your table or on a page of its own. A click on a bar filters the whole page.
 
-```text
-Revenue by country                    [ EUR | CHF | USD ]
-DE      ████████████████████████████████      €20,880.50
-FR      ███████████████████                   €12,310.00
-NL      ███████                                €4,105.20
-Others  █████                                  €3,020.00
-```
+::: picture
+![Two charts side by side. Revenue by month: columns from January to August 2026. Revenue by country: bars from Germany, the largest, to Switzerland, each with its amount. Both have a switch for EUR and CHF.](/pictures/charts.webp)
+
+The revenue of this year, by month and by country.
+
+:::
 
 One line on the page makes one chart. The server adds up all rows that match the filters. The charts are small and plain on purpose, and need no chart library. When you want another one, such as stacked bars, [the logic works without them](./own-charts).
 
@@ -145,6 +144,13 @@ This gives two charts side by side, and one below the other on a phone:
 | `"columns"`        | for periods that count one by one: the revenue of each month. The default for periods                                                          |
 | `"line"`           | for the way over many periods: up, down, or the same every summer                                                                              |
 | `"donut"`, `"pie"` | for the parts of a whole, when there are few: a half comes from Germany. **Better not more than 6 slices**: with more, bars are easier to read |
+
+::: picture
+![The same revenue four times: by country as bars, by month as columns, by month as a line with a dashed trend, and by country as a donut with its legend.](/pictures/charts-types.webp)
+
+Bars, columns, a line with its [trend](#trend), and a [donut](#donut).
+
+:::
 
 ::: vue
 
@@ -333,7 +339,17 @@ export function MonthChart() {
 
 **A click on a bar, a column, a point, a slice or its row in the legend sets the filter of the field**, as if the user had set it in the filter bar. So everything on the page follows: the other charts, the numbers, the groups, the rows, the [address](./url-state) and the [saved views](./presets).
 
-- **In its own chart the other bars stay**, a little paler. A click on another bar takes that one in place of the first.
+::: picture
+![After a click on Germany: its bar is marked and the others are paler, the filter Country has the value Germany, and the chart by month has other columns.](/pictures/charts-click.webp)
+
+After a click on "Germany".
+
+1. **The chosen bar.** The others stay, a little paler. A click on another one takes that in place of the first.
+2. **The filter** is set.
+3. **The other chart** now shows Germany alone.
+
+:::
+
 - **A second click on the same bar takes the filter away.** A filter that was there before the first click comes back.
 - **Several bars** are chosen in the filter bar: "DE" and "FR" there mark both bars. A click in the chart then chooses that one alone.
 - **The name and the amount** of the bar under the pointer stand in the head of the chart, else those of the chosen one.

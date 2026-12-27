@@ -275,7 +275,7 @@ The tab "Groups and totals" of the [settings](./config-dialog#the-settings) has 
 A group of the last level opens its rows: a dialog shows them in a [scrolling table](./window-table), with the columns and the sorting of the table around it. The rows match the numbers, as the filters and the search count there too.
 
 ::: picture
-![A dialog with the title Germany / Store / August 2026, 10 rows, and a table of the single sales.](/pictures/totals-rows.webp)
+![A dialog with the title Germany / Store / August 2026, 9 rows, and a table of the single sales.](/pictures/totals-rows.webp)
 
 The sales of one month.
 

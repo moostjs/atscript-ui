@@ -34,6 +34,12 @@ export interface Sale {
     @db.column.precision 10, 2
     revenue: decimal
 
+    @meta.label 'Shipping cost'
+    @db.column.measure
+    @db.amount.currency.ref 'currency'
+    @db.column.precision 10, 2
+    shippingCost: decimal
+
     @meta.label 'Parcels'
     @ui.table.width '7em'
     @db.column.measure

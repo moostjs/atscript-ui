@@ -11,7 +11,11 @@ import ShopPage from "../ShopPage.vue";
 
 const {
   by = ["country", "channel", "soldAt"],
-  totals,
+  totals = [
+    { fn: "sum", field: "revenue" },
+    { fn: "sum", field: "parcels" },
+    { fn: "count", field: "*" },
+  ],
   currency,
   columns,
 } = defineProps<TableGroupingInput & { currency?: string; columns?: string[] }>();

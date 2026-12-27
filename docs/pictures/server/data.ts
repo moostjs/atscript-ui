@@ -54,6 +54,7 @@ export const orders: Row<Order>[] = (() => {
 
 export const sales: Row<Sale>[] = (() => {
   const next = numbers(26);
+  const nextCost = numbers(4);
   const countries = ["Germany", "Germany", "Germany", "France", "France", "Netherlands", "Austria"];
   const from = Date.UTC(2025, 0, 1);
   const days = (Date.parse(TODAY) - from) / 86_400_000;
@@ -61,7 +62,7 @@ export const sales: Row<Sale>[] = (() => {
     const inSwitzerland = next() < 0.12;
     const country = inSwitzerland ? "Switzerland" : countries[Math.floor(next() * 7)]!;
     // The shop grows slowly.
-    const at = from + Math.floor(days * next() ** 0.85) * 86_400_000;
+    const at = from + Math.floor(days * next() ** 0.95) * 86_400_000;
     return {
       id: 0,
       country,
@@ -69,10 +70,14 @@ export const sales: Row<Sale>[] = (() => {
       soldAt: at + (8 + Math.floor(next() * 11)) * 3_600_000,
       currency: inSwitzerland && next() < 0.85 ? "CHF" : "EUR",
       revenue: (12 + next() * next() * 260).toFixed(2),
+      shippingCost: "0",
       parcels: 1 + Math.floor(next() * next() * 4),
     };
   });
   all.sort((a, b) => a.soldAt - b.soldAt);
-  for (const [index, sale] of all.entries()) sale.id = index + 1;
+  for (const [index, sale] of all.entries()) {
+    sale.id = index + 1;
+    sale.shippingCost = (sale.parcels * (3.4 + 3 * nextCost()) * (1 - index / 60_000)).toFixed(2);
+  }
   return all;
 })();

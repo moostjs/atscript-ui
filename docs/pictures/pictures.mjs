@@ -17,7 +17,8 @@
 //   where the legend names them
 import { filters } from "./lists/filters.mjs";
 import { fields } from "./lists/fields.mjs";
+import { numbers } from "./lists/numbers.mjs";
 import { tables } from "./lists/tables.mjs";
 import { totals } from "./lists/totals.mjs";
 
-export const pictures = { ...totals, ...filters, ...tables, ...fields };
+export const pictures = { ...totals, ...numbers, ...filters, ...tables, ...fields };

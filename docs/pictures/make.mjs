@@ -29,8 +29,8 @@ if (unknown.length) throw new Error(`No picture ${unknown.join(", ")}, only ${na
  * `room`: what the page has at its sides, which is not on the picture.
  */
 const FORMS = [
-  { form: "", key: "wide", width: 688, height: 1000, room: 20 },
-  { form: "-phone", key: "phone", width: 342, height: 1300, room: 12 },
+  { form: "", key: "wide", width: 688, height: 2600, room: 20 },
+  { form: "-phone", key: "phone", width: 342, height: 2600, room: 12 },
 ];
 const MODES = ["", "-dark"];
 /** So many pixels may differ before a picture is out of date: less than a small icon has. */
@@ -331,34 +331,36 @@ async function sameDates(tab) {
     for (const child of [...(node.shadowRoots ?? []), ...(node.children ?? [])]) walk(child);
   };
   walk(root);
-  function write() {
-    const wrapper = this;
-    const [year, month, day, hours, minutes] = wrapper.getRootNode().host.value.split(/[-T:]/);
-    if (!year) return;
-    const part = (name, text) => {
-      const field = [...wrapper.children].find(
-        (each) => each.getAttribute("pseudo") === `-webkit-datetime-edit-${name}-field`,
-      );
-      field.textContent = text;
-      return field;
-    };
-    const parts = [part("month", month), "/", part("day", day), "/", part("year", year)];
-    if (hours) {
-      const hour = String(hours % 12 || 12).padStart(2, "0");
-      const half = hours < 12 ? "AM" : "PM";
-      parts.push(",\u00a0", part("hour", hour), ":", part("minute", minutes), `\u00a0${half}`);
-    }
-    wrapper.replaceChildren(...parts);
-  }
   for (const backendNodeId of inputs) {
     const { object } = await devtools.send("DOM.resolveNode", { backendNodeId });
     const { exceptionDetails: problem } = await devtools.send("Runtime.callFunctionOn", {
       objectId: object.objectId,
-      functionDeclaration: write.toString(),
+      functionDeclaration: writeDate.toString(),
     });
     if (problem) throw new Error(`date input: ${problem.exception?.description}`);
   }
   await devtools.detach();
+}
+
+/** Runs in the browser, on the inner element of a date input. */
+function writeDate() {
+  const wrapper = this;
+  const [year, month, day, hours, minutes] = wrapper.getRootNode().host.value.split(/[-T:]/);
+  if (!year) return;
+  const part = (name, text) => {
+    const field = [...wrapper.children].find(
+      (each) => each.getAttribute("pseudo") === `-webkit-datetime-edit-${name}-field`,
+    );
+    field.textContent = text;
+    return field;
+  };
+  const parts = [part("month", month), "/", part("day", day), "/", part("year", year)];
+  if (hours) {
+    const hour = String(hours % 12 || 12).padStart(2, "0");
+    const half = hours < 12 ? "AM" : "PM";
+    parts.push(",\u00a0", part("hour", hour), ":", part("minute", minutes), `\u00a0${half}`);
+  }
+  wrapper.replaceChildren(...parts);
 }
 
 /** Where an element is; with `text` its text alone. */

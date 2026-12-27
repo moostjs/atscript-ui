@@ -27,13 +27,13 @@ body {
 #app {
   width: var(--picture-width, 688px);
   margin: 0 auto;
+  padding: 20px var(--picture-room, 20px);
 }
 
 .shop-page {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px var(--picture-room, 20px);
 }
 .shop-head {
   display: flex;
@@ -51,6 +51,12 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 8px;
+}
+
+.shop-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
 }
 
 /* Nothing that moves or blinks. */
