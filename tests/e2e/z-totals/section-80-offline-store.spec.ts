@@ -202,8 +202,9 @@ for (const [name, slug] of [
     const cookies = await viewer.context.cookies();
     await viewer.context.close();
     await gotoTable(page, "orders");
-    await gotoTable(page, slug);
+    // Before the page goes: what is not written then is not kept.
     await kept(page, "orders", "pages?");
+    await gotoTable(page, slug);
     await kept(page, slug, "pages?");
 
     const me: unknown = await (await page.request.get("/api/me")).json();
