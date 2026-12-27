@@ -186,7 +186,8 @@ test("65 a slow answer shows bars, a failure asks to try again", async ({ page }
   let isBroken = true;
   await page.route(/\/customers\/query\?.*limit=2(&|$)/, async (route) => {
     await new Promise<void>((resolve) => (go = resolve));
-    await (isBroken ? route.abort() : route.continue());
+    // Without any answer it is "Not available offline": section 70.
+    await (isBroken ? route.fulfill({ status: 429, json: {} }) : route.continue());
   });
   await first!.getByRole("button").click();
   const view = viewOf(page);

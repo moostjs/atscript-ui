@@ -4,6 +4,7 @@ import type { QuickViewContent } from "@atscript/ui-core/table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useAsQuickView, useAsQuickViewWindow } from "../../composables/use-as-quick-view";
 import AsFacts from "../as-facts.vue";
+import AsFailedText from "./as-failed-text.vue";
 
 // The window of one record, on the page for as long as it is open.
 const props = defineProps<{ view: QuickViewContent }>();
@@ -64,13 +65,12 @@ function retry() {
       }}</span>
       <div v-else-if="isGone" class="as-quick-view-body as-quick-view-note">
         <template v-if="view.phase === 'none'">{{ t("UI_TABLE_QUICK_VIEW_NONE") }}</template>
-        <template v-else>
-          <span class="i-as-warning as-analytical-table-note-icon" aria-hidden="true" />
-          <span class="as-analytical-table-note-text">{{ t("UI_TABLE_QUICK_VIEW_FAILED") }}</span>
-          <button type="button" class="as-analytical-table-note-btn" @click="retry">
-            {{ t("UI_GROUP_TRY_AGAIN") }}
-          </button>
-        </template>
+        <AsFailedText
+          v-else
+          :error="view.error!"
+          :text="t('UI_TABLE_QUICK_VIEW_FAILED')"
+          @retry="retry"
+        />
       </div>
     </div>
     <div v-if="view.link || (hasFooter && $slots.footer)" class="as-quick-view-foot">

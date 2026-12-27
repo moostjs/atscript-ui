@@ -44,10 +44,10 @@ export interface ActionFormRun {
  */
 export function actionRefusal(error: Error, of?: TErrorsOf): Record<string, string> {
   const { errors, body } = error as { errors?: unknown; body?: { errors?: unknown } };
-  const list = [errors, body?.errors].find((e) => Array.isArray(e) && e.length > 0);
-  if (!list) return validatorErrorsToMap([{ path: "", message: error.message }]);
+  const list = [errors, body?.errors].find((e) => Array.isArray(e) && e.length > 0) ?? [];
   const said = list as { path: string; message: string }[];
-  return validatorErrorsToMap(of ? serverErrors(said, of) : said);
+  const found = (of ? serverErrors(said, of) : said).filter(({ message }) => message);
+  return validatorErrorsToMap(found.length > 0 ? found : [{ path: "", message: error.message }]);
 }
 
 /**

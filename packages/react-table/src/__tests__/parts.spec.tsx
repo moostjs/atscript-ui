@@ -1,7 +1,8 @@
 import { startTransition, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import type { ColumnDef } from "@atscript/ui";
+import { Client } from "@atscript/db-client";
+import type { ClientFactory, ColumnDef } from "@atscript/ui";
 import type { ColumnFilterType, FilterCondition } from "@atscript/ui-table";
 import {
   AsFilterInput,
@@ -21,6 +22,7 @@ import { coreOf } from "../hooks/table-handle";
 import { button, click, press, render, settle, type } from "./helpers";
 import { products, server } from "./server";
 import { Delivery } from "./fixtures/deliveries.as";
+import { Maker } from "./fixtures/products.as";
 
 afterEach(() => vi.restoreAllMocks());
 const types = createDefaultCellTypes();
@@ -371,6 +373,37 @@ describe("actions", () => {
     await vi.waitFor(() => expect(document.querySelector("[role=alertdialog]")).toBeNull());
     expect(onAction).not.toHaveBeenCalled();
     expect(coreOf(table).state.confirmDisplay.value).toBeNull();
+  });
+
+  // WHY: the client puts the seconds into an entry of `errors`, so that list is not empty.
+  it("tell above the button of their form when the server asks to come back later, at no field", async () => {
+    const api = server(undefined, [
+      {
+        name: "retire",
+        label: "Retire",
+        level: "row",
+        processor: "backend",
+        value: "retire",
+        inputForm: "Maker",
+      },
+    ] as never);
+    const fetch = async () =>
+      new Response('{"error":"busy"}', { status: 503, headers: { "Retry-After": "5" } });
+    const busy = new Client("/", { fetch });
+    const { meta, pages } = api;
+    const client = { meta, pages, getActionForm: async () => Maker, action: () => busy.query() };
+    const clientFactory = (() => client) as unknown as ClientFactory;
+    const { table } = await page({ ...api, clientFactory }, <AsTable />);
+    const [action] = table.getState().tableDef!.actions.row;
+    void table.actions.trigger(action!, { row: table.getState().results[0]! });
+    const form = await dialog();
+    await vi.waitFor(() => expect(form.querySelector("input")).not.toBeNull());
+    for (const input of form.querySelectorAll("input")) await type(input, "a");
+    await click(form.querySelector("[type=submit]"));
+    await vi.waitFor(() =>
+      expect(form.querySelector(".as-form-error")?.textContent).toContain("HTTP 503"),
+    );
+    expect(form.querySelector("[aria-invalid=true]")).toBeNull();
   });
 
   it.each(["prompt", "form"])("do not run without a dialog, and say so: %s", async (kind) => {

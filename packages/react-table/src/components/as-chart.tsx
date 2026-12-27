@@ -21,7 +21,7 @@ import { AsChartColumns } from "./defaults/as-chart-columns";
 import { AsChartLine } from "./defaults/as-chart-line";
 import { AsChartPie } from "./defaults/as-chart-pie";
 import { ChartTitle } from "./internal/chart-title";
-import { FailedText } from "./internal/analytical-parts";
+import { FailedText } from "./internal/load-error";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
 import { OfflineNote } from "./internal/offline-note";

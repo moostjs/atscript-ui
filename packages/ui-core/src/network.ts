@@ -1,3 +1,4 @@
+import { forgetOfflineMeta, retryValueHelpTexts } from "@atscript/ui";
 import { deviceTimeOf } from "./device-data";
 import { shallowRef, type Ref, type Unit } from "./reactivity";
 
@@ -111,6 +112,8 @@ function rest(net: Network): void {
 /** It answers again, or may. */
 function back(net: Network): void {
   rest(net);
+  forgetOfflineMeta();
+  retryValueHelpTexts();
   net.asked = 0;
   net.isOffline.value = false;
   net.isCut.value = false;
@@ -265,6 +268,19 @@ export function isWithoutAnswer(error: unknown): boolean {
   if (aborted === true || name === "AbortError" || typeof status === "number") return false;
   if (name === "TransportError") return true;
   return error instanceof TypeError && FETCH_FAILED.test(String(message));
+}
+
+/**
+ * `answer`, if the server gave it. One from the device is taken for none: a file would not say how
+ * old its rows are.
+ */
+export function ofServer<T extends object>(answer: T): T {
+  const isStored = deviceTimeOf(answer) !== undefined;
+  // A page made of an answer has no mark of its own.
+  if (!isStored && !ages.get(answer as object)?.isOld) return answer;
+  const error = new Error("[atscript-ui] The server did not answer.");
+  error.name = "TransportError";
+  throw error;
 }
 
 /** In place of data that were never loaded, while the server cannot be reached. */

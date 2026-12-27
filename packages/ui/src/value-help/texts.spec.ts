@@ -7,7 +7,13 @@ import { valueHelpKey } from "./extract-ref";
 import { knownValueHelpCodes } from "./known-codes";
 import { resolveValueHelp } from "./resolve";
 import { valueHelpSource } from "./source";
-import { loadValueHelpTexts, onValueHelpTexts, readValueHelpTexts, valueHelpText } from "./texts";
+import {
+  loadValueHelpTexts,
+  onValueHelpTexts,
+  readValueHelpTexts,
+  retryValueHelpTexts,
+  valueHelpText,
+} from "./texts";
 import type { ValueHelpInfo } from "./types";
 import { invalidateValueHelpCache, setValueHelpCacheTtl } from "./value-help-client";
 
@@ -502,6 +508,28 @@ describe("the texts cache", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // WHY: after a time without a network the rows were back at once, their names 30 s later, and those
+  // of a dictionary whose /meta had failed never.
+  it("once the server answers again, what failed is asked for at once, and nothing else", async () => {
+    failing.add("/authors");
+    metaFailing.add("/regions");
+    await loadValueHelpTexts(authors, [1]);
+    await loadValueHelpTexts(regions, ["N"]);
+    failing.clear();
+    metaFailing.clear();
+    const heard = vi.fn();
+    const off = onValueHelpTexts(heard);
+    retryValueHelpTexts();
+    expect(heard).toHaveBeenCalledTimes(1);
+    await Promise.all([loadValueHelpTexts(authors, [1]), loadValueHelpTexts(regions, ["N"])]);
+    expect(valueHelpText(authors, 1)?.text).toBe("Ann");
+    expect(valueHelpText(regions, "N")?.text).toBe("North");
+    heard.mockClear();
+    retryValueHelpTexts();
+    off();
+    expect(heard).not.toHaveBeenCalled();
   });
 
   it("readValueHelpTexts tells of a failed read, and asks again at once for what is missing", async () => {

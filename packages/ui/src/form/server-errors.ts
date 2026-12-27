@@ -22,6 +22,9 @@ const NAMES_A_TABLE = /^(References|".+" reference) a non-existent record\b/;
  *   exist", not `References a non-existent record in "customers"`. Where the database cannot tell
  *   which reference it is (`params.ambiguous`), the message stays.
  *
+ * What says only when to ask again (`Retry-After` of a 429 or 503) is left out: it names no mistake
+ * of the user, and its message is that of the whole error.
+ *
  * A field the type does not have is left out. Where the server has worded the message itself, it
  * stays unless the app has a text of its own for our code (`UI_FORM_RECORD_EXISTS`,
  * `UI_FORM_NOT_FOUND`, `UI_FORM_NOT_FOUND_TOGETHER`). Any other error stays as it is.
@@ -29,11 +32,16 @@ const NAMES_A_TABLE = /^(References|".+" reference) a non-existent record\b/;
 export function serverErrors<E extends AmountFailure>(errors: readonly E[], of: TErrorsOf): E[] {
   const texts = getUiTexts();
   const { type, t = texts.t, locale = texts.locale() } = of;
-  return amountErrors(errors, of).map((error) => {
+  const refused = errors.filter((error) => !isWaitAlone(error));
+  return amountErrors(refused, of).map((error) => {
     const message = messageWithLabels(error, type, t, locale);
     return message === undefined ? error : { ...error, message };
   });
 }
+
+/** The client of Atscript DB makes such an entry of the header, with the message of the answer. */
+const isWaitAlone = ({ path, code, params }: AmountFailure) =>
+  !path && code === undefined && params?.retryAfter !== undefined;
 
 function messageWithLabels(
   { code, custom, message, params }: AmountFailure,

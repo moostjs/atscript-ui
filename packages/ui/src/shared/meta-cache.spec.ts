@@ -15,6 +15,7 @@ import {
 } from "../client-factory";
 import { resolveValueHelp } from "../value-help/resolve";
 import {
+  forgetOfflineMeta,
   getMetaCacheIdentity,
   getMetaEntry,
   getMetaTableDef,
@@ -117,6 +118,30 @@ describe("meta-cache", () => {
 
     expect(a).toBe(b);
     expect(a.client).toBe(b.client);
+  });
+
+  it("a definition from the device is asked for again once the server answers; the others stay", async () => {
+    const body = buildMetaResponse(await buildSerialized());
+    setDefaultClientFactory(
+      (url) =>
+        new Client(url, {
+          metaStore: false,
+          offline: {
+            read: async () => ({
+              value: { ...body },
+              fetchedAt: url === "/authors" ? 1 : undefined,
+            }),
+          },
+        }),
+    );
+    const [stored, served] = [getMetaEntry("/authors"), getMetaEntry("/books")];
+    await Promise.all([stored.type, served.type]);
+    expect(getMetaEntry("/authors")).toBe(stored);
+    forgetOfflineMeta();
+    expect(getMetaEntry("/books")).toBe(served);
+    expect(getMetaEntry("/authors")).not.toBe(stored);
+    // Who has it goes on with it.
+    expect((await stored.meta).primaryKeys).toEqual(["id"]);
   });
 
   it("a class-free object with Client's public members serves an entry and its table def", async () => {

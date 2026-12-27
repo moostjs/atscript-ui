@@ -120,6 +120,7 @@
     "@uniqu/url": "catalog:",
     "@wooksjs/event-http": "catalog:",
     "@wooksjs/event-wf": "catalog:",
+    "fake-indexeddb": "^6.2.9",
     "happy-dom": "catalog:",
     "unplugin-atscript": "catalog:",
     "vitest": "catalog:",

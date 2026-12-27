@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { noAnswer } from "../__tests__/dom-helpers";
+import { fromDevice, noAnswer } from "../__tests__/dom-helpers";
 import { openSales, saleRows, settle, startSales } from "../__tests__/sales-helpers";
 import {
   flushPromises,
@@ -12,17 +12,11 @@ import { isOffline } from "../network";
 import { createTableChart } from "./grouping/chart";
 import { createTableKpis } from "./grouping/kpis";
 import { createRowsPart } from "./page-parts";
+import { createTableExport } from "./table-export";
 
-// A store on the device in place of `@atscript/db-client/offline`: it marks its answers.
-const store = vi.hoisted(() => ({ times: new WeakMap<object, number>() }));
-vi.mock("../device-data", () => ({
-  deviceTimeOf: (answer: unknown) => store.times.get(answer as object),
-}));
 /** `answer`, as it comes from the device. */
-function stored<T extends object>(answer: T, time: string): T {
-  store.times.set(answer, Date.parse(`2026-06-10T${time}:00Z`));
-  return answer;
-}
+const stored = <T extends object>(answer: T, time: string) =>
+  fromDevice(answer, Date.parse(`2026-06-10T${time}:00Z`));
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-06-10T13:00:00Z") }));
 let stops: (() => void)[] = [];
@@ -99,5 +93,37 @@ describe("answers from the device, while the browser says nothing", () => {
     expect(kpis.tiles.value[0]!.text).not.toBe("");
     expect(kpis.offlineNote.value).toMatch(/^Offline, data from 12:15\sPM$/u);
     expect(chart.offlineNote.value).toBe("");
+  });
+
+  it("no file is written of them, neither of rows nor of groups: it would not say how old they are", async () => {
+    const sales = await openSales(saleRows());
+    let isThere = true;
+    const table = await startSales(
+      {
+        ...sales,
+        run: async (query) => {
+          const rows = await sales.run(query);
+          return isThere ? rows : stored(rows, "12:05");
+        },
+      },
+      { grouping: { by: ["channel"], totals: [{ fn: "sum", field: "revenue" }] } },
+    );
+    stops.push(table.stop);
+    await table.load();
+    const { exportRows } = createTableExport(table.state);
+    isThere = false;
+    await expect(exportRows({ format: "xlsx", content: "groups" })).rejects.toMatchObject({
+      name: "TransportError",
+    });
+
+    const page = { data: [{ id: 1 }], count: 1, page: 1, itemsPerPage: 10, pages: 1 };
+    const { state } = startTableState({
+      columns: [mockColumn("id")],
+      client: stubClient({ pages: async () => stored(page, "12:05") } as never),
+      def: mockTableDef([mockColumn("id")]),
+    });
+    await expect(createTableExport(state).exportRows()).rejects.toMatchObject({
+      name: "TransportError",
+    });
   });
 });

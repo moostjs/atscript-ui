@@ -39,6 +39,7 @@ type OrderPaymentInvoice = {
 }
 
 @db.table 'orders'
+@db.http.offline
 export interface OrdersTable {
     @meta.id
     @db.default.increment

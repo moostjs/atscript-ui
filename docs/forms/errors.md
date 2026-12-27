@@ -139,7 +139,7 @@ function errorsOf(error: unknown, data: Order) {
 
 - **`loading` locks the form** while the request runs. Without it, a second Enter makes a second order.
 - **`validatorErrorsToMap()`** makes the object from the list of the server. An entry without a path is about the whole record, so it goes to `__form`. When a path is there twice, its first message counts.
-- **`serverErrors()`** makes the messages fit the form: [amounts](#amounts-in-cents) and the [labels of its fields](#labels-of-the-fields).
+- **`serverErrors()`** makes the messages fit the form: [amounts](#amounts-in-cents) and the [labels of its fields](#labels-of-the-fields). When the server only asks to come back later (429 or 503 with `Retry-After`), its list is empty, and the text of your own shows.
 - When there was **no answer** at all, the client throws a [`TransportError`](https://db.atscript.dev/http/client#errors). Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
 - Also a field that the user may not write comes back with its path.
 

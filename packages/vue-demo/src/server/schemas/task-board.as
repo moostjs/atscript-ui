@@ -11,6 +11,7 @@ import { UsersTable } from './users'
 // from its inputs, and `/meta` marks it `hostComputed: true` (shown, never
 // sorted or filtered).
 @db.view 'task_board'
+@db.http.offline
 @db.view.for TasksTable
 @db.view.joins UsersTable, `UsersTable.id = TasksTable.assigneeId`, 'left'
 export interface TaskBoardView {

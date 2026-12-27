@@ -83,6 +83,7 @@ declare global {
     "db.encrypted": boolean
     "db.writeOnly": boolean
     "db.http.path": string
+    "db.http.offline": string | true
     "db.sync.method": string
     "db.depth.limit": number
     "db.rel.FK": string | true

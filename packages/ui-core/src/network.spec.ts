@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { noAnswer, setBrowserOnline } from "./__tests__/dom-helpers";
+import { fromDevice, noAnswer, setBrowserOnline } from "./__tests__/dom-helpers";
 import { createNetworkWatch, isCut, isOffline, isWithoutAnswer, learn } from "./network";
 import { startUnits } from "./units";
-
-const device = vi.hoisted(() => ({ answers: new WeakSet<object>() }));
-vi.mock("./device-data", () => ({
-  deviceTimeOf: (answer: object) => (device.answers.has(answer) ? 1 : undefined),
-}));
 
 let stops: (() => void)[] = [];
 /** Follows the network until the end of the test. */
@@ -163,8 +158,7 @@ describe("the way back", () => {
 });
 
 it("an answer from the device is none of the server: neither a request nor a question ends it", async () => {
-  const stored = {};
-  device.answers.add(stored);
+  const stored = await fromDevice({});
   let isBack = false;
   const ask = vi.fn(async () => (isBack ? {} : stored));
   follow(ask);

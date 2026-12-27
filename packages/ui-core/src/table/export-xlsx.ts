@@ -14,6 +14,7 @@ import {
 } from "@atscript/ui-table";
 import { createXlsx, type XlsxSheet } from "@atscript/ui-table/xlsx";
 import type { AggregateQuery } from "@uniqu/core";
+import { ofServer } from "../network";
 import { createFilterLines, createSheets, filterHeader, isWithoutTotals } from "./export-sheets";
 import type { ExportTexts } from "./export-texts";
 import { createLane, requestShareOf } from "./grouping/request-share";
@@ -102,8 +103,8 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
   /** Never answered by a request that another part of the page has sent before. */
   const epoch = `export ${++runs}`;
   const lane = createLane(opts.concurrency);
-  const ask = (query: AggregateQuery) =>
-    share.ask(query, { epoch, signal, silent: true, lane, isReported: false });
+  const ask = async (query: AggregateQuery) =>
+    ofServer(await share.ask(query, { epoch, signal, silent: true, lane, isReported: false }));
   const totalsOf = (totals: readonly GroupingTotal[]) =>
     loadTotals(def!, { scope, totals, clock }, ask);
 

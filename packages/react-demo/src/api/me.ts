@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { setMetaCacheIdentity } from "@atscript/ui";
 import { sharedFetch } from "@atscript/vue-demo/src/client/api/fetch";
+import { keepFor, lastMe } from "@atscript/vue-demo/src/client/api/offline";
 import type { Me } from "@atscript/vue-demo/src/client/api/use-me";
 
 export type { Me };
@@ -19,13 +20,16 @@ export function setMe(me: Me | null): void {
 
 export async function refreshMe(): Promise<void> {
   const res = await sharedFetch("/api/me");
-  setMe(res.ok ? ((await res.json()) as Me) : null);
+  const me = res.ok ? ((await res.json()) as Me) : null;
+  await keepFor(me);
+  setMe(me);
 }
 
 export async function logout(): Promise<void> {
   try {
     await sharedFetch("/api/auth/logout", { method: "POST" });
   } finally {
+    await keepFor(null);
     setMe(null);
   }
 }
@@ -43,7 +47,7 @@ export function useMe(): Me | null | undefined {
     () => undefined,
   );
   useEffect(() => {
-    if (current === undefined) request ??= refreshMe().catch(() => setMe(null));
+    if (current === undefined) request ??= refreshMe().catch(() => setMe(lastMe()));
   }, []);
   return me;
 }

@@ -10,7 +10,6 @@ import {
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
   allRowsText,
-  isOfflineError,
   shimmerDelay,
   tallOf,
   type AllRowsRow,
@@ -29,6 +28,7 @@ import { cx } from "../../class-names";
 import type { AsLevelList, UseTableGroupsReturn } from "../../hooks";
 import { Custom } from "./custom";
 import type { GroupFocus } from "./group-focus";
+import { FailedText } from "./load-error";
 import { SearchNote } from "./search-note";
 
 /** What `renderGroup` gets. */
@@ -398,40 +398,6 @@ export function GroupNote({ row, span, onLoad }: NoteProps) {
         )}
       </td>
     </tr>
-  );
-}
-
-interface FailedTextProps {
-  error: Error;
-  text: string;
-  /** Without it nothing can be asked again. */
-  onRetry: (() => void) | undefined;
-}
-
-/** What could not be loaded, and a button that asks again. */
-export function FailedText(props: FailedTextProps) {
-  const { t } = useAsLocale();
-  const { message } = props.error;
-  const isOffline = isOfflineError(props.error);
-  return (
-    <>
-      <span
-        className={
-          isOffline
-            ? "as-offline-note-icon i-as-offline"
-            : "as-analytical-table-note-icon i-as-warning"
-        }
-        aria-hidden="true"
-      />
-      <span className="as-analytical-table-note-text" title={isOffline ? undefined : message}>
-        {isOffline ? message : props.text}
-      </span>
-      {props.onRetry && (
-        <button type="button" className="as-analytical-table-note-btn" onClick={props.onRetry}>
-          {t("UI_GROUP_TRY_AGAIN")}
-        </button>
-      )}
-    </>
   );
 }
 

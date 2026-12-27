@@ -1,3 +1,4 @@
+import { Client } from "@atscript/db-client";
 import { vi } from "vitest";
 
 /** Gives an element layout sizes (happy-dom has no layout). */
@@ -86,6 +87,11 @@ export function countListeners(el: EventTarget) {
 /** What `@atscript/db-client` throws when nothing answers. */
 export function noAnswer(message = "Failed to fetch"): Error {
   return Object.assign(new TypeError(message), { name: "TransportError", aborted: false });
+}
+/** `answer`, as the client gives it from its store on the device: the server gave it at `time`. */
+export async function fromDevice<T extends object>(answer: T, time = 1): Promise<T> {
+  const offline = { read: async () => ({ value: answer, fetchedAt: time }) };
+  return (await new Client("/", { offline }).query()) as T;
 }
 /** What the browser says of the network. */
 export function setBrowserOnline(isOnline: boolean): void {

@@ -196,11 +196,12 @@ describe("no record", () => {
     show(orders[0]!);
     await settle();
     expect(now()).toMatchObject({ phase: "failed", link: undefined });
+    expect(now().error?.message === "Not available offline").toBe(status === 0);
     server.status = 200;
     view.retry();
     expect(now().phase).toBe("wait");
     await settle();
-    expect(now().phase).toBe("ready");
+    expect(now()).toMatchObject({ phase: "ready", error: undefined });
     void state.query();
     await settle();
     expect(view.offers(customer)).toBe(true);

@@ -1,6 +1,7 @@
 import {
   clearMetaStore,
   defaultMetaStore,
+  offlineInfo,
   type ClientLike,
   type MetaStore,
 } from "@atscript/db-client";
@@ -93,6 +94,8 @@ interface Slot {
   store?: MetaStore;
   /** {@link getMetaTableDef} per UI locale. */
   tableDefs: Map<string, Promise<TableDef>>;
+  /** `/meta` came from a store on the device: see {@link forgetOfflineMeta}. */
+  isOffline?: boolean;
   /** The UI texts the served `$i18n` was merged into (or is being merged into). */
   mergedInto: WeakSet<object>;
 }
@@ -188,7 +191,21 @@ export function getMetaEntry(
     trim(entry);
   }
   mergeServedTexts(entry, texts, locale);
+  meta.then(
+    (m) => (slot.isOffline = offlineInfo(m) !== undefined),
+    () => {},
+  );
   return entry;
+}
+
+/**
+ * Drops each `/meta` that came from a store on the device (`offline` of the client): it can be days
+ * old. For when the server answers again. Entries handed out keep working.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function forgetOfflineMeta(): void {
+  for (const [key, entry] of cache) if (slots.get(entry)!.isOffline) evict(key, entry);
 }
 
 /**

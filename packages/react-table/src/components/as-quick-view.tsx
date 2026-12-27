@@ -4,6 +4,7 @@ import type { QuickViewContent } from "@atscript/ui-core/table";
 import { useAsQuickView, useAsQuickViewWindow, type UseAsQuickViewReturn } from "../hooks";
 import { AsFacts } from "./as-facts";
 import { Custom } from "./internal/custom";
+import { FailedText } from "./internal/load-error";
 
 export interface AsQuickViewProps {
   /** In place of the facts. */
@@ -36,7 +37,7 @@ function Window({ quickView, view, renderContent, renderFooter }: WindowProps) {
   const titleId = useId();
   const ref = useAsQuickViewWindow();
 
-  const { phase, title, description, facts, link } = view;
+  const { phase, error, title, description, facts, link } = view;
   const loading = phase === "loading";
   const isGone = phase === "none" || phase === "failed";
   const footer = phase === "ready" && renderFooter;
@@ -90,19 +91,15 @@ function Window({ quickView, view, renderContent, renderFooter }: WindowProps) {
         )}
         {phase === "failed" && (
           <div className="as-quick-view-body as-quick-view-note">
-            <span className="i-as-warning as-analytical-table-note-icon" aria-hidden="true" />
-            <span className="as-analytical-table-note-text">{t("UI_TABLE_QUICK_VIEW_FAILED")}</span>
-            <button
-              type="button"
-              className="as-analytical-table-note-btn"
-              onClick={({ currentTarget }) => {
+            <FailedText
+              error={error!}
+              text={t("UI_TABLE_QUICK_VIEW_FAILED")}
+              onRetry={({ currentTarget }) => {
                 // The button goes; the window keeps the focus.
                 currentTarget.closest("dialog")?.focus({ preventScroll: true });
                 quickView.retry();
               }}
-            >
-              {t("UI_GROUP_TRY_AGAIN")}
-            </button>
+            />
           </div>
         )}
       </div>

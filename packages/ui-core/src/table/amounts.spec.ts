@@ -277,6 +277,14 @@ it("the errors of a refused action say the numbers its form shows", () => {
     currency: "Not today",
   });
   expect(actionRefusal(new Error("Refused"), { type, data })).toEqual({ __form: "Refused" });
+  // `Retry-After`, as the client of Atscript DB hands it on, also for an answer without words.
+  for (const message of ["Busy", undefined]) {
+    const later = { errors: [{ path: "", message, params: { retryAfter: 5 } }] };
+    for (const of of [{ type, data }, undefined]) {
+      const said = actionRefusal(Object.assign(new Error("Busy"), later), of);
+      expect(said).toEqual({ __form: "Busy" });
+    }
+  }
 });
 
 it("a refused action names the labels of a unique key", () => {

@@ -1,6 +1,7 @@
 import { readonly, ref } from "vue";
 import { setMetaCacheIdentity } from "@atscript/ui";
 import { sharedFetch } from "./fetch";
+import { keepFor, lastMe } from "./offline";
 
 export interface Me {
   userId: number;
@@ -36,13 +37,18 @@ async function load() {
   try {
     const res = await sharedFetch("/api/me");
     if (res.status === 401) {
+      await keepFor(null);
       setMe(null);
       return;
     }
     if (!res.ok) throw new Error(`/api/me ${res.status}`);
-    setMe((await res.json()) as Me);
+    const me = (await res.json()) as Me;
+    await keepFor(me);
+    setMe(me);
   } catch (e) {
-    _error.value = (e as Error).message;
+    const last = lastMe();
+    if (last) setMe(last);
+    else _error.value = (e as Error).message;
   } finally {
     _loading.value = false;
     _loaded.value = true;
@@ -53,6 +59,7 @@ async function logout() {
   try {
     await sharedFetch("/api/auth/logout", { method: "POST" });
   } finally {
+    await keepFor(null);
     clear();
   }
 }

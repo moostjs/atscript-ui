@@ -4,6 +4,7 @@ import { UsersTable } from './users'
 /// Sales of two years, for a table with totals: groups by country, channel or month, amounts in
 /// several currencies and quantities in pieces and kilograms.
 @db.table 'sales'
+@db.http.offline 'all'
 export interface SalesTable {
     @meta.id
     @db.default.increment

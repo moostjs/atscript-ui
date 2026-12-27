@@ -1,6 +1,7 @@
 import { Client, type AtscriptClientShape, type ClientLike } from "@atscript/db-client";
 import type { ClientFactory } from "@atscript/ui";
 import { sharedFetch } from "./fetch";
+import { offline } from "./offline";
 
 const cache = new Map<string, Client>();
 
@@ -38,6 +39,7 @@ export const clientFactory: ClientFactory = (url, options) => {
       // Library-requested options (`metaKey`, `metaStore`, `locale`) go in first.
       ...options,
       fetch: sharedFetch,
+      offline,
       navigate: async (target) => {
         if (routerNavigate && !/^https?:\/\//i.test(target)) {
           await routerNavigate(target);

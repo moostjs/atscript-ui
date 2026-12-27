@@ -58,8 +58,13 @@ test("70.1 the rows stay with their time; back online they load once, by themsel
 }) => {
   await gotoTable(page, "orders");
   await expect(notes(page)).toHaveCount(0);
-  // The names of the codes come after the rows.
-  await expect(rows(page).first()).toContainText("Customer 1");
+  // The names of the codes come after the rows, and their quick view with code of its own.
+  await expect(
+    rows(page)
+      .first()
+      .getByRole("button", { name: /^Customer 1/u }),
+  ).toBeVisible();
+  await expect(rows(page).first()).toContainText("manager (2)");
   const first = await rows(page).first().innerText();
   await context.setOffline(true);
   await expect(noteText(page)).toHaveText(NOTE);
@@ -270,6 +275,41 @@ test("70.8 a workflow that gets no answer keeps what was typed, and says so", as
   await page.getByRole("button", { name: /Run/iu }).click();
   await expect(page.getByTestId("finish-data-payload")).toContainText("World");
   await context.close();
+});
+
+test("70.12 names of codes that could not be loaded come with the network, not half a minute later", async ({
+  page,
+}) => {
+  const users = /\/tables\/users\/(meta|query)\b/u;
+  await page.route(users, (route) => route.abort("connectionrefused"));
+  await gotoTable(page, "orders");
+  await expect(rows(page).first()).toContainText("Customer 1");
+  await expect(rows(page).first()).not.toContainText("manager");
+  const mend = await cut(page);
+  await refresh(page);
+  await expect(noteText(page)).toHaveText(NOTE);
+  await page.unroute(users);
+  await mend();
+  await expect(rows(page).first()).toContainText("manager (2)", { timeout: 12_000 });
+});
+
+test("70.11 the quick view of a record that was never opened is not available, and comes when asked again", async ({
+  page,
+  context,
+}) => {
+  await gotoTable(page, "orders");
+  const name = rows(page)
+    .first()
+    .getByRole("button", { name: /^Customer 1/u });
+  await expect(name).toBeVisible();
+  await context.setOffline(true);
+  await name.click();
+  const view = page.locator("dialog.as-quick-view");
+  await expect(view.getByText("Not available offline", { exact: true })).toBeVisible();
+  await expect(view.getByText("could not be loaded")).toHaveCount(0);
+  await context.setOffline(false);
+  await view.getByRole("button", { name: "Try again" }).click();
+  await expect(view.locator("dt")).toHaveText(["City", "Created"]);
 });
 
 for (const width of [1280, 390]) {
