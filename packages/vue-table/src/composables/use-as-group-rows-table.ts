@@ -12,6 +12,8 @@ export interface GroupRowsTableProps
   displayColumns: DisplayColumnDef[] | undefined;
   alwaysSelected: string[] | undefined;
   weekStart: number | undefined;
+  /** The table around it: its main action, `rowActions` and listeners count for these rows. */
+  rowsOf: TableContext["state"];
   forceFilters: SelectionQuery["filter"];
   forceSorters: TableContext["state"]["forceSorters"]["value"];
   columnNames: string[];
@@ -32,8 +34,9 @@ export interface GroupRowsTableProps
  *
  * It has the endpoint, the client and the components of the table with the groups, but neither its
  * address nor its saved views. It shares its columns, their widths and the sorters: changed here,
- * they stay so there. Another filter asks for other rows. The
- * search of the group is a part of each request, not the search text of the new table: whether there
+ * they stay so there. The `rowActions` of the table with the groups count here, too, and so do its
+ * listeners `main-action` and `action`; an action here loads the totals again. Another filter asks
+ * for other rows. The search of the group is a part of each request, not the search text of the new table: whether there
  * is one is read once, so give `<AsTableRoot>` the key of the group.
  */
 export function useAsGroupRowsTable(
@@ -48,6 +51,7 @@ export function useAsGroupRowsTable(
   const initial = {
     url: source.url,
     metaKey: source.metaKey,
+    rowsOf: state,
     clientFactory: state.clientFactory,
     displayColumns: source.displayColumns && [...source.displayColumns],
     resolveHref: source.resolveHref,

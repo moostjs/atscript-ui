@@ -116,7 +116,9 @@ import {
 } from "../network";
 import { createActions } from "./actions";
 import { createSelectionApi, type SelectionApiOptions } from "./selection";
+import { followLink } from "./follow-link";
 import { createMainActionRegistry } from "./main-action-registry";
+import { joinRowsHost, rowsHostOf, type RowsHost } from "./rows-host";
 import { createNavController } from "./nav-controller";
 import { firstClicks } from "./row-clicks";
 import { createGroupingModel } from "./grouping/model";
@@ -445,6 +447,11 @@ export interface TableCoreOptions {
   askServer?: AskServer;
   /** The server can be reached again; the rows and totals are about to be read anew. */
   onNetworkBack?: () => void;
+  /**
+   * The table with groups whose rows this one has: its main action, its `rowActions` and its
+   * listeners count here, and an action here refreshes it.
+   */
+  rowsOf?: ReactiveTableState;
 }
 
 /** What a table takes from the app around it. */
@@ -654,6 +661,7 @@ export function warnFieldsDropped(report: DroppedFieldsReport): void {
 export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCore {
   const { client } = opts;
   const { texts, cellLocale } = env;
+  const host = rowsHostOf(opts.rowsOf);
   const { t } = texts;
   const modelOpts = opts.model;
   const selectionOpts = opts.selection;
@@ -713,7 +721,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
    * of once per row per render — and read by every surface that renders row
    * actions, so the cell and the selection toolbar can't drift apart.
    */
-  const rowActionsPolicy = computed(() => compileRowActionsConfig(rowActions.value, askApp));
+  const rowActionsPolicy = computed(() =>
+    compileRowActionsConfig(rowActions.value ?? host?.rowActions(), askApp),
+  );
 
   const filters = modelOpts?.filters ?? shallowRef<FieldFilters>({});
   const residualFilters = shallowRef<FilterExpr[]>([]);
@@ -1526,6 +1536,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // path can resolve `actions.default.row` and call `actions.trigger`. Refetch
   // policy is honored inline inside `invoke` — `createActions` calls
   // `refresh` directly when the per-call + root-prop gates allow it.
+  const refreshOnAction = () =>
+    opts.actions?.refreshOnAction?.() !== false && host?.refreshOnAction() !== false;
+  const onResolved: RowsHost["onResolved"] = (...told) => {
+    opts.actions?.onResolved?.(...told);
+    host?.onResolved(...told);
+  };
   const actionsNs = createActions({
     // `trigger` / `href` run against the finished state (called only after it is built).
     state: () => state,
@@ -1534,10 +1550,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     client,
     removeIcon: env.removeIcon,
     rowDelete: () => rowDelete.value,
-    refresh: refreshAfterAction,
+    refresh: () => asHost.refreshAfterAction(),
     onRemoved: deselectDeleted,
-    refreshOnAction: () => opts.actions?.refreshOnAction?.(),
-    onResolved: opts.actions?.onResolved,
+    refreshOnAction,
+    onResolved,
     // The rows a query-targeted run touched have changed: its selection is spent.
     onTargetSettled: clearSelection,
   });
@@ -1555,6 +1571,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // disabled default is refused there. It runs only on a user's Enter /
   // double-click, so after `state` is built below.
   const mainAction = createMainActionRegistry({
+    host,
     getActiveIndex: () => activeIndex.value,
     getActiveRow,
     getDefaultRowAction: () => actions.default.row,
@@ -1567,7 +1584,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     hasMainActionListener,
     hasMainActionAvailable,
     registerMainActionListener,
+    tellMainAction,
     requestMainAction,
+    runMainAction,
   } = mainAction;
 
   // 6. Nav controller — reads/writes the orchestrator-owned `navMode` passed in.
@@ -1645,6 +1664,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       return resolved?.grouping ?? { by: [], totals: [] };
     },
     report: groupingModel.report,
+    goTo(address) {
+      followLink(address, { client: client(), resolveHref: state.resolveHref }).catch(
+        (error: unknown) => console.error("[atscript-ui] The link of a group failed:", error),
+      );
+    },
     async aggregate(query, options) {
       return (await learn(client().aggregate(query as never, options))) as Row[];
     },
@@ -2190,6 +2214,20 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     /** Preset feature surface. Inert when no `presetsHandle` is wired. */
     preset: presetSlice,
   };
+  const asHost: RowsHost = {
+    hasMainActionListener: () => hasMainActionListener.value || !!host?.hasMainActionListener(),
+    tellMainAction: (request) =>
+      (hasMainActionListener.value ? tellMainAction : host?.tellMainAction)?.(request),
+    runMainAction,
+    rowActions: () => rowActions.value ?? host?.rowActions(),
+    refreshOnAction,
+    refreshAfterAction() {
+      refreshAfterAction();
+      host?.refreshAfterAction();
+    },
+    onResolved,
+  };
+  joinRowsHost(state, asHost, host !== undefined);
 
   // ── URL query bridge ────────────────────────────────────────────────────
   // Echo guard for both directions — skip emit when state re-serializes to

@@ -50,7 +50,8 @@ export interface TotalInfo {
   text: string;
 }
 
-const FN_TEXTS: Record<TotalFn, string> = {
+/** The text codes of their names. */
+export const FN_TEXTS: Record<TotalFn, string> = {
   sum: "UI_GROUP_FN_SUM",
   avg: "UI_GROUP_FN_AVG",
   min: "UI_GROUP_FN_MIN",

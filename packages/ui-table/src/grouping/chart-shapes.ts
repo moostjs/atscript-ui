@@ -13,6 +13,8 @@ export interface ChartShapePoint {
   share: number;
   /** The rows without a period: no step of time leads to them. */
   isEmptyGroup?: boolean;
+  /** The same for a value that is no period, where the others are. */
+  isNoPeriod?: boolean;
 }
 
 export interface ChartNode {
@@ -42,12 +44,15 @@ const xOf = (index: number, count: number): number => round(((index + 0.5) / cou
 const placeOf = ({ size, start, share }: ChartShapePoint): number =>
   size! < 0 ? start : start + share;
 
+const isOutOfTime = ({ isEmptyGroup, isNoPeriod }: ChartShapePoint): boolean =>
+  !!isEmptyGroup || !!isNoPeriod;
+
 /** A line from point to point. One without a value is a gap. */
 export function chartLine(points: readonly ChartShapePoint[]): ChartLine {
   const pieces: ChartNode[][] = [];
   let piece: ChartNode[] | undefined;
   for (const [index, point] of points.entries()) {
-    if (point.size === null || point.isEmptyGroup) piece = undefined;
+    if (point.size === null || isOutOfTime(point)) piece = undefined;
     if (point.size === null) continue;
     if (!piece) pieces.push((piece = []));
     piece.push({
@@ -133,7 +138,7 @@ export function chartTrend<T extends ChartShapePoint>(
   points: readonly T[],
   isLeftOut: (point: T) => boolean = () => false,
 ): ChartTrendLine | undefined {
-  const steps = points.filter((point) => !point.isEmptyGroup);
+  const steps = points.filter((point) => !isOutOfTime(point));
   const counted = steps.map((point) => (isLeftOut(point) || point.size === null ? null : point));
   const sizes = leastSquares(counted.map((point) => point && point.size));
   const places = leastSquares(counted.map((point) => point && placeOf(point)));

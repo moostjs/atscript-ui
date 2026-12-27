@@ -107,7 +107,7 @@ const { t } = useAsTexts();
             :aria-label="label ? t('UI_FORM_CLEAR_FIELD', { field: label }) : t('UI_CLEAR')"
             @click="clear"
           >
-            &times;
+            <span class="i-as-close" aria-hidden="true" />
           </ComboboxCancel>
         </ComboboxAnchor>
         <slot name="trailing" v-bind="slotProps()" />

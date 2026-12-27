@@ -66,6 +66,7 @@ it("a day or a word: the day has its own name and input", async () => {
   const delivery = field(form.container, "Delivery");
   expect(delivery.querySelector<HTMLInputElement>("input[type=date]")!.value).toBe("2026-09-27");
   expect(delivery.querySelector(".as-variant-trigger")!.textContent).toBe("Date");
+  expect(delivery.querySelector(".as-variant-trigger > .i-as-chevron-down")).not.toBeNull();
   expect(await form.submit()).toEqual([]);
   expect(form.onSubmit.mock.calls[0]![0]).toEqual({ due: "2026-12-31", delivery: "2026-09-27" });
 });

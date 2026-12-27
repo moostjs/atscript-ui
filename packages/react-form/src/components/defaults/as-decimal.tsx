@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useAsDecimal, useAsLocale } from "../../hooks";
 import { cx } from "../../class-names";
 import { AsAdornmentShell } from "../internal/as-adornment-shell";
@@ -44,6 +45,7 @@ function DecimalControl(props: AsComponentProps<string | number | null>) {
             inputMode={props.inputmode ?? "numeric"}
             autoComplete="off"
             size={scale}
+            style={{ "--as-decimal-scale": scale } as CSSProperties}
             disabled={props.disabled}
             readOnly={props.readonly}
             aria-label={t("UI_FORM_DECIMALS_OF", { field: props.label ?? props.name })}

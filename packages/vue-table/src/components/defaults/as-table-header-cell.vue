@@ -87,6 +87,7 @@ function onMenuResetWidth() {
     <!-- Without a menu it does nothing, so it is no tab stop either. -->
     <button
       class="as-th-btn"
+      :class="{ 'as-th-btn-number': props.column.type === 'number' }"
       type="button"
       :title="props.column.description"
       :tabindex="hasMenu ? undefined : -1"

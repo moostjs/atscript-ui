@@ -3,13 +3,13 @@ import { onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { clientForTable } from "../api/client-factory";
 
-const props = defineProps<{ path: string; label: string; icon?: string }>();
+const props = defineProps<{ path: string; apiPath?: string; label: string; icon?: string }>();
 const count = ref<number | null>(null);
 const err = ref<string | null>(null);
 
 onMounted(async () => {
   try {
-    count.value = await clientForTable(props.path).count();
+    count.value = await clientForTable(props.apiPath ?? props.path).count();
   } catch (e) {
     err.value = (e as Error).message;
   }

@@ -19,6 +19,11 @@ export interface Sale {
     @db.column.dimension
     soldAt: number.timestamp
 
+    // As a service without periods sends it: `2026-03`.
+    @meta.label 'Month'
+    @db.column.dimension
+    soldMonth?: string
+
     @meta.label 'Currency'
     @db.column.dimension
     currency: db.currencyCode

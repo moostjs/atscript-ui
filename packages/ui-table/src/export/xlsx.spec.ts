@@ -62,6 +62,32 @@ describe("values", () => {
     expect(await inZone(new Date("2026-06-30T22:00:00Z"), "Europe/Berlin")).toBe("46204");
   });
 
+  it("the moments of a day on which the clock changes, and of those around it", async () => {
+    const START = Date.UTC(1899, 11, 30);
+    for (const [timeZone, change] of [
+      ["Europe/Berlin", Date.UTC(2026, 2, 29, 1)],
+      ["Europe/Berlin", Date.UTC(2026, 9, 25, 1)],
+      ["Australia/Lord_Howe", Date.UTC(2026, 9, 3, 15, 30)],
+    ] as const) {
+      const format = new Intl.DateTimeFormat("sv-SE", {
+        timeZone,
+        dateStyle: "short",
+        timeStyle: "medium",
+      });
+      const moments = Array.from({ length: 97 }, (_, i) => new Date(change + (i - 48) * 1_800_001));
+      const book = createXlsx({ timeZone });
+      await book.sheet("x", [{ label: "x" }]).add(moments.map((moment) => [moment]));
+      const xml = (await unzip(await book.finish())).get("xl/worksheets/sheet1.xml")!;
+      const serials = [...xml.matchAll(/<v>([\d.]+)<\/v>/g)].map((match) => Number(match[1]));
+      expect(serials).toEqual(
+        moments.map((moment) => {
+          const shown = Date.parse(`${format.format(moment).replace(" ", "T")}Z`);
+          return Number(((shown - START) / 86_400_000).toFixed(9));
+        }),
+      );
+    }
+  });
+
   it.each<[XlsxCell, string]>([
     [{ value: "1899-12-31", format: { date: "day" } }, "1899-12-31"],
     [{ value: "2026-02-30", format: { date: "day" } }, "2026-02-30"],

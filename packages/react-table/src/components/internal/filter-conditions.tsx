@@ -34,22 +34,25 @@ export function FilterConditions({ column, filter, keys }: FilterConditionsProps
             if (filter.paste(index, event.clipboardData.getData("text"))) event.preventDefault();
           }}
         >
-          <select
-            className="as-filter-condition-select"
-            value={condition.type}
-            onChange={(event) =>
-              filter.updateCondition(index, {
-                type: event.target.value as FilterConditionType,
-                value: [],
-              })
-            }
-          >
-            {availableConditions.map((type) => (
-              <option key={type} value={type}>
-                {conditionLabel(type, filterType, t)}
-              </option>
-            ))}
-          </select>
+          <span className="as-select-wrap">
+            <select
+              className="as-filter-condition-select"
+              value={condition.type}
+              onChange={(event) =>
+                filter.updateCondition(index, {
+                  type: event.target.value as FilterConditionType,
+                  value: [],
+                })
+              }
+            >
+              {availableConditions.map((type) => (
+                <option key={type} value={type}>
+                  {conditionLabel(type, filterType, t)}
+                </option>
+              ))}
+            </select>
+            <span className="as-select-caret i-as-chevron-down" aria-hidden="true" />
+          </span>
           <Input
             column={filter.column ?? column}
             condition={condition}

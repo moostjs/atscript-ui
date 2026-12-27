@@ -74,6 +74,16 @@ export const asChartShortcuts = defineShortcuts({
     [whenCoarse]: "min-h-fingertip-l",
     "[.as-kpis~*_&:not(:has(~.as-segment))]:": "min-h-0",
   },
+  // The title and "only the last 12", which goes into the next line where there is no room beside it.
+  // The dot stands in the gap between the two. There is none before the first of a line: the dot is
+  // past the edge then, and cut off.
+  "as-chart-title-noted":
+    "[--as-chart-title-gap:0.9em] flex flex-wrap gap-x-[var(--as-chart-title-gap)] min-w-0 [overflow-x:clip]",
+  "as-chart-title-note": {
+    "": "relative font-400 text-current/70",
+    "[&>[aria-hidden]]:":
+      "absolute [inset-inline-end:100%] w-[var(--as-chart-title-gap)] text-center",
+  },
   "as-chart-tools": "order-1 flex flex-wrap items-center gap-$s min-w-0 max-w-full mt-$xs",
   // The trend and the value of a point. Always there, so nothing moves with the pointer.
   "as-chart-sub": {

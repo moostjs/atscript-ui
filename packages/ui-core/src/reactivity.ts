@@ -23,6 +23,15 @@ export {
   watchEffect,
 } from "vue";
 export { plainOf } from "./plain";
+export {
+  createKeepSame,
+  isPlain,
+  keepItems,
+  sameEntries,
+  sameParts,
+  saysSame,
+  type KeepOptions,
+} from "./same";
 export type {
   ComputedRef,
   EffectScope,

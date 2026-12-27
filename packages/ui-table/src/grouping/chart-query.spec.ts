@@ -2,7 +2,7 @@ import type { PeriodUnit } from "@atscript/ui";
 import { bucketLabel, type AggregateQuery, type FilterExpr } from "@uniqu/core";
 import { describe, expect, it } from "vitest";
 import { mockColumn } from "../__tests__/helpers";
-import { loadPeriods, loadRefs, loadTopGroups } from "./chart-query";
+import { loadLastGroups, loadPeriods, loadRefs, loadTopGroups } from "./chart-query";
 
 // Against a real database: `chart.spec.ts` in `ui-core`.
 
@@ -76,6 +76,74 @@ describe("the largest groups and the rest", () => {
     expect(shown.length).toBeLessThan(10);
     expect(page.rest).toBeDefined();
     expect(encodeURIComponent(JSON.stringify(sent[1]!.filter)).length).toBeLessThan(5000);
+  });
+});
+
+describe("the last groups", () => {
+  /** Those without a value, in any order. */
+  const emptyOf = (names: unknown[]) => [names.includes(""), names.includes(null), names.length];
+  /** A database with the groups `names`, and what it was asked. */
+  async function load(names: (string | null)[], limit: number, isNullFirst = false) {
+    const sent: AggregateQuery[] = [];
+    const page = await loadLastGroups(
+      source,
+      {
+        scope: { filter: { paid: true }, search: "tea" },
+        by: { field: "city" },
+        totals: [COUNT],
+        limit,
+      },
+      async (query) => {
+        sent.push(query);
+        const isEmpty = (name: string | null) => !name;
+        const down = names.toSorted((a, b) => ((a ?? "") < (b ?? "") ? 1 : -1));
+        const all = isNullFirst
+          ? [...down.filter((n) => n === null), ...down.filter((n) => n !== null)]
+          : down;
+        const rows = sent.length === 1 ? all.slice(0, query.controls.$limit) : all.filter(isEmpty);
+        return rows.map((city) => ({ city, count_rows: 1 }));
+      },
+    );
+    return { sent, more: page.more, shown: page.groups.map((group) => group.path[0]!.value) };
+  }
+
+  it("in their order, those without a value behind them; as many as fit need one query", async () => {
+    const { sent, more, shown } = await load(["b", "a", null, "c", ""], 3);
+    expect([sent.length, more]).toEqual([1, false]);
+    expect(shown.slice(0, 3)).toEqual(["a", "b", "c"]);
+    expect(emptyOf(shown.slice(3))).toEqual([true, true, 2]);
+    expect(sent[0]!.controls).toMatchObject({ $sort: { city: -1 }, $search: "tea" });
+  });
+
+  it.each([false, true])("more: the first ones are missing (null first: %s)", async (isFirst) => {
+    for (const names of [
+      ["a", "b", "c", "d", null],
+      ["a", "b", "c", "d", "e", "f", "g", null, ""],
+    ]) {
+      const { more, shown } = await load(names, 3, isFirst);
+      const filled = names.filter(Boolean);
+      expect(more).toBe(true);
+      expect(shown.slice(0, 3)).toEqual(filled.slice(-3));
+      expect(emptyOf(shown.slice(3))).toEqual(emptyOf(names.filter((name) => !name)));
+    }
+  });
+
+  it("only a cut one asks for the rows without a value: a date or a number has no empty text", async () => {
+    const { sent } = await load(["a", "b", "c", "d", "e", "f"], 2);
+    expect(sent.map((query) => query.filter)).toEqual([
+      { paid: true },
+      { $and: [{ paid: true }, { $or: [{ city: "" }, { city: { $exists: false } }] }] },
+    ]);
+    const asked: AggregateQuery[] = [];
+    await loadLastGroups(
+      { ...source, columns: [mockColumn("year", { valueKind: "integer" })] },
+      { scope: { filter: undefined }, by: { field: "year" }, totals: [COUNT], limit: 1 },
+      async (query) => {
+        asked.push(query);
+        return asked.length > 1 ? [] : [4, 3, 2, 1].map((year) => ({ year, count_rows: 1 }));
+      },
+    );
+    expect(asked[1]!.filter).toEqual({ year: { $exists: false } });
   });
 });
 

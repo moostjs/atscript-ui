@@ -6,7 +6,8 @@ import {
 } from "@atscript/typescript/utils";
 import { describe, expect, it } from "vitest";
 import { createFormDef } from "./create-form-def";
-import { buildFormDiff, deepEqual } from "./diff";
+import { deepEqual } from "./deep-equal";
+import { buildFormDiff } from "./diff";
 import {
   ComboForm,
   CompositeKeyArrayForm,

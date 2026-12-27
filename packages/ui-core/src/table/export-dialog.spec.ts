@@ -380,9 +380,9 @@ describe("a table with groups", () => {
     expect(contents.value.map(({ text }) => text)).toEqual(["Rows", "Groups", "Both"]);
     expect([count.value, hasTotals.value]).toEqual(["All rows", true]);
     expect(texts(sheets.value[0]!.totals)).toEqual([
-      ["Total", "EUR …", "EUR"],
-      ["Total", "JPY …", "JPY"],
-      ["Total", "USD …", "USD"],
+      ["Total", "Sum EUR", "EUR"],
+      ["Total", "Sum JPY", "JPY"],
+      ["Total", "Sum USD", "USD"],
     ]);
     set({ content: "groups" });
     // The groups have their totals in any case, and no columns to choose.

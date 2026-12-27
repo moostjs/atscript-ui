@@ -133,8 +133,8 @@ export {
   type UseTableTotalsOptions,
   type UseTableTotalsReturn,
 } from "./use-table-totals";
+export { useAsFullNames } from "./use-as-full-names";
 export {
-  useAsFullNames,
   useAsGroupingBar,
   useAsGroupingConfig,
   type AsGroupingList,

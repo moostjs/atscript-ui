@@ -30,7 +30,7 @@ import type { AsChartDrawingProps } from "./types";
 /** What `renderHead` gets. */
 export interface AsChartHeadState extends Pick<
   UseTableChartReturn,
-  "title" | "trend" | "refs" | "ref" | "setRef"
+  "title" | "moreText" | "trend" | "refs" | "ref" | "setRef"
 > {
   /** The point under the pointer or with the focus, else the chosen one if there is only one. */
   shown: ChartPoint | null;
@@ -68,6 +68,7 @@ export interface AsChartProps
  * ```tsx
  * <AsChart by="soldAt" total="revenue" />
  * <AsChart by={{ field: "soldAt", period: "month" }} total="revenue" type="line" trend />
+ * <AsChart by="stars" total="reviews" sort="group" />
  * <AsChart by="country" total="revenue" type="donut" />
  * ```
  *
@@ -75,11 +76,11 @@ export interface AsChartProps
  * `data-…`) go to its `<figure>`. For a chart of your own: `useTableChart`.
  */
 export function AsChart(props: AsChartProps) {
-  const { by, total, type, trend: hasTrend, limit, label, ...others } = props;
+  const { by, total, sort, type, trend: hasTrend, limit, label, ...others } = props;
   const { children, renderTools, renderHead, renderEmpty, className, ...rest } = others;
-  const chart = useTableChart({ by, total, type, trend: hasTrend, limit, label });
+  const chart = useTableChart({ by, total, sort, type, trend: hasTrend, limit, label });
   const { shown, show } = useAsChartShown(chart.points);
-  const { title, trend, refs, ref, setRef, loading, outdated } = chart;
+  const { title, moreText, trend, refs, ref, setRef, loading, outdated } = chart;
   const isKnown = useTableState((state) => !!state.grouping);
   /** Before the table knows its fields the one asked for: the chart is as high as it will be. */
   const drawnType = (!isKnown && type) || chart.type;
@@ -101,7 +102,7 @@ export function AsChart(props: AsChartProps) {
         {renderHead ? (
           <Custom
             render={renderHead}
-            state={{ title, trend, shown, refs, ref, setRef, id, trendId }}
+            state={{ title, moreText, trend, shown, refs, ref, setRef, id, trendId }}
           />
         ) : (
           <Head
@@ -138,11 +139,11 @@ interface HeadProps extends Pick<AsChartHeadState, "id" | "trendId" | "shown"> {
 }
 
 const Head = ({ id, trendId, shown, hasValue, renderTools, chart }: HeadProps) => {
-  const { title, trend, refs, ref, setRef, refLabel } = chart;
+  const { title, moreText, trend, refs, ref, setRef, refLabel } = chart;
   return (
     <>
       <span className="as-chart-title" id={id}>
-        {title}
+        {moreText ? <TitleWithNote title={title} note={moreText} /> : title}
       </span>
       {refs.length > 1 && (
         <span className="as-segment" role="group" aria-label={refLabel}>
@@ -186,6 +187,16 @@ const Head = ({ id, trendId, shown, hasValue, renderTools, chart }: HeadProps) =
     </>
   );
 };
+
+const TitleWithNote = ({ title, note }: { title: string; note: string }) => (
+  <span className="as-chart-title-noted">
+    {`${title} `}
+    <span className="as-chart-title-note">
+      <span aria-hidden="true">· </span>
+      {note}
+    </span>
+  </span>
+);
 
 interface BodyProps extends Omit<AsChartDrawingProps, "type"> {
   drawnType: ChartType;

@@ -22,7 +22,10 @@ import AsSearchNote from "./internal/as-search-note.vue";
  * point, a second one takes that back. The drawing can be another one: the default slot, or for all charts `controls.chart`.
  */
 const props = defineProps<{
-  /** The field with a point per value; `{ field, period }` for a timestamp. */
+  /**
+   * The field with a point per value; `{ field, period }` for a timestamp, and for a text or a whole
+   * number that is a period, such as the month `2026-11`.
+   */
   by: string | GroupingField;
   /** Default: the first total of the table's `grouping`. */
   total?: string | GroupingTotal;
@@ -33,7 +36,15 @@ const props = defineProps<{
   type?: ChartType;
   /** With columns or a line: the straight line nearest to them, and its change per period in words. */
   trend?: boolean;
-  /** How many values before "Others": 10 by default, in a donut and a pie 5, and there 8 at most. */
+  /**
+   * The order of values: `"total"`, the largest first (the default), or `"group"`, by the values
+   * themselves. Periods are always in the order of time.
+   */
+  sort?: "total" | "group";
+  /**
+   * How many values before "Others": 10 by default, in a donut and a pie 5, and there 8 at most. With
+   * `sort="group"`, and by the period of a text, so many of the last ones.
+   */
   limit?: number;
   /** In place of the title. */
   label?: string;
@@ -47,6 +58,8 @@ const slots = defineSlots<{
   /** Replaces the content of the head. The title in it needs `id`: it names the chart. */
   head?: (props: {
     title: string;
+    /** "only the last 12", when there are more: beside the title. */
+    moreText: string | undefined;
     /** The point under the pointer or with the focus, else the chosen one. */
     shown: ChartPoint | null;
     /** The currencies or units there are. */
@@ -64,7 +77,7 @@ const slots = defineSlots<{
 
 const { controls, state } = useTableContext();
 const chart = useTableChart(() => props);
-const { type, points, pointCount, title, trend, refs, ref: currentRef, refLabel } = chart;
+const { type, points, pointCount, title, moreText, trend, refs, ref: currentRef, refLabel } = chart;
 const { loading, outdated, error, isEmpty, hasNothing, searchNote, offlineNote } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
@@ -115,9 +128,27 @@ const drawing = computed<AsChartDrawingProps>(() => ({
     <figcaption class="as-chart-head">
       <slot
         name="head"
-        v-bind="{ id, title, trend, trendId, shown, refs, ref: currentRef, setRef: chart.setRef }"
+        v-bind="{
+          id,
+          title,
+          moreText,
+          trend,
+          trendId,
+          shown,
+          refs,
+          ref: currentRef,
+          setRef: chart.setRef,
+        }"
       >
-        <span :id="id" class="as-chart-title">{{ title }}</span>
+        <span :id="id" class="as-chart-title">
+          <span v-if="moreText" class="as-chart-title-noted"
+            >{{ title }}
+            <span class="as-chart-title-note"
+              ><span aria-hidden="true">· </span>{{ moreText }}</span
+            ></span
+          >
+          <template v-else>{{ title }}</template>
+        </span>
         <span v-if="refs.length > 1" class="as-segment" role="group" :aria-label="refLabel">
           <button
             v-for="{ value, text } of refs"

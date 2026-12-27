@@ -515,7 +515,7 @@ export function RevenueChart() {
 
 :::
 
-Put it inside `<AsTableRoot>` with a [`grouping`](./totals#grouping), like `<AsChart>`. The options are its props: `by`, `total`, `type`, `trend`, `limit` and `label`. For a chart like ours in a frame of yours, give the same props to `AsChartLine`, `AsChartPie`, `AsChartColumns` or `AsChartBars`.
+Put it inside `<AsTableRoot>` with a [`grouping`](./totals#grouping), like `<AsChart>`. The options are its props: `by`, `total`, `sort`, `type`, `trend`, `limit` and `label`. For a chart like ours in a frame of yours, give the same props to `AsChartLine`, `AsChartPie`, `AsChartColumns` or `AsChartBars`.
 
 **`hasNothing`** is `true` when this user may not see the field or the total. There is never a point then, so leave out the whole chart, with its title. `<AsChart>` does the same.
 
@@ -533,6 +533,7 @@ Put it inside `<AsTableRoot>` with a [`grouping`](./totals#grouping), like `<AsC
 | `entry`                  | The value from the server with its currency: `{ value: "20880.50", refs: { currency: "EUR" } }`. A `decimal` is a text, so that no cent is lost      |
 | `isChosen`, `canChoose`  | The filter chooses it; a click can set a filter                                                                                                      |
 | `isRest`, `isEmptyGroup` | "Others"; the rows without a value                                                                                                                   |
+| `isNoPeriod`             | With [months that are a text](./charts#text-periods): a value that is no month. It stands behind them, so lead no line to it                         |
 | `start`, `share`         | For a drawing in HTML: where the bar begins and how long it is, in percent of the axis. It is right for amounts below zero too                       |
 | `part`, `partText`       | Its percent of the whole, `43.81`, and the text, `"44%"`. `null` and `""` where the points do not add up to a whole: averages, or amounts below zero |
 
@@ -541,6 +542,7 @@ Put it inside `<AsTableRoot>` with a [`grouping`](./totals#grouping), like `<AsC
 | Member                          | What it is                                                                                                                                                                                                     |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`, `period`               | `"Revenue by week"`, `"week"`. The period can be longer than you asked for: [at most 60](./charts#periods)                                                                                                     |
+| `more`, `moreText`              | There are older months, or [values before the first one](./charts#sort): `true`, and "only the last 12" to write beside the title                                                                              |
 | `type`                          | How to draw it. It can be [another one than you asked for](./charts#types), so take this one                                                                                                                   |
 | `trend`                         | With the option `trend`: `{ from, to, perStep, label }`, the [straight line](./charts#trend) and its text. `undefined` when there is none                                                                      |
 | `whole`                         | All points together, with "Others": `{ value, label }`. `undefined` where they do not add up                                                                                                                   |

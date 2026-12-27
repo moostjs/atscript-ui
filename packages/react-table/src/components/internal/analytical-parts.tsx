@@ -3,17 +3,23 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import {
+  allRowsText,
   isOfflineError,
   shimmerDelay,
   tallOf,
+  type AllRowsRow,
   type FailedGroupsRow,
   type GroupRow,
+  type GroupWay,
   type MoreGroupsRow,
+  type RowFact,
+  type SingleRow,
   type TotalCell,
   type TotalHeader,
   type TotalLine,
@@ -44,7 +50,9 @@ export interface AsGroupTotalState extends Pick<TotalHeader, "total" | "column">
 export interface AsGroupRowsState extends AsGroupState {
   /** Which rows are in the group: their filter, and the search of the table. */
   filter: SelectionQuery;
-  /** What our button does. */
+  /** Where the page with its rows is, when a click on its name leads to one. */
+  href: string | undefined;
+  /** What a click on its name does. */
   open: () => void;
 }
 
@@ -103,12 +111,17 @@ const Cells = ({ row, cells, totals, renderTotal }: CellsProps) =>
 
 export interface GroupRowViewProps extends Pick<CellsProps, "totals" | "renderTotal"> {
   row: GroupRow;
-  /** Of several levels it is the top one. */
+  /** Of the last level: `renderRows` takes its place. */
+  isLast: boolean;
+  /** Of several levels it is the top one, and its rows are a level too. */
   isTop: boolean;
   onToggle: (row: GroupRow) => void;
   onOpenRows: (row: GroupRow) => void;
-  /** Where its rows go to: into the dialog, only to the app, or nowhere. */
-  opens: "dialog" | "app" | undefined;
+  /** Follows the link to the page with its rows. */
+  onFollow: (row: GroupRow, event: MouseEvent) => void;
+  opens: GroupWay["opens"];
+  /** Of that page. */
+  href: string | undefined;
   focus: GroupFocus;
   renderGroup: ((group: AsGroupState) => ReactNode) | undefined;
   renderRows: ((group: AsGroupRowsState) => ReactNode) | undefined;
@@ -118,15 +131,21 @@ export interface GroupRowViewProps extends Pick<CellsProps, "totals" | "renderTo
 
 /** Memoized: a group that is opened renders none of the others. */
 export const GroupRowView = memo(function GroupRowView(props: GroupRowViewProps) {
-  const { row, isTop, totals, renderTotal, renderRows, filterOf } = props;
+  const { row, isLast, isTop, totals, renderTotal, renderRows, filterOf } = props;
   const { text } = row;
   return (
     <tr className={isTop ? "as-analytical-table-row-top" : undefined} style={levelStyle(row.level)}>
       <th scope="row" className="as-analytical-table-group">
-        {renderRows && filterOf && !row.canOpen ? (
+        {renderRows && filterOf && isLast ? (
           <Custom
             render={renderRows}
-            state={{ row, text, filter: filterOf(row), open: () => props.onOpenRows(row) }}
+            state={{
+              row,
+              text,
+              filter: filterOf(row),
+              href: props.href,
+              open: () => props.onOpenRows(row),
+            }}
           />
         ) : (
           <GroupLabel {...props} />
@@ -140,11 +159,12 @@ export const GroupRowView = memo(function GroupRowView(props: GroupRowViewProps)
 });
 
 function GroupLabel(props: GroupRowViewProps) {
-  const { row, opens, focus, renderGroup, onToggle, onOpenRows } = props;
+  const { row, opens, href, focus, renderGroup, onToggle, onOpenRows } = props;
   const { t } = useAsLocale();
   const { key, canOpen, open, loading, text, parents } = row;
+  const isLink = !canOpen && opens === "page";
   const icon = !canOpen
-    ? opens && "i-as-rows"
+    ? opens && (isLink ? "i-as-arrow-right" : "i-as-rows")
     : loading
       ? "i-as-loading"
       : open
@@ -160,6 +180,7 @@ function GroupLabel(props: GroupRowViewProps) {
         className={cx(
           "as-analytical-table-group-text",
           row.isEmpty && "as-analytical-table-group-empty",
+          isLink && "as-analytical-table-group-link",
         )}
       >
         {parents && <span className="as-sr-only">{`${parents} / `}</span>}
@@ -169,6 +190,18 @@ function GroupLabel(props: GroupRowViewProps) {
     </>
   );
   if (!canOpen && !opens) return <div className="as-analytical-table-group-label">{label}</div>;
+  if (isLink) {
+    return (
+      <a
+        ref={(link) => focus.register(key, link)}
+        className="as-analytical-table-group-label"
+        href={href}
+        onClick={(event) => props.onFollow(row, event)}
+      >
+        {label}
+      </a>
+    );
+  }
   return (
     <button
       ref={(button) => focus.register(key, button)}
@@ -184,6 +217,140 @@ function GroupLabel(props: GroupRowViewProps) {
   );
 }
 
+export interface SingleRowViewProps {
+  row: SingleRow;
+  /** {@link factTracks} */
+  tracks: string;
+  onOpen: (row: SingleRow, event: MouseEvent) => void;
+}
+
+/** A single row below its group: what it says of itself, and its numbers. */
+export const SingleRowView = memo(function SingleRowView(props: SingleRowViewProps) {
+  const { row, tracks, onOpen } = props;
+  const { facts, cells, index } = row;
+  const style = { "--as-group-facts": tracks } as CSSProperties;
+  return (
+    <tr
+      className="as-group-row-line"
+      style={levelStyle(row.level)}
+      onDoubleClick={(event) => onOpen(row, event)}
+    >
+      <th scope="row" className="as-analytical-table-group">
+        <div className="as-group-row" style={style}>
+          {index === 0 && (
+            <div className="as-group-row-labels" aria-hidden="true">
+              {facts.map(({ path, label }) => (
+                <span key={path} className="as-group-row-label">
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="as-group-row-facts">
+            {facts.map((fact, i) =>
+              i === 0 ? (
+                <RowName key={fact.path} fact={fact} row={row} onOpen={onOpen} />
+              ) : (
+                <span key={fact.path} className="as-group-row-fact" data-as-name="">
+                  <FactText {...fact} />
+                </span>
+              ),
+            )}
+          </div>
+        </div>
+      </th>
+      {cells.map(({ key, text }) => (
+        <td key={key} className="as-cell-number">
+          {text}
+        </td>
+      ))}
+      {cells.length === 0 && <td />}
+    </tr>
+  );
+});
+
+/** An empty text would leave nothing to press. */
+const NOTHING = "–";
+const FactText = ({ label, text }: Pick<RowFact, "label" | "text">) => (
+  <>
+    <span className="as-sr-only">{`${label}: `}</span>
+    {text || NOTHING}
+  </>
+);
+
+/** The first fact, which opens the row. */
+function RowName({ fact, row, onOpen }: Omit<SingleRowViewProps, "tracks"> & { fact: RowFact }) {
+  const className = "as-group-row-fact as-group-row-name";
+  const text = <FactText {...fact} />;
+  const onClick = (event: MouseEvent) => onOpen(row, event);
+  if (row.opens === "link") {
+    return (
+      <a className={className} data-as-name="" href={row.href} onClick={onClick}>
+        {text}
+      </a>
+    );
+  }
+  if (row.opens) {
+    return (
+      <button type="button" className={className} data-as-name="" onClick={onClick}>
+        {text}
+      </button>
+    );
+  }
+  return (
+    <span className={className} data-as-name="">
+      {text}
+    </span>
+  );
+}
+
+export interface AllRowsLineProps {
+  row: AllRowsRow;
+  way: GroupWay;
+  span: number;
+  focus: GroupFocus;
+  onOpen: () => void;
+  onFollow: (event: MouseEvent) => void;
+}
+
+/** Below the first rows of a group: to all of them, or that there are none. */
+export function AllRowsLine({ row, way, span, focus, onOpen, onFollow }: AllRowsLineProps) {
+  const { t } = useAsLocale();
+  const text = allRowsText(row, way.opens !== undefined, t);
+  const className = "as-analytical-table-note-btn";
+  const label = (
+    <>
+      {text}
+      <span className="as-sr-only">{`, ${row.parents}`}</span>
+    </>
+  );
+  return (
+    <tr className="as-group-row-line" style={levelStyle(row.level)}>
+      <td colSpan={span} className="as-analytical-table-note-cell">
+        <div className="as-analytical-table-note">
+          {row.shown === 0 || !way.opens ? (
+            <span className="as-analytical-table-note-text">{text}</span>
+          ) : way.opens === "page" ? (
+            <a className={className} href={way.link!.href} onClick={onFollow}>
+              {label}
+            </a>
+          ) : (
+            <button
+              ref={(button) => focus.register(row.key, button)}
+              type="button"
+              className={className}
+              aria-haspopup={way.opens === "dialog" ? "dialog" : undefined}
+              onClick={onOpen}
+            >
+              {label}
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 interface NoteProps {
   row: MoreGroupsRow | FailedGroupsRow;
   /** How many columns the table has. */
@@ -196,11 +363,18 @@ export function GroupNote({ row, span, onLoad }: NoteProps) {
   const { t } = useAsLocale();
   const { level, parents } = row;
   return (
-    <tr style={levelStyle(level)}>
+    <tr
+      className={row.kind === "failed" && row.of === "rows" ? "as-group-row-line" : undefined}
+      style={levelStyle(level)}
+    >
       <td colSpan={span} className="as-analytical-table-note-cell">
         {row.kind === "failed" ? (
           <div className="as-analytical-table-note" role="alert">
-            <FailedText error={row.error} text={t("UI_GROUP_FAILED")} onRetry={() => onLoad(row)} />
+            <FailedText
+              error={row.error}
+              text={t(row.of === "rows" ? "UI_GROUP_ROWS_FAILED" : "UI_GROUP_FAILED")}
+              onRetry={() => onLoad(row)}
+            />
           </div>
         ) : (
           <div className="as-analytical-table-note">

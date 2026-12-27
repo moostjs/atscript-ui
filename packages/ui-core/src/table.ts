@@ -115,9 +115,18 @@ export {
   type MoreGroupsRow,
   type TableGroups,
   type TableGroupsOptions,
+  type TableGroupsOrSingleRow,
   type TableGroupsRow,
   type TotalHeader,
 } from "./table/grouping/groups";
+export {
+  allRowsText,
+  factTracks,
+  type AllRowsRow,
+  type RowFact,
+  type SingleRow,
+  type SingleRowsOptions,
+} from "./table/grouping/single-rows";
 export {
   createTableTotals,
   type TableTotals,
@@ -168,6 +177,23 @@ export {
 } from "./table/grouping/chart-list";
 export { giveFocusBack } from "./table/kept-focus";
 export { queryFnOfGroup } from "./table/grouping/group-rows";
+export {
+  createGroupLinks,
+  type GroupLink,
+  type GroupRowsPage,
+  type GroupRowsTarget,
+  type LinkClick,
+  type LinkOfGroup,
+} from "./table/grouping/group-links";
+export {
+  groupRowsSettings,
+  groupWayOf,
+  allRowsWayOf,
+  singleRowsOf,
+  type GroupRowsSetting,
+  type GroupWay,
+  type GroupWayOptions,
+} from "./table/grouping/group-ways";
 export {
   createGroupingLists,
   groupingListsOf,

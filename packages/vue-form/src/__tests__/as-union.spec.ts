@@ -14,7 +14,7 @@ describe("AsUnion", () => {
   it("renders the variant picker in the collapsible header", async () => {
     const { RequiredObjectUnionForm } = await import("./fixtures/union-forms.as");
     const { wrapper } = mountForm(RequiredObjectUnionForm);
-    expect(wrapper.find(".as-variant-trigger").exists()).toBe(true);
+    expect(wrapper.find(".as-variant-trigger > .i-as-chevron-down").exists()).toBe(true);
   });
 
   it("clicking a variant in the picker rewrites form data shape", async () => {

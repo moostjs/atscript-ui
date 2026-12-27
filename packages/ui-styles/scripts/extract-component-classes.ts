@@ -11,6 +11,8 @@
  *      in ANOTHER tracked public component: that component is recorded in
  *      componentCompanions instead of folding its classes into the parent,
  *      so the runtime extractor can veto it per `excludeComponents`.
+ *      Of a file that only re-exports others (the list of all defaults) the
+ *      names that are taken count, not the whole list.
  *      Modules without their own entry (internal components, composables)
  *      keep folding into the parent.
  *   4. Parse each helper at <pkg>/src/composables/create-*.ts to derive
@@ -34,6 +36,7 @@ import { createGenerator } from "unocss";
 
 import { AS_CLASS_RE, kebabize } from "../src/kebab";
 import { createAsBaseUnoConfig } from "../src/preset";
+import { modulesOf, readModule, type ModuleLinks } from "./module-walk";
 
 const PKG_KEYS = ["form", "table", "wf", "aooth"] as const;
 type PkgKey = (typeof PKG_KEYS)[number];
@@ -107,7 +110,7 @@ async function main() {
 
   // 2. Build module graph ---------------------------------------------------
 
-  const moduleGraph = new Map<string, string[]>();
+  const moduleGraph = new Map<string, ModuleLinks>();
   const entryIdMap = new Map<string, string>();
 
   const stubAssetsPlugin: Plugin = {
@@ -132,8 +135,13 @@ async function main() {
 
   const collectModuleGraphPlugin: Plugin = {
     name: "collect-module-graph",
-    moduleParsed(info) {
-      moduleGraph.set(info.id, [...info.importedIds, ...info.dynamicallyImportedIds]);
+    async moduleParsed(info) {
+      const imported = [...info.importedIds, ...info.dynamicallyImportedIds];
+      const links = await readModule(info.code, imported, async (source) => {
+        const found = await this.resolve(source, info.id);
+        return found && !found.external ? found.id : undefined;
+      });
+      moduleGraph.set(info.id, links);
       if (info.isEntry) {
         const cleanPath = stripQueryParams(info.id);
         for (const name of publicNames) {
@@ -200,37 +208,27 @@ async function main() {
     name: string,
     entryId: string,
   ): { sourceFiles: Set<string>; companions: Set<string> } {
-    const visited = new Set<string>();
     const sourceFiles = new Set<string>();
     const companions = new Set<string>();
-    const stack = [entryId];
 
-    while (stack.length > 0) {
-      const id = stack.pop() as string;
-      if (visited.has(id)) continue;
-      visited.add(id);
+    // Boundary: another tracked public component. Record it as a companion
+    // and do not traverse into it — its classes live under its own entry
+    // and are re-attached at runtime via componentCompanions, where each
+    // companion is independently veto-able by `excludeComponents`.
+    const ownerOf = (id: string) => {
+      const owner = fileToName.get(stripQueryParams(id));
+      return owner === name ? undefined : owner;
+    };
 
-      const cleanId = stripQueryParams(id);
-
-      // Boundary: another tracked public component. Record it as a companion
-      // and do not traverse into it — its classes live under its own entry
-      // and are re-attached at runtime via componentCompanions, where each
-      // companion is independently veto-able by `excludeComponents`.
-      const owner = fileToName.get(cleanId);
-      if (owner !== undefined && owner !== name) {
+    for (const id of modulesOf(entryId, moduleGraph, (at) => ownerOf(at) !== undefined)) {
+      const owner = ownerOf(id);
+      if (owner !== undefined) {
         companions.add(owner);
         continue;
       }
-
+      const cleanId = stripQueryParams(id);
       if (SOURCE_EXT_RE.test(cleanId) && !TEST_SUFFIX_RE.test(cleanId) && !cleanId.includes("\0")) {
         sourceFiles.add(cleanId);
-      }
-
-      const importedIds = moduleGraph.get(id);
-      if (importedIds) {
-        for (const importedId of importedIds) {
-          if (!visited.has(importedId)) stack.push(importedId);
-        }
       }
     }
 

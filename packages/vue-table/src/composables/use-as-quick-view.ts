@@ -104,19 +104,23 @@ export function useAsQuickViewName(
 ): UseAsQuickViewNameReturn {
   const name = createQuickViewName(useQuickView(), () => ({ row: row(), column: column() }));
   const state = computed(name.read);
+  // WHY: all names on the page read again when one of them opens. As values of their own these two
+  // stay the same for the others, so only the cells whose name opens or closes render again.
+  const isOpen = computed(() => state.value?.isOpen ?? false);
+  const href = computed(() => state.value?.href);
   const { click, dblclick, pointerenter, pointerleave } = name.handlers;
   watch([row, () => state.value === undefined], () => name.moved(), { flush: "post" });
   onScopeDispose(() => name.moved(true));
   return {
     isOffered: computed(() => state.value !== undefined),
     linkProps: computed(() => {
-      const href = state.value?.href;
-      return href === undefined ? undefined : { href, onClick: name.onLinkClick, onDblclick: stop };
+      if (href.value === undefined) return undefined;
+      return { href: href.value, onClick: name.onLinkClick, onDblclick: stop };
     }),
     buttonProps: computed(() => ({
       type: "button",
       "aria-haspopup": "dialog",
-      "aria-expanded": state.value?.isOpen ?? false,
+      "aria-expanded": isOpen.value,
       onClick: click,
       onDblclick: dblclick,
       onPointerenter: pointerenter,

@@ -367,3 +367,136 @@ describe("a page with totals", () => {
     expect(groups.rows.value.some(({ kind }) => kind === "failed")).toBe(false);
   });
 });
+
+describe("groups with their rows below them", () => {
+  const rows = saleRows().map((row, i) => ({
+    ...row,
+    // Groups without a value are not turned round here.
+    country: row.country || "XX",
+    soldMonth: `2026-${String((i % 6) + 1).padStart(2, "0")}`,
+  }));
+  let sales: Sales;
+  beforeAll(async () => {
+    sales = await openSales(rows);
+  });
+
+  async function setupGroups() {
+    const table = await startSales(sales, {
+      grouping: { by: ["country", "channel"], totals: [{ fn: "sum", field: "revenue" }] },
+    });
+    const { state, gate, sent } = table;
+    let isLost = false;
+    table.pages.mockImplementation((async (
+      query: { filter?: object },
+      page: number,
+      size: number,
+    ) => {
+      if (isLost) throw noAnswer();
+      const found = await sales.find((query.filter ?? {}) as never);
+      return {
+        data: found.slice(0, size),
+        count: found.length,
+        page,
+        itemsPerPage: size,
+        pages: 1,
+      };
+    }) as never);
+    const groups = createTableGroups(state, () => ({ singleRows: { limit: 2 } }));
+    const chart = createTableChart(state, () => ({
+      by: { field: "soldMonth", period: "month" },
+      total: "revenue",
+      limit: 3,
+    }));
+    stops.push(table.stop, groups.start(), chart.start());
+    await table.load();
+    const open = async (level: number) => {
+      const closed = groups.rows.value.find(
+        (row) => row.kind === "group" && row.level === level && !row.open,
+      );
+      groups.toggle(closed as never);
+      await settle();
+    };
+    return {
+      ...table,
+      groups,
+      chart,
+      open,
+      kinds: () => groups.rows.value.map(({ kind }) => kind),
+      requests: () => sent.length + table.pages.mock.calls.length,
+      lose: () => {
+        isLost = true;
+        gate.fail(noAnswer());
+      },
+      find: async () => {
+        isLost = false;
+        gate.fail(null);
+        setBrowserOnline(true);
+        await settle();
+      },
+    };
+  }
+
+  it("all stay the same objects, so nothing of them renders; the chart keeps its months", async () => {
+    const { state, groups, chart, open, kinds, lose, find } = await setupGroups();
+    await open(0);
+    await open(1);
+    expect(kinds()).toEqual(expect.arrayContaining(["row", "rows"]));
+    const before = groups.rows.value;
+    const months = chart.points.value.map(({ text }) => text);
+    expect([months.length, chart.moreText.value]).toEqual([3, "only the last 3"]);
+    lose();
+    state.query();
+    await settle();
+    expect([groups.offlineNote.value, chart.offlineNote.value].join("")).toContain("Offline, data");
+    expect(groups.rows.value).toBe(before);
+    expect(chart.points.value.map(({ text }) => text)).toEqual(months);
+    expect(chart.moreText.value).toBe("only the last 3");
+
+    await find();
+    expect(groups.offlineNote.value).toBe("");
+    // The rows themselves are new from the server.
+    const isGroup = ({ kind }: { kind: string }) => kind === "group";
+    expect(groups.rows.value.filter(isGroup)).toEqual(before.filter(isGroup));
+    expect(groups.rows.value.every((row, i) => !isGroup(row) || row === before[i])).toBe(true);
+  });
+
+  it("another direction of the sort needs no request, so it works", async () => {
+    const { state, groups, open, requests, lose } = await setupGroups();
+    await open(0);
+    lose();
+    state.query();
+    await settle();
+    const asked = requests();
+    const keys = () =>
+      groups.rows.value.flatMap(({ kind, level, key }) =>
+        kind === "group" && level === 0 ? key : [],
+      );
+    const before = keys();
+    groups.sortBy("group");
+    await settle();
+    expect([requests(), keys()]).toEqual([asked, before.toReversed()]);
+    expect(groups.offlineNote.value).toContain("Offline, data");
+    // Also after another try: they are the groups in the order of now.
+    state.query();
+    await settle();
+    expect([keys(), groups.error.value]).toEqual([before.toReversed(), null]);
+  });
+
+  it("rows that were never opened are not available, nor are all groups; back online they come once", async () => {
+    const { groups, open, kinds, pages, lose, find } = await setupGroups();
+    await open(0);
+    lose();
+    await open(1);
+    const failed = () => groups.rows.value.filter(({ kind }) => kind === "failed");
+    expect(failed()).toMatchObject([{ of: "rows", error: { message: "Not available offline" } }]);
+    expect(await groups.openAll()).toMatchObject({ stopped: false });
+    await settle();
+    expect(failed().length).toBeGreaterThan(1);
+    expect(groups.offlineNote.value).toContain("Offline, data");
+    pages.mockClear();
+    await find();
+    expect(failed()).toEqual([]);
+    expect(kinds()).toContain("row");
+    expect(pages).toHaveBeenCalledTimes(1);
+  });
+});

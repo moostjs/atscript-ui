@@ -209,22 +209,23 @@ It takes the props `select`, `selectOn`, `rowSelectable`, `enterAction`, `rowDel
 
 The [totals per group](/tables/totals), in a table whose [`grouping`](/tables/totals#grouping) is set.
 
-| Prop       | Default    | Meaning                                                            |
-| ---------- | ---------- | ------------------------------------------------------------------ |
-| `label`    | `"Groups"` | The name of the table for screen readers                           |
-| `bar`      | `true`     | The bar above it, where the user chooses the groups and the totals |
-| `pageSize` | `50`       | How many groups a level loads at once. At most 100                 |
+| Prop        | Default    | Meaning                                                                                                                                                                                                                                                                                                        |
+| ----------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`     | `"Groups"` | The name of the table for screen readers                                                                                                                                                                                                                                                                       |
+| `bar`       | `true`     | The bar above it, where the user chooses the groups and the totals                                                                                                                                                                                                                                             |
+| `pageSize`  | `50`       | How many groups a level loads at once. At most 100                                                                                                                                                                                                                                                             |
+| `groupRows` | `"dialog"` | Where a group of the last level [leads](/tables/totals#rows): `"dialog"`, `"inside"`, `{ open: "inside", limit?, fields?, href?, forceFilters? }`, `{ open: "dialog", href?, forceFilters?, rowActionsColumn? }`, `{ open: "page", href, forceFilters? }`, or `null`: only the event (type `GroupRowsSetting`) |
 
-| Event        | With            | When                                                                                                                                                     |
-| ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@open-rows` | `(row, filter)` | The user opens the [rows of a group](/tables/own-totals#group-rows). `filter` is a [`SelectionQuery`](/api/ui-table#selection). Our dialog opens as well |
+| Event        | With            | When                                                                                                                                                                                                                                                                    |
+| ------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@open-rows` | `(row, filter)` | The user opens the [rows of a group](/tables/own-totals#group-rows). `filter` is a [`SelectionQuery`](/api/ui-table#selection). What `group-rows` says happens as well; with a link only at a plain click. With `"inside"`: at "All 132 rows", not when the group opens |
 
-| Slot     | Gets                                      | Replaces                                        |
-| -------- | ----------------------------------------- | ----------------------------------------------- |
-| `#group` | `row`, `text`                             | The name of a group                             |
-| `#total` | `row`, `total`, `column`, `entry`, `text` | One number. `row` is `null` in the line "Total" |
-| `#rows`  | `row`, `text`, `filter`, `open()`         | The first cell of a group at the last level     |
-| `#empty` | as in [`<AsTable>`](#astable)             | The text when nothing matches                   |
+| Slot     | Gets                                      | Replaces                                                                             |
+| -------- | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `#group` | `row`, `text`                             | The name of a group                                                                  |
+| `#total` | `row`, `total`, `column`, `entry`, `text` | One number. `row` is `null` in the line "Total"                                      |
+| `#rows`  | `row`, `text`, `filter`, `href`, `open()` | The first cell of a group at the last level. `href` is there when it leads to a page |
+| `#empty` | as in [`<AsTable>`](#astable)             | The text when nothing matches                                                        |
 
 `row` is a [`GroupRow`](/api/vue-table-state#usetablegroups).
 
@@ -268,19 +269,20 @@ For buttons and a dialog of your own: [`useAsExportButton()`](/api/vue-table-sta
 
 A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
 
-| Prop    | Default                     | Meaning                                                                                                              |
-| ------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `by`    | required                    | `"country"`, or `{ field: "soldAt", period: "week" }`                                                                |
-| `total` | the first of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`                                                 |
-| `type`  | by the field                | `"columns"` for periods, else `"bars"`. Also `"line"`, `"donut"` and `"pie"`: see [Which type](/tables/charts#types) |
-| `trend` | `false`                     | A dashed [trend line](/tables/charts#trend) over columns or a line                                                   |
-| `limit` | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. It does nothing for periods                              |
-| `label` | `"Revenue by country"`      | Another title                                                                                                        |
+| Prop    | Default                     | Meaning                                                                                                                                                                                                                     |
+| ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`    | required                    | `"country"`, or `{ field: "soldAt", period: "week" }`. A text or a whole number with a `period` is [a month, a day, a quarter or a year](/tables/charts#text-periods)                                                       |
+| `total` | the first of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`                                                                                                                                                        |
+| `sort`  | `"total"`                   | `"group"`: the values in [their own order](/tables/charts#sort) in place of the largest first. Periods are always in the order of time                                                                                      |
+| `type`  | by the field                | `"columns"` for periods, else `"bars"`. Also `"line"`, `"donut"` and `"pie"`: see [Which type](/tables/charts#types)                                                                                                        |
+| `trend` | `false`                     | A dashed [trend line](/tables/charts#trend) over columns or a line                                                                                                                                                          |
+| `limit` | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. With `sort="group"` so many of the last ones, and of the periods of a text too, there 60 by default and at most. It does nothing for the periods of a timestamp |
+| `label` | `"Revenue by country"`      | Another title                                                                                                                                                                                                               |
 
 | Slot      | Gets                                                                                                                             | Replaces                                                                                 |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` | The [drawing](/tables/own-charts#drawing)                                                |
-| `head`    | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`                                                            | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
+| `head`    | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`                                                | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
 | `tools`   | —                                                                                                                                | Nothing: [controls of yours](/tables/charts#tools) in the head. Not with the slot `head` |
 | `empty`   | —                                                                                                                                | The text when nothing matches                                                            |
 
@@ -501,7 +503,7 @@ The map for the prop `controls`. Name only what you replace; `null` for a dialog
 | `fieldsSelector`                                                                    | `columns`, `modelValue` (paths), and the attribute `aria-label`, the name of the list for a screen reader. It is used twice, for the columns and for the filters                                                                              | `update:modelValue(paths)`. The slot `label` gets `label` and `value`                                                                          |
 | `sortersConfig`                                                                     | `columns`, `forceSorters`, `modelValue`                                                                                                                                                                                                       | `update:modelValue(sorters)`                                                                                                                   |
 | `groupingConfig`                                                                    | `modelValue` (a [`TableGrouping`](/api/ui-table#tablegrouping))                                                                                                                                                                               | `update:modelValue(grouping)`                                                                                                                  |
-| `groupRowsDialog`                                                                   | `row`, `filter`, `open`, and `onCloseAutoFocus(event)`, a function that puts the focus back on the group                                                                                                                                      | `update:open(open)`                                                                                                                            |
+| `groupRowsDialog`                                                                   | `row`, `filter`, `open`, `link` (`href`, `follow(event)`) and `rowActionsColumn` of [`group-rows`](/tables/totals#rows-page), and `onCloseAutoFocus(event)`, a function that puts the focus back on the group                                 | `update:open(open)`                                                                                                                            |
 | `exportDialog`                                                                      | `exporter` (what [`useAsExportButton()`](/api/vue-table-state#useasexportbutton) gives; `open` tells whether to show it), `choice`                                                                                                            | `update:choice(choice)`                                                                                                                        |
 | `quickView`                                                                         | none. It takes what it shows from [`useAsQuickView()`](/api/vue-table-state#useasquickview). `null`: no window                                                                                                                                |                                                                                                                                                |
 | `chart`                                                                             | `chart`, `type`, `labelledby`, `shown`, `trendId` (the element with the text of the trend, for `aria-describedby` of the list), and `show(point)`, a function (type `AsChartDrawingProps`): see [Another drawing](/tables/own-charts#drawing) |

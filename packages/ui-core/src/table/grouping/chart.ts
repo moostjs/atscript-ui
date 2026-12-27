@@ -1,6 +1,7 @@
 import { mergeFilters, type ColumnDef, type PeriodUnit } from "@atscript/ui";
 import {
   ALL_TIME,
+  canBePeriods,
   chartNumber,
   chartScale,
   chartTrend,
@@ -13,6 +14,7 @@ import {
   hasRanges,
   isOnePeriod,
   isSameValue,
+  loadLastGroups,
   loadPeriods,
   loadTopGroups,
   measureRefs,
@@ -26,6 +28,7 @@ import {
   sameConditions,
   selectionSignature,
   sumOfValues,
+  textPeriods,
   tickText,
   totalKey,
   totalMeasure,
@@ -72,21 +75,30 @@ export type { ChartRef } from "./refs";
 export type ChartType = "bars" | "columns" | "line" | "donut" | "pie";
 
 export interface TableChartOptions {
-  /** One point per value of this field; a timestamp alone takes the period of its column. */
+  /**
+   * One point per value of this field; a timestamp alone takes the period of its column. A `period`
+   * for a text or a whole number says what it is: `2026-11` is a month.
+   */
   by: string | GroupingField;
   /** What the points show: a field alone takes its own total. Default: the first of the grouping. */
   total?: string | GroupingTotal | undefined;
   /**
+   * The order of values: by their total with the largest first (the default), or `"group"`, by the
+   * values themselves. Periods are always in the order of time.
+   */
+  sort?: "total" | "group" | undefined;
+  /**
    * How it is drawn: columns for a period, else bars. The field alone decides which points there are:
-   * periods in the order of time, values with the largest first. A line needs a period; a donut and a
+   * periods in the order of time, values as `sort` says. A line needs a period; a donut and a
    * pie need values, and a total whose parts add up. Else it is drawn as one of the first two.
    */
   type?: ChartType | undefined;
   /** With periods as columns or as a line: the straight line nearest to them. */
   trend?: boolean | undefined;
   /**
-   * How many values before "Others": 10 by default, in a donut and a pie 5, and there 8 at most. A
-   * chart by a period shows 60 periods at most.
+   * How many values before "Others": 10 by default, in a donut and a pie 5, and there 8 at most.
+   * With `sort: "group"` the last ones, without "Others". A chart by a period shows 60 periods at
+   * most, by the period of a text the last `limit` of them.
    */
   limit?: number | undefined;
   /** In place of the title. */
@@ -112,6 +124,8 @@ export interface ChartPoint {
   isRest: boolean;
   /** The rows without a value, or with an empty text. */
   isEmptyGroup: boolean;
+  /** Where the others are the periods of a text: a value that is none, such as `open`. */
+  isNoPeriod?: boolean;
   canChoose: boolean;
   /** In percent of all points together, not rounded; `null` where they are no parts of a whole. */
   part: number | null;
@@ -179,8 +193,10 @@ export interface TableChart extends Unit, SearchNotePart {
   title: ComputedRef<string>;
   /** The period in use, which can be longer than the one asked for. */
   period: ComputedRef<PeriodUnit | undefined>;
-  /** There are older periods than the first one here: too many even by the longest period. */
+  /** There are older periods than the first one here, or with `sort: "group"` groups before it. */
   more: ComputedRef<boolean>;
+  /** The same in words, to stand beside the title: "only the last 12". */
+  moreText: ComputedRef<string | undefined>;
   /** Also before the first numbers. Not during a silent refresh. */
   loading: ComputedRef<boolean>;
   /** The points there are will be replaced: newer ones are on their way. */
@@ -204,9 +220,17 @@ const MAX_KEPT = 50;
 
 interface AskedChart extends Asked {
   by: GroupingField;
+  /** What the values of a field without periods are, as the page says. */
+  textPeriod?: PeriodUnit;
+  /** So many of them. */
+  periodLimit?: number;
+  /** By the groups themselves: the last ones, and no rest. */
+  isByGroup?: boolean;
   total: GroupingTotal;
   /** Without what only the numbers can rule out. */
   type: ChartType;
+  /** The same for values that turn out to be no periods. */
+  valuesType: ChartType;
   limit: number;
   /** So many points at most, beside "Others". */
   max?: number;
@@ -228,6 +252,8 @@ interface ChartPage extends ChartRefs {
   period?: PeriodUnit;
   /** With a period: all from the first to the last one. */
   labels?: readonly string[];
+  /** With the periods of a text: what the field holds, by label. */
+  values?: ReadonlyMap<unknown, unknown>;
   hasGaps?: boolean;
   /** When it was loaded. */
   now: number;
@@ -251,6 +277,18 @@ const withEntry = <K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
   else next.set(key, value);
   return next;
 };
+
+/** What the page calls the values of a field, where they can be that by its type. */
+function textPeriodOf(
+  by: TableChartOptions["by"],
+  column: ColumnDef | undefined,
+): PeriodUnit | undefined {
+  const unit = typeof by === "string" ? undefined : by.period;
+  return unit && column && canBePeriods(column, unit) ? unit : undefined;
+}
+
+const unitOf = ({ by, textPeriod }: Pick<AskedChart, "by" | "textPeriod">) =>
+  by.period ?? textPeriod;
 
 const periodKey = (
   scope: string,
@@ -296,13 +334,21 @@ export function createTableChart(
     const [total] = own.totals;
     if (!by || !total) return null;
     const column = columnOf(total.field);
-    const { type } = typeOf(options().type, by, total);
-    const isRound = isRing(type);
-    const limit = pageSizeOf(options().limit ?? (isRound ? DEFAULT_SLICES : DEFAULT_LIMIT));
+    const textPeriod = by.period ? undefined : textPeriodOf(options().by, columnOf(by.field));
+    const { type } = typeOf(options().type, { by, textPeriod }, total);
+    const { type: valuesType } = typeOf(options().type, { by }, total);
+    const isRound = isRing(valuesType);
+    const wanted = options().limit;
+    const limit = pageSizeOf(wanted ?? (isRound ? DEFAULT_SLICES : DEFAULT_LIMIT));
     const refFields = column ? measureRefs(column) : [];
     const choice = refFields.length > 0 ? tableRefOf(state, refFields) : undefined;
     const out = {
       by,
+      ...(textPeriod && {
+        textPeriod,
+        periodLimit: Math.min(pageSizeOf(wanted ?? MAX_PERIODS), MAX_PERIODS),
+      }),
+      ...(options().sort === "group" && !isRound && !by.period && { isByGroup: true }),
       total,
       limit: isRound ? Math.min(limit, MAX_SLICES) : limit,
       // Only where it matters: else a ring and bars with the same limit have the same points.
@@ -313,31 +359,43 @@ export function createTableChart(
     const ref = isFollowing ? choice.coming()?.value : choice && askedRef.value;
     // Without the tiles it needs the list of currencies for its own switch.
     const key = JSON.stringify([out, ref, isFollowing]);
-    return { ...out, choice, type, hasPeriods: by.period !== undefined, key };
+    return { ...out, choice, type, valuesType, hasPeriods: by.period !== undefined, key };
   });
 
   const told = new Set<string>();
+  function tell(message: string): void {
+    if (!DEV || told.has(message)) return;
+    told.add(message);
+    console.warn(`[atscript-ui] ${message}`);
+  }
   /** Tells a developer, once, that the chart is not as asked for. */
   function explain(): void {
     const what = asked.value;
     if (!DEV || !what) return;
-    const { type, limit = 0, trend } = options();
-    const { type: drawn, why } = typeOf(type, what.by, what.total);
+    const { type, limit = 0, trend, sort, by } = options();
+    const { type: drawn, why } = typeOf(type, what, what.total);
+    const unit = typeof by === "string" ? undefined : by.period;
     const messages = [
+      unit &&
+        !unitOf(what) &&
+        `The values of "${what.by.field}" are no periods by ${unit}: the chart shows them as they are. ` +
+          "A text or a whole number can be a day, a month, a quarter or a year.",
+      sort === "group" &&
+        isRing(drawn) &&
+        `A ${drawn} has the largest value first: \`sort="group"\` is for bars and columns.`,
+      sort === "total" &&
+        unitOf(what) &&
+        `A chart by "${what.by.field}" has its periods in the order of time, not by their total.`,
       why && `A chart ${why}. It is drawn as ${drawn}.`,
       trend &&
-        (what.by.period
+        (unitOf(what)
           ? drawn === "bars" && "A chart drawn as bars has no trend: take columns or a line."
           : `A chart by "${what.by.field}" has no trend: only periods have one.`),
       isRing(drawn) &&
         limit > MAX_SLICES &&
         `A ${drawn} shows ${MAX_SLICES} values at most, not ${limit}: the others are in "Others".`,
     ];
-    for (const message of messages) {
-      if (!message || told.has(message)) continue;
-      told.add(message);
-      console.warn(`[atscript-ui] ${message}`);
-    }
+    for (const message of messages) if (message) tell(message);
   }
 
   // ── The filter of its field ─────────────────────────────────
@@ -388,6 +446,27 @@ export function createTableChart(
       const filter = mergeFilters(round.scope.filter, groupFilter(fixed));
       const scope = { ...round.scope, filter };
       const common = { scope, totals: [total], clock, settled: refFields };
+      const { textPeriod } = what;
+      if (textPeriod) {
+        const max = what.periodLimit!;
+        const found = await loadLastGroups(source, { ...common, by, limit: max }, ask);
+        const read = textPeriods(found.groups, textPeriod, max);
+        if (read) {
+          const { isCut, ...periods } = read;
+          return { ...page, ...periods, period: textPeriod, more: found.more || isCut };
+        }
+        // Only rows without a value, or none: nothing says that the others are no periods.
+        if (found.groups.every(({ path }) => hasNoValue(path[0]!))) {
+          return { ...page, ...found, period: textPeriod, labels: [] };
+        }
+        tell(
+          `No value of "${by.field}" is a ${textPeriod} in a form that the chart knows, such as ` +
+            `${PERIOD_FORMS[textPeriod]}: it shows them as they are.`,
+        );
+      }
+      if (what.isByGroup) {
+        return { ...page, ...(await loadLastGroups(source, { ...common, by, limit }, ask)) };
+      }
       if (!by.period) {
         const sort = { total, direction: "desc" as const };
         const input = { ...common, by, sort, limit, max };
@@ -409,7 +488,7 @@ export function createTableChart(
     },
     onLoaded(page, { by, key }) {
       firstRef ??= page.ref?.value;
-      texts.load(by, page.groups);
+      if (!page.period) texts.load(by, page.groups);
       most.value = { key, count: pointCount.value };
     },
   });
@@ -483,8 +562,9 @@ export function createTableChart(
     const { by, total } = now.what;
     const options = state.textOptions.value;
     const column = columnOf(total.field);
-    const pointOf = (value: unknown, entry: TotalEntry | undefined) => {
-      const step = { field: by.field, period: now.period, value };
+    /** `isAsItIs`: the value is none of the periods. */
+    const pointOf = (value: unknown, entry: TotalEntry | undefined, isAsItIs = false) => {
+      const step = { field: by.field, period: isAsItIs ? undefined : now.period, value };
       const hasValue = (entry?.value ?? null) !== null;
       return {
         key: groupKey([step]),
@@ -493,7 +573,7 @@ export function createTableChart(
         label: hasValue ? totalText(total, column, entry!, options) : texts.t("UI_CHART_NO_VALUE"),
         size: hasValue ? chartNumber(entry!.value, measure.value) : null,
         isRest: false,
-        isEmptyGroup: value === null || value === "",
+        isEmptyGroup: hasNoValue({ value }),
         entry: hasValue ? entry : undefined,
       };
     };
@@ -501,15 +581,22 @@ export function createTableChart(
 
     if (now.labels) {
       const groups = new Map(now.groups.map((group) => [group.path[0]!.value, group]));
-      const labels: unknown[] = groups.has(null) ? [...now.labels, null] : [...now.labels];
+      const known = new Set<unknown>(now.labels);
+      const others = [...groups.keys()].filter((value) => !known.has(value));
       // Of no rows the sum is 0, but the average, the least and the greatest are nothing.
       const none = ["sum", "count", "countDistinct"].includes(total.fn)
         ? { value: 0, ...(now.ref && { refs: now.ref.refs }) }
         : undefined;
-      return labels.map((label) => {
-        const group = groups.get(label);
-        return pointOf(label, group ? entryOf(group) : none);
-      });
+      return [
+        ...now.labels.map((label) => {
+          const group = groups.get(label);
+          return pointOf(label, group ? entryOf(group) : none);
+        }),
+        ...others.map((value) => {
+          const point = pointOf(value, entryOf(groups.get(value)!), true);
+          return point.isEmptyGroup ? point : { ...point, isNoPeriod: true };
+        }),
+      ];
     }
     const points: Drawn[] = now.groups.map((group) =>
       pointOf(group.path[0]!.value, entryOf(group)),
@@ -549,10 +636,12 @@ export function createTableChart(
   const type = computed<ChartType>(() => {
     const what = shown.value ?? asked.value;
     if (!what) return "bars";
+    const type = page.value && isUnread(page.value) ? what.valuesType : what.type;
     // The numbers of the moment, not a mistake: nobody is told.
-    if (page.value && isRing(what.type) && !whole.value) return "bars";
-    return what.type === "line" && page.value?.hasGaps ? "columns" : what.type;
+    if (page.value && isRing(type) && !whole.value) return "bars";
+    return type === "line" && page.value?.hasGaps ? "columns" : type;
   });
+  /** The chart has another axis than one of bars. */
   const isInTime = () => type.value === "columns" || type.value === "line";
 
   const scale = computed(() =>
@@ -568,6 +657,9 @@ export function createTableChart(
     times?: TimeRanges;
   }
 
+  /** What the field holds for the value of a point. */
+  const heldBy = (value: unknown) => page.value?.values?.get(value) ?? value;
+
   /** Apart, so that a click does not make all targets anew. */
   const limits = computed(() => own.value.limits);
   const targets = computed(() => {
@@ -575,7 +667,7 @@ export function createTableChart(
     const now = page.value;
     const column = now && columnOf(now.what.by.field);
     if (!column) return out;
-    const { period } = now;
+    const { period } = now.what.by.period ? now : {};
     const clock = grouped.clock.value;
     const within = period
       ? limits.value.length > 0
@@ -584,7 +676,7 @@ export function createTableChart(
       : undefined;
     for (const { key, value, isRest } of drawn.value) {
       if (isRest) continue;
-      if (!period) out.set(key, { conditions: valueConditions(column, value) });
+      if (!period) out.set(key, { conditions: valueConditions(column, heldBy(value)) });
       // "Is empty" would leave out the timestamps before and after the years with periods.
       else if (within && value !== null) {
         const times = commonRanges([periodRange(value as string, period, clock)], within);
@@ -599,7 +691,7 @@ export function createTableChart(
     const column = page.value && columnOf(page.value.what.by.field);
     const isChosen = ({ key, value, isRest }: Drawn): boolean => {
       if (!isChoice || isRest || !column) return false;
-      if (values) return values.some((one) => isSameValue(column, one, value));
+      if (values) return values.some((one) => isSameValue(column, one, heldBy(value)));
       const target = targets.value.get(key);
       return !!times && !!target?.times && hasRanges(times, target.times);
     };
@@ -661,17 +753,24 @@ export function createTableChart(
     else write(field, conditions, { conditions, before: limits, period });
   }
 
+  const more = computed(() => page.value?.more ?? false);
   const refs = computed<ChartRef[]>(() => {
     const choice = asked.value?.choice;
     if (!page.value || (choice && isFollower(choice))) return [];
     return page.value.refs.map(({ value, text }) => ({ value, text }));
   });
+  const currentPeriod = () => {
+    const now = page.value;
+    if (now && isUnread(now)) return undefined;
+    const what = now?.what ?? asked.value;
+    return now?.period ?? (what ? unitOf(what) : undefined);
+  };
   const label = computed(() => {
     const { label } = options();
     const what = page.value?.what ?? asked.value;
     if (label !== undefined || !what) return label ?? "";
     const total = texts.phrase(what.total);
-    const period = page.value?.period ?? what.by.period;
+    const period = currentPeriod();
     if (period) return texts.t(PERIOD_TEXTS[period].title, { total });
     return texts.t("UI_CHART_BY_FIELD", { total, ...texts.labels(what.by.field) });
   });
@@ -720,8 +819,14 @@ export function createTableChart(
     },
     refLabel: computed(() => (page.value?.what.refFields ?? []).map(texts.label).join(" / ")),
     title: label,
-    period: computed(() => page.value?.period ?? asked.value?.by.period),
-    more: computed(() => page.value?.more ?? false),
+    period: computed(currentPeriod),
+    more,
+    moreText: computed(() => {
+      if (!more.value) return undefined;
+      const { labels, groups } = page.value!;
+      const count = labels?.length ?? groups.filter(({ path }) => !hasNoValue(path[0]!)).length;
+      return texts.t("UI_CHART_LAST", { count });
+    }),
     loading,
     outdated,
     error,
@@ -770,6 +875,18 @@ const PERIOD_TEXTS: Record<PeriodUnit, { title: string; trend: string }> = {
   year: { title: "UI_CHART_BY_YEAR", trend: "UI_CHART_TREND_YEAR" },
 };
 
+/** How a text says them, for a developer. */
+const PERIOD_FORMS: Partial<Record<PeriodUnit, string>> = {
+  day: "2026-11-30 or 20261130",
+  month: "2026-11 or 202611",
+  quarter: "2026-Q4 or 20264",
+  year: "2026",
+};
+
+const hasNoValue = ({ value }: { value: unknown }): boolean => value === null || value === "";
+/** The page calls the values periods, and none of them is one. */
+const isUnread = ({ what, period, groups }: ChartPage): boolean =>
+  what.textPeriod !== undefined && period === undefined && groups.length > 0;
 /** The tiles of the page have the switch for its currency. */
 const isFollower = ({ leaders }: TableRef): boolean => leaders.value > 0;
 const isRing = (type: ChartType | undefined): boolean => type === "donut" || type === "pie";
@@ -779,15 +896,17 @@ const addsUp = ({ fn }: GroupingTotal): boolean => fn === "sum" || fn === "count
 /** How a chart can be drawn by its field and its total, and why not as asked for. */
 function typeOf(
   wish: ChartType | undefined,
-  by: GroupingField,
+  what: Pick<AskedChart, "by" | "textPeriod">,
   total: GroupingTotal,
 ): { type: ChartType; why?: string } {
-  const type = by.period ? "columns" : "bars";
+  const { by } = what;
+  const unit = unitOf(what);
+  const type = unit ? "columns" : "bars";
   if (!wish) return { type };
-  if (wish === "line" && !by.period) {
+  if (wish === "line" && !unit) {
     return { type, why: `by "${by.field}" is no line: nothing is between two of its values` };
   }
-  if (isRing(wish) && by.period) {
+  if (isRing(wish) && unit) {
     return { type, why: `by "${by.field}" is no ${wish}: periods are no parts of a whole` };
   }
   if (isRing(wish) && !addsUp(total)) {

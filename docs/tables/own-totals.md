@@ -417,6 +417,39 @@ const Cells = ({ cells }: { cells: TotalCell[] }) =>
 - **For a menu at the head**, `sortBy(head.total, "desc")` sorts in one direction, and `head.direction` says which one is on. `head` is also a row of the [list of totals](#own-list): give its `id` to the functions there, to change the function, move the column or remove it. Take `head.id` as the key too: it stays when the function changes, and `head.key` does not.
 - `openAll()`, `closeAll()`, `pageSize` and all others are in the reference for [Vue](/api/vue-table-state#usetablegroups) and [React](/api/react-table-state#usetablegroups).
 
+### Single rows below a group {#single-rows}
+
+With `singleRows` the groups of the last level open too, and `rows` has the first rows of each. The other groups stay as they are:
+
+::: vue
+
+```ts
+import { useTableGroups } from "@atscript/vue-table";
+
+const { rows, toggle, openRow, linkOf } = useTableGroups({ singleRows: { limit: 5 } });
+```
+
+:::
+
+::: react
+
+```tsx
+import { useTableGroups } from "@atscript/react-table";
+
+export function useSales() {
+  return useTableGroups({ singleRows: { limit: 5 } });
+}
+```
+
+:::
+
+There are two more kinds of rows then:
+
+- **`"row"`** is a single row: `facts` are its texts (`label`, `text`), `cells` its own numbers in the order of `totals`, `row` the data. Give `openRow(row, event)` the click on it and the double click: it does what the table does with the [main action](./row-actions#row-level-default-action) of a row. `opens` is `"link"` when `href` has an address for an `<a>`, `"action"` for a button, and `undefined` when nothing would happen.
+- **`"rows"`** stands below them when there are more: `shown` and `count`, for "All 132 rows". `count` is `undefined` when the server does not tell it. With `shown: 0` the group has no rows any more.
+
+A row `"failed"` with `of: "rows"` is about them, and `loadMore(row)` asks again. `fields` names other columns for `facts`. `singleRows: null` turns all this off again.
+
 ### Choose the groups {#choose}
 
 `useAsGroupingBar()` is the bar above our table without its elements. This one shows the groups as chips. The mouse can drag them, and a button takes one away or adds one:
@@ -775,7 +808,7 @@ export const SalesTable = () => (
 
 ## The rows of a group {#group-rows}
 
-A group of the last level opens a dialog with its rows. To show them in another place, turn the dialog off and listen:
+A group of the last level opens a dialog with its rows, or shows them [below it](./totals#rows-inside) or on [a page of yours](./totals#rows-page). To show them in another place, turn the dialog off and listen:
 
 ::: vue
 
@@ -832,7 +865,7 @@ const table = useAsGroupRowsTable(() => props.filter);
 </template>
 ```
 
-A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter` and `open`, and it emits `update:open`. Call the function in its prop `onCloseAutoFocus` with the event of your dialog when it closes, if it has one: it puts the focus back on the group.
+A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter`, `open`, and the `link` and `rowActionsColumn` of [`group-rows`](./totals#rows-page), and it emits `update:open`. Call the function in its prop `onCloseAutoFocus` with the event of your dialog when it closes, if it has one: it puts the focus back on the group.
 
 :::
 
@@ -878,13 +911,15 @@ function Rows({ row, filter }: { row: GroupRow; filter: SelectionQuery }) {
 }
 ```
 
-A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter`, `open` and `onOpenChange`, and `onCloseAutoFocus` to put the focus back on the group.
+A dialog of yours goes into `controls` as `groupRowsDialog`. Unlike the [other dialogs](./own-dialogs) it gets props: `row`, `filter`, `open` and `onOpenChange`, the `link` and `rowActionsColumn` of [`groupRows`](./totals#rows-page), and `onCloseAutoFocus` to put the focus back on the group.
 
 :::
 
 `useAsGroupRowsTable()` makes a table with the rows of the group. It takes the address and the search from the table around it, so the rows match the numbers. It shares the columns, their widths and the sorting with it: what the user changes there stays, also in the [address](./url-state) and in [saved views](./presets). Give its component the `key` of the group, as above: another group is another table.
 
-In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the same filter, for a group of any level.
+The [actions](./row-actions) come from the table around it as well: its `rowActions`, and its listeners for `main-action` and `action`. An action in the new table loads the totals again. To have other actions there, give the new table its own `rowActions`, and its own listener for the main action.
+
+In your own table of groups, `filterOf(row)` of `useTableGroups()` gives the same filter, for a group of any level. `linkOf(row, { href: "/orders" })` gives the link to a page with its rows, or `undefined` where no address says exactly these: `<a :href="link.href" @click="link.follow">`, in React `<a href={link.href} onClick={link.follow}>`. A plain click then goes to your router, and a click with a key opens a new tab.
 
 ## The tab in the settings {#settings-tab}
 

@@ -64,14 +64,14 @@ UnoCSS only generates CSS for class names it sees in the consumer's source tree.
 
 The numbers are those of the design decisions; the code refers to them.
 
-### Decision 6 — Custom UnoCSS Extractor with five match patterns
+### Decision 6 — Custom UnoCSS Extractor
 
 `createAsExtractor` ([`src/extractor.ts`](src/extractor.ts)) recognizes:
 
 1. Subpath imports — `from '@atscript/vue-form/as-form'`
-2. Barrel named imports — `import { AsForm, AsField } from '@atscript/vue-form'`
-3. PascalCase tags — `<AsForm`, `<AsTableRoot` (the dominant pattern in real consumer code)
-4. Kebab-case tags — `<as-form`
+2. Names, wherever they stand — `import { AsForm }` from us or from a list of the app, `<AsForm`, `Forms.AsForm`
+3. Kebab-case tags — `<as-form`
+4. A whole package, where the names cannot be read — `import * as x`, `export *`, `import('@atscript/vue-form')`: all its components
 5. Helper-function calls — `createDefaultTypes(`, `createDefaultControls(`, `createDefaultCellTypes(`
 
 The unknown-name guard is `componentClasses[kebab]` — anything not in the dict is a no-op. PascalCase / kebab equivalence is handled by [`src/kebab.ts`](src/kebab.ts).
@@ -111,7 +111,7 @@ Every `@atscript/vue-*` package follows one layout:
 
 - **Public root** components at `src/components/*.vue`.
 - **Public defaults** at `src/components/defaults/*.vue`, re-exported through `src/components/defaults/index.ts` (a pure re-export barrel — no logic, no helper functions).
-- **Private internals** at `src/components/internal/*.vue` — not exported, no subpath, but classes still reach the safelist via the dependency walk.
+- **Private internals** at `src/components/internal/*.vue` — not exported, no subpath, but classes still reach the safelist via the dependency walk. Of a list of re-exports, such as `defaults/index.ts`, the walk follows the names an import takes ([`scripts/module-walk.ts`](scripts/module-walk.ts)); what it cannot read counts as the whole list.
 - **Helpers** at `src/composables/create-*.ts`, importing components only via `import { AsX, ... } from "../components/defaults"`. The helper-alias parser in `scripts/extract-component-classes.ts` depends on this exact shape — a non-conforming helper file fails the build.
 
 Any new component or helper must conform; otherwise tooling silently drops or hard-fails it.

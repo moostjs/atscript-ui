@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUpdate, ref, shallowRef, useSlots, type Slots } from "vue";
+import { computed, ref, useSlots, type Slots } from "vue";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import {
   filledFilterCount,
@@ -39,6 +39,7 @@ import {
   type RowMeta,
 } from "@atscript/ui-core/table";
 import { useMountedUnit } from "../../composables/use-mounted-unit";
+import { useSlotRev } from "../../composables/use-slot-rev";
 import { useCellComponents } from "../../composables/use-cell-components";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
@@ -215,28 +216,13 @@ const emit = defineEmits<{
 const slots = useSlots();
 
 // Rows render the renderer's cell slots straight from `slots` (a prop), so a
-// row re-renders only when its own props change. `slotRev` moves when the
-// slot functions themselves change (a dynamic consumer slot): every row
-// re-renders then, exactly when its slot content could differ. The functions
-// are read from `slotSource` (the `<AsTable>` consumer's own slots) when
-// given — `<AsTable>` re-forwards slots with fresh closures on each render.
-const slotRev = shallowRef(0);
-let slotFns = snapshotSlotFns();
-function snapshotSlotFns(): Map<string, unknown> {
-  const source = (props.slotSource ?? slots) as Record<string, unknown>;
-  const out = new Map<string, unknown>();
-  for (const name in source) if (name.startsWith("cell-")) out.set(name, source[name]);
-  return out;
-}
-onBeforeUpdate(() => {
-  const next = snapshotSlotFns();
-  let same = next.size === slotFns.size;
-  if (same) for (const [name, fn] of next) if (slotFns.get(name) !== fn) same = false;
-  if (!same) {
-    slotFns = next;
-    slotRev.value++;
-  }
-});
+// row re-renders only when its own props change or `slotRev` moves. The
+// functions are read from `slotSource` (the `<AsTable>` consumer's own slots)
+// when given — `<AsTable>` re-forwards slots with fresh closures on each render.
+const slotRev = useSlotRev(
+  () => props.slotSource ?? slots,
+  (name) => name.startsWith("cell-"),
+);
 
 // `slots` is not reactive: both read `slotRev` so a slot added / removed by
 // the consumer is picked up.
@@ -259,7 +245,7 @@ function isPkSelected(row: Record<string, unknown>): boolean {
 function onRowClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
   if (isStrayClick(event)) return;
   emit("row-click", row, event);
-  if (isStandalone.value && ctx) clickRow(ctx.state, row, index, props);
+  if (isStandalone.value && ctx) clickRow(ctx.state, row, index, props, event);
 }
 
 function onRowDblClick(row: Record<string, unknown>, event: MouseEvent, index: number) {

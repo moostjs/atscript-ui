@@ -315,6 +315,51 @@ it("a table of one's own: the cells ask by a composable, the window stands where
   expect(facts()).toEqual(["Phone: 118"]);
 });
 
+it("only the names that open or close render again", async () => {
+  const renders: number[] = [];
+  const Name = defineComponent({
+    props: ["row", "column"],
+    setup(props) {
+      const { isOffered, buttonProps, linkProps } = useAsQuickViewName(
+        () => props.row,
+        () => props.column,
+      );
+      return () => {
+        renders.push(props.row.id);
+        const { href } = linkProps.value ?? {};
+        return h("li", isOffered.value ? h("button", buttonProps.value, href) : "none");
+      };
+    },
+  });
+  const Own = defineComponent({
+    setup() {
+      const { state } = useTableContext();
+      useTableRenderer({
+        select: () => "none",
+        quickView: () => ({ customerId: { name: "link" as const, href: "/customers/$1" } }),
+      });
+      return () =>
+        state.results.value.map((row) => h(Name, { row, column: state.columns.value[1] }));
+    },
+  });
+  await mount(Own, () => ({}));
+  const buttons = [...document.querySelectorAll("li button")] as HTMLElement[];
+  expect(buttons.map((button) => button.textContent)).toEqual(
+    orders.map(({ customerId }) => `/customers/${customerId}`),
+  );
+  const pressed = async (button: HTMLElement) => {
+    renders.length = 0;
+    button.click();
+    await settle();
+    return [...renders];
+  };
+  const [first, second] = orders.map(({ id }) => id);
+  expect(await pressed(buttons[0]!)).toEqual([first]);
+  expect(buttons[0]!.getAttribute("aria-expanded")).toBe("true");
+  expect(await pressed(buttons[1]!)).toEqual([first, second]);
+  expect(await pressed(buttons[1]!)).toEqual([second]);
+});
+
 async function showFacts(props: Row) {
   app = createApp({ render: () => h(AsFacts, props) });
   app.mount(document.body.appendChild(document.createElement("div")));

@@ -103,7 +103,7 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
             input.current?.focus();
           }}
         >
-          &times;
+          <span className="i-as-close" aria-hidden="true" />
         </button>
       )}
     </div>

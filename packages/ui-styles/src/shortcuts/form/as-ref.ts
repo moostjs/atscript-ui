@@ -10,7 +10,7 @@ export const asRefShortcuts = defineShortcuts({
     "flex flex-1 min-w-0 items-center relative [&>input]:flex-1 [&:has(>.as-ref-clear)>input]:!pr-fingertip-xs",
   "as-ref-input": inputBase,
   "as-ref-clear": {
-    "": "absolute right-$s top-1/2 -translate-y-1/2 as-hit-area p-0 border-0 bg-transparent text-current/65 cursor-pointer leading-none",
+    "": "absolute right-$s top-1/2 -translate-y-1/2 as-hit-area inline-grid p-0 border-0 bg-transparent text-current/65 cursor-pointer leading-none",
     [whenHover]: "scope-error text-current-hl",
   },
   "as-ref-loading":

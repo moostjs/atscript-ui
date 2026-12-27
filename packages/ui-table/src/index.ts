@@ -228,6 +228,7 @@ export {
   encodedLength,
   fitsBody,
   MAX_QUERY_LENGTH,
+  MAX_URL_LENGTH,
   queryLength,
   urlQueryThatFits,
 } from "./query/query-length";
@@ -309,13 +310,21 @@ export { partText, sumOfValues } from "./grouping/chart-shapes";
 /** @internal Shared with `@atscript/ui-core`. */
 export { changeText, totalMeasure } from "./grouping/group-text";
 /** @internal Shared with `@atscript/ui-core`. */
-export { onlyValueOf } from "./grouping/totals-query";
+export { canReverse, onlyValueOf } from "./grouping/totals-query";
 /** @internal Shared with `@atscript/ui-core`. */
 export { chartNumber } from "./grouping/chart-scale";
 /** @internal Shared with `@atscript/ui-core`. */
 export type { ChartInput, ChartPeriods } from "./grouping/chart-query";
 /** @internal Shared with `@atscript/ui-core`. */
-export { loadFirstDay, loadPeriods, loadRefs, loadTopGroups } from "./grouping/chart-query";
+export {
+  loadFirstDay,
+  loadLastGroups,
+  loadPeriods,
+  loadRefs,
+  loadTopGroups,
+} from "./grouping/chart-query";
+/** @internal Shared with `@atscript/ui-core`. */
+export { canBePeriods, textPeriods } from "./grouping/text-period";
 /** @internal Shared with `@atscript/ui-core`. */
 export type { TimeRanges } from "./grouping/chart-filter";
 /** @internal Shared with `@atscript/ui-core`. */
@@ -334,6 +343,8 @@ export {
 } from "./grouping/chart-filter";
 /** @internal Shared with `@atscript/ui-core`. */
 export { periodRange, periodWeekStart, periodZone } from "./grouping/group-filter";
+/** @internal Shared with `@atscript/ui-core`. */
+export { groupUrlState } from "./grouping/group-url";
 /** @internal Shared with `@atscript/ui-core`. */
 export {
   reckoningOf,
