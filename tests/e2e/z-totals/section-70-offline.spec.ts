@@ -17,7 +17,10 @@ import {
   group,
   gotoSales,
   groupsAt,
+  asksFor,
   kpis,
+  requestsOf,
+  routeOf,
   rowsIn,
   settled,
   table,
@@ -258,6 +261,44 @@ test("70.10 rows below a group stay, another order needs no server, and what was
   await expect(page.getByText("Not available offline")).toHaveCount(0);
   await expect(lines).toHaveCount(10);
 });
+
+for (const [part, gone] of [
+  ["chart", "a request that is blocked"],
+  ["tiles", "a proxy that answers 502"],
+] as const) {
+  test(`70.13 one part alone (${part}: ${gone}) does not take the page offline, nor load it again and again`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const own =
+      part === "tiles"
+        ? kpis(page)
+        : page.getByTestId("sales-page").getByTestId("sales-chart-country");
+    const isIt = routeOf(asksFor[part]);
+    await page.route(isIt, (route) =>
+      part === "tiles" ? route.fulfill({ status: 502, body: "Bad gateway" }) : route.abort(),
+    );
+    await gotoSales(page);
+    await expect(own.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(own.getByText("Not available offline")).toHaveCount(0);
+    const asked = requestsOf(page);
+    await refresh(page);
+    await page.waitForTimeout(15_000);
+    // Once for each part, and whether the server is there.
+    test.info().annotations.push({ type: "requests", description: String(asked.length) });
+    expect(asked.length).toBeLessThan(16);
+    expect(asked.filter((url) => url.endsWith("/meta")).length).toBeLessThan(2);
+    await expect(notes(page)).toHaveCount(0);
+    await expect(page.getByText("Not available offline")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(1);
+    expect((await groupsAt(page, 0)).length).toBeGreaterThan(3);
+
+    await page.unroute(isIt);
+    await own.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await settled(page);
+  });
+}
 
 test("70.8 a workflow that gets no answer keeps what was typed, and says so", async ({
   browser,

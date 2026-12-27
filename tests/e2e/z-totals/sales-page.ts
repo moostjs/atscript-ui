@@ -163,3 +163,22 @@ export const sumOf = async (chart: Locator): Promise<number> =>
   (await bars(chart)).reduce((all, name) => all + amount(name.split(":")[1]!), 0);
 /** The point that the head names. */
 export const shownIn = (chart: Locator): Locator => chart.locator(".as-chart-value");
+
+/** The request of the chart by country, and that of the key figures. */
+export const asksFor = {
+  chart: (url: string): boolean => /&\$groupBy=country,currency&.*\$limit=\d/u.test(url),
+  tiles: (url: string): boolean => /shippingCost.*&\$groupBy=currency&/u.test(url),
+};
+/** Routes what `isIt` of the API takes; the address as it can be read. */
+export const routeOf = (isIt: (url: string) => boolean) => (url: URL) =>
+  url.pathname.startsWith("/api/") && isIt(decodeURIComponent(url.href));
+
+/** The requests of the page to its API from now on, as they can be read. */
+export function requestsOf(page: Page): string[] {
+  const urls: string[] = [];
+  page.on("request", (request) => {
+    const text = decodeURIComponent(request.url());
+    if (/^https?:\/\/[^/]+\/api\//u.test(text)) urls.push(text);
+  });
+  return urls;
+}
