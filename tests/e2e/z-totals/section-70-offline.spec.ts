@@ -212,7 +212,8 @@ test("70.10 rows below a group stay, another order needs no server, and what was
     });
   await chooseInHeader(page, "Rows", "Largest first");
   await settled(page);
-  const [first, second] = await groupsAt(page, 0);
+  const groups = await groupsAt(page, 0);
+  const [first, second] = groups;
   // The code of the dialog comes with its first use.
   const dialog = page.getByRole("dialog");
   await rowsIn(page, "Dialog");
@@ -238,7 +239,7 @@ test("70.10 rows below a group stay, another order needs no server, and what was
   await chooseInHeader(page, "Rows", "Smallest first");
   await expect(table(page).locator("thead th[aria-sort=ascending]")).toHaveCount(1);
   await settled(page);
-  expect(await groupsAt(page, 0)).toEqual([second, first]);
+  expect(await groupsAt(page, 0)).toEqual(groups.toReversed());
   expect(asked.filter((url) => url.includes("groupBy"))).toEqual([]);
 
   // All rows of a group in the dialog: the same words there.
