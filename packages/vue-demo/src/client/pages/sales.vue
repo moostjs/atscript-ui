@@ -10,6 +10,7 @@ import {
   AsPresetPicker,
   AsTableRoot,
   useTableUrlQuery,
+  type ChartByChoice,
   type ConfigTab,
   type GroupRowsSetting,
   type GroupingTotal,
@@ -65,6 +66,17 @@ const total = ref<string | GroupingTotal>("revenue");
 const monthKind = ref<"columns" | "line">("columns");
 const hasTrend = ref(false);
 const countryKind = ref<"bars" | "donut" | "pie">("bars");
+
+// The user can ask the first chart another question, at its title.
+const byChoices = computed<ChartByChoice[]>(() => {
+  const inTime = { type: monthKind.value, trend: hasTrend.value };
+  return [
+    { by: { field: "soldAt", period: "month" }, ...inTime },
+    { by: { field: "soldAt", period: "quarter" }, ...inTime },
+    "country",
+    "channel",
+  ];
+});
 
 // Where a click on a group of the last level leads.
 const rowsIn = ref<"inside" | "dialog" | "page">("inside");
@@ -151,10 +163,9 @@ const { loaded } = useMe();
           <AsKpis v-model:total="total" compare="year" :tiles="tiles" data-testid="sales-kpis" />
           <div class="as-page-charts shrink-0" data-testid="sales-charts">
             <AsChart
-              :by="{ field: 'soldAt', period: 'month' }"
+              name="main"
+              :by-choices="byChoices"
               :total="total"
-              :type="monthKind"
-              :trend="hasTrend"
               data-testid="sales-chart-month"
             >
               <template #tools>
