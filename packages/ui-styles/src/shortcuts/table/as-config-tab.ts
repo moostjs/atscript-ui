@@ -1,6 +1,6 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 import { whenForcedColors } from "../form/_shared";
-import { noOutline, scrollbarHidden } from "./_shared";
+import { narrower, noOutline, scrollbarHidden } from "./_shared";
 
 export const asConfigTabShortcuts = defineShortcuts({
   // Scrolls sideways (scrollbar hidden) when the tabs outgrow a narrow
@@ -10,6 +10,9 @@ export const asConfigTabShortcuts = defineShortcuts({
     // Four of them (a table with totals) fit a phone without their icons.
     "[&:has(>:nth-child(4))_.as-config-tab-icon]:": "max-sm:hidden",
     "[&:has(>:nth-child(4))_.as-config-tab-trigger]:": "max-sm:px-$s max-sm:gap-$xs",
+    // And three with large text.
+    [`${narrower(27)}[&:has(>:nth-child(3))_.as-config-tab-icon]:`]: "hidden",
+    [`${narrower(27)}[&:has(>:nth-child(3))_.as-config-tab-trigger]:`]: "px-$s gap-$xs",
   },
   "as-config-tab-trigger": {
     "": `scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/65 cursor-pointer whitespace-nowrap transition-all duration-120 ${noOutline}`,
@@ -28,12 +31,12 @@ export const asConfigTabShortcuts = defineShortcuts({
   "as-config-tab-content": "flex flex-col flex-1 min-h-0 [&[hidden]]:hidden",
 
   "as-config-tab-count": {
-    "": "inline-flex items-center justify-center min-w-[18px] h-[18px] px-$xs rounded-full layer-2 text-callout text-current/70 font-500 leading-none",
+    "": "inline-flex items-center justify-center min-w-[1.55em] h-[1.55em] px-$xs rounded-full layer-2 text-callout text-current/70 font-500 leading-none",
   },
   "as-config-tab-count-active": "bg-current-hl/10 text-current-hl",
 
   "as-config-field-count": {
-    "": "scope-primary inline-flex items-center justify-center min-w-[18px] h-[18px] px-$xs rounded-full bg-current-hl/10 text-current-hl text-callout font-500 leading-none flex-shrink-0",
+    "": "scope-primary inline-flex items-center justify-center min-w-[1.55em] h-[1.55em] px-$xs rounded-full bg-current-hl/10 text-current-hl text-callout font-500 leading-none flex-shrink-0",
   },
   // Badge marking a client-owned (`:display-columns`) column in the columns tab.
   "as-config-field-hint": {

@@ -1,5 +1,5 @@
 import { defineShortcuts } from "vunor/theme";
-import { dialogBase, dialogOverlay } from "./_shared";
+import { dialogOverlay, listDialog } from "./_shared";
 
 /**
  * `<AsValueHelpDialog>`: a form field's picker dialog — the
@@ -8,7 +8,7 @@ import { dialogBase, dialogOverlay } from "./_shared";
  */
 export const asValueHelpDialogShortcuts = defineShortcuts({
   "as-value-help-dialog-overlay": dialogOverlay,
-  "as-value-help-dialog-content": `${dialogBase} sm:w-[640px] sm:max-w-[92vw] sm:h-[clamp(500px,70vh,600px)]`,
+  "as-value-help-dialog-content": listDialog,
   "as-value-help-dialog-header": "flex items-center justify-between gap-$m px-$l py-$m border-b-1",
   "as-value-help-dialog-title": "m-0 text-body-l font-600 tracking-[-0.01em]",
   "as-value-help-dialog-close": "as-close-btn",

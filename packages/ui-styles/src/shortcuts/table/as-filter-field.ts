@@ -29,11 +29,9 @@ export const asFilterFieldShortcuts = defineShortcuts({
     "": "cursor-pointer opacity-70 size-fingertip-xs shrink-0 inline-grid place-items-center text-callout leading-none",
     [whenHover]: "opacity-100",
   },
-  "as-filter-field-search": {
-    "": "border-0 outline-none flex-1 min-w-[4em] p-0 m-0 bg-transparent placeholder:text-current/65",
-    // A chip has something to say, an empty input has not.
-    "[:has(>.as-filter-field-chip)+&]:": "min-w-[2em]",
-  },
+  // On a phone the chips get more of the room than the empty input.
+  "as-filter-field-search":
+    "border-0 outline-none flex-1 min-w-[min(4.9em,30%)] p-0 m-0 bg-transparent placeholder:text-current/65",
   "as-filter-field-f4": {
     "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/70 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.25em] leading-none",
     [whenHover]: "layer-2 text-current-hl",
@@ -51,7 +49,7 @@ export const asFilterFieldShortcuts = defineShortcuts({
   // paints it `layer-1`, the colour of a vunor 0.5.1+ `popup-card` — the
   // cursor would vanish. A selected row keeps the table's tint.
   "as-filter-field-dropdown": {
-    "": "scope-primary popup-card min-w-[min(max(var(--reka-popper-anchor-width,var(--radix-popper-anchor-width,24em)),24em),var(--reka-popper-available-width,var(--radix-popper-available-width,100vw)))] max-w-[min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,var(--radix-popper-available-width,64em)))] flex flex-col outline-none",
+    "": "scope-primary popup-card min-w-[min(max(var(--reka-popper-anchor-width,var(--radix-popper-anchor-width,24.6em)),24.6em),var(--reka-popper-available-width,var(--radix-popper-available-width,100vw)))] max-w-[min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,var(--radix-popper-available-width,64em)))] flex flex-col outline-none",
     [`${whenCanHover}[&_.as-table_tbody_tr:hover:not(${selectedRow})]:`]: "layer-3",
     [`[&_.as-table_tbody_tr:is([data-highlighted='']):not(${selectedRow})]:`]: "layer-3",
     [`[&_.as-table_tbody_tr:is(.as-table-row-active):not(${selectedRow})]:`]: "layer-3",

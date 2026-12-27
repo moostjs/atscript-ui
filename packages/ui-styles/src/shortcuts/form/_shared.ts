@@ -1,4 +1,10 @@
-export const inputBase = "scope-primary layer-0 i8-bare h-fingertip-m px-$s w-full box-border";
+/**
+ * What the browser itself draws in a control, such as the calendar button of a date, a checkbox or
+ * the list of a select, is dark in dark mode, also on a page that does not set its `color-scheme`.
+ */
+export const nativeDark = "dark:[color-scheme:dark]";
+
+export const inputBase = `scope-primary layer-0 i8-bare h-fingertip-m px-$s w-full box-border ${nativeDark}`;
 
 /** Coarse-pointer (touch) variant key — the counterpart of vunor's `whenCanHover`. */
 export const whenCoarse = "[@media(pointer:coarse)]:";

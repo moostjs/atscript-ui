@@ -1,0 +1,154 @@
+// Section 66: the text of a usual app is 16 px, that of the demos 13. Our parts are sized by the text:
+// at 16 px, on a screen and on a phone, no text is without a width, cut without "…" or out of reach,
+// and the page does not scroll sideways. Read-only. The same file for Vue and React.
+
+import { type Locator, type Page, expect, test } from "../fixtures";
+import {
+  addFilterPill,
+  commitPillInput,
+  configDialog,
+  gotoTable,
+  misfits,
+  MOBILE_VIEWPORT,
+  openConfigDialog,
+  pillByLabel,
+  setTextSize,
+} from "../helpers";
+import { chartOf, chosen, gotoSales, kpis, openPanel, points, totalsButton } from "./sales-page";
+
+test.use({ timezoneId: "UTC", locale: "en-US" });
+
+const nameIn = (row: Locator) => row.locator(".as-chosen-list-name");
+const emWide = (el: Locator) =>
+  el.evaluate((e) => e.getBoundingClientRect().width / parseFloat(getComputedStyle(e).fontSize));
+const isCut = (el: Locator) => el.evaluate((e) => e.scrollWidth > e.clientWidth);
+/** The part of the element that its nearest box that scrolls or cuts shows. */
+const sidesIn = (el: Locator, box: string) =>
+  el.evaluate((e, selector) => {
+    const own = e.getBoundingClientRect();
+    const around = e.closest(selector)!.getBoundingClientRect();
+    return { start: own.left - around.left, end: around.right - own.right };
+  }, box);
+
+for (const width of [1280, 1024, 768]) {
+  test(`66.1 the settings for groups and totals at ${width} px: each name has its room`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await gotoSales(page);
+    const dialog = await openConfigDialog(page, "groups");
+    const rows = chosen(dialog);
+    await expect(rows).toHaveCount(6);
+    for (const size of [13, 14, 16, 18, 20]) {
+      await setTextSize(page, size);
+      for (const row of await rows.all()) expect(await emWide(nameIn(row))).toBeGreaterThan(4.4);
+      expect(await misfits(page), `at ${size} px`).toEqual([]);
+      const { x, width: wide } = (await dialog.boundingBox())!;
+      expect(x).toBeGreaterThan(0);
+      expect(x + wide).toBeLessThan(width);
+    }
+  });
+}
+
+test("66.2 a long name takes one line and ends with …, the mouse shows it in full", async ({
+  page,
+}) => {
+  await gotoSales(page);
+  await setTextSize(page, 16);
+  const dialog = await openConfigDialog(page, "groups");
+  const row = chosen(dialog).last();
+  const height = (await row.boundingBox())!.height;
+  const long = "Rows of all sales with and without a discount";
+  await nameIn(row).evaluate((el, text) => (el.textContent = text), long);
+  expect((await row.boundingBox())!.height).toBe(height);
+  expect(await isCut(nameIn(row))).toBe(true);
+  expect(await misfits(page)).toEqual([]);
+  await nameIn(row).hover();
+  await expect(page.locator(".as-name-bubble")).toHaveText(long);
+});
+
+for (const width of [320, 390]) {
+  test(`66.3 on a phone of ${width} px a filter stays on the screen, and a chip ends with …`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 800 },
+      hasTouch: true,
+      isMobile: true,
+      locale: "en-US",
+      timezoneId: "UTC",
+    });
+    const page = await context.newPage();
+    await gotoSales(page);
+    await setTextSize(page, 16);
+    const pill = pillByLabel(page, "Sold at");
+    await commitPillInput(pill, "2026-01-01...2026-03-31");
+    const text = pill.locator(".as-filter-field-chip-text");
+    await expect(text).toHaveText(/2026/u);
+    await pill.locator("input").focus();
+    expect(await isCut(text)).toBe(true);
+    const chip = await sidesIn(pill.locator(".as-filter-field-chip"), ".as-filter-field-chips");
+    expect(chip.start).toBeGreaterThanOrEqual(-1);
+    expect(chip.end).toBeGreaterThanOrEqual(-1);
+    const field = (await pill.boundingBox())!;
+    expect(field.x).toBeGreaterThanOrEqual(0);
+    expect(field.x + field.width).toBeLessThanOrEqual(width);
+    expect(await misfits(page)).toEqual([]);
+    await context.close();
+  });
+}
+
+const SCREENS = {
+  "a screen": { viewport: { width: 1280, height: 800 } },
+  "a phone": { viewport: MOBILE_VIEWPORT, hasTouch: true, isMobile: true },
+};
+for (const [name, options] of Object.entries(SCREENS)) {
+  test.describe(`on ${name}`, () => {
+    test.use(options);
+
+    /** What is open does not fit: nothing. Closes it. */
+    async function fits(page: Page, part: Locator, what: string) {
+      await expect(part).toBeVisible();
+      expect(await misfits(page), what).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(part).toHaveCount(0);
+    }
+
+    test("66.4 filters, KPI tiles, charts, the panel and the settings of the totals", async ({
+      page,
+    }) => {
+      await gotoSales(page);
+      await setTextSize(page, 16);
+      await expect(kpis(page).locator(".as-kpi-amount-text")).toHaveCount(4);
+      await expect(points(chartOf(page, "month"))).not.toHaveCount(0);
+      expect(await misfits(page)).toEqual([]);
+      await fits(page, await openPanel(page, totalsButton(page)), "the panel");
+      await openConfigDialog(page, "groups");
+      await fits(page, configDialog(page), "the settings");
+    });
+
+    test("66.5 a table: settings, filter dialog, dropdown, menus", async ({ page }) => {
+      await gotoTable(page, "users");
+      await setTextSize(page, 16);
+      for (const tab of ["columns", "filters", "sorters"] as const) {
+        await openConfigDialog(page, tab);
+        await fits(page, configDialog(page), tab);
+      }
+      const pill = await addFilterPill(page, "Status");
+      await pill.locator(".as-filter-field-f4").click();
+      await fits(page, page.locator(".as-filter-dialog-content"), "the filter dialog");
+      await pill.locator("input").click();
+      await expect(page.locator(".as-filter-field-dropdown")).toBeVisible();
+      expect(await misfits(page), "the dropdown").toEqual([]);
+    });
+
+    test("66.6 a form with amounts, choices and errors", async ({ page }) => {
+      for (const path of ["measurements", "value-help", "adornments"]) {
+        await page.goto(`/forms-demo/${path}`);
+        await setTextSize(page, 16);
+        await page.locator("form button[type=submit]").first().click();
+        expect(await misfits(page), path).toEqual([]);
+      }
+    });
+  });
+}

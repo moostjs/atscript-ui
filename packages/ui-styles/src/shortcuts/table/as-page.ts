@@ -2,8 +2,9 @@ import { defineShortcuts, whenHover } from "vunor/theme";
 import { searchIcon } from "./_shared";
 
 export const asPageShortcuts = defineShortcuts({
-  "as-page-header": "flex items-start justify-between gap-$m px-$l pt-$l pb-$m",
-  "as-page-header-titles": "flex flex-col gap-[0.15em] min-w-0",
+  // The actions go below the title where it would get too narrow.
+  "as-page-header": "flex flex-wrap items-start justify-between gap-$m px-$l pt-$l pb-$m",
+  "as-page-header-titles": "flex flex-col gap-[0.15em] flex-[1_1_12em] min-w-0",
   "as-page-header-eyebrow":
     "font-mono text-callout font-600 tracking-[0.14em] uppercase text-current/70 mb-$xs",
   // Inline row holding the page title plus an optional toggle (e.g. the
@@ -12,7 +13,7 @@ export const asPageShortcuts = defineShortcuts({
   "as-page-header-title-row": "flex items-center gap-$s min-w-0",
   "as-page-header-title": "m-0 text-[1.54em] font-600 tracking-[-0.02em]",
   "as-page-header-sub": "text-callout text-current/70 mt-[0.15em]",
-  "as-page-header-actions": "flex items-center gap-$xs flex-shrink-0",
+  "as-page-header-actions": "flex flex-wrap items-center gap-$xs max-w-full flex-shrink-0",
   // Title-row toggle: `c8-flat` already wires `aria-[pressed=true]` to
   // `c8-flat-selected` so the button paints scope-tinted (icon + bg) when
   // pressed. `scope-primary` gives the pressed state the brand-blue tint.
@@ -40,16 +41,17 @@ export const asPageShortcuts = defineShortcuts({
     [`dark:${whenHover}not-disabled:`]: "current-bg-scope-dark-1",
     "[&_>span]:": "text-[1.25em]",
   },
-  // Charts side by side, below each other on a phone. Those of one line are equally high.
+  // Two charts side by side, below each other where they would get too narrow for their texts. Those
+  // of one line are equally high.
   "as-page-charts": {
-    "": "grid gap-$m min-w-0 md:grid-cols-2",
+    "": "grid gap-$m min-w-0 max-md:grid-cols-1 grid-cols-[repeat(auto-fit,minmax(min(100%,max(17em,50%_-_2em)),1fr))]",
     // Without their frames more room keeps them apart.
     "[&:is(.as-no-card,.as-no-card_*)]:": "gap-x-$xl gap-y-$l",
   },
   // A small choice beside `as-segment`, such as the number that a chart shows.
   "as-page-select": "as-segment-select",
   "as-page-toolbar":
-    "grid grid-cols-[minmax(240px,1fr)_auto] items-center gap-x-$m gap-y-$s px-$l pb-$m min-w-0",
+    "grid grid-cols-[minmax(min(18em,50%),1fr)_auto] items-center gap-x-$m gap-y-$s px-$l pb-$m min-w-0",
   "as-page-search": "relative min-w-0 col-start-1",
   "as-page-search-icon": searchIcon,
   "as-page-search-input": "scope-primary layer-0 i8-bare w-full h-fingertip-m pl-[2em] pr-$s",

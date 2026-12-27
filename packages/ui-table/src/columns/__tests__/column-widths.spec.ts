@@ -26,6 +26,12 @@ describe("computeDefaultColumnWidth", () => {
     expect(computeDefaultColumnWidth(mockColumn("a", { type: "number" }))).toBe("96px");
   });
 
+  // WHY: `Jan 01, 2025, 10…` in the 160px of a day.
+  it("fits a day with its time", () => {
+    expect(computeDefaultColumnWidth(mockColumn("a", { type: "datetime" }))).toBe("232px");
+    expect(computeDefaultColumnWidth(mockColumn("a", { type: "date" }))).toBe("160px");
+  });
+
   // WHY: `€1,84…` in the 96px of a plain number.
   it("fits an amount of seven digits with its currency", () => {
     const fits = (column: Parameters<typeof mockColumn>[1]) =>

@@ -12,16 +12,17 @@ export const asActionFormShortcuts = defineShortcuts({
   // `sm:!h-auto` overrides `dialogBase`'s mobile `size-full`; mobile keeps
   // `size-full` so the dialog fills the viewport and the flex-column layout
   // pins the footer to the device bottom.
-  "as-action-form-content": `${dialogBase} sm:!h-auto sm:w-[min(560px,92vw)] sm:max-h-[90vh]`,
+  "as-action-form-content": `${dialogBase} sm:!h-auto sm:w-[min(43em,92vw)] sm:max-h-[90vh]`,
 
   "as-action-form-header": "relative flex items-center gap-$m px-$l py-$m border-b-1 flex-shrink-0",
-  "as-action-form-title":
-    "m-0 text-body-l font-600 whitespace-nowrap tracking-[-0.01em] flex-shrink-0",
+  "as-action-form-title": "m-0 min-w-0 text-body-l font-600 truncate tracking-[-0.01em]",
   "as-action-form-ids": "flex items-center gap-$xs flex-1 min-w-0 overflow-hidden",
   "as-action-form-ids-measure":
     "absolute top-0 left-0 invisible pointer-events-none flex items-center gap-$xs whitespace-nowrap",
-  "as-action-form-id":
-    "inline-flex items-center px-$xs h-[1.5em] rounded-base layer-2 text-callout font-500 whitespace-nowrap",
+  "as-action-form-id": {
+    "": "inline-block max-w-full truncate px-$xs h-[1.5em] leading-[1.5em] rounded-base layer-2 text-callout font-500",
+    "[.as-action-form-ids-measure>&]:": "max-w-none shrink-0",
+  },
   "as-action-form-id-more":
     "inline-flex items-center px-$xs h-[1.5em] rounded-base layer-2 text-callout text-current/70 italic whitespace-nowrap",
   "as-action-form-close": "as-dialog-close",

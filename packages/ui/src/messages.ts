@@ -134,6 +134,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_TABLE_SETTINGS: "Table Settings",
   UI_TABLE_SETTINGS_DESCRIPTION:
     "Choose which columns are visible, which fields appear in the filter bar, and the sort order of the table.",
+  UI_TABLE_SETTINGS_TOTALS_DESCRIPTION:
+    "Choose the groups and totals of the table, and which fields appear in the filter bar.",
   UI_TABLE_COLUMNS: "Columns",
   UI_TABLE_FILTERS: "Filters",
   UI_TABLE_SORTERS: "Sorters",

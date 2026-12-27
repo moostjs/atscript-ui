@@ -24,6 +24,6 @@ export const asCellShortcuts = defineShortcuts({
   "as-cell-json-trigger-glyph": "font-700",
   "as-cell-json-trigger-count": "text-current/65",
 
-  "as-cell-json-popup": `scope-primary popup-card max-w-[40em] max-h-[24em] overflow-auto p-$m ${popupLevel}`,
+  "as-cell-json-popup": `scope-primary popup-card max-w-[min(40em,calc(100vw_-_1.6em))] max-h-[24em] overflow-auto p-$m ${popupLevel}`,
   "as-cell-json-pre": "font-mono text-callout whitespace-pre m-0",
 });

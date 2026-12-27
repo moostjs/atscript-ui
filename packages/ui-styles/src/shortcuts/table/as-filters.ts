@@ -1,5 +1,5 @@
 import { defineShortcuts } from "vunor/theme";
-import { popperCapped } from "./_shared";
+import { popperCapped, popupMinWidth } from "./_shared";
 
 /**
  * `<AsFilters>` — the inline filter-field row's overflow affordance.
@@ -27,5 +27,5 @@ export const asFiltersShortcuts = defineShortcuts({
 
   // Vertical stack — the popover is narrow, so the fields go one per row
   // rather than trying to reproduce the toolbar's wrapping flow.
-  "as-filters-overflow": `scope-primary popup-card flex flex-col gap-$s p-$s min-w-[18em] max-w-[28em] outline-none ${popperCapped}`,
+  "as-filters-overflow": `scope-primary popup-card flex flex-col gap-$s p-$s ${popupMinWidth(18)} max-w-[min(28em,calc(100vw_-_1.6em))] outline-none ${popperCapped}`,
 });

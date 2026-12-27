@@ -95,6 +95,7 @@ export {
 } from "./table/filter-value-help";
 export { createFilterBar, type FilterBar, type FilterBarOptions } from "./table/filter-bar";
 export {
+  configDescription,
   createConfigDraft,
   createSorterList,
   type ConfigDraft,

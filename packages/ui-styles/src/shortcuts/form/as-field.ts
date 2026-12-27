@@ -37,7 +37,7 @@ export const asFieldShortcuts = defineShortcuts({
       "layer-2 text-current/40 cursor-not-allowed",
     "[&_:is(input:not([type=checkbox]):not([type=radio]),textarea):read-only]:": "layer-2",
 
-    "[&_textarea]:": "resize-y min-h-[80px] py-$s leading-[1.45]",
+    "[&_textarea]:": "resize-y min-h-[6.2em] py-$s leading-[1.45]",
 
     // Plain `<input type="number">` (AsNumber's fallback path via
     // AsInputControl, plus any consumer-side numeric input) is right-aligned

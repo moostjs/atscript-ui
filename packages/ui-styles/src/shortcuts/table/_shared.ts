@@ -44,7 +44,7 @@ export const chipBase =
   "inline-flex items-center px-$s py-[0.15em] rounded-r0 text-callout whitespace-nowrap";
 
 /** In a toolbar that wraps: what stands beside it goes on a second line where it gets too narrow. */
-export const searchWrap = "relative flex-[1_1_8em] min-w-0 flex items-stretch";
+export const searchWrap = "relative flex-[1_1_7em] min-w-0 flex items-stretch [&>input]:min-w-0";
 
 export const searchIcon =
   "absolute left-$s top-1/2 -translate-y-1/2 text-current/50 pointer-events-none inline-flex text-body";

@@ -6,7 +6,9 @@ import {
   panelBodyShrink,
   popperCapShell,
   popperCapped,
+  popupMinWidth,
 } from "./_shared";
+import { nativeDark } from "../form/_shared";
 
 /**
  * `<AsPresetPicker>` Tier-1 dropdown shortcuts. Built on `DropdownMenuRoot`
@@ -38,7 +40,7 @@ export const asPresetPickerShortcuts = defineShortcuts({
   "as-preset-picker-trigger-dirty": "ml-[-0.25em]",
   "as-preset-picker-trigger-chevron": "text-[1em] text-current/65 shrink-0 -mr-$xs",
 
-  "as-preset-picker-menu": `scope-primary popup-card whitespace-nowrap py-$xs min-w-[16em] max-w-[28em] ${popperCapped}`,
+  "as-preset-picker-menu": `scope-primary popup-card whitespace-nowrap py-$xs ${popupMinWidth(16)} max-w-[min(28em,calc(100vw_-_1.6em))] ${popperCapped}`,
 
   "as-preset-picker-section": "flex flex-col",
   "as-preset-picker-section-header":
@@ -116,7 +118,7 @@ export const asPresetPickerShortcuts = defineShortcuts({
   // The viewport cap lives here but the SCROLL does not — it sits on
   // `-popover-body`, so a short viewport or a long aspect list scrolls the
   // form while the title, the error note and the Cancel/Save footer stay put.
-  "as-preset-picker-popover": `scope-primary popup-card z-[201] pt-$m px-$l min-w-[20em] ${popperCapShell}`,
+  "as-preset-picker-popover": `scope-primary popup-card z-[201] pt-$m px-$l ${popupMinWidth(20)} ${popperCapShell}`,
   "as-preset-picker-popover-inner": "flex flex-col gap-$m min-h-0",
   "as-preset-picker-popover-body": `gap-$m ${panelBodyShrink}`,
   "as-preset-picker-popover-title": "text-body-l font-600 m-0 shrink-0",
@@ -133,6 +135,7 @@ export const asPresetPickerShortcuts = defineShortcuts({
   // the row's "this aspect ships" status reads at a glance.
   "as-preset-picker-popover-aspect": {
     "": "flex items-center gap-$s text-body cursor-pointer select-none",
+    "[&>input]:": nativeDark,
     "[&:has(>input:checked)_.as-preset-picker-popover-aspect-icon]:": "text-primary-500",
   },
   "as-preset-picker-popover-aspect-icon": "text-[1.1em] text-current/40 shrink-0 w-[1em] h-[1em]",
@@ -141,6 +144,7 @@ export const asPresetPickerShortcuts = defineShortcuts({
   "as-preset-picker-popover-separator": "h-0 border-t-1 my-$xs",
   "as-preset-picker-popover-public": {
     "": "flex items-center gap-$s text-body cursor-pointer select-none",
+    "[&>input]:": nativeDark,
     "[&:has(>input:checked)_.as-preset-picker-popover-aspect-icon]:": "text-primary-500",
   },
   // `-mx-$l px-$l` pulls the border-top to the popover's outer edges so

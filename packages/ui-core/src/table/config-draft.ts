@@ -11,6 +11,7 @@ import {
   arraysEqual,
   isColumnFilterable,
   sortersEqual,
+  type ConfigTab,
   type TableGrouping,
 } from "@atscript/ui-table";
 import { createSeedOnOpen } from "./seed-on-open";
@@ -43,6 +44,12 @@ export interface ConfigDraft extends Unit {
   apply: () => void;
   cancel: () => void;
 }
+
+/** What the settings dialog is for, as the code of a UI text: totals alone have no columns. */
+export const configDescription = (tabs: readonly ConfigTab[]): string =>
+  tabs.includes("columns")
+    ? "UI_TABLE_SETTINGS_DESCRIPTION"
+    : "UI_TABLE_SETTINGS_TOTALS_DESCRIPTION";
 
 export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
   const columnsNow = () => [...state.columnNames.value];

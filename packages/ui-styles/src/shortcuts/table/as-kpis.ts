@@ -6,6 +6,8 @@ import { chosenStrip, narrower, pageColor, wider } from "./_shared";
 const TILES_WIDE = 64;
 /** Below this width the text behind a change has a line of its own. */
 const PHONE = 40;
+/** Below this width, that of a phone with large text, each tile has a line of its own. */
+const TILES_NARROW = 17;
 
 /**
  * `<AsKpis>`: tiles with one large number each, and what it means. The frame is `as-card`, a change is
@@ -34,8 +36,9 @@ export const asKpisShortcuts = defineShortcuts({
   // both places.
   "as-kpis-tiles": {
     "": "grid gap-$m [grid-auto-flow:column] [grid-auto-columns:minmax(0,1fr)]",
-    [narrower(TILES_WIDE)]:
-      "[grid-auto-flow:row] grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2",
+    [narrower(TILES_WIDE)]: "[grid-auto-flow:row]",
+    [`${wider(TILES_NARROW)}${narrower(TILES_WIDE)}`]:
+      "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2",
     [narrower(PHONE)]: "gap-$s",
     // They keep the height for the error.
     "[&:has(+.as-kpis-error)]:": "invisible",
@@ -57,8 +60,10 @@ export const asKpisShortcuts = defineShortcuts({
     "focus-visible:": "outline-2 [outline-style:solid] outline-primary-500 outline-offset-2",
   },
   "as-kpi-label": "flex items-baseline justify-between gap-$s min-w-0 text-body",
-  "as-kpi-name": "min-w-0 truncate font-500",
-  "as-kpi-ref": "shrink-0 text-callout text-current/70",
+  // It leaves room for "EUR". "all currencies" gives way to it.
+  "as-kpi-name":
+    "shrink-0 max-w-full [&:not(:last-child)]:max-w-[calc(100%_-_3.2em)] truncate font-500",
+  "as-kpi-ref": "min-w-0 truncate text-callout text-current/70",
   // A long number gets smaller before it is cut: `--as-kpi-chars` is the length of its text.
   "as-kpi-amount": "flex items-center [container-type:inline-size] h-[2.8em]",
   "as-kpi-amount-text":

@@ -9,7 +9,7 @@ export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-box":
     "flex flex-col flex-1 min-h-0 mx-$l my-$m border-1 rounded-r2 overflow-hidden",
   "as-orderable-list-toolbar":
-    "layer-1 flex items-center gap-$s px-$m py-$s border-b-1 flex-shrink-0",
+    "layer-1 flex flex-wrap items-center gap-$s px-$m py-$s border-b-1 flex-shrink-0",
   "as-orderable-list-search-wrap": searchWrap,
   "as-orderable-list-search-icon": searchIcon,
   "as-orderable-list-search": `${smallInputBase} pl-[2em]`,
