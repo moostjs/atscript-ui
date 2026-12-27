@@ -121,6 +121,11 @@
   color: var(--shiki-dark);
 }
 
+/* Without JavaScript nothing can be tried: the drawings stay as they are. */
+html:not([data-framework]) .landing .needs-script {
+  display: none;
+}
+
 /* Code */
 .landing [class*="language-"] {
   margin: 0;

@@ -2,7 +2,7 @@
 import type { Kpi, KpiTile } from "@atscript/ui-core/table";
 import { DEV, type GroupingTotal, type PeriodCompare } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { computed, getCurrentInstance, useTemplateRef } from "vue";
+import { computed, getCurrentInstance, useTemplateRef, type Ref } from "vue";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableKpis } from "../composables/use-table-kpis";
@@ -26,7 +26,11 @@ const props = defineProps<{
   date?: string;
 }>();
 /** The total of the chosen tile, as `tiles` has it. */
-const chosen = defineModel<string | GroupingTotal>("total");
+const model = defineModel<string | GroupingTotal>("total", {
+  // As without it, but the type of the event then has `undefined` too, which is never told.
+  default: undefined,
+});
+const chosen: Ref<string | GroupingTotal | undefined> = model;
 
 defineSlots<{
   /** Replaces the content of one tile. In a `<button>` it can have no block elements. */

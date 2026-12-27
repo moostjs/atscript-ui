@@ -9,6 +9,8 @@
   --ui-link: color-mix(in srgb, var(--ui-primary) 85%, #000);
   --ui-muted: color-mix(in srgb, var(--ui-fg) 72%, var(--ui-bg));
   --ui-error: #a52121;
+  /* Bars and lines: a dark page has a lighter step of the same colour. */
+  --ui-mark: var(--ui-primary);
 
   box-sizing: border-box;
   color: var(--ui-fg);
@@ -24,6 +26,7 @@
   --ui-head: #202226;
   --ui-link: color-mix(in srgb, var(--ui-primary) 50%, #fff);
   --ui-error: #f19a9a;
+  --ui-mark: color-mix(in srgb, var(--ui-primary) 65%, #fff);
 }
 .ui-frame {
   border: 1px solid var(--ui-line);
@@ -250,6 +253,51 @@
   .ui-table {
     font-size: 11px;
   }
+}
+
+/* How a number is doing: a colour and a shape. */
+.ui-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15em 0.65em;
+  border-radius: 99px;
+  background: #dcdee0;
+  color: #34393f;
+  font-size: 0.89em;
+  font-weight: 500;
+}
+.ui-status.good {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m45.66 85.66l-56 56a8 8 0 0 1-11.32 0l-24-24a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32'/%3E%3C/svg%3E");
+  background: #d9e8d5;
+  color: #23451c;
+}
+.ui-status.warning {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M236.8 188.09L149.35 36.22a24.76 24.76 0 0 0-42.7 0L19.2 188.09a23.51 23.51 0 0 0 0 23.72A24.35 24.35 0 0 0 40.55 224h174.9a24.35 24.35 0 0 0 21.33-12.19a23.51 23.51 0 0 0 .02-23.72M120 104a8 8 0 0 1 16 0v40a8 8 0 0 1-16 0Zm8 88a12 12 0 1 1 12-12a12 12 0 0 1-12 12'/%3E%3C/svg%3E");
+  background: #f6e6c2;
+  color: #5a4006;
+}
+.ui-status.error {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='m235.33 116.72l-96.05-96.06a16 16 0 0 0-22.56 0l-96 96.06a16 16 0 0 0 0 22.56l96.05 96.06a16 16 0 0 0 22.56 0l96.05-96.06a16 16 0 0 0 0-22.56ZM120 80a8 8 0 0 1 16 0v56a8 8 0 0 1-16 0Zm8 104a12 12 0 1 1 12-12a12 12 0 0 1-12 12'/%3E%3C/svg%3E");
+  background: #f6d8d8;
+  color: #7a1a1a;
+}
+.dark .ui-status {
+  background: #41464d;
+  color: #d6d9dd;
+}
+.dark .ui-status.good {
+  background: #2f5229;
+  color: #cfe5c9;
+}
+.dark .ui-status.warning {
+  background: #604606;
+  color: #f3e0b0;
+}
+.dark .ui-status.error {
+  background: #7f1d1d;
+  color: #f6cccc;
 }
 
 /* Icons: those of `@atscript/ui-styles` */

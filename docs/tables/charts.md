@@ -57,6 +57,7 @@ Put `<AsChart>` into a table with a [`grouping`](./totals#grouping). The empty o
 <!-- src/SalesPage.vue -->
 <script setup lang="ts">
 import { AsChart, AsFilters, AsTableRoot } from "@atscript/vue-table";
+import "./sales-page.css";
 </script>
 
 <template>
@@ -67,7 +68,7 @@ import { AsChart, AsFilters, AsTableRoot } from "@atscript/vue-table";
     :query-rows="false"
   >
     <AsFilters />
-    <div class="as-page-charts">
+    <div class="sales-charts">
       <AsChart by="soldAt" total="revenue" />
       <AsChart by="country" total="revenue" />
     </div>
@@ -82,6 +83,7 @@ import { AsChart, AsFilters, AsTableRoot } from "@atscript/vue-table";
 ```tsx
 // src/sales-page.tsx
 import { AsChart, AsFilters, AsTableRoot } from "@atscript/react-table";
+import "./sales-page.css";
 
 export const SalesPage = () => (
   <AsTableRoot
@@ -91,7 +93,7 @@ export const SalesPage = () => (
     queryRows={false}
   >
     <AsFilters />
-    <div className="as-page-charts">
+    <div className="sales-charts">
       <AsChart by="soldAt" total="revenue" />
       <AsChart by="country" total="revenue" />
     </div>
@@ -100,6 +102,19 @@ export const SalesPage = () => (
 ```
 
 :::
+
+A chart has no margin of its own. So the two stand in a grid of yours:
+
+```css
+/* src/sales-page.css */
+.sales-charts {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+```
+
+With [UnoCSS](/guide/installation#unocss) you can write the class `as-page-charts` in place of `sales-charts`, and need no CSS. The [finished stylesheet](/styling/prebuilt-css) does not have it.
 
 This gives two charts side by side, and one below the other on a phone:
 
@@ -117,7 +132,8 @@ This gives two charts side by side, and one below the other on a phone:
 
 - A field alone as `total` takes the total from its [annotation](./totals#marks), else the sum. For the number of rows write `{ fn: "count", field: "*" }`.
 - Each chart is a [card](#card), and has room for [controls of yours](#tools) in its head.
-- `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too. [KPI tiles](./kpis) and [`<AsAnalyticalTable>`](./totals) go into the same table, and follow the same filters.
+- `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too.
+- [KPI tiles](./kpis) and [`<AsAnalyticalTable>`](./totals) go into the same table, and follow the same filters: see [the whole page](./kpis#whole-page).
 
 ## Which type {#types}
 
@@ -211,8 +227,6 @@ A trend does not make it higher. **In a box with a height the chart fills the bo
 **Side by side in a grid, all charts of a line are equally high**, and with the title in one line their drawings begin at the same height.
 
 A donut or a pie in a narrow place, with its legend below, is at least 27em high.
-
-`as-page-charts` is a class of ours for two charts next to each other. The [finished stylesheet](/styling/prebuilt-css) does not have it: write a grid of your own there.
 
 ## The card {#card}
 

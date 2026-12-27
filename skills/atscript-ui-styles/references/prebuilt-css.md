@@ -12,7 +12,7 @@ Finished stylesheets for apps without UnoCSS. Import is in [SKILL.md](../SKILL.m
 
 - **Take one, not two**: each is complete. Forms and tables together: `all`.
 - UnoCSS is about the same size: the reason to take it is the theme, not the size.
-- Colors, radius and icons are fixed: there is no variable for them. Dark mode and touch sizes: [theming.md](theming.md#dark-mode).
+- Colors, radius and icons are fixed: there is no variable for them. Dark mode, with the CSS that the page itself needs, and touch sizes: [theming.md](theming.md#dark-mode).
 - Without a bundler, link `@unocss/reset/tailwind.css` and `@atscript/ui-styles/dist/css/all.css`, copied from `node_modules`.
 
 ## The reset, with Tailwind

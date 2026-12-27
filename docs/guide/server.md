@@ -305,6 +305,47 @@ export default function App() {
 
 `errors` shows [what the server refused](https://db.atscript.dev/http/errors), each message at its field. The table gets a new `key` after each save, so it loads again, and its filters start over; [Refresh and Failures](/tables/refresh) has the finer ways. To change a stored order, take [An Edit Page from Start to End](/forms/canonical-example).
 
+## A server of its own {#separate-server}
+
+The server can also be a project of its own, next to the app. Its Vite config is on the page [Backend only](https://moost.org/webapp/vite#backend-only) of Moost, with `atscript()` before `moostVite()`; the files of steps 3 and 4 stay the same. In development it runs on port 3000.
+
+The app then has no `moostVite()`. Its dev server passes the requests on:
+
+::: vue
+
+```ts
+// vite.config.ts of the app
+import vue from "@vitejs/plugin-vue";
+import atscript from "unplugin-atscript/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [atscript(), vue()],
+  server: { proxy: { "/api": "http://localhost:3000" } },
+});
+```
+
+:::
+
+::: react
+
+```ts fragment
+// vite.config.ts of the app
+import react from "@vitejs/plugin-react";
+import atscript from "unplugin-atscript/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [atscript(), react()],
+  server: { proxy: { "/api": "http://localhost:3000" } },
+});
+```
+
+:::
+
+- **For the browser it is still one address**, so `url="/api/orders"` stays as it is. [`server.proxy`](https://vite.dev/config/server-options#server-proxy) works in development only: online, let your web server pass `/api` on in the same way.
+- **A table needs only the address.** A form needs the type too. Keep one `order.as` for both projects: the app can import it by its path, such as `../../server/src/order.as`.
+
 ## 6. For production
 
 `npx vite build` builds the app and the server, and `node dist/server/server.js` runs both. The port is in `PORT`. See [Production Server](https://moost.org/webapp/production-server) in the Moost docs.
