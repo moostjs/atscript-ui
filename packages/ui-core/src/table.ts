@@ -190,6 +190,7 @@ export {
   singleRowsOf,
   type GroupRowsSetting,
   type GroupWay,
+  type GroupWayOptions,
 } from "./table/grouping/group-ways";
 export {
   createGroupingLists,

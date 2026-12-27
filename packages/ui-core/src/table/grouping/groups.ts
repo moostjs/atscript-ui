@@ -15,7 +15,14 @@ import {
   type TotalsGroup,
   type TotalSortIssue,
 } from "@atscript/ui-table";
-import { computed, ref, type ComputedRef, type Unit } from "../../reactivity";
+import {
+  computed,
+  createKeepSame,
+  ref,
+  saysSame,
+  type ComputedRef,
+  type Unit,
+} from "../../reactivity";
 import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
 import { createGroupLinks, type LinkOfGroup } from "./group-links";
@@ -123,7 +130,10 @@ export interface TotalHeader extends TotalRow {
  */
 export interface TableGroups<R extends TableGroupsOrSingleRow = TableGroupsRow>
   extends Unit, SearchNotePart {
-  /** What there is to see, from the top: a flat list. Empty while `error` is there. */
+  /**
+   * What there is to see, from the top: a flat list, each row the same object while it says the
+   * same. Empty while `error` is there.
+   */
   rows: ComputedRef<R[]>;
   /**
    * The totals over all rows, in the order of `totals`; `null` before they are loaded, with an
@@ -255,6 +265,7 @@ interface Level {
 }
 
 const TOP = groupKey([]);
+const keyOf = ({ key }: { key: string }) => key;
 
 function drop(level: Level | undefined): void {
   level?.load?.abort.abort();
@@ -635,6 +646,13 @@ export function createTableGroups(
     return all.totals.value.length > 0 && all.rows.value.length === 0;
   });
 
+  /** One group that opens changes no other row, so a component of another one renders nothing. */
+  const keepRows = createKeepSame<TableGroupsOrSingleRow>(keyOf, {
+    same: { path: saysSame, cells: saysSame, facts: saysSame } as object,
+  });
+  const keepTotals = createKeepSame<TotalHeader>(keyOf, {
+    same: { fns: saysSame, previous: saysSame, next: saysSame } as object,
+  });
   const rows = computed(() => {
     void version.value;
     const out: TableGroupsOrSingleRow[] = [];
@@ -690,7 +708,7 @@ export function createTableGroups(
       }
     };
     visit(TOP, 0, "");
-    return out;
+    return keepRows(out);
   });
 
   const note = computed(() => {
@@ -736,6 +754,8 @@ export function createTableGroups(
   const { searchNote, clearSearch, ...search } = createSearchNote(state, () => !hasNothing.value);
 
   function rowsOf(path: readonly GroupStep[]): SelectionQuery {
+    // Another filter may leave all rows as they are.
+    void version.value;
     const { scope, clock } = round ?? { scope: grouped.scope(), clock: grouped.clock.value };
     const filter = mergeFilters(scope.filter, groupFilter(path, clock));
     return { ...scope, ...(filter && { filter }) };
@@ -754,11 +774,13 @@ export function createTableGroups(
       return { cells, isTall: linesOf(cells) > TALL };
     }),
     totals: computed(() =>
-      lists.totals.rows.value.map((info) => {
-        const issue = sortIssueOf(info.total);
-        const reason = texts.sortIssue(issue);
-        return { ...info, direction: directionOf(info.total), issue, reason };
-      }),
+      keepTotals(
+        lists.totals.rows.value.map((info) => {
+          const issue = sortIssueOf(info.total);
+          const reason = texts.sortIssue(issue);
+          return { ...info, direction: directionOf(info.total), issue, reason };
+        }),
+      ),
     ),
     depth: computed(() => plan.value?.by.length ?? 0),
     groupDirection: computed(() => directionOf()),

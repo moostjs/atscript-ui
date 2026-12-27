@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, useTemplateRef, type VNode } from "vue";
+import { computed, nextTick, ref, shallowRef, useSlots, useTemplateRef, type VNode } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import type {
   AllRowsRow,
@@ -33,10 +33,12 @@ import { useAsFullNames } from "../composables/use-as-full-names";
 import { useAsGroupingBar } from "../composables/use-as-grouping";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useNotLoaded } from "../composables/use-not-loaded";
+import { useSlotRev } from "../composables/use-slot-rev";
 import { useTableGroups } from "../composables/use-table-groups";
 import { useTableContext } from "../composables/use-table-state";
 import AsGroupAllRows from "./internal/as-group-all-rows.vue";
 import AsGroupHeader from "./internal/as-group-header.vue";
+import AsGroupLine from "./internal/as-group-line.vue";
 import AsGroupSingleRow from "./internal/as-group-single-row.vue";
 import AsGroupingBar from "./internal/as-grouping-bar.vue";
 import AsSearchNote from "./internal/as-search-note.vue";
@@ -140,7 +142,11 @@ const wayOptions = computed(() => ({
   hasListener: hasListener.value,
 }));
 const wayOf = (row: GroupRow) => groupWayOf(row, wayOptions.value);
-const isLast = (row: GroupRow) => row.level === depth.value - 1;
+const slots = useSlots();
+const slotRev = useSlotRev(() => slots);
+/** For the slot `rows`, which stands in the groups of the last level. */
+const filterOfLast = (row: GroupRow) =>
+  slots.rows && row.level === depth.value - 1 ? groups.filterOf(row) : undefined;
 
 function openRows(row: GroupRow, { opens, link } = wayOf(row), from = row.key) {
   if (opens === "inside") return groups.toggle(row);
@@ -187,43 +193,6 @@ function onNotLoaded(failure: Error) {
   opened.value = null;
   isOpen.value = false;
   tellNotLoaded(failure);
-}
-
-/** Where its page is, when it leads to one. */
-function pageOf(row: GroupRow) {
-  const { opens, link } = wayOf(row);
-  return opens === "page" ? link!.href : undefined;
-}
-
-/** The element in the first cell of a group: a button where there is something to open. */
-function openerOf(row: GroupRow) {
-  if (row.canOpen) {
-    return {
-      is: "button",
-      attrs: {
-        type: "button",
-        "aria-expanded": row.open,
-        "aria-busy": row.loading || undefined,
-        onClick: () => groups.toggle(row),
-      },
-      icon: row.loading ? "i-as-loading" : row.open ? "i-as-chevron-down" : "i-as-chevron-right",
-    };
-  }
-  const { opens, link } = wayOf(row);
-  if (!opens) return { is: "div" };
-  if (opens === "page") {
-    const onClick = (event: MouseEvent) => followLink(row, link!, event);
-    return { is: "a", attrs: { href: link!.href, onClick }, icon: "i-as-arrow-right" };
-  }
-  return {
-    is: "button",
-    attrs: {
-      type: "button",
-      "aria-haspopup": opens === "dialog" ? "dialog" : undefined,
-      onClick: () => openRows(row),
-    },
-    icon: "i-as-rows",
-  };
 }
 
 // ── Focus ───────────────────────────────────────────────────
@@ -280,10 +249,9 @@ const SKELETON_ROWS = 5;
 /** Without a total there is a column to choose some. */
 const columnCount = computed(() => 1 + Math.max(1, totals.value.length));
 const lineProps = (
-  row: GroupRow | null,
   { total: of, column }: TotalHeader,
   { entry, text }: TotalCell["lines"][number],
-) => ({ row, total: of, column, entry, text });
+) => ({ row: null, total: of, column, entry, text });
 </script>
 
 <template>
@@ -381,60 +349,19 @@ const lineProps = (
               </tr>
             </template>
             <template v-for="row of rows" :key="row.key">
-              <tr
+              <AsGroupLine
                 v-if="row.kind === 'group'"
-                :class="{
-                  'as-analytical-table-row-top': row.level === 0 && (depth > 1 || singleRows),
-                }"
-                :style="{ '--as-group-level': row.level }"
-              >
-                <th scope="row" class="as-analytical-table-group">
-                  <slot
-                    v-if="isLast(row) && $slots.rows"
-                    name="rows"
-                    :row="row"
-                    :text="row.text"
-                    :filter="groups.filterOf(row)"
-                    :href="pageOf(row)"
-                    :open="() => openRows(row)"
-                  />
-                  <template v-else>
-                    <component
-                      :is="opener.is"
-                      v-for="opener of [openerOf(row)]"
-                      :key="opener.is"
-                      class="as-analytical-table-group-label"
-                      v-bind="opener.attrs"
-                    >
-                      <span
-                        class="as-analytical-table-toggle"
-                        :class="opener.icon"
-                        :aria-hidden="opener.icon ? true : undefined"
-                      />
-                      <span
-                        class="as-analytical-table-group-text"
-                        :class="{
-                          'as-analytical-table-group-empty': row.isEmpty,
-                          'as-analytical-table-group-link': opener.is === 'a',
-                        }"
-                        ><span v-if="row.parents" class="as-sr-only">{{ `${row.parents} / ` }}</span
-                        ><slot name="group" :row="row" :text="row.text">{{ row.text }}</slot></span
-                      >
-                      <span v-if="!row.canOpen && opener.icon" class="as-sr-only"
-                        >, {{ t("UI_GROUP_SHOW_ROWS") }}</span
-                      >
-                    </component>
-                  </template>
-                </th>
-                <td v-for="(cell, i) of row.cells" :key="cell.key" class="as-cell-number">
-                  <span v-for="line of cell.lines" :key="line.key" class="as-analytical-table-line"
-                    ><slot name="total" v-bind="lineProps(row, totals[i]!, line)">{{
-                      line.text
-                    }}</slot></span
-                  >
-                </td>
-                <td v-if="row.cells.length === 0" />
-              </tr>
+                :row="row"
+                :is-top="row.level === 0 && (depth > 1 || !!singleRows)"
+                :way-options="wayOptions"
+                :totals="$slots.total && totals"
+                :filter="filterOfLast(row)"
+                :slots="slots"
+                :slot-rev="slotRev"
+                @toggle="groups.toggle(row)"
+                @open="openRows(row)"
+                @follow="(link, event) => followLink(row, link, event)"
+              />
               <tr
                 v-else-if="row.kind === 'row'"
                 class="as-group-row-line"
@@ -508,7 +435,7 @@ const lineProps = (
               </th>
               <td v-for="(cell, i) of total.cells" :key="cell.key" class="as-cell-number">
                 <span v-for="line of cell.lines" :key="line.key" class="as-analytical-table-line"
-                  ><slot name="total" v-bind="lineProps(null, totals[i]!, line)">{{
+                  ><slot name="total" v-bind="lineProps(totals[i]!, line)">{{
                     line.text
                   }}</slot></span
                 >
