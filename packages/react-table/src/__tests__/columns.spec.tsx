@@ -240,3 +240,10 @@ it("components that read the same preferences share them", async () => {
   expect(container.textContent).toBe("compactcompact");
   expect(insert).toHaveBeenCalledTimes(1);
 });
+
+it("a column of numbers has its name on the right, as its numbers", async () => {
+  const { header } = await table();
+  const isRight = (path: string) =>
+    header(path).querySelector("button")!.classList.contains("as-th-btn-number");
+  expect([isRight("price"), isRight("name")]).toEqual([true, false]);
+});

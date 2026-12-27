@@ -8,19 +8,28 @@ export const dialogOverlay = `fixed inset-0 bg-black/30 ${overlayLevel}`;
 // At `sm` and above: centered, with chrome restored. Consumers add explicit
 // width / height utilities behind `sm:` so the desktop size is stable; the
 // mobile path uses the default `inset-0 size-full`.
-export const dialogBase =
+const dialogFrame =
   `layer-0 fixed ${dialogLevel} flex flex-col [outline:none] ` +
   "inset-0 size-full " +
-  "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 " +
+  "sm:inset-auto sm:left-1/2 sm:-translate-x-1/2 " +
   "sm:rounded-r3 sm:shadow-popup sm:border-1";
+export const dialogBase = `${dialogFrame} sm:top-1/2 sm:-translate-y-1/2`;
 
 /**
  * The size of a dialog with a list in it, above a phone. In `em`, as all that is in it, so that a
  * larger text gets a larger dialog; never larger than the window. Of a fixed height, so that nothing
  * moves when another tab opens or a row is added.
  */
-export const listDialogHeight = "sm:h-[clamp(min(38em,90vh),70vh,46em)]";
-export const listDialog = `${dialogBase} sm:w-[49em] sm:max-w-[92vw] ${listDialogHeight}`;
+const listHeight = "clamp(min(38em,90vh),70vh,46em)";
+export const listDialog = `${dialogBase} sm:w-[49em] sm:max-w-[92vw] sm:h-[${listHeight}]`;
+
+/**
+ * A dialog that has a list only at times. Without one it is as high as its content, up to the height
+ * of a dialog with a list ({@link withListHeight}). Its top stays where that of such a dialog is: a
+ * row more moves the bottom alone.
+ */
+export const contentDialog = `${dialogFrame} sm:top-[calc(50vh_-_${listHeight}/2)] sm:max-h-[${listHeight}] sm:h-[var(--as-dialog-height,auto)]`;
+export const withListHeight = `[--as-dialog-height:${listHeight}]`;
 
 /**
  * No outline until `focusRing` gives one. `outline-none` is a transparent line, which forced colors

@@ -15,7 +15,7 @@ export function AsTableHeaderCell(props: AsTableHeaderCellProps) {
         // Without a menu it does nothing, so it is no tab stop either.
         <button
           type="button"
-          className="as-th-btn"
+          className={cx("as-th-btn", column.type === "number" && "as-th-btn-number")}
           title={column.description}
           tabIndex={hasMenu ? undefined : -1}
           onDragStart={(event) => event.stopPropagation()}

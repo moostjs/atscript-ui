@@ -115,6 +115,7 @@ const { t } = useAsTexts();
             autocomplete="off"
             :value="decimalDisplay"
             :size="scale"
+            :style="{ '--as-decimal-scale': scale }"
             @input="onDecimalInput"
             @keydown="onDecimalKeydown"
             @paste="onDecimalPaste"

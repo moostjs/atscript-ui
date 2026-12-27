@@ -6,6 +6,9 @@ export const nativeDark = "dark:[color-scheme:dark]";
 
 export const inputBase = `scope-primary layer-0 i8-bare h-fingertip-m px-$s w-full box-border ${nativeDark}`;
 
+/** The digits of an input for a number: as wide each, so that numbers below each other are in line. */
+export const numberFont = "font-mono";
+
 /** Coarse-pointer (touch) variant key — the counterpart of vunor's `whenCanHover`. */
 export const whenCoarse = "[@media(pointer:coarse)]:";
 

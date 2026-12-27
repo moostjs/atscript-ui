@@ -55,6 +55,7 @@ export function AsVariantPicker({
         onClick={toggle}
       >
         {name || t("UI_FORM_SWITCH")}
+        <span className="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true" />
       </button>
       {isOpen && (
         <VariantMenu
