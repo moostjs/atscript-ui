@@ -8,6 +8,7 @@ import {
   AsKpis,
   AsPresetPicker,
   AsTableRoot,
+  browserPresets,
   useTable,
   useTableUrlQuery,
   type ChartByChoice,
@@ -42,6 +43,11 @@ const SYSTEM_PRESETS: SystemPresetInput[] = [
   },
 ];
 const PRESET = { url: "/api/db/_presets", tableKey: "sales", systemPresets: SYSTEM_PRESETS };
+const IN_BROWSER = {
+  store: browserPresets(),
+  tableKey: "sales",
+  systemPresets: SYSTEM_PRESETS,
+};
 const TABS: [ConfigTab, string, string][] = [
   ["groups", "Groups", "i-as-grouping"],
   ["filters", "Filters", "i-as-filter"],
@@ -94,7 +100,7 @@ function Sales() {
     ...urlQuery,
     url: "/api/db/tables/sales",
     defaultGrouping: GROUPING,
-    preset: PRESET,
+    preset: hash.endsWith("browser") ? IN_BROWSER : PRESET,
     // Only a group shows single rows, in a table of their own.
     queryRows: false,
     onMainAction: (row) => void navigate(`/sales/${String(row.id)}/edit`),

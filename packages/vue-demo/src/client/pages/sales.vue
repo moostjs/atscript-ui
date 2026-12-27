@@ -9,6 +9,7 @@ import {
   AsKpis,
   AsPresetPicker,
   AsTableRoot,
+  browserPresets,
   useTableUrlQuery,
   type ChartByChoice,
   type ConfigTab,
@@ -47,7 +48,6 @@ const systemPresets: SystemPresetInput[] = [
     },
   },
 ];
-const preset = { url: "/api/db/_presets", tableKey: "sales", systemPresets };
 const tabs: { tab: ConfigTab; title: string; icon: string }[] = [
   { tab: "groups", title: "Groups", icon: "i-as-grouping" },
   { tab: "filters", title: "Filters", icon: "i-as-filter" },
@@ -85,9 +85,15 @@ const groupRows = computed<GroupRowsSetting>(() => ({ open: rowsIn.value, href: 
 // Back undoes a step: another level, another order.
 const router = useRouter();
 const route = useRoute();
-// `/sales#fold`: the filter bar as one line; `#fold-2`: two fields in it, the others behind a button.
+// `/sales#fold`: the filter bar as one line; `#fold-2`: two fields in it, the others behind a button;
+// `#fold-browser`: saved views stay in the browser.
 const isFolding = route.hash.startsWith("#fold");
 const maxVisible = Number(route.hash.slice(6)) || undefined;
+const preset = {
+  tableKey: "sales",
+  systemPresets,
+  ...(route.hash.endsWith("browser") ? { store: browserPresets() } : { url: "/api/db/_presets" }),
+};
 const urlQuery = useTableUrlQuery(route, router, { mode: "push" });
 const { loaded } = useMe();
 </script>
