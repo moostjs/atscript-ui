@@ -64,17 +64,17 @@ The styles need a CSS reset. Without one, the lines between the sections of a fo
 
 | Import                          | For                                 | Size, gzipped |
 | ------------------------------- | ----------------------------------- | ------------- |
-| `@atscript/ui-styles/css/all`   | everything                          | 52 KB         |
-| `@atscript/ui-styles/css/form`  | an app with forms only              | 12 KB         |
-| `@atscript/ui-styles/css/table` | an app with tables only             | 48 KB         |
-| `@atscript/ui-styles/css/wf`    | an app with workflows only          | 13 KB         |
-| `@atscript/ui-styles/css/aooth` | an app with sign-in components only | 15 KB         |
+| `@atscript/ui-styles/css/all`   | everything                          | about 55 KB   |
+| `@atscript/ui-styles/css/form`  | an app with forms only              | about 15 KB   |
+| `@atscript/ui-styles/css/table` | an app with tables only             | about 55 KB   |
+| `@atscript/ui-styles/css/wf`    | an app with workflows only          | about 15 KB   |
+| `@atscript/ui-styles/css/aooth` | an app with sign-in components only | about 15 KB   |
 
 ::: warning Take one file, not two
 Each file is complete and has the common rules in it. For forms and tables together, take `all`.
 :::
 
-UnoCSS makes about the same size for the same components. The reason to take it is the theme, not the size.
+UnoCSS leaves out the components that your app does not name. For a table with filters that is about a quarter less. The main reason to take it is the theme, not the size.
 
 ## What the files hold
 

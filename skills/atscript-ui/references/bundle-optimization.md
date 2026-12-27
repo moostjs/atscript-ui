@@ -20,7 +20,7 @@ Each component is a file of its own, and a bundler leaves out what is not import
 
 Only styles of components that UnoCSS finds are made: by their name (`AsForm`, in an import, a tag or `Forms.AsForm`), `<as-form>`, the path of their file, or a call of `createDefaultTypes()`, `createDefaultCellTypes()`, `createDefaultControls()` in a file that `content.pipeline.include` covers. A component brings the styles of everything it may show, so `<AsTableRoot>` brings those of its dialogs. Charts, tiles, the table with totals and the export only come when they are named.
 
-`import * as`, `export *` and `import("…")` of a whole package bring the styles of all its components: name what you need, or import its file.
+`import * as`, `export *` and `import("…")` of a whole package bring the styles of all its components: name what you need, or import its file. A built library in `node_modules` is not read: `safelist: getComponentClasses(["as-chart-bars"])` in `uno.config.ts` for what only it shows.
 
 `excludeComponents` leaves components out. **It wins over every import and tag in the whole app**: name only what no page shows.
 

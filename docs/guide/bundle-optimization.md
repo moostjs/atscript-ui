@@ -181,6 +181,8 @@ A component brings the styles of all that it may show. `<AsTableRoot>` brings th
 
 `import * as Tables from "…"`, `export * from "…"` and `import("…")` of a whole package do not say what you use, so they bring the styles of all its components. For a table that is a third more. Name what you need, or import its file: `import("@atscript/vue-table/as-chart")`.
 
+UnoCSS does not read a library that is already built, in `node_modules`. If one shows components of ours that your app does not name, list them in your `uno.config.ts`: `safelist: getComponentClasses(["as-chart-bars"])`, with `getComponentClasses` from `@atscript/ui-styles`.
+
 The [pre-built files](/styling/prebuilt-css) cannot be reduced this way.
 
 ### Leave out components {#excludecomponents}
