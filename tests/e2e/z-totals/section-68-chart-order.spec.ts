@@ -102,7 +102,7 @@ test("68.4 stars in their own order, days in the order of time", async ({ page }
   await expect(chart(page, "stars").locator(".as-chart-title-note")).toHaveCount(0);
   const days = await bars(chart(page, "day"));
   expect(days).toHaveLength(31);
-  expect(days.at(-1)).toMatch(/2026-12-28: 1$|12\/28\/2026: 1$|28.*: 1$/u);
+  expect(days.at(-1)).toBe("Dec 28, 2026: 1");
   await expect(chart(page, "day").locator(".as-chart-title-note")).toHaveText(/only the last 31$/u);
 });
 
@@ -117,4 +117,11 @@ test("68.5 on a phone nothing goes past the edge, and the title wraps", async ({
     month.locator(".as-chart-title > span").boundingBox(),
   ]);
   expect(title!.x + title!.width).toBeLessThanOrEqual(figure!.x + figure!.width);
+  // The words stay together.
+  const lines = await month
+    .locator(".as-chart-title-note")
+    .evaluate(
+      (note) => note.getBoundingClientRect().height / parseFloat(getComputedStyle(note).lineHeight),
+    );
+  expect(Math.round(lines)).toBe(1);
 });
