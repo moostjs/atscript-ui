@@ -128,6 +128,57 @@ test("65 one request for a record, none for one read a moment ago", async ({ pag
   expect(reads).toHaveLength(1);
 });
 
+test("65 a name that is cut off shows itself whole, but not beside its quick view", async ({
+  page,
+  browser,
+}) => {
+  const narrow = ".as-cell-ref-btn { max-width: 4em !important }";
+  await gotoTable(page, "orders");
+  await page.addStyleTag({ content: narrow });
+  const [first, second] = await cellsOf(page, "customerId");
+  const bubble = page.locator(".as-name-bubble");
+  const name = first!.getByRole("button");
+  await name.hover();
+  await expect(bubble).toHaveText((await name.textContent())!);
+  await name.click();
+  await expect(viewOf(page)).toBeVisible();
+  await expect(bubble).toHaveCount(0);
+  // Away and back, while it is open.
+  await page.mouse.move(2, 2);
+  await name.hover();
+  await page.waitForTimeout(500);
+  await expect(bubble).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await second!.getByRole("button").hover();
+  await expect(bubble).toHaveText((await second!.textContent())!.trim());
+
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 700 },
+    hasTouch: true,
+    storageState: authFileFor("admin"),
+  });
+  const phone = await context.newPage();
+  await gotoTable(phone, "orders");
+  await phone.addStyleTag({ content: narrow });
+  const [cell] = await cellsOf(phone, "customerId");
+  const button = cell!.getByRole("button");
+  await button.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await box(button);
+  const at = { clientX: x + width / 2, clientY: y + height / 2 };
+  const touch = { ...at, pointerType: "touch", pointerId: 7, isPrimary: true, bubbles: true };
+  const text = button.locator(".as-cell-ref-text");
+  await text.dispatchEvent("pointerdown", touch);
+  await expect(phone.locator(".as-name-bubble")).toHaveText((await button.textContent())!);
+  // The browser clicks right after the finger is lifted.
+  await text.evaluate((el, init) => {
+    el.dispatchEvent(new PointerEvent("pointerup", init));
+    el.dispatchEvent(new MouseEvent("click", { ...init, detail: 1, cancelable: true }));
+  }, touch);
+  await expect(phone.locator(".as-name-bubble")).toHaveCount(0);
+  await expect(viewOf(phone)).toHaveCount(0);
+  await context.close();
+});
+
 test("65 a slow answer shows bars, a failure asks to try again", async ({ page }) => {
   await gotoTable(page, "orders");
   const [first] = await cellsOf(page, "customerId");

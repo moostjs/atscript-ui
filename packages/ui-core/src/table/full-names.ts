@@ -5,6 +5,8 @@ const NAME = "[data-as-name]";
 /** On what the name belongs to: a row, a chip, a header. */
 const BOX = "[data-as-name-box]";
 const GRIP = "[data-as-grip]";
+/** Its window is open, and has the whole of the name: a quick view. */
+const OPENED = "[aria-haspopup=dialog][aria-expanded=true]";
 const CONTROL =
   "button, a[href], input, select, textarea, [role=button], [role=option], [role^=menuitem]";
 
@@ -31,7 +33,7 @@ function nameAt(target: EventTarget | null, by: "mouse" | "focus" | "finger"): E
     if (by === "finger" && control && !control.matches(GRIP)) return undefined;
     name = target.closest(BOX)?.querySelector(NAME);
   }
-  return name && isCutOff(name) ? name : undefined;
+  return name && isCutOff(name) && !name.closest(OPENED) ? name : undefined;
 }
 
 let users = 0;

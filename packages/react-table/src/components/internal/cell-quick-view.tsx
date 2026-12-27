@@ -1,6 +1,6 @@
 import { useAsLocale } from "@atscript/react-form/locale";
 import { cx } from "../../class-names";
-import { useAsQuickViewName, useCellStatus, useCellText } from "../../hooks";
+import { useAsFullNames, useAsQuickViewName, useCellStatus, useCellText } from "../../hooks";
 import type { AsCellComponentProps } from "../types";
 import { CellStatus } from "./cell-status";
 import { markOurs } from "./own-cells";
@@ -8,8 +8,8 @@ import { StatusIcon } from "./status-icon";
 
 /**
  * In place of a stock cell, for a column with a quick view. Loaded with the first one: other tables
- * have none of it. `data-as-name` and `data-as-name-box` are for the bubble with the whole of a name
- * that is cut off.
+ * have none of it. A name that is cut off shows itself whole in a bubble (`data-as-name`); one with
+ * the text of a status has a `title` with both, so that no two of them come up.
  */
 export function CellQuickView(props: AsCellComponentProps) {
   const { row, column, cellProps } = props;
@@ -17,9 +17,11 @@ export function CellQuickView(props: AsCellComponentProps) {
   const text = useCellText(row, column);
   const info = useCellStatus(row, column);
   const { isOffered, linkProps, buttonProps, isQuiet } = useAsQuickViewName(row, column);
+  useAsFullNames();
   if (!isOffered) return <CellStatus {...props} />;
-  const mark = isQuiet ? "" : undefined;
-  const status = { "data-as-status": info?.status, title: info?.text };
+  const mark = isQuiet && !info?.text ? "" : undefined;
+  const title = isQuiet && info?.text ? `${text}: ${info.text}` : info?.text;
+  const status = { "data-as-status": info?.status, title };
   const name = (
     <>
       {info && <StatusIcon info={info} isAlone />}

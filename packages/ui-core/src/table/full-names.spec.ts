@@ -124,6 +124,19 @@ describe("a name that is cut off", () => {
     expect(bubble()).toBeNull();
   });
 
+  it("does not show beside the window that its button has opened", () => {
+    el("chip").setAttribute("aria-haspopup", "dialog");
+    el("chip").setAttribute("aria-expanded", "true");
+    hover("in");
+    vi.advanceTimersByTime(250);
+    expect(bubble()).toBeNull();
+    el("chip").setAttribute("aria-expanded", "false");
+    hover("name");
+    hover("in");
+    vi.advanceTimersByTime(250);
+    expect(bubble()).toBe("All of it");
+  });
+
   it("is one for the page: the last who stops ends it", () => {
     const second = followFullNames();
     stop();

@@ -79,12 +79,18 @@ describe.each([
   ["page", AsTable, {}],
   ["window", AsWindowTable, { rows: 6 }],
 ])("in a %s table", (_, Grid, size) => {
-  const show = (
+  const show = async (
     quickView: QuickViewMap,
     more: Row = {},
     slots = {},
     root: () => Row = () => ({}),
-  ) => mount(Grid, () => ({ ...size, quickView, ...more }), root, slots);
+  ) => {
+    const table = await mount(Grid, () => ({ ...size, quickView, ...more }), root, slots);
+    // The first one loads the code, which takes as long as the machine needs.
+    await vi.waitFor(() => expect(quickViewParts.parts.value).toBeDefined(), 10_000);
+    await settle();
+    return table;
+  };
 
   it("a name opens the facts of its record; other cells are as before", async () => {
     const onRowClick = vi.fn();
@@ -151,8 +157,10 @@ describe.each([
     expect([text.className, text.dataset.asStatus, text.title]).toEqual([
       "as-cell-ref-text as-cell-status",
       "error",
-      "Owes",
+      "Harbour Lane (1): Owes",
     ]);
+    // The title has the whole name: no bubble beside it.
+    expect(text.hasAttribute("data-as-name")).toBe(false);
     expect(text.querySelector("[role=img]")!.getAttribute("aria-label")).toBe("Owes");
     expect(cell(0, 0).querySelector("[data-as-status=good]")).not.toBeNull();
   });

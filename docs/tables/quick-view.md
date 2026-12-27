@@ -119,6 +119,7 @@ The word after "Open" is the label of the column. A plain click goes through [yo
 - **No such record, or not for this user:** "There is nothing to show here."
 - **No connection:** "This could not be loaded.", with the button "Try again".
 - **Closing:** Escape, the cross, a press outside, or a second press on the name. The focus goes back to the name.
+- **A name that is cut off** shows itself whole in a small bubble: under a mouse that rests, at the focus of the keyboard and at a long tap. Not while its quick view is open, nor for a column with `hover` or `name: "link"`.
 - **The row** works as before: a click beside the name selects it. A press on the name does not select or open the row.
 
 Each name is one more stop for the Tab key. For a table that many people read with the keyboard, one column with a quick view is enough.

@@ -148,8 +148,10 @@ describe.each([
     expect([text.className, text.dataset.asStatus, text.title]).toEqual([
       "as-cell-ref-text as-cell-status",
       "error",
-      "Owes",
+      "Harbour Lane (1): Owes",
     ]);
+    // The title has the whole name: no bubble beside it.
+    expect(text.hasAttribute("data-as-name")).toBe(false);
     expect(text.querySelector("[role=img]")!.getAttribute("aria-label")).toBe("Owes");
     expect(cell(0, 0).querySelector("[data-as-status=good]")).not.toBeNull();
   });
