@@ -15,6 +15,7 @@ const ADMIN_RESOURCES = [
   "cities",
   "offices",
   "payments",
+  "reviews",
   "sales",
   "tasks",
   "audit_log",
@@ -159,6 +160,7 @@ const managerRole = defineRole<DemoUserAttrs, ArbacDbScope>()
     allowTableWrite("cities"),
     allowTableWrite("offices"),
     allowTableWrite("payments"),
+    allowTableRead("reviews"),
     allowTableWrite("sales"),
     // tasks: read + write — the task actions (`@ArbacAction("update")`) too,
     // also when the task board runs them by delegation.
@@ -181,6 +183,7 @@ const viewerBuilder = defineRole<DemoUserAttrs, ArbacDbScope>()
     allowTableRead("cities"),
     allowTableRead("offices"),
     allowTableRead("payments"),
+    allowTableRead("reviews"),
     // products, customers, orders: narrow reads
     allowTableRead("products", { scope: () => ({ projection: proj(VIEWER_PRODUCTS_COLS) }) }),
     // `$groupBy: false`: no distinct-values picker (grouped reads are refused)

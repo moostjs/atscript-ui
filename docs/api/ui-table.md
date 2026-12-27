@@ -1125,6 +1125,8 @@ interface ChartShapePoint {
   start: number;
   share: number;
   isEmptyGroup?: boolean;
+  /** Neither this nor an empty one is a step of a line. */
+  isNoPeriod?: boolean;
 }
 ```
 

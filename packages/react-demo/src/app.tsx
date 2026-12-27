@@ -15,6 +15,7 @@ const shellPages: Record<string, Page> = {
   "/preset-twins": () => import("./pages/preset-twins"),
   "/own-actions": () => import("./pages/own-actions"),
   "/own-table": () => import("./pages/own-table"),
+  "/chart-order": () => import("./pages/chart-order"),
   "/sales": () => import("./pages/sales"),
   "/profile": () => import("./pages/profile"),
   "/profile/change-password": () => import("./pages/change-password"),
