@@ -125,7 +125,7 @@ test.describe("Section 67.3 — Many values", () => {
   test("Are one chip, which opens the list of them", async ({ page }) => {
     await gotoTable(page, "products");
     const { input, chips, pill } = await field(page, "SKU");
-    await pasteText(input, skus(30).join("\n"));
+    await pagesOf(page, () => pasteText(input, skus(30).join("\n")));
     await expect(chips).toContainText(["30 values"]);
     await pill.getByRole("button", { name: "30 values", exact: true }).click();
     const dialog = page.locator(".as-filter-dialog-content");
