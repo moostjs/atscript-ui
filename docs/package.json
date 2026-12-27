@@ -7,6 +7,7 @@
     "dev": "vitepress dev",
     "build": "vitepress build",
     "serve": "vitepress serve",
+    "typecheck": "asc -f dts -c pictures/atscript.config.js && vue-tsc --noEmit -p pictures",
     "examples": "node scripts/check-examples.mjs"
   },
   "devDependencies": {
@@ -39,6 +40,7 @@
     "@unocss/reset": "catalog:",
     "@vitejs/plugin-react": "^6",
     "@vitejs/plugin-vue": "catalog:",
+    "better-sqlite3": "^12.6.2",
     "markdown-it-container": "^4.0.0",
     "moost": "catalog:",
     "oxc-minify": "*",

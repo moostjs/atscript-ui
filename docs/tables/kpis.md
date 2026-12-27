@@ -4,21 +4,20 @@ description: KPI tiles above a table, for Vue and React - revenue, orders or cos
 
 # KPI Tiles
 
-Revenue is €302,290. Is that good? A bare number does not say. A KPI tile does: it shows one large number, and whether it is **better or worse** than before.
+Revenue is €72,476. Is that good? A bare number does not say. A KPI tile does: it shows one large number, and whether it is **better or worse** than before.
 
-```text
-1 Jan – 9 Oct 2026 compared with 1 Jan – 9 Oct 2025.      [ EUR | CHF | USD ]
+::: picture
+![Two tiles. Revenue: €72,476, in green +8.6% from €66,713. Shipping cost: €6,987, in yellow +2.8% from €6,795. Above them the two periods and a switch for EUR and CHF.](/pictures/kpis.webp)
 
-Revenue             EUR   │  Shipping cost       EUR   │  Sales     all currencies
-€302,290                  │  €24,180                   │  4,812
-✓ +3.2%  from €293,051    │  ⚠ +4.1%  from €23,228     │  ✓ +6.0%  from 4,540
-▁▂▂▃▂▄▅▄▅▆▅▆              │  ▂▂▃▂▃▃▄▃▄▄▅▄              │  ▁▂▃▂▃▄▄▅▄▅▆▆
-```
+This year up to today, and the same days of last year.
 
-- **The change** is green, yellow or red, with an icon and a word for screen readers.
-- **The small line** has the last twelve full months: a trend, or one lucky month? Under the pointer each month has its amount.
-- **The text above** says what is compared with what.
-- **The tiles follow the filters** of the table. With the filter "France" they compare France with France.
+1. **What is compared** with what.
+2. **The number.** It follows the filters of the table: with "France" set there, it compares France with France.
+3. **The change** is green, yellow or red, with an icon and a word for screen readers. More shipping cost [is not good](#better).
+4. **The last twelve full months:** a trend, or one lucky month? Under the pointer each month has its amount.
+5. **One currency** [at a time](#currencies).
+
+:::
 
 ## The page {#page}
 
@@ -125,6 +124,18 @@ export const SalesPage = () => (
 ## Filters, tiles, charts and table together {#whole-page}
 
 One page that answers most questions about sales: how much, better or worse, when, and where. All parts stand in one `<AsTableRoot>`, so they follow the same filters:
+
+::: picture
+![A page with two filters, the tiles Revenue and Shipping cost, a chart by month, a chart by country, and a table with the revenue of each country.](/pictures/kpis-page.webp)
+
+The page for sales.
+
+1. **The filters** work on everything below.
+2. **The chosen tile** has a blue border. A click on "Shipping cost" shows that [in the charts](#choose).
+3. **The charts.** A click on a bar [filters the page](./charts#click).
+4. **The table.** Each country opens its months.
+
+:::
 
 ::: vue
 
@@ -260,7 +271,7 @@ The page needs nothing else: its server is one [controller](/guide/server), and 
 
 Both charts show the number of the tile that the user clicks. The page holds it in `total`, and gives it to the tiles and to the charts.
 
-The tiles are buttons then, and the chosen one is marked. Without `total` they are no buttons. A click sets no filter, so it is not in the [address](./url-state).
+The tiles are buttons then. Without `total` they are no buttons. A click sets no filter, so it is not in the [address](./url-state).
 
 It works the other way too: a [click in a chart](./charts#click) filters the page, and the tiles follow. A click on March compares March.
 

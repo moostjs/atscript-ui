@@ -6,13 +6,12 @@ description: Bars, columns, lines with a trend, donuts and pies above a table, f
 
 Revenue by month and by country, above your table or on a page of its own. A click on a bar filters the whole page.
 
-```text
-Revenue by country                    [ EUR | CHF | USD ]
-DE      ████████████████████████████████      €20,880.50
-FR      ███████████████████                   €12,310.00
-NL      ███████                                €4,105.20
-Others  █████                                  €3,020.00
-```
+::: picture
+![Two charts side by side. Revenue by month: columns from January to August 2026. Revenue by country: bars from Germany, the largest, to Switzerland, each with its amount. Both have a switch for EUR and CHF.](/pictures/charts.webp)
+
+The revenue of this year, by month and by country.
+
+:::
 
 One line on the page makes one chart. The server adds up all rows that match the filters. The charts are small and plain on purpose, and need no chart library. When you want another one, such as stacked bars, [the logic works without them](./own-charts).
 
@@ -150,6 +149,13 @@ This gives two charts side by side, and one below the other on a phone:
 | `"line"`           | for the way over many periods: up, down, or the same every summer                                                                              |
 | `"donut"`, `"pie"` | for the parts of a whole, when there are few: a half comes from Germany. **Better not more than 6 slices**: with more, bars are easier to read |
 
+::: picture
+![The same revenue four times: by country as bars, by month as columns, by month as a line with a dashed trend, and by country as a donut with its legend.](/pictures/charts-types.webp)
+
+Bars, columns, a line with its [trend](#trend), and a [donut](#donut).
+
+:::
+
 ::: vue
 
 ```vue
@@ -240,7 +246,17 @@ Many servers do not group a time by month, as most OData services do not. They h
 
 :::
 
-You get columns in the order of time, names such as "November 2026", a place for each month without sales, and a line or a [trend](#trend) if you ask for it. A click filters by the text of the field.
+::: picture
+![Two charts "Revenue by month". The left one has bars with names such as 2026-04, the largest first, and then "Others". The right one says "only the last 12" beside its title, and has columns from September 2025 to August 2026 with an empty place for February.](/pictures/charts-months.webp)
+
+The same months twice.
+
+1. **Without a `period`** they are values like countries: the largest comes first, and after ten comes "Others".
+2. **With it** they stand in the order of time. February had no sales and keeps its place. There are older months, and the title says so.
+
+:::
+
+The names are those of the language, such as "November 2026". A line or a [trend](#trend) works too. A click filters by the text of the field.
 
 | `period`    | The field holds                                            |
 | ----------- | ---------------------------------------------------------- |
@@ -250,8 +266,8 @@ You get columns in the order of time, names such as "November 2026", a place for
 | `"year"`    | `2026`                                                     |
 
 - **Whole numbers work like texts.** Weeks and hours do not.
-- **The chart cannot know it by itself.** `202611` can be November 2026, or week 11 of 2026. Without a `period` such months are values like countries: the largest comes first.
-- **`limit` is how many months at most, counted from the last one.** Without it there are 60. When there are older ones, the title says so: "Revenue by month · only the last 12".
+- **The chart cannot know it by itself.** `202611` can be November 2026, or week 11 of 2026.
+- **`limit` is how many months at most, counted from the last one.** Without it there are 60.
 - A value that is no month, such as `open`, stands behind the months as it is. If no value is one, the chart shows them as values, and during development the console says so.
 
 ### Values in their own order {#sort}
@@ -526,7 +542,17 @@ export function MonthChart() {
 
 **A click on a bar, a column, a point, a slice or its row in the legend sets the filter of the field**, as if the user had set it in the filter bar. So everything on the page follows: the other charts, the numbers, the groups, the rows, the [address](./url-state) and the [saved views](./presets).
 
-- **In its own chart the other bars stay**, a little paler. A click on another bar takes that one in place of the first.
+::: picture
+![After a click on Germany: its bar is marked and the others are paler, the filter Country has the value Germany, and the chart by month has other columns.](/pictures/charts-click.webp)
+
+After a click on "Germany".
+
+1. **The chosen bar.** The others stay, a little paler. A click on another one takes that in place of the first.
+2. **The filter** is set.
+3. **The other chart** now shows Germany alone.
+
+:::
+
 - **A second click on the same bar takes the filter away.** A filter that was there before the first click comes back.
 - **Several bars** are chosen in the filter bar: "DE" and "FR" there mark both bars. A click in the chart then chooses that one alone.
 - **The name and the amount** of the bar under the pointer stand in the head of the chart, else those of the chosen one.

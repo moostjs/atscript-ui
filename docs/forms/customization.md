@@ -167,6 +167,13 @@ export function ActionButton(props: AsComponentProps) {
 
 ## Around the fields
 
+::: picture
+![A form with dashed boxes. Above the title: header, before. Below the fields: after, error, submit, footer.](/pictures/forms-places.webp)
+
+The places for your own parts.
+
+:::
+
 ::: vue
 
 `<AsForm>` has a slot for each part around the fields:

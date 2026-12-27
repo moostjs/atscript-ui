@@ -2,7 +2,7 @@
 // same file for Vue and React. The network goes away in two ways: the browser says so
 // (`context.setOffline`), or requests get no answer while it says nothing.
 
-import { expect, type Page, test } from "../fixtures";
+import { expect, type Locator, type Page, test } from "../fixtures";
 import {
   commitPillInput,
   gotoTable,
@@ -297,3 +297,72 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+/** How much more red than green there is in the colour of a text: a red one has much. */
+const redness = (text: Locator) =>
+  text.evaluate((element) => {
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.fillStyle = getComputedStyle(element).color;
+    context.fillRect(0, 0, 1, 1);
+    const [red, green] = context.getImageData(0, 0, 1, 1).data;
+    return red! - green!;
+  });
+const setDark = (page: Page, isDark: boolean) =>
+  page.evaluate((on) => document.documentElement.classList.toggle("dark", on), isDark);
+
+test("70.11 what is not available offline is no error, and not red: rows, window, groups, tiles, charts", async ({
+  page,
+  context,
+}) => {
+  const words = page.getByText("Not available offline", { exact: true });
+  const looksCalm = async (count: number) => {
+    await expect(words).toHaveCount(count);
+    await expect(page.locator(".as-table-error")).toHaveCount(0);
+    for (const isDark of [false, true]) {
+      await setDark(page, isDark);
+      for (const text of await words.all()) {
+        expect(await redness(text), `dark: ${isDark}`).toBeLessThan(20);
+        expect(await textContrast(text), `dark: ${isDark}`).toBeGreaterThan(4.5);
+      }
+    }
+    await setDark(page, false);
+    // On a page without a layer of the theme the words take the colour of what is around them.
+    const bare = await page.addStyleTag({ content: "* { --current-text: initial !important }" });
+    for (const text of await words.all()) expect(await redness(text), "bare").toBeLessThan(20);
+    await bare.evaluate((el) => (el as Element).remove());
+    await context.setOffline(false);
+    await expect(words).toHaveCount(0);
+  };
+
+  await gotoTable(page, "customers");
+  await context.setOffline(true);
+  await page.locator(".as-page-search-input").fill("zzz");
+  await expect(page.locator(".as-table-offline")).toHaveCount(1);
+  await looksCalm(1);
+
+  await gotoTable(page, "tasks-window", { apiPath: "tasks" });
+  await expect(rows(page).first()).toBeVisible();
+  await context.setOffline(true);
+  await page.locator(".as-page-search-input").fill("zzz");
+  await expect(page.locator(".as-table-offline")).toHaveCount(1);
+  await looksCalm(1);
+
+  await gotoSales(page);
+  const charts = await page.locator("figure.as-chart").count();
+  await context.setOffline(true);
+  await commitPillInput(pillByLabel(page, "Currency"), "EUR");
+  await page.keyboard.press("Escape");
+  await looksCalm(2 + charts);
+
+  // An answer that is an error stays red.
+  await gotoTable(page, "orders");
+  await page.route(API, (route) => route.fulfill({ status: 500, json: { message: "Boom" } }));
+  await refresh(page);
+  const error = page.locator(".as-table-error");
+  await expect(error).toContainText("Boom");
+  await expect(page.locator(".as-table-offline")).toHaveCount(0);
+  for (const isDark of [false, true]) {
+    await setDark(page, isDark);
+    expect(await redness(error), `dark: ${isDark}`).toBeGreaterThan(60);
+  }
+});

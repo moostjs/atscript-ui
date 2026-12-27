@@ -52,7 +52,6 @@ const NO_NUMBERS = [
   "as-export-dialog-csv",
   "as-export-dialog-csv-more",
   "as-kbd",
-  "as-no-data-text",
   "as-page-header-eyebrow",
   "as-qr-code-secret",
   "as-vh-empty-code",

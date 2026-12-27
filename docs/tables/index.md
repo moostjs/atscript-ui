@@ -8,6 +8,13 @@ description: Tables made from an annotated type and an address, for Vue and Reac
 
 **The table is logic first; the look is yours.** Columns, queries, filters, sorting, pages, selection, actions, saved views and totals live in a public state, with composables and hooks around it. `<AsTable>` is one look on top of them. Keep it, [replace one cell](./custom-cells), or [write all the markup yourself](./own-ui): the logic stays the same.
 
+::: picture
+![A table of orders with a filter bar above it. Status is filtered to Open, the largest total stands first, and two rows are selected.](/pictures/tables-index.webp)
+
+The open orders, the largest first, with two of them selected.
+
+:::
+
 ```text
  /api/orders/meta ──▶ <AsTableRoot>  ──▶ <AsTable>, <AsFilters>, parts of your own
  /api/orders/pages ─▶ holds the state     show it and change it

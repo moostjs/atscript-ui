@@ -34,7 +34,17 @@ export interface Order {
 }
 ```
 
-The form shows a section for it, closed at first. Open, it has the fields of one shape, and next to its title a button with the name of that shape. The button opens a menu with all of them. The names come from the `@meta.label` of each type.
+The form shows a section for it, closed at first. Open, it has the fields of one shape:
+
+::: picture
+![The section Payment twice. First with the button Card next to the title and its open menu, with Card and Invoice. Then with Invoice chosen and the field "VAT number".](/pictures/forms-unions.webp)
+
+1. **The button next to the title** has the name of the shape, and opens a menu with all of them.
+2. **After the choice** the fields of the other shape stand there.
+
+:::
+
+The names come from the `@meta.label` of each type.
 
 The data has the fields of the chosen shape only:
 

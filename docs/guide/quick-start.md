@@ -207,9 +207,17 @@ createRoot(document.getElementById("root")!).render(
 npm run dev
 ```
 
-Open the address it prints, `http://localhost:5173`, and press **Save**. Nothing is saved, and the form says what is missing: "When is it due?", "Add at least one line".
+Open the address it prints, `http://localhost:5173`:
 
-Pick a date, add a line and save again. The console of the browser shows the order:
+::: picture
+![The form "New order" twice. First with two messages in red, "When is it due?" and "Add at least one line". Then with a date and the line "Teapot", 2 pieces.](/pictures/quick-start.webp)
+
+1. **Press Save.** Nothing is saved, and the form says what is missing.
+2. **Pick a date, add a line** and save again.
+
+:::
+
+The console of the browser then shows the order:
 
 ```js
 { lines: [{ product: "Teapot", pieces: 2 }], due: "2027-01-15" }

@@ -129,7 +129,17 @@ Actions stand among the fields, in the order of the type, and take [columns](./g
 help: ui.action
 ```
 
-This is a centered line "Need help? Write to us", and the last three words are the button.
+::: picture
+![The form of an order. Below the input Voucher, at the right, stands the link "Check the voucher". Then "Save for later" and "Discard" side by side, the button "Place the order", and in the middle below it "Need help? Write to us".](/pictures/forms-actions.webp)
+
+Four places for a button.
+
+1. **[At an input](#at-an-input).**
+2. **Among the fields**, two in one row with `colSpan 'half'`.
+3. **The submit button.**
+4. **Below it**, with `pushDown`. The text "Need help?" is no part of the button.
+
+:::
 
 ### Text and alignment {#alt-action-text-and-alignment}
 

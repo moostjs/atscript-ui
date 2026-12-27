@@ -12,7 +12,7 @@ import {
 } from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsTableHeaderCellProps } from "../types";
-import { LoadError } from "./load-error";
+import { LoadError, loadErrorClass } from "./load-error";
 
 export interface FilterDropdownProps {
   column: ColumnDef;
@@ -103,7 +103,7 @@ export function FilterDropdown({ column, field, list }: FilterDropdownProps) {
               </tbody>
             </table>
             {queryError && (
-              <div className="as-table-error">
+              <div className={loadErrorClass(queryError)}>
                 <LoadError error={queryError} />
               </div>
             )}
