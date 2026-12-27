@@ -2170,6 +2170,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         searchTerm: searchTerm.value,
         ignoreSorters: ignoreSortersWhenSearched.value,
         grouping: grouping.value ?? undefined,
+        charts: charts.value,
       },
       {
         defaultItemsPerPage: urlDefaultItemsPerPage,
@@ -2234,6 +2235,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     residual: FilterExpr[];
     sorters: SortControl[];
     grouping: TableGrouping | null;
+    charts: TableCharts;
   } | null = null;
   function captureUrlBaseline(): void {
     if (urlBaseline) return;
@@ -2247,6 +2249,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       residual: residualFilters.value.filter(urlOwnsResidual),
       sorters: sorters.value.filter((s) => gateOwns(sortersGate, s.field)).map(cloneSorter),
       grouping: grouping.value,
+      charts: charts.value,
     };
   }
 
@@ -2397,6 +2400,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     }
 
     if (urlGrouping) grouping.value = urlGrouping.snapshot.grouping as TableGrouping;
+    // One that a complete URL does not name is as at its start. Whether a chart offers what the URL
+    // says is for the chart, which may not be on the page yet.
+    if (urlQuerySync?.charts !== false) charts.value = { ...base?.charts, ...parsed.charts };
 
     const searchWasActive = !!searchTerm.value;
     if (urlQuerySync?.search !== false) {
@@ -2606,6 +2612,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       () => pagination.value,
       () => ignoreSortersWhenSearched.value,
       () => grouping.value,
+      () => charts.value,
     ],
     () => emitUrlIfChanged(),
   );
