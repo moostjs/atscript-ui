@@ -7,7 +7,7 @@ import {
   useAsTextInput,
 } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
-import { keepTabInDialog } from "@atscript/ui-core/form";
+import { isQuietFocus, keepTabInDialog } from "@atscript/ui-core/form";
 import { columnFilterKind, isTemporalKind } from "@atscript/ui-table";
 import {
   useAsDragScroll,
@@ -209,7 +209,7 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
         }}
         onPaste={onPaste}
         onFocus={() => {
-          openPicker();
+          if (!isQuietFocus()) openPicker();
           scrollToEnd();
         }}
       />
