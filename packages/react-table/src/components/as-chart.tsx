@@ -186,9 +186,8 @@ const Head = ({ id, trendId, shown, hasValue, renderTools, chart }: HeadProps) =
   );
 };
 
-/** One line of text, which wraps as one. */
 const TitleWithNote = ({ title, note }: { title: string; note: string }) => (
-  <span>
+  <span className="as-chart-title-noted">
     {`${title} `}
     <span className="as-chart-title-note">
       <span aria-hidden="true">· </span>

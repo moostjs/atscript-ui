@@ -106,18 +106,30 @@ test("68.4 stars in their own order, days in the order of time", async ({ page }
   await expect(chart(page, "day").locator(".as-chart-title-note")).toHaveText(/only the last 31$/u);
 });
 
+/** Whether the dot before the words can be seen: past the edge it is cut off. */
+const hasDot = (page: Page) =>
+  chart(page, "month")
+    .locator(".as-chart-title-note > [aria-hidden]")
+    .evaluate((dot) => {
+      const line = dot.closest(".as-chart-title-noted")!;
+      const isInside = dot.getBoundingClientRect().right > line.getBoundingClientRect().left + 1;
+      return isInside || getComputedStyle(line).overflowX !== "clip";
+    });
+
 test("68.5 on a phone nothing goes past the edge, and the title wraps", async ({ page }) => {
-  await page.setViewportSize(MOBILE_VIEWPORT);
   await open(page);
+  expect(await hasDot(page)).toBe(true);
+  await page.setViewportSize(MOBILE_VIEWPORT);
   const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(width).toBeLessThanOrEqual(0);
   const month = chart(page, "month");
   const [figure, title] = await Promise.all([
     month.boundingBox(),
-    month.locator(".as-chart-title > span").boundingBox(),
+    month.locator(".as-chart-title-noted").boundingBox(),
   ]);
   expect(title!.x + title!.width).toBeLessThanOrEqual(figure!.x + figure!.width);
-  // The words stay together.
+  // Below the title, together and without the dot.
+  expect(await hasDot(page)).toBe(false);
   const lines = await month
     .locator(".as-chart-title-note")
     .evaluate(
