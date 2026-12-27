@@ -17,6 +17,8 @@ export type UseTableTotalsReturn = Omit<TableTotals, "start">;
  *
  * - `numbers` — without `by`: each total with its label and a line per currency.
  * - `rows` — with `by`: a row per group; the raw value of a total is `cells[i].lines[j].entry`.
+ * - `searchNote` — `"says"` while the rows are searched and the server has no totals for that: say so
+ *   here, with a button for `clearSearch()`. `"quiet"`: another part of the page does.
  */
 export function useTableTotals(
   options?: MaybeRefOrGetter<TableTotalsOptions>,

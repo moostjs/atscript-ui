@@ -45,6 +45,7 @@ it("nothing is asked for while a text is searched, and one part says why", async
   await nextTick();
   // At once, and at the same time.
   expect(notes()).toEqual(["says", "quiet", "quiet"]);
+  expect(totals.searchNote.value).toBe("quiet");
   state.grouped.settle();
   await settle();
   kpis.refresh();
@@ -91,6 +92,46 @@ it("the first one on the page says it; key figures take it over, and give it bac
   stopFirst();
   expect(notes()).toEqual(["quiet", "says", "quiet"]);
   expect(sent).toEqual([]);
+});
+
+// WHY: markup of an app that does not know the note would take it from the chart below, and nobody said it.
+it("own totals say it only where no other part of the page does", async () => {
+  const { state, load, sent } = await startSales(sales, { def, grouping });
+  const secret = { fn: "sum" as const, field: "secret" };
+  // Nothing to total for this user, and nothing to group by.
+  const hidden = createTableTotals(state, () => ({ totals: [secret] }));
+  const list = createTableTotals(state, () => ({ by: "secret" }));
+  const [first, second, chart] = [
+    createTableTotals(state),
+    createTableTotals(state),
+    chartOf(state),
+  ];
+  for (const part of [hidden, list]) part.start();
+  const stopFirst = first.start();
+  second.start();
+  await load();
+  const notes = () => [first, second, chart].map((part) => part.searchNote.value);
+  expect(notes()).toEqual([undefined, undefined, undefined]);
+  const before = first.numbers.value;
+  expect(before[0]!.lines[0]!.text).toMatch(/\d/);
+
+  state.searchTerm.value = "tea";
+  await settle();
+  sent.length = 0;
+  expect(notes()).toEqual(["says", "quiet", "quiet"]);
+  const stopChart = chart.start();
+  expect(notes()).toEqual(["quiet", "quiet", "says"]);
+  stopChart();
+  stopFirst();
+  expect(notes()).toEqual(["quiet", "says", "quiet"]);
+  first.start();
+  expect(notes()).toEqual(["quiet", "says", "quiet"]);
+  expect(sent).toEqual([]);
+
+  second.clearSearch();
+  await settle();
+  expect([state.searchTerm.value, notes()]).toEqual(["", [undefined, undefined, undefined]]);
+  expect(first.numbers.value).toEqual(before);
 });
 
 it("a server that says nothing of it is asked, with the text", async () => {

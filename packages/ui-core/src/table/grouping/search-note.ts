@@ -21,9 +21,15 @@ export interface SearchNotePart {
   clearSearch: () => void;
 }
 
+/**
+ * Who says it, whatever starts first: key figures stand above the charts and the table, also when they
+ * come later; own markup for totals may not know the note, so it is asked last.
+ */
+export type SearchNotePlace = "head" | "body" | "own";
+const PLACES: readonly SearchNotePlace[] = ["head", "body", "own"];
+
 interface Part {
-  /** It stands above the others, also when it comes later. */
-  isHead: boolean;
+  place: SearchNotePlace;
   /** It has something on the page. */
   isShown: () => boolean;
 }
@@ -36,20 +42,20 @@ function partsOf(state: ReactiveTableState): ShallowRef<readonly Part[]> {
   return own;
 }
 
-/** Of all parts of a table that are started, the first one says it: key figures, then in their order. */
+/** Of all parts of a table that are started one says it: by their place, then in their order. */
 export function createSearchNote(
   state: ReactiveTableState,
   isShown: () => boolean,
-  isHead = false,
+  place: SearchNotePlace = "body",
 ): SearchNotePart & Unit {
   const all = partsOf(state);
-  const mine: Part = { isHead, isShown };
+  const mine: Part = { place, isShown };
   return {
     searchNote: computed(() => {
       if (!state.grouped.hasNoTotals.value) return undefined;
       const shown = all.value.filter((part) => part.isShown());
-      const first = shown.find((part) => part.isHead) ?? shown[0];
-      return first === mine ? "says" : "quiet";
+      const place = PLACES.find((one) => shown.some((part) => part.place === one));
+      return shown.find((part) => part.place === place) === mine ? "says" : "quiet";
     }),
     clearSearch() {
       state.searchTerm.value = "";

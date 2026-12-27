@@ -72,6 +72,30 @@ describe("useTableTotals", () => {
     ]);
   });
 
+  it("says that there are no totals while a text is searched, and takes the text away", async () => {
+    const api = await salesServer();
+    const meta = await api.meta();
+    api.meta.mockResolvedValue({ ...meta, aggregateSearch: false });
+    function Part() {
+      const { numbers: all, searchNote, clearSearch } = useTableTotals({ totals: [COUNT] });
+      return (
+        <>
+          <p>{all[0]?.lines[0]?.text}</p>
+          {searchNote === "says" && <button onClick={clearSearch}>Clear</button>}
+        </>
+      );
+    }
+    const { container, table } = await page(api, <Part />);
+    const clear = () => container.querySelector("button");
+    expect([numbers(container), clear()]).toEqual([["24"], null]);
+    table.set({ searchTerm: "tea" });
+    await typed();
+    expect(numbers(container)).toEqual(["–"]);
+    await click(clear()!);
+    await typed();
+    expect([table.getState().searchTerm, numbers(container), clear()]).toEqual(["", ["24"], null]);
+  });
+
   const seen: TotalsRow[][] = [];
   function Bars({ limit }: { limit?: number }) {
     const { rows, more } = useTableTotals({

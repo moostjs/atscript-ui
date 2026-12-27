@@ -159,6 +159,30 @@ describe("useTableTotals", () => {
     expect(wrapper.get("b").text()).toBe("120");
   });
 
+  it("says that there are no totals while a text is searched, and takes the text away", async () => {
+    const read = sales.meta.getMockImplementation()!;
+    sales.meta.mockImplementation(async () => ({ ...(await read()), aggregateSearch: false }));
+    const Part = defineComponent({
+      setup() {
+        const { numbers, searchNote, clearSearch } = useTableTotals({ totals: [COUNT] });
+        return () => [
+          h("b", numbers.value[0]?.lines[0]?.text),
+          searchNote.value === "says" && h("button", { onClick: clearSearch }, "Clear"),
+        ];
+      },
+    });
+    const { state, wrapper } = mountSales(sales, { grouping: {} }, () => h(Part));
+    await settle();
+    expect([wrapper.get("b").text(), wrapper.find("button").exists()]).toEqual(["120", false]);
+    state.searchTerm.value = "tea";
+    await settle();
+    expect(wrapper.get("b").text()).toBe("–");
+    await wrapper.get("button").trigger("click");
+    await settle();
+    expect([state.searchTerm.value, wrapper.get("b").text()]).toEqual(["", "120"]);
+    expect(wrapper.find("button").exists()).toBe(false);
+  });
+
   it("without a table around it throws the usual error", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     for (const use of [useTableTotals, useTableGroups]) {

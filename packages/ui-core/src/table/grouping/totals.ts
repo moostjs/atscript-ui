@@ -17,11 +17,13 @@ import {
   type ShallowRef,
   type Unit,
 } from "../../reactivity";
+import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
 import { filterOn } from "./choices";
 import { createLoader, createLoads, type Asked, type Loader } from "./loader";
 import { requestShareOf, type RequestShare } from "./request-share";
 import { pageSizeOf, type Round } from "./rounds";
+import { createSearchNote, type SearchNotePart } from "./search-note";
 import { createGroupingTexts, type TotalCell, type TotalInfo, type TotalLine } from "./texts";
 
 /** What a place on the page shows of a table with totals: without `by` the totals of all its rows. */
@@ -73,7 +75,7 @@ export interface TotalNumber extends TotalInfo {
 }
 
 /** The totals of one place: one query, sent while started. */
-export interface TableTotals extends Unit {
+export interface TableTotals extends Unit, SearchNotePart {
   /** Without `by`: the totals with their numbers, for `AsNumbers`. */
   numbers: ComputedRef<TotalNumber[]>;
   totals: ComputedRef<TotalInfo[]>;
@@ -92,7 +94,7 @@ export interface TableTotals extends Unit {
 
 /** {@link TableTotals} without the rounds that tell it when to load. */
 export interface TotalsPart extends Pick<Loader<TotalsPage>, "run" | "drop" | "isComing"> {
-  view: Omit<TableTotals, "refresh" | "start">;
+  view: Omit<TableTotals, "refresh" | "start" | keyof SearchNotePart>;
   /** Names what is asked; empty: nothing. */
   key: () => string;
   /**
@@ -130,7 +132,16 @@ export function createTableTotals(
       also: key,
     },
   );
-  return { ...view, ...loads };
+  // Nothing to total for this user: nothing on the page.
+  const note = createSearchNote(state, () => key() !== "", "own");
+  const { searchNote, clearSearch, ...search } = note;
+  return {
+    ...view,
+    searchNote,
+    clearSearch,
+    refresh: loads.refresh,
+    start: () => startUnits([search, loads]),
+  };
 }
 
 /** `onLanded`: a request has ended, with numbers or without. */

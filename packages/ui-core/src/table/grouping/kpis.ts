@@ -242,7 +242,7 @@ export interface TableKpis extends Unit, SearchNotePart {
   switches: ComputedRef<KpiSwitch[]>;
   /**
    * The tiles have a line, or a place for it. `false` where the server has no groups by month, or
-   * the date is no timestamp: it never comes then.
+   * the date is one as text: it never comes then.
    */
   hasLines: ComputedRef<boolean>;
   /**
@@ -959,8 +959,7 @@ export function createTableKpis(
     () => !!state.tableDef.value && !!state.grouping.value && !asked.value,
   );
   // They stand above the charts and the table, also when they are loaded later.
-  const isHead = true;
-  const note = createSearchNote(state, () => !hasNothing.value, isHead);
+  const note = createSearchNote(state, () => !hasNothing.value, "head");
   const { searchNote, clearSearch, ...search } = note;
 
   const loading = nowPart.loading;

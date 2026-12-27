@@ -46,6 +46,13 @@ export interface UseTableTotalsReturn {
   error: Error | null;
   /** There are groups behind the last one. */
   more: boolean;
+  /**
+   * The rows are searched, and the server has no totals for that. `"says"`: say so here, and offer
+   * `clearSearch`; `"quiet"`: another part of the page does, such as the tiles or a chart.
+   */
+  searchNote: SearchNote | undefined;
+  /** Takes the search text away, and leaves the filters. */
+  clearSearch: () => void;
   refresh: () => void;
 }
 

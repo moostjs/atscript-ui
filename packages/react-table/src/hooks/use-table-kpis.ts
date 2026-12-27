@@ -31,7 +31,7 @@ export interface UseTableKpisReturn {
   period: KpiPeriod | undefined;
   /** One per field with more than one currency or unit: as a rule one or none. */
   switches: KpiSwitch[];
-  /** The tiles have a line, or a place for it. `false`: the server has no groups by month. */
+  /** The tiles have a line, or a place for it. `false`: the server has no groups by month, or the date is one as text. */
   hasLines: boolean;
   /**
    * The line above the tiles has something to say, or may have: `period` or `switches`. `false` as
