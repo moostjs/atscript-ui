@@ -27,7 +27,7 @@ const noMatchText = computed(() =>
     <slot name="error" :error="queryError" :retry="onRetry">
       <div class="as-vh-empty">
         <template v-if="isOfflineError(queryError)">
-          <span class="as-vh-empty-icon i-as-offline" aria-hidden="true" />
+          <span class="as-vh-offline-icon i-as-offline" aria-hidden="true" />
           <p class="as-vh-empty-title">{{ queryError.message }}</p>
         </template>
         <template v-else>

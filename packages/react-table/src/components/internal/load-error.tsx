@@ -9,7 +9,7 @@ export function LoadError({ error, children }: { error: Error; children?: ReactN
     <div className="as-vh-empty">
       {isOfflineError(error) ? (
         <>
-          <span className="as-vh-empty-icon i-as-offline" aria-hidden="true" />
+          <span className="as-vh-offline-icon i-as-offline" aria-hidden="true" />
           <p className="as-vh-empty-title">{error.message}</p>
         </>
       ) : (
