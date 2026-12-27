@@ -50,6 +50,15 @@ export const Orders = () => (
 The [name of your app](/tables/presets#turn-them-on), the menu, the dialog and all other options of `preset` are as with an
 endpoint. Other tabs follow a change at once. Nobody can share a view, so nothing about sharing is shown.
 
+::: picture
+![The button "Large orders" and its open menu: under System the views "All orders" and "Open", under My presets "Due first" and "Large orders", which is chosen, then "Save as…" and "Manage presets…".](/pictures/tables-views-browser.webp)
+
+1. **[Views of your app](/tables/presets#what-a-system-preset-owns)**, if you give any.
+2. **Views of the user**, from this browser. There is no group with the views of others.
+3. **A new view.** It asks for a name and what the view should hold, and not whether others may see it.
+
+:::
+
 ::: warning The views are on this device only
 The user does not find them on another device or in another browser, and whoever deletes the data of the browser deletes
 them too. **Safari deletes them after 7 days of use without a visit to your app**

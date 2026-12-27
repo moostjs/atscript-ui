@@ -299,19 +299,14 @@ Stars, price classes or fiscal periods have an order of their own. `sort="group"
 
 "Revenue by month" answers one question. **Name the fields, and the user asks the next one in the same chart:** the title becomes a button with a small menu.
 
-```text
-Revenue by month ⌄
-┌──────────────────────┐
-│ BY                   │
-│ ✓ Sold at  Month     │
-│   Country            │
-│   Channel            │
-│ ──────────────────── │
-│ SHOWS                │
-│ ✓ Revenue            │
-│   Quantity           │
-└──────────────────────┘
-```
+::: picture
+![The chart "Revenue by month" with the open menu of its title. Under By stand "Sold at Month", which is chosen, Country and Channel, under Shows stand Revenue, which is chosen, and Parcels.](/pictures/charts-choices.webp)
+
+1. **The title** says what the chart shows now, and opens the menu.
+2. **By** has the fields of `byChoices`, a timestamp with its period.
+3. **Shows** has the totals of `totalChoices`.
+
+:::
 
 ::: vue
 
@@ -325,7 +320,7 @@ const byChoices: ChartByChoice[] = [
   "country",
   { by: "channel", type: "donut" },
 ];
-const totalChoices = ["revenue", "quantity"];
+const totalChoices = ["revenue", "parcels"];
 </script>
 
 <template>
@@ -346,7 +341,7 @@ const BY: ChartByChoice[] = [
   "country",
   { by: "channel", type: "donut" },
 ];
-const TOTALS = ["revenue", "quantity"];
+const TOTALS = ["revenue", "parcels"];
 
 export const MainChart = () => <AsChart name="main" byChoices={BY} totalChoices={TOTALS} />;
 ```

@@ -138,12 +138,12 @@ On a [table with totals](/tables/totals) a link can say the groups as well:
 
 A link can say what a [chart with a `name`](/tables/charts#name) shows. For a chart with the name `main`:
 
-| Key                            | Shows                                                     |
-| ------------------------------ | --------------------------------------------------------- |
-| `$chart.main=country`          | another field                                             |
-| `$chart.main=soldAt:quarter`   | another period                                            |
-| `$chart.main=country/quantity` | another field and another total: here the sum of this one |
-| `$chart.main=/avg(price)`      | another total alone, with its function                    |
+| Key                           | Shows                                                     |
+| ----------------------------- | --------------------------------------------------------- |
+| `$chart.main=country`         | another field                                             |
+| `$chart.main=soldAt:quarter`  | another period                                            |
+| `$chart.main=country/parcels` | another field and another total: here the sum of this one |
+| `$chart.main=/avg(price)`     | another total alone, with its function                    |
 
 The chart takes only what its `byChoices` and `totalChoices` offer to this user, and shows its start for the rest. In a link with the marker, a chart that is not named shows its start too.
 

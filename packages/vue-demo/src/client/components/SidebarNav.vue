@@ -6,6 +6,7 @@ import { useAppPrefs } from "@atscript/vue-table";
 import { clientFactory } from "../api/client-factory";
 import { useMe } from "../api/use-me";
 import { filterNavByPermissions } from "../domain/nav-filter";
+import { DEMO_PAGES } from "../domain/pages";
 import { DEMO_TABLES } from "../domain/tables";
 
 const router = useRouter();
@@ -45,7 +46,9 @@ async function onLogout() {
 </script>
 
 <template>
-  <nav class="max-sm:hidden flex flex-col gap-[0.2em] p-$s w-[16em] layer-0 border-r-1 shrink-0">
+  <nav
+    class="max-sm:hidden overflow-y-auto flex flex-col gap-[0.2em] p-$s w-[16em] layer-0 border-r-1 shrink-0"
+  >
     <RouterLink to="/" class="nav-brand">
       <img src="/logo.svg" alt="" class="w-[1.5em] h-[1.5em]" />
       <span class="font-700 tracking-[-0.01em]">AtShop</span>
@@ -54,6 +57,16 @@ async function onLogout() {
     <RouterLink to="/" class="nav-link" active-class="nav-link-active">
       <span class="i-ph:house" aria-hidden="true" />
       <span>Dashboard</span>
+    </RouterLink>
+    <RouterLink
+      v-for="{ path, label, icon } in DEMO_PAGES"
+      :key="path"
+      :to="path"
+      class="nav-link"
+      active-class="nav-link-active"
+    >
+      <span :class="icon" aria-hidden="true" />
+      <span>{{ label }}</span>
     </RouterLink>
     <div class="nav-section">Tables</div>
     <RouterLink

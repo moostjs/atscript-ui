@@ -241,7 +241,7 @@ const aspects = ["columns", "filters", "filterOps", "sorters", "itemsPerPage"];
 
 On a table with totals, a view of your app can choose the groups: `content: { grouping: { by: ["channel"] } }`. Name the `totals` too, or it shows all that the type has. A view that names no `grouping` brings back the one your page starts with.
 
-A view of your app can choose for a chart as well: `content: { charts: { main: { by: "country" } } }`, with a `total` as `"sum(quantity)"`. `charts` needs [`@atscript/moost-ui-presets`](/tables/server-presets) in the same version as the table. [Views in the browser](/tables/browser-presets) and in a store of your own have it at once. A server that does not know `charts` gets views without them, and the choice is in the [address](/tables/url-state) alone.
+A view of your app can choose for a chart as well: `content: { charts: { main: { by: "country" } } }`, with a `total` as `"sum(parcels)"`. `charts` needs [`@atscript/moost-ui-presets`](/tables/server-presets) in the same version as the table. [Views in the browser](/tables/browser-presets) and in a store of your own have it at once. A server that does not know `charts` gets views without them, and the choice is in the [address](/tables/url-state) alone.
 
 The search text, the page, the selection and [conditions no field can hold](/tables/custom-conditions) are never part of
 a view. How views behave in detail is in [How Saved Views Behave](/tables/preset-rules).
