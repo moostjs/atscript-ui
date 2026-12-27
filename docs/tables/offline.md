@@ -18,7 +18,7 @@ When the network drops, a table keeps what it shows and says from when it is. Yo
 | A [workflow](/workflows/) or an [action with a form](./actions#input-forms) is sent | the form stays open with what was typed, and says that the server did not answer                            |
 | The network is back                                                                 | all parts of the page load again by themselves, without a sign of loading where something is shown          |
 
-Nothing is stored on the device. A page that is opened without a network has nothing to show yet.
+Nothing is stored on the device: a table that was not loaded yet has no rows without a network. For the app itself to open then, make it [installable with Moost](https://moost.org/webapp/pwa).
 
 ## Your own components {#network-status}
 
