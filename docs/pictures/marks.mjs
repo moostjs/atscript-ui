@@ -12,12 +12,11 @@ const AROUND = 4;
 export const SHADOW = 14;
 
 /** The room at each side: for a line of numbers, or a small one. */
-export function marginsOf(marks, form) {
+export function marginsOf(marks, form, free = form === "wide" ? 20 : 8) {
   const { r, gap, edge } = SIZES[form];
   const isNumbered = (name) =>
     marks.some((mark) => mark.from === name && mark.distance === undefined && !mark.inside);
   const side = (name, free) => (isNumbered(name) ? edge + 2 * r + gap : free);
-  const free = form === "wide" ? 20 : 8;
   return {
     left: side("left", free),
     right: side("right", free),

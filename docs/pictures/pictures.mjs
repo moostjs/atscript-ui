@@ -15,6 +15,7 @@
 // - `steps`: the same fields two or three times, each with its number, in `columns` on a wide screen. They go on
 //   in the same page; one with `props` begins anew
 // - `height` of the window, where a dialog goes by it
+// - `margin`: px at a side without numbers
 // - `phone`: what is different on a phone. With `desktop` the narrow picture has the buttons of a wide window,
 //   where the legend names them
 import { filters } from "./lists/filters.mjs";

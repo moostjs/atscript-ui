@@ -32,6 +32,13 @@ async function openGermany(tab) {
 /** The line below the rows of a group. */
 const allRows = css(".as-analytical-table-note-btn");
 
+/** The number at the end of the first column, where no margin is left for it. */
+const inGroups = (name) => ({
+  from: "right",
+  inside: first("th.as-analytical-table-group"),
+  ...(name && { at: (tab) => group(`Germany / ${name}`)(tab), text: true }),
+});
+
 export const totals = {
   "totals-table": {
     page: "sales",
@@ -178,19 +185,25 @@ export const totals = {
     },
     crop: table,
     marks: [
-      { at: toggle("Germany / Web shop"), from: "left", arrow: true },
-      { at: first(".as-group-row-facts"), text: true, from: "left" },
-      { at: allRows, text: true, from: "left" },
+      { at: toggle("Germany / Web shop"), from: "left", arrow: true, phone: inGroups("Web shop") },
+      {
+        at: first(".as-group-row-facts"),
+        text: true,
+        from: "left",
+        phone: { ...inGroups(), at: first(".as-group-row-fact") },
+      },
+      { at: allRows, text: true, from: "left", phone: inGroups() },
     ],
     phone: {
+      // On a phone of 390 px the table is 352 px wide: a little more than the picture.
+      margin: 2,
       props: {
         by: ["country", "channel"],
         totals: [{ fn: "sum", field: "revenue" }],
         columns: ["id", "soldAt", "revenue"],
         groupRows: "inside",
         currency: "EUR",
-        // The first column is as wide as on a real phone, the picture less.
-        zoom: 0.84,
+        zoom: 0.96,
       },
     },
   },

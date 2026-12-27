@@ -178,7 +178,11 @@ async function take(name, form, mode) {
   const steps = picture.steps ?? [picture];
   const columns = isPhone ? 1 : (picture.columns ?? 1);
   // A step has its number at the left.
-  const margins = marginsOf(picture.steps ? [{ from: "left" }] : (picture.marks ?? []), form.key);
+  const margins = marginsOf(
+    picture.steps ? [{ from: "left" }] : (picture.marks ?? []),
+    form.key,
+    picture.margin,
+  );
   const width = Math.floor(form.width / columns) - margins.left - margins.right;
   // The components take their form for a desktop or for a phone by the width of the window.
   const least = isPhone && !picture.desktop ? 0 : 640;
@@ -392,7 +396,9 @@ async function boxOf(target, text) {
   const box = text
     ? await target.evaluate((element) => {
         const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const isText = () => texts.currentNode.nodeType === 3 && texts.currentNode.data.trim();
+        // What only a screen reader reads is not to be seen.
+        const isText = () =>
+          texts.currentNode.data.trim() && !texts.currentNode.parentElement.closest(".as-sr-only");
         const range = document.createRange();
         range.setStart(element, element.childNodes.length);
         let isFirst = true;
