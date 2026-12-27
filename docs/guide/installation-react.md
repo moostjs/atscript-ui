@@ -45,9 +45,9 @@ A server for tables, forms and workflows needs these versions, and `npm install`
 | [Atscript DB](https://db.atscript.dev/guide/setup): `@atscript/db`, `@atscript/db-*`, `@atscript/moost-db` | 0.1.263 or newer |
 | [Moost](https://moost.org/webapp/): `moost`, `@moostjs/*`                                                  | 0.7.45 or newer  |
 | [Wooks](https://wooks.moost.org/webapp/): `@wooksjs/*`                                                     | 0.8.35 or newer  |
-| [Aooth](https://aooth.moost.org/guide/what), if you use it: `@aooth/*`                                     | 0.2.96 or newer  |
+| [Aooth](https://aooth.moost.org/guide/what), if you use it: `@aooth/*`                                     | 0.2.97 or newer  |
 
-**With Aooth, raise all of them together:** Aooth 0.2.96 comes with the versions above.
+**With Aooth, raise all of them together:** Aooth 0.2.97 comes with the versions above.
 
 ## The `.as` compiler {#the-as-compiler}
 

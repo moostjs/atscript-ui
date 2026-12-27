@@ -188,3 +188,36 @@ test("80.4 two users in one browser never see the rows of each other", async ({ 
   await context.close();
   await asAdmin.context.close();
 });
+
+// The task board has a plain controller, which names the user itself; those of the others have rights.
+for (const [name, slug] of [
+  ["a plain controller", "task-board"],
+  ["a controller with rights", "customers"],
+] as const) {
+  test(`80.5 ${name}: the server alone keeps two users apart, also when the app takes the second for the first`, async ({
+    browser,
+  }) => {
+    const { context, page } = await open(browser, "admin");
+    const viewer = await open(browser, "viewer");
+    const cookies = await viewer.context.cookies();
+    await viewer.context.close();
+    await gotoTable(page, "orders");
+    await gotoTable(page, slug);
+    await kept(page, "orders", "pages?");
+    await kept(page, slug, "pages?");
+
+    const me: unknown = await (await page.request.get("/api/me")).json();
+    await context.route("**/api/me", (route) => route.fulfill({ json: me }));
+    await context.clearCookies();
+    await context.addCookies(cookies);
+    await gotoTable(page, slug);
+    await expect
+      .poll(async () => (await onDevice(page)).filter((key) => key.includes("/orders ")))
+      .toEqual([]);
+    await context.unroute("**/api/me");
+    await cut(context);
+    await page.goto("/orders");
+    await expect(missing(page)).toBeVisible();
+    await context.close();
+  });
+}

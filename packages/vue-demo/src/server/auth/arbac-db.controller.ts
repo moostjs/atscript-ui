@@ -4,7 +4,6 @@ import type { ArbacDbScope } from "@aooth/arbac-moost";
 import { AsArbacDbController, useArbac } from "@aooth/arbac-moost";
 import { Inherit } from "moost";
 import type { TMetaResponse } from "@atscript/db";
-import { useSession } from "./use-session";
 
 /**
  * Narrow `meta.fields` by the union of the per-request scope projections.
@@ -26,12 +25,6 @@ export function narrowMetaFields(meta: TMetaResponse, scopes: ArbacDbScope[]): T
   return { ...meta, fields };
 }
 
-/** For a browser that keeps rows (`client/api/offline.ts`): whose they are. */
-export function ownerOfRows(): string | undefined {
-  const session = useSession();
-  return session ? `${session.userId}:${session.roleName}` : undefined;
-}
-
 /** Per-request scopes as cached by the `ArbacAuthorize` interceptor. */
 export function requestScopes(): ArbacDbScope[] {
   return useArbac().getScopes<ArbacDbScope>() ?? [];
@@ -48,10 +41,6 @@ export function requestScopes(): ArbacDbScope[] {
 export class DemoArbacDbController<
   T extends TAtscriptAnnotatedType = TAtscriptAnnotatedType,
 > extends AsArbacDbController<T> {
-  protected override offlineOwner() {
-    return ownerOfRows();
-  }
-
   protected override async applyMetaOverlay(meta: TMetaResponse): Promise<TMetaResponse> {
     return narrowMetaFields(await super.applyMetaOverlay(meta), requestScopes());
   }

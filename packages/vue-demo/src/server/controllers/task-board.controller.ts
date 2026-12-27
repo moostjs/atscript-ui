@@ -4,6 +4,7 @@ import { Authenticate } from "@moostjs/event-http";
 import { taskBoardView } from "../db";
 import type { TaskBoardView } from "../schemas/task-board.as";
 import { SessionGuard } from "../auth/session.guard";
+import { useSession } from "../auth/use-session";
 import { TasksController } from "./tasks.controller";
 
 /**
@@ -27,6 +28,15 @@ import { TasksController } from "./tasks.controller";
 @ViewController(taskBoardView, "db/tables/task-board")
 @DbActionsFrom(() => TasksController)
 export class TaskBoardController extends AsDbReadableController<typeof TaskBoardView> {
+  /**
+   * For a browser that keeps rows (`client/api/offline.ts`): whose they are. The controllers with
+   * ARBAC say it by themselves, with the id of `DemoArbacUserProvider`.
+   */
+  protected override offlineOwner() {
+    const session = useSession();
+    return session ? String(session.userId) : undefined;
+  }
+
   protected computeHost(rows: Partial<TaskBoardView>[], ctx: TDbComputeHostContext<TaskBoardView>) {
     if (!ctx.fields.has("progress")) return;
     for (const row of rows) {
