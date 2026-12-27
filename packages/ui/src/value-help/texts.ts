@@ -81,6 +81,8 @@ let labelErrors = new Map<string, unknown>();
 const lookupErrors = new WeakMap<Promise<void>, { error: unknown }>();
 /** The sources texts were read through: their `/meta` failing fails their binding's label. */
 const watched = new WeakSet<ValueHelpSource>();
+/** Those that wait to ask again after a failed lookup. */
+const waiting = new Set<Texts>();
 const listeners = new Set<(binding?: string) => void>();
 
 /** What a binding's label depends on: its dictionary and key, its own label, its host scope. */
@@ -290,19 +292,39 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
   // A view that never reads again (a static table) still gets the texts: once it may
   // ask again, the binding's views read again. Lookups run in the browser only.
   if (failed) {
+    waiting.add(texts);
     texts.retry ??= setTimeout(() => {
-      texts.retry = undefined;
+      endWait(texts);
       notify(texts.binding);
     }, RETRY_MS);
   } else if (texts.retry !== undefined) {
     // It answers again, asked by one that did not wait: the others need not either.
-    clearTimeout(texts.retry);
-    texts.retry = undefined;
+    endWait(texts);
     notifyViews = true;
   }
   trim(slots);
   batch.settle();
   if (notifyViews) notify(texts.binding);
+}
+
+function endWait(texts: Texts): void {
+  clearTimeout(texts.retry);
+  texts.retry = undefined;
+  waiting.delete(texts);
+}
+
+/**
+ * The server can be reached again: what failed is asked for now, not after a while, and a dictionary
+ * whose `/meta` could not be read once more. Without a failure it does nothing.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function retryValueHelpTexts(): void {
+  if (waiting.size === 0 && labelErrors.size === 0) return;
+  for (const texts of waiting) endWait(texts);
+  for (const id of labelErrors.keys()) labels.delete(id);
+  labelErrors.clear();
+  notify();
 }
 
 /**
@@ -478,6 +500,7 @@ export function staleValueHelpTexts(client?: ClientLike): void {
  */
 export function resetValueHelpTexts(): void {
   dropClientStores();
+  waiting.clear();
   labels = new Map();
   labelErrors = new Map();
   notify();

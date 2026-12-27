@@ -1,4 +1,4 @@
-import { forgetOfflineMeta } from "@atscript/ui";
+import { forgetOfflineMeta, retryValueHelpTexts } from "@atscript/ui";
 import { deviceTimeOf } from "./device-data";
 import { shallowRef, type Ref, type Unit } from "./reactivity";
 
@@ -113,6 +113,7 @@ function rest(net: Network): void {
 function back(net: Network): void {
   rest(net);
   forgetOfflineMeta();
+  retryValueHelpTexts();
   net.asked = 0;
   net.isOffline.value = false;
   net.isCut.value = false;

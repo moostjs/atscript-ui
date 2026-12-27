@@ -60,7 +60,13 @@ test("80.1 a table seen before is there after a new start, and follows the serve
 }) => {
   const { context, page } = await open(browser, "admin");
   await gotoTable(page, "orders");
-  await expect(rows(page).first()).toContainText("Customer 1");
+  // The names of the codes come after the rows, and their quick view with code of its own.
+  await expect(
+    rows(page)
+      .first()
+      .getByRole("button", { name: /^Customer 1/u }),
+  ).toBeVisible();
+  await expect(rows(page).first()).toContainText("manager (2)");
   const first = await rows(page).first().innerText();
   await kept(page, "orders", "pages?");
   await expect(page.locator(".as-offline-note")).toHaveCount(0);
@@ -68,17 +74,18 @@ test("80.1 a table seen before is there after a new start, and follows the serve
   const mend = await cut(context);
   await page.reload();
   await expect(noteText(page)).toHaveText(NOTE);
-  await expect.poll(() => rows(page).first().innerText()).toBe(first);
+  // The names of the customers are there; the users are no table for the device.
+  await expect.poll(() => rows(page).first().innerText()).toBe(first.replace("manager (2)", "2"));
   // Only what was asked before is there.
-  await page.locator(".as-page-search-input").fill("zzz");
+  await page.goto("/orders?$sort=-id");
   await expect(missing(page)).toBeVisible();
-  await page.locator(".as-page-search-input").fill("");
+  await page.goto("/orders");
   await expect(noteText(page)).toHaveText(NOTE);
 
   // The table asks by itself whether the server is there again.
   await mend();
   await expect(page.locator(".as-offline-note")).toHaveCount(0, { timeout: 15_000 });
-  expect(await rows(page).first().innerText()).toBe(first);
+  await expect.poll(() => rows(page).first().innerText()).toBe(first);
   await context.close();
 });
 
