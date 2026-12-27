@@ -504,16 +504,18 @@ Totals over all rows, or with `by` one row for each group. They follow the filte
 
 All but `refresh()` are refs.
 
-| Member      | Holds                                                                                                             |
-| ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| `numbers`   | Without `by`: each total with its number, a `TotalNumber`                                                         |
-| `rows`      | With `by`: one `TotalsRow` for each group. Without it, one for all rows                                           |
-| `totals`    | The totals, a `TotalInfo` for each cell of a row                                                                  |
-| `loading`   | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh) |
-| `outdated`  | The same, and old numbers are there meanwhile                                                                     |
-| `error`     | Why there are no numbers, else `null`                                                                             |
-| `more`      | There are more groups than `limit`                                                                                |
-| `refresh()` | Asks again                                                                                                        |
+| Member          | Holds                                                                                                                                                                                                                                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `numbers`       | Without `by`: each total with its number, a `TotalNumber`                                                                                                                                                                                                                                                                                          |
+| `rows`          | With `by`: one `TotalsRow` for each group. Without it, one for all rows                                                                                                                                                                                                                                                                            |
+| `totals`        | The totals, a `TotalInfo` for each cell of a row                                                                                                                                                                                                                                                                                                   |
+| `loading`       | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                                                                                                                                  |
+| `outdated`      | The same, and old numbers are there meanwhile                                                                                                                                                                                                                                                                                                      |
+| `error`         | Why there are no numbers, else `null`                                                                                                                                                                                                                                                                                                              |
+| `more`          | There are more groups than `limit`                                                                                                                                                                                                                                                                                                                 |
+| `searchNote`    | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does. The tiles, charts and tables of Atscript UI go first: `"says"` comes here only without any of them |
+| `clearSearch()` | Takes the search text away, and leaves the filters                                                                                                                                                                                                                                                                                                 |
+| `refresh()`     | Asks again                                                                                                                                                                                                                                                                                                                                         |
 
 ```typescript
 interface TotalInfo {
@@ -573,12 +575,12 @@ All of the [KPI tiles](/tables/kpis) but their elements: the numbers, what they 
 
 #### `TableKpisOptions` {#tablekpisoptions}
 
-| Option    | Default                                        | Meaning                                                                                     |
-| --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `tiles`   | required                                       | The tiles, in their order                                                                   |
-| `compare` | required                                       | `"year"`, `"before"` or `false` (type `PeriodCompare`)                                      |
-| `date`    | the only timestamp, else the only date as text | The date to compare by: `number.timestamp`, `string.day`, `string.date` or `string.isoDate` |
-| `total`   | —                                              | The `total` of the chosen tile, for `isChosen`                                              |
+| Option    | Default                                        | Meaning                                                                                                                                                                                                |
+| --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tiles`   | required                                       | The tiles, in their order                                                                                                                                                                              |
+| `compare` | required                                       | `"year"`, `"before"` or `false` (type `PeriodCompare`)                                                                                                                                                 |
+| `date`    | the only timestamp, else the only date as text | The date to compare by: `number.timestamp`, `string.day`, `string.date` or `string.isoDate`. Of several timestamps the default is the only one marked `@db.column.dimension`, and so for dates as text |
+| `total`   | —                                              | The `total` of the chosen tile, for `isChosen`                                                                                                                                                         |
 
 #### `KpiTile` {#kpitile}
 
@@ -637,7 +639,7 @@ A `target` returns nothing where it does not fit the rows, such as those of one 
 | `period`             | The text above: `KpiPeriod`. `undefined` before the first numbers, and without a date to compare by                                                                                                                                                                      |
 | `switches`           | One `KpiSwitch` for each field with more than one currency or unit: as a rule one or none. While these tiles are on the page, the charts follow it and have no `refs` of their own                                                                                       |
 | `hasHead`            | The text above or a switch has something to say, or may have. `false` when neither will come, whatever the user filters                                                                                                                                                  |
-| `hasLines`           | The tiles have a line, or a place for it. `false` when the server cannot [group by month](/tables/kpis#servers)                                                                                                                                                          |
+| `hasLines`           | The tiles have a line, or a place for it. `false` when the server cannot [group by month](/tables/kpis#servers), and with a date as text                                                                                                                                 |
 | `loading`            | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                                                        |
 | `outdated`           | The same, and old numbers are there meanwhile                                                                                                                                                                                                                            |
 | `error`, `refresh()` | Why there are no numbers, else `null`; asks again                                                                                                                                                                                                                        |

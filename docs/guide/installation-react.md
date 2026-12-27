@@ -35,6 +35,20 @@ The React packages use the reactivity of the package `vue` to keep the state of 
 There has to be one copy of it, which is what a package manager installs. If an app has two, fields stop following each other. `npm ls vue` or `pnpm why vue` shows them.
 :::
 
+## Versions {#versions}
+
+A server for tables, forms and workflows needs these versions, and `npm install` takes them by itself in a new app:
+
+| Packages                                                                                                   | Version          |
+| ---------------------------------------------------------------------------------------------------------- | ---------------- |
+| Atscript: `@atscript/core`, `@atscript/typescript`, `unplugin-atscript`                                    | 0.2.63 or newer  |
+| [Atscript DB](https://db.atscript.dev/guide/setup): `@atscript/db`, `@atscript/db-*`, `@atscript/moost-db` | 0.1.262 or newer |
+| [Moost](https://moost.org/webapp/): `moost`, `@moostjs/*`                                                  | 0.7.41 or newer  |
+| [Wooks](https://wooks.moost.org/webapp/): `@wooksjs/*`                                                     | 0.8.32 or newer  |
+| [Aooth](https://aooth.moost.org/guide/what), if you use it: `@aooth/*`                                     | 0.2.94 or newer  |
+
+**With Aooth, raise both together:** Aooth 0.2.94 or newer, and Atscript DB 0.1.262 or newer.
+
 ## The `.as` compiler {#the-as-compiler}
 
 `atscript.config.js` lies next to `package.json`:

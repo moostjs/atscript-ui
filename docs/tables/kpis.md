@@ -118,7 +118,7 @@ export const SalesPage = () => (
 
 - **`total` is written as for a [chart](./charts#page).** A field alone takes the total from its annotation, else the sum. `{ fn: "count", field: "*" }` is the number of rows.
 - `label` is another name for the tile alone: a [chart](./charts) of the number of rows is still called "Rows by country". To name the rows everywhere, in the tile, the chart and the table, set the [text](/guide/i18n#what-there-is-to-translate) `UI_GROUP_ROW_COUNT` to `"Sales"` instead.
-- **`date` names the date to compare by:** a `number.timestamp`, or a date as text, `string.day`, `string.date` or `string.isoDate`. Without it the tiles take the only timestamp, and in a table without any the only date as text. You need it when there are several.
+- **`date` names the date to compare by:** a `number.timestamp`, or a date as text, `string.day`, `string.date` or `string.isoDate`. Without it the tiles take the only timestamp, and of several the only one marked `@db.column.dimension`. In a table without a timestamp the same goes for the dates as text. You need it when that leaves more than one.
 - **Take four tiles at most.** So many fit in one line, and when everything is important, nothing is. On a phone two stand in a line.
 - `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too.
 
@@ -536,34 +536,41 @@ export const PlainTiles = () => (
 <script setup lang="ts">
 import { useTableKpis } from "@atscript/vue-table";
 
-const { tiles, period, switches, error, refresh, hasNothing } = useTableKpis({
-  compare: "year",
-  tiles: [
-    { total: "revenue", better: "more" },
-    { total: "shippingCost", better: "less" },
-  ],
-});
+const { tiles, period, switches, hasHead, error, refresh, hasNothing, searchNote, clearSearch } =
+  useTableKpis({
+    compare: "year",
+    tiles: [
+      { total: "revenue", better: "more" },
+      { total: "shippingCost", better: "less" },
+    ],
+  });
 </script>
 
 <template>
   <section v-if="!hasNothing" aria-label="Key figures">
-    <p role="status">{{ period?.text }} {{ period?.note }}</p>
-    <select
-      v-for="one in switches"
-      :key="one.key"
-      :aria-label="one.label"
-      :value="one.ref"
-      @change="one.set(($event.target as HTMLSelectElement).value)"
-    >
-      <option
-        v-for="{ value, text, isDisabled } in one.refs"
-        :key="value"
-        :value="value"
-        :disabled="isDisabled"
+    <header v-if="hasHead">
+      <p role="status">{{ period?.text }} {{ period?.note }}</p>
+      <select
+        v-for="one in switches"
+        :key="one.key"
+        :aria-label="one.label"
+        :value="one.ref"
+        @change="one.set(($event.target as HTMLSelectElement).value)"
       >
-        {{ text }}
-      </option>
-    </select>
+        <option
+          v-for="{ value, text, isDisabled } in one.refs"
+          :key="value"
+          :value="value"
+          :disabled="isDisabled"
+        >
+          {{ text }}
+        </option>
+      </select>
+    </header>
+    <p v-if="searchNote === 'says'" role="status">
+      There are no totals while you search.
+      <button type="button" @click="clearSearch">Clear search</button>
+    </p>
     <p v-if="error" role="alert">
       The key figures did not load. <button type="button" @click="refresh">Try again</button>
     </p>
@@ -593,28 +600,38 @@ const { tiles, period, switches, error, refresh, hasNothing } = useTableKpis({
 import { useTableKpis } from "@atscript/react-table";
 
 export function KeyFigures() {
-  const { tiles, period, switches, error, refresh, hasNothing } = useTableKpis({
-    compare: "year",
-    tiles: [
-      { total: "revenue", better: "more" },
-      { total: "shippingCost", better: "less" },
-    ],
-  });
+  const { tiles, period, switches, hasHead, error, refresh, hasNothing, searchNote, clearSearch } =
+    useTableKpis({
+      compare: "year",
+      tiles: [
+        { total: "revenue", better: "more" },
+        { total: "shippingCost", better: "less" },
+      ],
+    });
   if (hasNothing) return null;
   return (
     <section aria-label="Key figures">
-      <p role="status">
-        {period?.text} {period?.note}
-      </p>
-      {switches.map(({ key, label, ref, refs, set }) => (
-        <select key={key} aria-label={label} value={ref} onChange={(e) => set(e.target.value)}>
-          {refs.map(({ value, text, isDisabled }) => (
-            <option key={value} value={value} disabled={isDisabled}>
-              {text}
-            </option>
+      {hasHead && (
+        <header>
+          <p role="status">
+            {period?.text} {period?.note}
+          </p>
+          {switches.map(({ key, label, ref, refs, set }) => (
+            <select key={key} aria-label={label} value={ref} onChange={(e) => set(e.target.value)}>
+              {refs.map(({ value, text, isDisabled }) => (
+                <option key={value} value={value} disabled={isDisabled}>
+                  {text}
+                </option>
+              ))}
+            </select>
           ))}
-        </select>
-      ))}
+        </header>
+      )}
+      {searchNote === "says" && (
+        <p role="status">
+          There are no totals while you search. <button onClick={clearSearch}>Clear search</button>
+        </p>
+      )}
       {error ? (
         <p role="alert">
           The key figures did not load. <button onClick={refresh}>Try again</button>
@@ -649,6 +666,8 @@ export function KeyFigures() {
 
 - **Color alone is not enough:** show `change.status.text` too, "Good" or "Error", at least to a screen reader.
 - **Draw a switch**, or name the currency with `refText`. The charts of the table follow yours, and hide their own.
+- **`hasHead`** is `false` as soon as it is known that the line above the tiles never has a text or a switch: draw no empty line then.
+- **`searchNote`** is `"says"` while the user searches a server that [cannot total a search](#search), and your part is the one that says so. `clearSearch()` takes the search text away and leaves the filters.
 - **For a line that answers to the pointer**, `kpiPointAt(line, event)` gives the month below it, with its text.
 - Everything else, such as `loading` and `hasLines`, is in the reference for [Vue](/api/vue-table-state#usetablekpis) and [React](/api/react-table-state#usetablekpis).
 

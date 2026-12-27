@@ -72,12 +72,12 @@ Tiles alone need only `:grouping="{}"`.
 
 React: `<AsKpis total={total} onTotalChange={setTotal} compare="year" tiles={TILES} />`, `defaultFilters`, `defaultGrouping={{}}`.
 
-| Prop      |                                                                                                                                                                               |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `compare` | **required, no default**: `"year"` (same days last year; anything with a season), `"before"` (the period before; what grows month by month), `false`. If you cannot tell, ask |
-| `tiles`   | `total` as in `<AsChart>`; `label`; `better`: `"more"` / `"less"`; `tolerance`; `status`; `target`                                                                            |
-| `date`    | only when the table has several: a `number.timestamp`, or a date as text (`string.day`, `string.date`, `string.isoDate`), which is taken by itself only without any timestamp |
-| `total`   | the chosen tile. With it, or its listener, the tiles are buttons; without both they are none                                                                                  |
+| Prop      |                                                                                                                                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compare` | **required, no default**: `"year"` (same days last year; anything with a season), `"before"` (the period before; what grows month by month), `false`. If you cannot tell, ask                                                               |
+| `tiles`   | `total` as in `<AsChart>`; `label`; `better`: `"more"` / `"less"`; `tolerance`; `status`; `target`                                                                                                                                          |
+| `date`    | only when the table has several, and not exactly one of them is marked `@db.column.dimension`: a `number.timestamp`, or a date as text (`string.day`, `string.date`, `string.isoDate`), which is taken by itself only without any timestamp |
+| `total`   | the chosen tile. With it, or its listener, the tiles are buttons; without both they are none                                                                                                                                                |
 
 | #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ React: `<AsKpis total={total} onTotalChange={setTotal} compare="year" tiles={TIL
 
 A server without periods (`/meta` has no `bucketUnits`), or a date as text: no small lines, all else stays. A `string.day` is compared by whole days, today included. Keep a `string.isoDate` in UTC (`…Z`): the server compares texts.
 
-`aggregateSearch: false` in `/meta` (many OData services): while the user searches, tiles, charts and `<AsAnalyticalTable>` ask for nothing. The first one says so with a button "Clear search", the others show a dash. In own markup: `searchNote` (`"says"` / `"quiet"`) and `clearSearch()`.
+`aggregateSearch: false` in `/meta` (many OData services): while the user searches, tiles, charts and `<AsAnalyticalTable>` ask for nothing. The first one says so with a button "Clear search", the others show a dash. In own markup, also `useTableTotals()`: `searchNote` (`"says"`: write it here; `"quiet"`: another part does) and `clearSearch()`.
 
 **Own content**: slot `#tile="{ kpi }"` / `renderTile={(kpi) => …}`, only `<span>` and the like, as the tile can be a button. `kpi.label`, `text` (`""` before the first number), `exact`, `refText` (`"EUR"`, `"all currencies"`), `change?.text`, `change?.note`, `change?.status` (`{ status, text }`, fits `<AsStatusBadge>`), `line?.path`, `isChosen`, `loading`.
 

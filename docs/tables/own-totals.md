@@ -29,7 +29,7 @@ They work in a component inside `<AsTableRoot>` with a [`grouping`](./totals#gro
 <script setup lang="ts">
 import { useTableTotals } from "@atscript/vue-table";
 
-const { numbers, error, refresh } = useTableTotals({
+const { numbers, error, refresh, searchNote, clearSearch } = useTableTotals({
   totals: [
     { fn: "sum", field: "revenue" },
     { fn: "count", field: "*" },
@@ -38,6 +38,10 @@ const { numbers, error, refresh } = useTableTotals({
 </script>
 
 <template>
+  <p v-if="searchNote === 'says'" role="status">
+    There are no totals while you search.
+    <button type="button" @click="clearSearch">Clear search</button>
+  </p>
   <p v-if="error" role="alert">
     The totals did not load. <button type="button" @click="refresh">Try again</button>
   </p>
@@ -85,7 +89,7 @@ export const SalesPage = () => (
 );
 
 function SalesCards() {
-  const { numbers, error, refresh } = useTableTotals({
+  const { numbers, error, refresh, searchNote, clearSearch } = useTableTotals({
     totals: [
       { fn: "sum", field: "revenue" },
       { fn: "count", field: "*" },
@@ -98,15 +102,24 @@ function SalesCards() {
       </p>
     );
   }
-  return numbers.map((number) => (
-    <section key={number.key}>
-      <h3>{number.text}</h3>
-      {number.loading && <p>…</p>}
-      {number.lines.map((line) => (
-        <p key={line.key}>{line.text}</p>
+  return (
+    <>
+      {searchNote === "says" && (
+        <p role="status">
+          There are no totals while you search. <button onClick={clearSearch}>Clear search</button>
+        </p>
+      )}
+      {numbers.map((number) => (
+        <section key={number.key}>
+          <h3>{number.text}</h3>
+          {number.loading && <p>…</p>}
+          {number.lines.map((line) => (
+            <p key={line.key}>{line.text}</p>
+          ))}
+        </section>
       ))}
-    </section>
-  ));
+    </>
+  );
 }
 ```
 
@@ -117,6 +130,7 @@ function SalesCards() {
 - After a change of a filter the old numbers stay until the new ones are there. `outdated` is `true` in between: pale them, for example.
 - **Keep the room**, so that nothing jumps when a filter leaves fewer currencies: see [below](#keep-room).
 - Parts of a page that ask for the same totals share one request.
+- **`searchNote`** is for a server that [cannot total a search](./kpis#search). `"says"`: it is your part that tells the user, with a button for `clearSearch()`. `"quiet"`: another part of the page does. `useTableGroups()` has both too.
 
 ### Keep the room {#keep-room}
 
@@ -694,6 +708,7 @@ In the bar: `<TotalsList lists={useAsGroupingBar()} />`.
 
 - **`data-as-name`** marks the text that can be cut off. **`data-as-name-box`** marks what it belongs to, such as the row: the focus on any button in it shows the name.
 - Call it once in each component that has such names. It returns nothing.
+- **Vue with `strictTemplates`:** add `"dataAttributes": ["data-*"]` to the `vueCompilerOptions` of your `tsconfig`, or `vue-tsc` refuses these attributes.
 - Open your menus at a `click`, not at `pointerdown`, or a long tap opens them.
 - The bubble is an element with the class `as-name-bubble`. Our styles have it. Without them, give it `position: fixed` and `pointer-events: none`, and a `z-index` above your dialogs.
 
