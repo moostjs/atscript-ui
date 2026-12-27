@@ -264,7 +264,7 @@ export function createTable(
   const presets = preset
     ? createPresets(
         {
-          url: preset.url,
+          ...(preset.store ? { store: preset.store } : { url: preset.url }),
           tableKey: preset.tableKey,
           app,
           clientFactory: opts?.clientFactory,

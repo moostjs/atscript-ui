@@ -9,6 +9,7 @@ import {
   AsRefPicker,
   AsTable,
   AsTableRoot,
+  browserPresets,
   createDefaultCellTypes,
   useAsPresetManager,
   usePresets,
@@ -278,6 +279,43 @@ describe("the presets of a table", () => {
     expect(presets.remove).toHaveBeenCalledTimes(1);
     expect(document.querySelector("[role=dialog]")).toBeNull();
   });
+});
+
+it("presets in the browser are saved from the menu and there again, without a request for them", async () => {
+  const api = server();
+  const asked = vi.spyOn(api, "clientFactory");
+  const show = async () => {
+    const { container, unmount } = await render(
+      <AsPresetsAppProvider app="demo">
+        <AsTableRoot
+          url={api.url}
+          clientFactory={(url, ...rest) => api.clientFactory(url, ...rest)}
+          types={types}
+          preset={{ store: browserPresets({ user: "ann" }), tableKey: "products" }}
+        >
+          <AsPresetPicker />
+        </AsTableRoot>
+      </AsPresetsAppProvider>,
+    );
+    await settle();
+    await click(await found(".as-preset-picker-trigger"));
+    return { container, unmount };
+  };
+  const first = await show();
+  press(document.querySelector("[role=menu]")!, "a");
+  await settle();
+  const input = (await found(".as-preset-picker-popover-input")) as HTMLInputElement;
+  expect(document.querySelector(".as-preset-picker-popover-public")).toBeNull();
+  await type(input, "Mine");
+  press(input, "Enter");
+  await settle();
+  expect(first.container.querySelector(".as-preset-picker-trigger")!.textContent).toBe("Mine");
+  first.unmount();
+
+  await show();
+  expect(names(document, ".as-preset-picker-item-label")).toEqual(["Standard", "Mine"]);
+  expect(asked.mock.calls.every(([url]) => url === api.url)).toBe(true);
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 describe("AsRefPicker", () => {

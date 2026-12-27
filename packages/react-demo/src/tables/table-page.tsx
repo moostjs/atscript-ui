@@ -4,6 +4,7 @@ import {
   AsTable,
   AsTableRoot,
   AsWindowTable,
+  browserPresets,
   useTable,
   useTableState,
   useTableUrlQuery,
@@ -16,6 +17,7 @@ import { getDemoTable, type DemoTable } from "@atscript/vue-demo/src/client/doma
 import { onAction } from "./actions";
 import { components, types } from "./cell-types";
 import { InfiniteScroll } from "./infinite-scroll";
+import { MovePresets } from "./move-presets";
 import { TablePagination } from "./table-pagination";
 import { TableToolbar } from "./table-toolbar";
 import { useMe } from "../api/me";
@@ -85,7 +87,13 @@ function Loaded({ path, label }: TablePageProps) {
     selectAllMatching: demo.selectAllMatching,
     forceFilters: (hostScope ? scope && { [hostScope.key]: scope } : demo.forceFilters) as never,
     blockQuery: holds,
-    preset: { url: "/api/db/_presets", tableKey: path, systemPresets: demo.systemPresets },
+    preset: {
+      tableKey: path,
+      systemPresets: demo.systemPresets,
+      ...(demo.presetsInBrowser
+        ? { store: browserPresets({ user: me?.username }) }
+        : { url: "/api/db/_presets" }),
+    },
     onAction: (action, ids, result) => onAction(path, apiPath, action, ids, result),
   });
 
@@ -98,6 +106,7 @@ function Loaded({ path, label }: TablePageProps) {
         filtersOverflow={demo.filtersOverflow}
         exportFile={demo.exportFile}
       />
+      {demo.presetsInBrowser && me && <MovePresets user={me.username} />}
       {hostScope && (
         <div
           className="demo-host-scope flex items-center gap-$m mx-$l mb-$s text-callout"

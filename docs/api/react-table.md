@@ -359,7 +359,8 @@ The option `preset`. It is read once. The view of the user replaces the filters,
 
 | Option          | Default                                       | Meaning                                                                                                                               |
 | --------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`           | required                                      | The [endpoint for the views](/tables/server-presets): `"/api/presets"`                                                                |
+| `url`           | this or `store`                               | The [endpoint for the views](/tables/server-presets): `"/api/presets"`                                                                |
+| `store`         | this or `url`                                 | A [place without an endpoint](/tables/browser-presets): `browserPresets()`                                                            |
 | `tableKey`      | required                                      | A name for this table                                                                                                                 |
 | `app`           | that of [the provider](#aspresetsappprovider) | The name of your app                                                                                                                  |
 | `systemPresets` | none                                          | [Views of your app](/tables/presets#what-a-system-preset-owns): [`SystemPresetInput[]`](/api/ui-table-presets#presets-system-presets) |

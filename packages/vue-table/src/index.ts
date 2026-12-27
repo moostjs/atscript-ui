@@ -287,6 +287,13 @@ export {
   type ActivePresetView,
 } from "./composables/use-presets";
 export {
+  browserPresets,
+  moveBrowserPresets,
+  type BrowserPresetsOptions,
+  type MoveBrowserPresetsOptions,
+  type MovedPresets,
+} from "@atscript/ui-core/table";
+export {
   useLocalDraft,
   type UseLocalDraftOptions,
   type UseLocalDraftReturn,
@@ -300,8 +307,11 @@ export type {
   PresetAspect,
   PresetCapabilities,
   PresetData,
+  PresetEntry,
+  PresetScope,
   PresetSnapshot,
   PresetSnapshotWire,
+  PresetStore,
   SystemPreset,
   SystemPresetInput,
   ExportValue,

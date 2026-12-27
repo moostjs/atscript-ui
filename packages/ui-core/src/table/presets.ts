@@ -1,5 +1,6 @@
 import {
   PresetsClient,
+  PresetStoreClient,
   STANDARD_PRESET_ID,
   cachedPresetCapabilities,
   cachedPresetRows,
@@ -19,6 +20,8 @@ import {
   type PresetsCacheListener,
   type PresetsListResult,
   type PresetSnapshot,
+  type PresetsAccess,
+  type PresetStore,
   type SystemPreset,
   type SystemPresetInput,
   type UserConfData,
@@ -34,13 +37,26 @@ import {
   type Unit,
 } from "../reactivity";
 
-export interface UsePresetsOptions {
+/** Where the presets are: at an endpoint, or in a store of the app. One of the two. */
+export type PresetSource =
+  | {
+      /** The endpoint for presets, e.g. `"/api/presets"`. */
+      url: string;
+      store?: undefined;
+    }
+  | {
+      /** A place without an endpoint, such as `browserPresets()`. Made once. */
+      store: PresetStore;
+      url?: undefined;
+    };
+
+export type UsePresetsOptions = PresetsOptions & PresetSource;
+
+export interface PresetsOptions {
   /** The name of the app the presets belong to. Default: the one the app provides. */
   app?: string;
   /** Per-table identifier. Required. */
   tableKey: string;
-  /** Presets controller URL, e.g. `"/db/_presets"`. */
-  url: string;
   /** Custom client factory (auth-configured). */
   clientFactory?: ClientFactory;
   /** Presets the app itself brings along (`sys:*`); they are not stored. */
@@ -156,22 +172,26 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
   // Session cache: browser only, and only once the app binds the viewer
   // (`setMetaCacheIdentity`) — otherwise a sign-out / sign-in in the same tab
   // could show the previous user's presets.
-  const cached = isPresetsCacheActive();
-  const cacheKey = presetsCacheKey(opts.url, app, opts.tableKey);
+  const { store, url = "" } = opts;
+  // A store needs none: it is read at once, and tells of changes itself.
+  const cached = !store && isPresetsCacheActive();
+  const cacheKey = presetsCacheKey(url, app, opts.tableKey);
   // The app's UI locale, like the table's: the server answers (errors,
   // preflight messages) in it. A new locale applies to what mounts next.
   const { t } = texts;
   const locale = texts.locale();
-  let ownClient: PresetsClient | undefined;
+  const scope = { app, tableKey: opts.tableKey };
+  let ownClient: PresetsAccess | undefined;
   const client = () =>
-    (ownClient ??= new PresetsClient({
-      url: opts.url,
-      app,
-      tableKey: opts.tableKey,
-      client: cached ? sharedPresetsClient(opts.url, opts.clientFactory, locale) : undefined,
-      clientFactory: opts.clientFactory,
-      locale,
-    }));
+    (ownClient ??= store
+      ? new PresetStoreClient(store, scope, t)
+      : new PresetsClient({
+          url,
+          ...scope,
+          client: cached ? sharedPresetsClient(url, opts.clientFactory, locale) : undefined,
+          clientFactory: opts.clientFactory,
+          locale,
+        }));
   const systemPresetsResolved = computed(() => resolveSystemPresets(opts.systemPresets, t));
 
   const presets = shallowRef<AsPresetEntryRow[]>([]);
@@ -296,6 +316,17 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
       applyResult(await fetchRows(true));
     } catch {
       /* keep the rows on screen; the next load retries */
+    }
+  }
+
+  /** Somebody else has written into the store, or it is that of another user now. */
+  async function followStore(): Promise<void> {
+    await revalidate();
+    await loadCapabilities();
+    const id = activePresetId.value;
+    // Deleted there, or of the user before.
+    if (id !== null && !isSystemPresetId(id) && !presetsById.value.has(id)) {
+      activePresetId.value = STANDARD_PRESET_ID;
     }
   }
 
@@ -476,7 +507,9 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
   let started = false;
 
   function start(): () => void {
-    const unsubscribe = cached ? subscribePresetsCache(cacheKey, listener) : () => {};
+    const unsubscribe = cached
+      ? subscribePresetsCache(cacheKey, listener)
+      : (store?.watch?.(() => void followStore(), scope) ?? (() => {}));
     if (opts.autoLoad !== false) {
       if (!started) userConfWrites = initialLoad();
       else if (cached) {
@@ -484,7 +517,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
         const hit = cachedPresetRows(cacheKey);
         if (hit) applyRows(hit.rows);
         else if (!loading.value) void revalidate();
-      }
+      } else if (store && !loading.value) void followStore();
     }
     started = true;
     return unsubscribe;

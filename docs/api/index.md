@@ -247,6 +247,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsPresetEntry`](/api/moost-ui-presets#aspresetentry) ·
 [`AsPresetEntryData`](/api/ui-table-presets#presets-application-types) ·
 [`AsPresetEntryRow`](/api/ui-table-presets#presets-application-types) ·
+[`AsPresetOptions`](/api/react-table-state) (React) ·
 `AsPresetPicker` ([Vue](/api/vue-table#aspresetpicker), [React](/api/react-table#aspresetpicker)) ·
 [`asPresetPickerShortcuts`](/api/ui-styles#by-component) ·
 [`AsPresetsAppProvider`](/api/react-table#aspresetsappprovider) (React) ·
@@ -363,6 +364,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 ### B
 
 [`bakedIcons`](/api/ui-styles#bakedicons) ·
+`browserPresets` ([Vue](/api/vue-table-state#browserpresets), [React](/api/react-table-state#browserpresets)) ·
+`BrowserPresetsOptions` ([Vue](/api/vue-table-state#browserpresets), [React](/api/react-table-state#browserpresets)) ·
 [`buildDescendantErrorCounts`](/api/ui-forms#errors) ·
 [`buildFormDiff`](/api/ui-forms#buildformdiff) ·
 [`buildFormRebase`](/api/ui-forms#buildformrebase) ·
@@ -768,6 +771,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`MetaEntryOptions`](/api/ui-clients) ·
 [`MetaResponse`](/api/ui-tables#metaresponse) ·
 `MoreGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`moveBrowserPresets` ([Vue](/api/vue-table-state#movebrowserpresets), [React](/api/react-table-state#movebrowserpresets)) ·
+`MoveBrowserPresetsOptions` ([Vue](/api/vue-table-state#movebrowserpresets), [React](/api/react-table-state#movebrowserpresets)) ·
+`MovedPresets` ([Vue](/api/vue-table-state#movebrowserpresets), [React](/api/react-table-state#movebrowserpresets)) ·
 [`moveInList`](/api/ui-forms#list-keys)
 
 ### N
@@ -819,6 +825,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`PresetColumnWidthEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetData`](/api/ui-table-presets#presets-application-types) ·
 [`PresetDraft`](/api/ui-table-presets#presets-local-draft) ·
+[`PresetEntry`](/api/ui-table-presets#presetstore) ·
 [`PresetFilterOpEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetGrouping`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetLimitReachedBody`](/api/moost-ui-presets#routes) ·
@@ -829,14 +836,17 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`PresetRowKind`](/api/react-table-state) (React) ·
 [`PresetsClient`](/api/ui-table-presets#presetsclient) ·
 [`PresetsClientConfig`](/api/ui-table-presets) ·
+[`PresetScope`](/api/ui-table-presets#presetstore) ·
 [`PresetsHttpError`](/api/ui-table-presets#isunavailableerror) ·
 [`PresetsListResult`](/api/ui-table-presets#presetsclient) ·
 [`PresetsLocale`](/api/ui-table-presets) ·
 [`PresetSnapshot`](/api/ui-table-presets#presetsnapshot) ·
 [`PresetSnapshotWire`](/api/ui-table-presets#towiresnapshot) ·
+[`PresetsOptions`](/api/react-table-state) (React) ·
 [`PresetSorterEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetsSaveAsOptions`](/api/ui-table-presets#presetsclient) ·
 [`PresetsSaveResult`](/api/ui-table-presets#presetsclient) ·
+[`PresetStore`](/api/ui-table-presets#presetstore) ·
 [`pressKeepingFocus`](/api/react-form-controls#focus) (React) ·
 [`Props`](/api/vue-form#asform) (Vue) ·
 [`provideAsLocale`](/api/vue-form#useaslocale-provideaslocale-getter) (Vue) ·

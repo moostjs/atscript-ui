@@ -575,6 +575,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_PRESET_SHARED: "Shared by others",
   UI_PRESET_COPY_OF: "Copy of {name}",
   UI_PRESET_SAVE_FAILED: "Could not save the preset.",
+  UI_PRESET_LIMIT_REACHED: "There are {limit} presets already. Delete one first.",
+  UI_PRESET_STORE_FULL: "This browser has no more room for presets.",
   UI_PRESET_CHANGE_FAILED: "The change could not be saved.",
   UI_PRESET_FIELDS_UNAVAILABLE: "Some fields in this preset aren't available to you.",
   UI_PRESET_SAVE_AS: "Save as…",

@@ -5,12 +5,15 @@ import {
   AsTable,
   AsTableRoot,
   AsWindowTable,
+  browserPresets,
   useTableUrlQuery,
   type ActionResult,
+  type AsPresetConfig,
   type ColumnMenuConfig,
   type SelectOn,
   type TVueTableActionInfo,
 } from "@atscript/vue-table";
+import MovePresets from "./MovePresets.vue";
 import TableToolbar from "./TableToolbar.vue";
 import TablePagination from "./TablePagination.vue";
 import InfiniteScroll from "./InfiniteScroll.vue";
@@ -79,7 +82,13 @@ const forceFilters = computed(() =>
       : undefined
     : tableMeta.value?.forceFilters,
 );
-const systemPresets = computed(() => tableMeta.value?.systemPresets);
+const preset = computed<AsPresetConfig>(() => {
+  const { systemPresets, presetsInBrowser } = tableMeta.value ?? {};
+  const own = { tableKey: props.path, systemPresets };
+  return presetsInBrowser
+    ? { ...own, store: browserPresets({ user: () => me.value?.username }) }
+    : { ...own, url: "/api/db/_presets" };
+});
 const DEFAULT_COLUMN_MENU: ColumnMenuConfig = {
   sort: true,
   filters: true,
@@ -307,7 +316,7 @@ watch(
       :force-filters="forceFilters"
       :block-query="holdQueries"
       :select-all-matching="tableMeta?.selectAllMatching === true"
-      :preset="{ url: '/api/db/_presets', tableKey: path, systemPresets }"
+      :preset="preset"
       class="flex-1 flex flex-col min-h-0 min-w-0"
       @action="onAction"
     >
@@ -321,6 +330,8 @@ watch(
           :export-file="tableMeta?.exportFile"
           @toggle-select-mode="toggleSelectMode"
         />
+
+        <MovePresets v-if="tableMeta?.presetsInBrowser && me" :user="me.username" />
 
         <div
           v-if="hostScope"

@@ -69,6 +69,8 @@ export interface DemoTable {
    * this fall back to the empty Standard (no pills, no sorters).
    */
   systemPresets?: SystemPresetInput[];
+  /** Saved views stay in the browser (`browserPresets()`), with a button that moves them to the server. */
+  presetsInBrowser?: boolean;
   /**
    * Opt out of the built-in synthetic `__remove` row action even when the
    * user has write permission. Useful when a table has exactly one declared
@@ -271,6 +273,16 @@ export const DEMO_TABLES: DemoTable[] = [
     mode: "pagination",
     actionsColumn: "last",
     columnMenu: { sort: true, filters: true, hide: false, resetWidth: false },
+  },
+  // The same table without an endpoint for saved views, as over a foreign service.
+  {
+    path: "orders-browser",
+    apiPath: "orders",
+    label: "Orders (views in the browser)",
+    resource: "orders",
+    icon: "i-ph:browser",
+    presetsInBrowser: true,
+    systemPresets: [{ id: "standard", label: "Standard", content: { filters: PRESET_FILTERS } }],
   },
   // Preset "what counts as a change" showcase. System presets that spell out
   // default widths (`id` 96px, `status` 128px — plus a width on `notAColumn`),

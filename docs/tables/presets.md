@@ -7,7 +7,8 @@ description: Let users save columns, filters and sorting of a table under a name
 A user sets up a table: these columns, only open orders, the oldest first. A saved view keeps this under a name, on your
 server, so that it is there on every device. In the code a saved view is a **preset**.
 
-You need the [endpoint on the server](/tables/server-presets) first. Here it is at `/api/presets`.
+You need the [endpoint on the server](/tables/server-presets) first. Here it is at `/api/presets`. An app without a server of its
+own can [keep the views in the browser](/tables/browser-presets).
 
 ## Turn them on
 
@@ -306,5 +307,6 @@ server and reject when it refuses: see [When a write fails](/tables/preset-rules
 ## Next steps
 
 - [Saved Views on the Server](/tables/server-presets): the endpoint, and who may publish
+- [Saved Views without a Server](/tables/browser-presets): in the browser, or in a place of your own
 - [How Saved Views Behave](/tables/preset-rules): changes, drafts, two tabs
 - [Settings of the User](/tables/app-prefs): language and time zone, stored in the same place

@@ -101,7 +101,7 @@ The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup
 ## Links and saved views
 
 - [The Table in the Address](./url-state), [Links to a View](./url-links), [Other Keys in the Address](./url-keys)
-- [Saved Views](./presets), [How They Behave](./preset-rules), [On the Server](./server-presets)
+- [Saved Views](./presets), [How They Behave](./preset-rules), [On the Server](./server-presets), [Without a Server](./browser-presets)
 - [Settings of the User](./app-prefs): language, time zone, density
 - [Fields Hidden by Role](./hidden-fields)
 

@@ -1591,15 +1591,56 @@ function usePresets(options: UsePresetsOptions): UsePresetsReturn;
 
 Saved views without a table. You make the snapshots and apply them yourself. [Drafts](/tables/preset-rules#drafts) come only with a table.
 
-| Option            | Default              | Meaning                                            |
-| ----------------- | -------------------- | -------------------------------------------------- |
-| `url`, `tableKey` | required             | As for [`preset`](/api/react-table#aspresetconfig) |
-| `app`             | that of the provider | The name of your app                               |
-| `systemPresets`   | none                 | Views of your app                                  |
-| `clientFactory`   | that of the app      | Makes the HTTP client                              |
-| `autoLoad`        | `true`               | `false`: loads nothing before `reload()`           |
+| Option                       | Default              | Meaning                                            |
+| ---------------------------- | -------------------- | -------------------------------------------------- |
+| `url` or `store`, `tableKey` | required             | As for [`preset`](/api/react-table#aspresetconfig) |
+| `app`                        | that of the provider | The name of your app                               |
+| `systemPresets`              | none                 | Views of your app                                  |
+| `clientFactory`              | that of the app      | Makes the HTTP client                              |
+| `autoLoad`                   | `true`               | `false`: loads nothing before `reload()`           |
 
 It has `presets`, `systemPresets`, `favoriteIds`, `defaultId`, `capabilities`, `available`, `loading`, `error`, `currentUser`, `isOwned(id)`, `activePresetId` and `activePreset`; and `reload()`, `savePreset(snapshot)`, `savePresetAs(label, snapshot, { public }?)`, `renamePreset(id, label)`, `deletePreset(id)`, `togglePublic(id)`, `setDefault(id)`, `toggleFav(id)`, `setFavorites(ids)`, `batch(write)`.
+
+### `browserPresets()` {#browserpresets}
+
+```typescript
+function browserPresets(options?: BrowserPresetsOptions): PresetStore;
+
+interface BrowserPresetsOptions {
+  /** The id of who is signed in. Without it all users of the browser share the views. */
+  user?: string;
+  /** How many views a table may have. Default 50. */
+  limit?: number;
+}
+```
+
+Keeps [saved views in the browser](/tables/browser-presets), as the `store` of [`preset`](/api/react-table#aspresetconfig). For a store of your own there are the types `PresetStore`, `PresetEntry` and `PresetScope`: see [In a place of your own](/api/ui-table-presets#presetstore).
+
+### `moveBrowserPresets()` {#movebrowserpresets}
+
+```typescript
+function moveBrowserPresets(options: MoveBrowserPresetsOptions): Promise<MovedPresets>;
+
+interface MoveBrowserPresetsOptions {
+  /** The endpoint for views: "/api/presets". */
+  to: string;
+  /** The name of your app. */
+  app: string;
+  /** The `user` of `browserPresets()`, if you gave one. */
+  user?: string;
+  /** Makes the HTTP client. Default: that of the app. */
+  clientFactory?: ClientFactory;
+}
+
+interface MovedPresets {
+  /** On the server now, and no longer in the browser. */
+  moved: number;
+  /** Refused by the server, and still in the browser. */
+  left: { tableKey: string; label: string; error: unknown }[];
+}
+```
+
+[Moves these views to a server](/tables/browser-presets#move).
 
 ### `useAppPrefs()` {#useappprefs}
 
@@ -1933,6 +1974,6 @@ This package exports the types that its props, hooks and state use, so you need 
 - **Totals**: `TableGrouping`, `TableGroupingInput`, `GroupingField`, `GroupingTotal`, `GroupingSort`, `GroupStep`, `TotalEntry`, `TotalSortIssue`, `DroppedGrouping`, `PresetGrouping` ([Groups and totals](/api/ui-table#tablegrouping)); `TotalFn`, `PeriodUnit`, `TableTotalsSupport` ([Table Definition](/api/ui-tables#tabletotalssupport)).
 - **Rows**: `AsRowAttributes`, `RowSelectableHook`, `RowSelectableVerdict`, `SelectionMode`, `SelectAllState`, `SelectionQuery`, `SelectionResetEvent`, `AsMeasuredProps`.
 - **Actions**: `ActionsLevel`, `ActionQueryTarget`, `ActionFormRequest`, `ActionMenuItem`, `ActionBuckets`, `ActionGate`, `ActionVerdict`, `RowActionsView`, `ResolvedToolbar`, `ConfirmRequest`.
-- **Views**: `PresetSnapshot`, `PresetSnapshotWire`, `PresetColumnWidthEntry`, `PresetFilterOpEntry`, `PresetSorterEntry`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `SystemPreset`, `SystemPresetInput`, `AsPresetEntryData`, `UserConfData` ([Presets & Preferences](/api/ui-table-presets)); `ActivePresetView`, `AsPresetSaveAs`, `PresetPickerItem`, `PresetPickerSection`, `PresetManagerRow`, `PresetManagerSection`, `PresetRowKind`.
+- **Views**: `PresetSnapshot`, `PresetSnapshotWire`, `PresetColumnWidthEntry`, `PresetFilterOpEntry`, `PresetSorterEntry`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `SystemPreset`, `SystemPresetInput`, `AsPresetEntryData`, `UserConfData` ([Presets & Preferences](/api/ui-table-presets)); `ActivePresetView`, `AsPresetSaveAs`, `PresetPickerItem`, `PresetPickerSection`, `PresetManagerRow`, `PresetManagerSection`, `PresetRowKind`; `AsPresetOptions` and `PresetsOptions`, the options beside `url` or `store` of `preset` and of `usePresets()`.
 - **Export**: `XlsxCell`, `XlsxValue`, `XlsxFormat`: what a [formatter](/tables/export#formatters) returns ([`createXlsx`](/api/ui-table#createxlsx)).
 - **Dialogs and export**: `ConfigSummary`, `OrderableItem`, `AsSorterEntry`, `AsControlsOf`, `AsColumnMenuState`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`.

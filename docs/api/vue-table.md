@@ -393,7 +393,8 @@ The prop `preset`. It is read once. The view of the user replaces the filters, t
 
 | Name            | Default                                     | Meaning                                                                                                                               |
 | --------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`           | required                                    | The [endpoint for the views](/tables/server-presets): `"/api/presets"`                                                                |
+| `url`           | this or `store`                             | The [endpoint for the views](/tables/server-presets): `"/api/presets"`                                                                |
+| `store`         | this or `url`                               | A [place without an endpoint](/tables/browser-presets): `browserPresets()`                                                            |
 | `tableKey`      | required                                    | A name for this table                                                                                                                 |
 | `app`           | that of [`AS_PRESETS_APP`](#as-presets-app) | The name of your app                                                                                                                  |
 | `systemPresets` | none                                        | [Views of your app](/tables/presets#what-a-system-preset-owns): [`SystemPresetInput[]`](/api/ui-table-presets#presets-system-presets) |

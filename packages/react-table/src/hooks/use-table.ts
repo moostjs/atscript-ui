@@ -11,7 +11,8 @@ import {
   warnFieldsDropped,
   warnUnsupportedFilter,
   type ActionResult,
-  type PresetConfig as CorePresetConfig,
+  type PresetOptions,
+  type PresetSource,
   type ReactiveTableState,
   type TableOptions,
 } from "@atscript/ui-core/table";
@@ -164,7 +165,10 @@ type CoreOptions = Pick<
 >;
 
 /** Turns on the presets of a table: `preset` of `useTable` or `<AsTableRoot>`. Read once. */
-export interface AsPresetConfig extends OrUndefined<Omit<CorePresetConfig, "draftScope">> {
+export type AsPresetConfig = AsPresetOptions & PresetSource;
+
+/** What `preset` says beside the place of the presets. */
+export interface AsPresetOptions extends OrUndefined<Omit<PresetOptions, "draftScope">> {
   /**
    * Whose changes `persistDrafts` keeps in the browser: the id of the signed-in user, so that a
    * shared browser shows nobody those of another. Left out: one entry for all users.
@@ -215,7 +219,7 @@ export interface UseTableOptions<TRow extends Record<string, any> = AsRow>
   refreshOnAction?: boolean | undefined;
   /** Which actions the rows of this screen offer: left out, renamed, or added. */
   rowActions?: RowActionsConfig<TRow> | undefined;
-  /** The table's presets, stored on the server. Read once. */
+  /** The table's presets: at an endpoint, or in a store. Read once. */
   preset?: AsPresetConfig | undefined;
   /** Offers to select every row that matches the query, not only the loaded ones. */
   selectAllMatching?: boolean | undefined;

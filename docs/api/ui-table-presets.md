@@ -395,6 +395,46 @@ class PresetsHttpError extends Error {
 
 Whether an error means 401, 403 or 404. `loadCapabilities()` throws a `PresetsHttpError`, the other functions a `ClientError` of `@atscript/db-client`. `isAuthError` is the old name of this function.
 
+## In a place of your own {#presetstore}
+
+```typescript
+interface PresetStore {
+  /** The entries the user sees in this table. */
+  list(scope: PresetScope): Promise<PresetEntry[]>;
+  /** Writes a new entry, or the whole of the one with this `id`. */
+  put(entry: PresetEntry): Promise<void>;
+  remove(id: string, scope: PresetScope): Promise<void>;
+  /** Calls `changed` when somebody else has written. Returns what ends it. */
+  watch?(changed: () => void, scope: PresetScope): () => void;
+  /** Default: no limit, nobody may publish, and the user is "me". */
+  capabilities?: Partial<PresetCapabilities>;
+}
+
+interface PresetScope {
+  app: string;
+  tableKey: string;
+}
+
+interface PresetEntry extends PresetScope {
+  id: string;
+  /** A view, or the default view and the favorites of the user. */
+  type: "preset" | "userConf";
+  data: PresetData | UserConfData;
+  /** Whose it is. Left out: the user's own. */
+  user?: string;
+  /** The name of `user`, for others. */
+  userLabel?: string;
+  public?: boolean;
+  createdAt?: number;
+  updatedAt?: number;
+}
+```
+
+The `store` of `preset`, for [an app without an endpoint](/tables/browser-presets#own-store). `browserPresets()` ([Vue](/api/vue-table-state#browserpresets), [React](/api/react-table-state#browserpresets)) makes one for the browser.
+
+- **To hide the views from a user**, reject in `list` with `new PresetsHttpError(403, "…")`, as an endpoint does. Any other error leaves the menu there, with the views of your app.
+- **To share views**, set `capabilities` to `{ canPublish: true, userId }`, store `user` with each entry, and give the entries with `public` to everybody. Who may change an entry is for your service to check.
+
 ## Views kept in memory {#presets-session-cache}
 
 ```typescript

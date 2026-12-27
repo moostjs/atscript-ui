@@ -1472,15 +1472,56 @@ function usePresets(opts: UsePresetsOptions): UsePresetsReturn;
 
 Saved views without a table. You make the snapshots and apply them yourself.
 
-| Option            | Default                                                   | Meaning                                         |
-| ----------------- | --------------------------------------------------------- | ----------------------------------------------- |
-| `url`, `tableKey` | required                                                  | As for [`preset`](/api/vue-table#preset-option) |
-| `app`             | that of [`AS_PRESETS_APP`](/api/vue-table#as-presets-app) | The name of your app                            |
-| `systemPresets`   | none                                                      | Views of your app                               |
-| `clientFactory`   | that of the app                                           | Makes the HTTP client                           |
-| `autoLoad`        | `true`                                                    | `false`: loads nothing before `reload()`        |
+| Option                       | Default                                                   | Meaning                                         |
+| ---------------------------- | --------------------------------------------------------- | ----------------------------------------------- |
+| `url` or `store`, `tableKey` | required                                                  | As for [`preset`](/api/vue-table#preset-option) |
+| `app`                        | that of [`AS_PRESETS_APP`](/api/vue-table#as-presets-app) | The name of your app                            |
+| `systemPresets`              | none                                                      | Views of your app                               |
+| `clientFactory`              | that of the app                                           | Makes the HTTP client                           |
+| `autoLoad`                   | `true`                                                    | `false`: loads nothing before `reload()`        |
 
 It has `presets`, `presetsById`, `systemPresets`, `systemPresetsById`, `userConf`, `favoriteIds`, `defaultId`, `capabilities`, `available`, `loading`, `error`, `currentUser`, `isOwned(id)`, `activePresetId` and `activePreset`; and `reload()`, `savePreset(snapshot)`, `savePresetAs(label, snapshot, { public }?)`, `renamePreset(id, label)`, `deletePreset(id)`, `togglePublic(id)`, `setDefault(id)`, `toggleFav(id)`, `setFavorites(ids)`, `batch(write)`.
+
+### `browserPresets()` {#browserpresets}
+
+```typescript
+function browserPresets(options?: BrowserPresetsOptions): PresetStore;
+
+interface BrowserPresetsOptions {
+  /** The id of who is signed in. Without it all users of the browser share the views. */
+  user?: MaybeRefOrGetter<string | undefined>;
+  /** How many views a table may have. Default 50. */
+  limit?: number;
+}
+```
+
+Keeps [saved views in the browser](/tables/browser-presets), as the `store` of [`preset`](/api/vue-table#preset-option). For a store of your own there are the types `PresetStore`, `PresetEntry` and `PresetScope`: see [In a place of your own](/api/ui-table-presets#presetstore).
+
+### `moveBrowserPresets()` {#movebrowserpresets}
+
+```typescript
+function moveBrowserPresets(options: MoveBrowserPresetsOptions): Promise<MovedPresets>;
+
+interface MoveBrowserPresetsOptions {
+  /** The endpoint for views: "/api/presets". */
+  to: string;
+  /** The name of your app. */
+  app: string;
+  /** The `user` of `browserPresets()`, if you gave one. */
+  user?: string;
+  /** Makes the HTTP client. Default: that of the app. */
+  clientFactory?: ClientFactory;
+}
+
+interface MovedPresets {
+  /** On the server now, and no longer in the browser. */
+  moved: number;
+  /** Refused by the server, and still in the browser. */
+  left: { tableKey: string; label: string; error: unknown }[];
+}
+```
+
+[Moves these views to a server](/tables/browser-presets#move).
 
 ### `useAppPrefs()` {#useappprefs}
 

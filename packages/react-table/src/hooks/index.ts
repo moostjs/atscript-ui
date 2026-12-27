@@ -6,6 +6,7 @@ export {
   useTable,
   useTableState,
   type AsPresetConfig,
+  type AsPresetOptions,
   type AsTableModelProps,
   type UseTableOptions,
 } from "./use-table";
@@ -24,6 +25,15 @@ export type {
   AsTablePresetState,
   AsTableState,
 } from "./table-types";
+
+// The place of its presets, without an endpoint
+export {
+  browserPresets,
+  moveBrowserPresets,
+  type BrowserPresetsOptions,
+  type MoveBrowserPresetsOptions,
+  type MovedPresets,
+} from "./browser-presets";
 
 // Its rows, header and columns
 export {
@@ -236,6 +246,7 @@ export {
   useAppPrefs,
   usePresets,
   type ActivePresetView,
+  type PresetsOptions,
   type UseAppPrefsOptions,
   type UseAppPrefsReturn,
   type UsePresetsOptions,

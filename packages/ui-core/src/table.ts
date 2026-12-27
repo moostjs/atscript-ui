@@ -50,9 +50,18 @@ export {
   createPresets,
   type ActivePresetView,
   type Presets,
+  type PresetsOptions,
+  type PresetSource,
   type UsePresetsOptions,
   type UsePresetsReturn,
 } from "./table/presets";
+export {
+  browserPresets,
+  moveBrowserPresets,
+  type BrowserPresetsOptions,
+  type MoveBrowserPresetsOptions,
+  type MovedPresets,
+} from "./table/browser-presets";
 export {
   createAppPrefs,
   disposeAppPrefs,
@@ -408,6 +417,7 @@ export type {
   MainActionRequest,
   NavKeyOptions,
   PresetConfig,
+  PresetOptions,
   PresetSurface,
   AsTableErrorKind,
   QueryErrorKind,

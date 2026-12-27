@@ -417,6 +417,7 @@ import type {
   ValuePickerMode,
   ValueText,
 } from "@atscript/ui";
+import type { PresetSource } from "./presets";
 import type {
   FilterCondition,
   AspectMask,
@@ -448,9 +449,10 @@ import type {
  * Turns on the presets of a table: `preset` of `<AsTableRoot>` or `useTable`. Without it there are
  * none.
  */
-export interface PresetConfig {
-  /** Preset controller URL, e.g. `"/api/db/_presets"`. */
-  url: string;
+export type PresetConfig = PresetOptions & PresetSource;
+
+/** What `preset` says beside the place of the presets. */
+export interface PresetOptions {
   /** Per-table identifier — scopes preset rows under `(app, tableKey)`. */
   tableKey: string;
   /** The name of the app the presets belong to. Default: the one the app provides. */

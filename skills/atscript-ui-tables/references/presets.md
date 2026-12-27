@@ -1,6 +1,6 @@
 # Saved views and settings of the user
 
-A saved view ("preset" in the code) keeps columns, filters and sorting under a name on your server. It needs the endpoint of [presets-server.md](presets-server.md), here `/api/presets`.
+A saved view ("preset" in the code) keeps columns, filters and sorting under a name on your server. It needs the endpoint of [presets-server.md](presets-server.md), here `/api/presets`. No server of your own (OData, a foreign service): [in the browser](#without-a-server).
 
 ## Turn them on
 
@@ -38,6 +38,25 @@ React: `<AsPresetsAppProvider app="shop">` around the app, `preset={PRESET}` wit
 - **The default view of the user replaces the filters, sorting and columns your page starts with.** Without one it is "Standard": all columns, no filter, no sorting. A link with filters is applied after the view.
 - **Without `draftScope` all users of a browser share one draft.** Kept are columns, filter inputs, sorting and groups, not the filters themselves: these are in the [address](url.md).
 - `<AsPresetPicker>` shows nothing when the endpoint answers 401, 403 or 404. If the menu is missing, look at the requests.
+
+## Without a server
+
+`store` in place of `url` keeps the views in the browser; all else in `preset` stays. Nothing about sharing is shown then.
+
+```ts
+import { browserPresets, moveBrowserPresets } from "@atscript/vue-table"; // or react-table
+
+export const preset = { store: browserPresets(), tableKey: "orders" };
+
+// The app has a server later: `url` in `preset`, and this once after the sign-in, before the first table.
+// Without anything to move it asks nothing; it rejects when the server gives no answer.
+export const takeViewsAlong = () => moveBrowserPresets({ to: "/api/presets", app: "shop" }); // { moved, left }
+```
+
+- **On this device only**, and Safari deletes them after 7 days of use without a visit. The menu does not say so: tell the developer, or the users.
+- Several people on one device: `browserPresets({ user: () => userId })`; in React the text `user: userId`, and the id as `key` of the table. The same `user` for `moveBrowserPresets`. It keeps them apart, it does not protect them.
+- `limit` is 50 views for a table.
+- Another place: an object of the type `PresetStore` with `list({ app, tableKey })`, `put(entry)` (always the whole entry) and `remove(id)`; `watch(changed)` if it can tell of changes elsewhere; `capabilities: { canPublish, presetLimit, userId }`. The message of an error is shown.
 
 ## Views of your app
 
@@ -83,7 +102,7 @@ Give the list to `preset.systemPresets`. **Such a view sets everything**, also w
 | Values    | `available` (else show no menu), `systemPresets`, `presets` (own and public ones), `activeId`, `isDirty`, `canSaveActive`, `defaultId`, `favoriteIds`, `capabilities` (**`null` while unknown: do not offer to publish**), `lastError`, `dialogOpen` |
 | Functions | `apply(id)`, `resetActive()`, `saveActive()`, `saveAs(name, { aspects, public })`, `rename(id, name)`, `remove(id)`, `togglePublic(id)`, `setDefault(id \| null)`, `toggleFav(id)`, `batch(async () => …)`                                           |
 
-All from `saveActive` on write to the server and **reject** when it refuses (name taken, limit reached): catch it and show `lastError`. `batch` loads the views once at the end. `usePresets({ url, tableKey })` has the stored views without a table.
+All from `saveActive` on write to the server and **reject** when it refuses (name taken, limit reached): catch it and show `lastError`. `batch` loads the views once at the end. `usePresets({ url, tableKey })` (or `store`) has the stored views without a table.
 
 ## Settings of the user
 
