@@ -43,6 +43,65 @@ export const OrdersPage = () => (
 - The filter, the search, the sorting and `forceFilters` of that moment count, [selected rows](./selection) do not.
 - Rows and columns that a user may not see are not in the file, as the server does not send them.
 
+### Where the button stands {#toolbar}
+
+Anywhere inside `<AsTableRoot>`. It is as wide as its text, and it says "3,000 of 12,345 rows" while it runs, so give it a line that can wrap, such as one with the filters:
+
+::: vue
+
+```vue
+<script setup lang="ts">
+import { AsExportButton, AsFilters, AsTable, AsTableRoot } from "@atscript/vue-table";
+</script>
+
+<template>
+  <AsTableRoot url="/api/orders" :filter-fields="['status', 'due']">
+    <div class="toolbar">
+      <AsFilters />
+      <AsExportButton class="export" format="xlsx" filename="orders" />
+    </div>
+    <AsTable />
+  </AsTableRoot>
+</template>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.export {
+  margin-inline-start: auto; /* at the end of the line */
+}
+</style>
+```
+
+:::
+
+::: react
+
+```tsx
+import { AsExportButton, AsFilters, AsTable, AsTableRoot } from "@atscript/react-table";
+
+export const OrdersPage = () => (
+  <AsTableRoot url="/api/orders" defaultFilterFields={["status", "due"]}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+      <AsFilters />
+      <AsExportButton
+        style={{ marginInlineStart: "auto" }} // at the end of the line
+        format="xlsx"
+        filename="orders"
+      />
+    </div>
+    <AsTable />
+  </AsTableRoot>
+);
+```
+
+:::
+
+`class`, `id` and `data-…` go to the element around the button. A message, such as why there is no file, stands beside it.
+
 ## Without the dialog {#direct}
 
 With `direct` the button exports at once what its props say, and has "Cancel" beside it while it runs:
@@ -171,7 +230,7 @@ All are optional. They are props of `<AsExportButton>` too, except the last two:
 | `formatters`, `formatCell` |             | [other values](#formatters) for one column, or for all                                                                                    |
 | `maxRows`                  |             | stops after so many rows. An Excel file then says so in its last line. A CSV file does not: compare `rowCount` of the result with `total` |
 | `pageSize`                 | `1000`      | rows in one request                                                                                                                       |
-| `concurrency`              | `3`         | requests at the same time. The first one goes alone, as it brings the number of rows                                                      |
+| `concurrency`              | `3`         | requests at the same time: [how many](#requests)                                                                                          |
 | `signal`                   |             | cancels at once, with all requests on their way. `exportRows` then fails with an error whose `name` is `"AbortError"`                     |
 | `onProgress`               |             | is called with `(done, total)` after each page. `progress` has the same. `total` is missing until the first answer                        |
 
@@ -180,6 +239,14 @@ All are optional. They are props of `<AsExportButton>` too, except the last two:
 - It is not a snapshot. If orders are added or deleted while it runs, one may be missing or be there twice. The key of the table is added to the sorting, so that equal rows do not change places by themselves.
 - **A server may give fewer rows at once than asked for.** The export then asks for the others in smaller pages, as long as the answers have a `count`. Without one, a short page is the last one: set `pageSize` to the limit of your server.
 - Your own [query function](./query-function#path-b-custom-queryfn) is called for several pages at the same time.
+
+### How many requests {#requests}
+
+The rows come in pages of `pageSize`. The first page goes alone, as it brings the number of rows, then `concurrency` of them are on their way at the same time.
+
+With [groups](#groups), each group that has groups in it is a request: a table with three levels can need 40. They go in bundles: `concurrency` of them together, and the next ones when these are answered. A client that makes one request of calls made together, such as a `$batch` of OData, sends each bundle as one. `content: "both"` loads rows and groups side by side, `concurrency` of each.
+
+**If your server allows only so many requests in a second** and answers with 429, set `concurrency` to 1, or `maxGroups` to fewer groups.
 
 ## The columns {#columns}
 
@@ -259,7 +326,7 @@ The numbers come from the database, over **all** rows of the filter. They are no
 
 On a table with [totals per group](./totals), `content: "groups"` writes the groups and their totals in place of the rows, and `content: "both"` two sheets. Every level of the `grouping` is loaded, also what the user has not opened. Excel can fold them.
 
-More than 2,000 groups are not loaded. The file then says so, and those of the first level come first. `maxGroups` changes the number; each group that has groups in it is a request.
+More than 2,000 groups are not loaded. The file then says so, and those of the first level come first. `maxGroups` changes the number. Many groups are [many requests](#requests).
 
 The file has the groups as the user has set them. If the user has taken all levels away, `"both"` writes the rows alone.
 
@@ -273,7 +340,7 @@ With `filters: true` the last sheet says what the user had set: the filters in w
 
 ### Limits {#limits}
 
-- A sheet holds 1,048,576 rows. With more, `exportRows` rejects after the first request with an `ExportError` whose `code` is `"tooManyRows"`, unless `maxRows` is set.
+- An Excel file takes 1,048,476 rows, 100 fewer than a sheet of Excel holds: the totals and a note stand below them. With more, `exportRows` rejects after the first request with an `ExportError` whose `code` is `"tooManyRows"`, unless `maxRows` is set.
 - A cell holds 32,767 characters. A longer text is cut and ends with "…"; `cutTexts` of the result says how many were.
 - Dates before March 1900 are texts.
 - It writes no formulas, colors or pictures, and it does not read Excel files.
@@ -312,7 +379,7 @@ Set `escapeFormulas: false` if a program reads the file, never if people open it
 
 ## Another format {#format-rows}
 
-With `format: "rows"` you get `columns` with the labels, `columnPaths`, and `rows`, one list of values for each row, for a file of another kind:
+With `format: "rows"` you get `columns` with the labels, `columnPaths`, and `rows`, one list of values for each row, for a file of another kind. TypeScript knows from the `format` in the call that `rows` is there:
 
 ```ts fragment
 const { columns, rows } = await exportRows({ format: "rows" });

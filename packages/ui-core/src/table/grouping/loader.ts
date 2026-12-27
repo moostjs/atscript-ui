@@ -95,7 +95,7 @@ export function createLoader<A extends Asked, T>(
     try {
       const { signal } = mine.abort;
       next = await opts.load(what, round, (query) =>
-        share.ask(query, { epoch: round.epoch, silent, isInner: false, signal }),
+        share.ask(query, { epoch: round.epoch, silent, signal }),
       );
     } catch (err) {
       failure = toError(err);

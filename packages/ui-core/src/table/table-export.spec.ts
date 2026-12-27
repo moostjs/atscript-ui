@@ -49,7 +49,7 @@ describe("createTableExport", () => {
     const result = await exportRows({ format: "rows" });
 
     expect(result.columns).toEqual(["name", "id"]);
-    expect(result.format === "rows" && result.rows[0]).toEqual(["n0", 0]);
+    expect(result.rows[0]).toEqual(["n0", 0]);
     expect(seen[0]!.query.controls!.$select).toEqual(["name", "id"]);
     expect(seen[0]!.query.controls!.$select).not.toContain("secret");
   });
@@ -59,7 +59,7 @@ describe("createTableExport", () => {
     const { exportRows } = createTableExport(state);
     const result = await exportRows({ format: "rows", columns: ["secret", "id"] });
     expect(result.columnPaths).toEqual(["secret", "id"]);
-    expect(result.format === "rows" && result.rows[0]).toEqual(["s0", 0]);
+    expect(result.rows[0]).toEqual(["s0", 0]);
   });
 
   it("a @ui.valueLabel column exports its code with the row's text, fetched with it (since 0.1.190)", async () => {
@@ -78,7 +78,7 @@ describe("createTableExport", () => {
     // an export's own columns bring their text, also when they are not visible
     const result = await exportRows({ format: "rows", columns: ["name"] });
     expect(seen[0]!.query.controls!.$select).toEqual(["name", "secret"]);
-    expect(result.format === "rows" && result.rows[0]).toEqual(["s0 (n0)"]);
+    expect(result.rows[0]).toEqual(["s0 (n0)"]);
   });
 
   it("a code as its key and its text in two columns, and the text is asked for only then", async () => {
@@ -268,7 +268,7 @@ describe("createTableExport", () => {
       formatters: { name: (value) => `c:${String(value)}` },
     });
 
-    expect(result.format === "rows" && result.rows[0]).toEqual(["g:0", "c:n0"]);
+    expect(result.rows[0]).toEqual(["g:0", "c:n0"]);
   });
 
   it("escapes formula-looking cells unless told not to", async () => {
@@ -321,7 +321,7 @@ describe("createTableExport", () => {
     const formatters = { total: () => 1 };
     const columns = ["id", "nmae", "city.name", "total"];
     const result = await exportRows({ format: "rows", columns, formatters });
-    expect(result.format === "rows" && result.rows[0]).toEqual([0, null, null, 1]);
+    expect(result.rows[0]).toEqual([0, null, null, 1]);
     expect(warn.mock.calls.map(([said]) => String(said).split(":")[0])).toEqual([
       '[atscript-ui] The export has nothing for "nmae", "city.name"',
     ]);

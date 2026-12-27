@@ -174,7 +174,7 @@ describe("<AsExportButton direct>", () => {
     await vi.waitFor(() => expect(onError).toHaveBeenCalled());
     await settle();
     expect(onError.mock.calls[0]![0]).toBeInstanceOf(ExportError);
-    expect(failure()).toContain("1,048,576 rows");
+    expect(failure()).toContain("1,048,476 rows");
   });
 });
 

@@ -473,7 +473,7 @@ export function createTableGroups(
             share.ask(query, {
               epoch,
               silent: silent && !level.wanted,
-              isInner: parent.length > 0,
+              lane: parent.length > 0 ? share.open : undefined,
               signal: abort.signal,
             }),
         );

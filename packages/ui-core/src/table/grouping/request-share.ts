@@ -1,11 +1,25 @@
 import { stableValueKey } from "@atscript/ui";
-import type { TotalsGroup } from "@atscript/ui-table";
+import { DEFAULT_EXPORT_CONCURRENCY, type TotalsGroup } from "@atscript/ui-table";
 import type { AggregateQuery } from "@uniqu/core";
 import { shallowRef, type ShallowRef } from "../../reactivity";
 import type { ReactiveTableState } from "../types";
 import type { Round } from "./rounds";
 
 type Row = Record<string, unknown>;
+
+/**
+ * Requests that go together, for the groups in groups: there can be a hundred of them, and a server
+ * may refuse so many in a second. What waits is sent in one tick, `size` at most, so that a client
+ * that makes one request of the calls made together, such as a `$batch` of OData, can do so.
+ */
+export interface Lane {
+  size: number;
+  running: number;
+}
+export const createLane = (size = DEFAULT_EXPORT_CONCURRENCY): Lane => ({
+  size: Math.max(1, Math.floor(size) || 1),
+  running: 0,
+});
 
 export interface AskOptions {
   /** A request under way answers only one of the same epoch: after a refresh it is too old. */
@@ -14,13 +28,13 @@ export interface AskOptions {
   signal: AbortSignal;
   /** Nothing on the page shows it, so of several failures one after the other only the first is told. */
   silent: boolean;
-  /** It is for the groups in a group: those at the top and the totals over all rows go first. */
-  isInner: boolean;
+  /** Missing: for the groups at the top or the totals over all rows, which go first. */
+  lane?: Lane;
   /** `false`: whoever asks tells of a failure. Only for an `epoch` of its own. */
   isReported?: boolean;
 }
 
-/** Open groups have a request each; the rows, and the rest of the page, need room as well. */
+/** In all: the rows, and the rest of the page, need room as well. */
 const MAX_AT_ONCE = 6;
 /** Each filter has its own. */
 const MAX_KEPT = 50;
@@ -37,6 +51,8 @@ export interface RequestShare {
   shown: ShallowRef<(() => { groups: TotalsGroup[]; all: TotalsGroup | undefined }) | undefined>;
   /** Refreshes a part has asked for by itself. */
   refreshes: number;
+  /** For the groups that are open on the page. */
+  open: Lane;
   ask: (query: AggregateQuery, options: AskOptions) => Promise<readonly Row[]>;
   /** The currencies or units of the rows of a round, by the fields that hold them. */
   refs: {
@@ -49,7 +65,7 @@ interface Request {
   answer: Promise<readonly Row[]>;
   users: number;
   silent: boolean;
-  isInner: boolean;
+  lane: Lane | undefined;
   /** Sends it, when its turn has come. */
   send: () => void;
   cancel: () => void;
@@ -72,25 +88,54 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
   /** Those of them that are not sent yet, in their order. */
   const waiting = new Set<Request>();
   let running = 0;
+  let isPlanned = false;
   let hasFailed = false;
   const refs = new Map<string, Row[]>();
   const refsKey = ({ signature }: Pick<Round, "signature">, fields: readonly string[]) =>
     JSON.stringify([signature, fields]);
 
   function sendNext(): void {
-    while (running < MAX_AT_ONCE && waiting.size > 0) {
-      const all = [...waiting];
-      const next = all.find((one) => !one.isInner) ?? all[0]!;
-      waiting.delete(next);
-      running++;
-      next.send();
+    for (const one of waiting) {
+      if (running >= MAX_AT_ONCE) return;
+      if (!one.lane) send(one);
     }
+    // Once all that is asked for in this tick is here.
+    if (waiting.size === 0 || isPlanned) return;
+    isPlanned = true;
+    queueMicrotask(() => {
+      isPlanned = false;
+      sendLanes();
+    });
+  }
+
+  function sendLanes(): void {
+    const lanes = new Map<Lane, Request[]>();
+    for (const one of waiting) {
+      // Those that go first wait for room themselves.
+      if (!one.lane) return;
+      lanes.set(one.lane, [...(lanes.get(one.lane) ?? []), one]);
+    }
+    for (const [lane, all] of lanes) {
+      const next = all.slice(0, lane.size);
+      // All of it as soon as there is room, else a whole bundle after the one before.
+      if (lane.running > 0 && lane.running + all.length > lane.size) continue;
+      const others = running - lane.running;
+      if (others > 0 && running + next.length > MAX_AT_ONCE) continue;
+      for (const one of next) send(one);
+    }
+  }
+
+  function send(one: Request): void {
+    waiting.delete(one);
+    running++;
+    if (one.lane) one.lane.running++;
+    one.send();
   }
 
   function create(
     key: string,
     query: AggregateQuery,
-    { silent, isInner, isReported = true }: AskOptions,
+    { silent, lane, isReported = true }: AskOptions,
   ): Request {
     const abort = new AbortController();
     let resolve!: (rows: readonly Row[]) => void;
@@ -100,13 +145,15 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
     function end(): void {
       isOver = true;
       requests.delete(key);
-      if (!waiting.delete(one)) running--;
+      if (waiting.delete(one)) return;
+      running--;
+      if (one.lane) one.lane.running--;
     }
     const one: Request = {
       answer,
       users: 0,
       silent,
-      isInner,
+      lane,
       send() {
         grouped.aggregate(query, { signal: abort.signal }).then(
           (rows) => {
@@ -147,6 +194,7 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
   return {
     shown: shallowRef(),
     refreshes: 0,
+    open: createLane(),
     refs: {
       get: (round, fields) => refs.get(refsKey(round, fields)),
       set(round, fields, list) {
@@ -155,7 +203,7 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
       },
     },
     async ask(query, options) {
-      const { epoch, signal, silent, isInner } = options;
+      const { epoch, signal, silent, lane } = options;
       signal.throwIfAborted();
       // The order of `$sort` counts, that of other keys does not.
       const order = Object.keys(query.controls.$sort ?? {});
@@ -163,7 +211,8 @@ function createRequestShare({ grouped }: ReactiveTableState): RequestShare {
       const one = requests.get(key) ?? create(key, query, options);
       one.users++;
       one.silent &&= silent;
-      one.isInner &&= isInner;
+      // On its way it keeps its place.
+      if (!lane && waiting.has(one)) one.lane = undefined;
       sendNext();
       signal.addEventListener(
         "abort",

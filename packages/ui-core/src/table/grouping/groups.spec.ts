@@ -3,6 +3,7 @@ import { totalKey } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick, ref, watch } from "vue";
 import {
+  bundlesOf,
   openSales,
   saleRows,
   settle,
@@ -467,45 +468,92 @@ describe("many levels at once", () => {
   const isInner = ({ query }: { query: { filter?: object } }) =>
     Object.keys(query.filter ?? {}).length > 0;
 
-  it("six requests at a time, the first level and the line over all rows before the others", async () => {
-    const { groups, gate, sent } = await setup({ by: ["customerId", "country"], totals: [COUNT] });
+  // WHY: 36 requests one after the other at three levels: a server with a limit answered 429.
+  it("three requests at a time, sent together, after the first level and the line over all rows", async () => {
+    const { state, groups, gate, sent } = await setup({
+      by: ["customerId", "country"],
+      totals: [COUNT],
+    });
+    const bundles = bundlesOf(state);
     gate.close();
     await groups.openAll();
-    expect([sent.length, gate.held()]).toEqual([8, 6]);
+    await settle();
+    expect([sent.length, gate.held(), bundles]).toEqual([5, 3, [3]]);
+    for (const held of [2, 1]) {
+      gate.answer(0);
+      await settle();
+      expect([sent.length, gate.held()]).toEqual([5, held]);
+    }
     gate.answer(0);
     await settle();
-    expect([sent.length, gate.held()]).toEqual([9, 6]);
+    expect([sent.length, gate.held(), bundles]).toEqual([8, 3, [3, 3]]);
 
     // What waits and is not needed any more is never sent, and the refresh does not queue behind it.
     sent.length = 0;
+    bundles.length = 0;
     void groups.refresh();
     await settle();
     expect(sent.map(isInner)).toEqual([false, false]);
     gate.open();
+    await vi.waitFor(() => expect(sent).toHaveLength(2 + 13));
     await settle();
-    await settle();
-    expect(sent).toHaveLength(2 + 13);
+    expect(bundles.every((size) => size <= 3)).toBe(true);
     expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false);
   });
 
-  it("a level at the top overtakes those that wait", async () => {
+  it("two groups opened one after the other load side by side", async () => {
+    const { groups, gate } = await setup({ by: ["country", "channel"], totals: [COUNT] });
+    gate.close();
+    for (const [i, name] of ["DE", "FR", "NL"].entries()) {
+      groups.toggle(rowOf(groups, name));
+      await settle();
+      expect(gate.held()).toBe(i + 1);
+    }
+    gate.open();
+    await settle();
+  });
+
+  it("a level that fails says so, and the others go on", async () => {
+    const { groups, gate, sent } = await setup({
+      by: ["customerId", "country"],
+      totals: [COUNT],
+    });
+    gate.close();
+    await groups.openAll();
+    await settle();
+    gate.answer(1, new Error("no"));
+    gate.open();
+    await vi.waitFor(() => expect(sent).toHaveLength(2 + 13));
+    await settle();
+    expect(groups.rows.value.filter((row) => row.kind === "failed")).toHaveLength(1);
+    expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false);
+  });
+
+  it("the levels at the top overtake those that wait", async () => {
     const { state, groups, gate, sent } = await setup({
       by: ["customerId", "country"],
       totals: [COUNT],
     });
     gate.close();
     await groups.openAll();
+    await settle();
     sent.length = 0;
-    createTableTotals(state, () => ({ by: "channel" })).start();
-    await nextTick();
-    expect(sent).toHaveLength(0);
-    gate.answer(0);
+    const others = ["channel", "currency", "unit", "country"];
+    for (const by of others) createTableTotals(state, () => ({ by })).start();
     await settle();
-    expect(sent.map(({ query }) => query.controls.$groupBy)).toEqual([["channel"]]);
+    // Six in all.
+    expect(sent.map(({ query }) => query.controls.$groupBy)).toEqual(
+      others.slice(0, 3).map((by) => [by]),
+    );
+    // Those of the groups are held first.
+    for (let i = 0; i < 3; i++) gate.answer(0);
+    await settle();
+    expect(sent[3]!.query.controls.$groupBy).toEqual(["country"]);
+    expect(isInner(sent[3]!)).toBe(false);
     gate.open();
-    await settle();
-    await settle();
-    expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false);
+    await vi.waitFor(() =>
+      expect(groups.rows.value.some((row) => row.kind === "group" && row.loading)).toBe(false),
+    );
   });
 });
 
@@ -552,7 +600,7 @@ describe("answers one soon after the other", () => {
     const known = groups.rows.value.length;
     let key: string | undefined;
     void more.then((first) => (key = first));
-    gate.answer(4);
+    gate.answer(2);
     await settle();
     expect([key, groups.rows.value.length]).toEqual([undefined, known]);
     vi.advanceTimersByTime(100);

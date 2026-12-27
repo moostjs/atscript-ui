@@ -1600,7 +1600,13 @@ Connects a table with your router, such as [React Router](https://reactrouter.co
 function useTableExport(table?: AsTableHandle): UseTableExportReturn;
 
 interface UseTableExportReturn {
-  exportRows: (options?: ExportRowsOptions) => Promise<ExportResult>;
+  /** A `format` written in the call says what the result has: `rows`, `csv` or `file`. */
+  exportRows: {
+    <F extends "csv" | "xlsx" | "rows">(
+      options: ExportRowsOptions & { format: F },
+    ): Promise<Extract<ExportResult, { format: F }>>;
+    (options?: ExportRowsOptions): Promise<ExportResult>;
+  };
   exporting: boolean;
   /** `{ done, total }` */
   progress: ExportProgress | null;
@@ -1625,7 +1631,7 @@ All rows of the table, with its filters and sorting. A second export rejects whi
 | `formatters`  | —           | A function for a column: `{ total: (value, column, row) => … }`. It returns a value, a `Date` or [`{ value, format }`](/api/ui-table#createxlsx); `undefined` keeps the usual value. In CSV a `Date` is `2026-10-05 12:30` |
 | `formatCell`  | —           | The same for all others                                                                                                                                                                                                    |
 | `pageSize`    | `1000`      | Rows per request                                                                                                                                                                                                           |
-| `concurrency` | `3`         | Requests at the same time, after the first one                                                                                                                                                                             |
+| `concurrency` | `3`         | Requests at the same time, for the pages of rows after the first one, and [for the groups](/tables/export#requests)                                                                                                        |
 | `maxRows`     | all         | Stops after so many rows                                                                                                                                                                                                   |
 | `signal`      | —           | An `AbortSignal`. When it aborts, all requests on their way are cancelled, and the promise rejects at once with an `ExportAbortError`, whose `name` is `"AbortError"`                                                      |
 | `onProgress`  | —           | `(done, total?)`                                                                                                                                                                                                           |
@@ -1759,8 +1765,9 @@ interface UseAsExportDialogReturn {
   /** Why neither groups nor totals can be chosen now, in words; empty: they can. */
   totalsNote: string;
   filters: boolean;
+  /** All that can be in the file, also those that are off. Empty for the groups alone. */
   columns: ExportDialogColumn[];
-  /** `"4 of 6"` */
+  /** How many of the table's columns are in the file: `"all 6 of the table"`, or `"4 of 6"`. */
   columnsText: string;
   fileName: string;
   /** The start of an Excel file; empty for CSV. */
