@@ -76,6 +76,8 @@ export interface Sale {
 
 The first two belong to the database: see [Dimensions, Measures and Units](https://db.atscript.dev/api/dimensions). The server then refuses to group by other fields, or to total them.
 
+**Is the type a form too?** Then let the database fill `id` and `soldAt`: hide both with `@ui.form.hidden`, and give the time a `?` and `@db.default.now`, like `createdAt` in [the type of an order](/guide/server#_3-the-type).
+
 ::: warning The first mark counts for the whole table
 Without any mark, the server can group by nearly every field. With one, it groups only by the marked ones. So mark each field too that offers [its own values in a filter](./filter-pickers#distinct-values): that list is made with groups.
 :::
@@ -146,6 +148,7 @@ export const SalesPage = () => (
 
 - **All parts follow the same filters.** A filter, a search or [a filter of your page](./forced-scope) changes the groups, the line "Total", and the [KPI tiles](./kpis) and [charts](./charts) of the same table.
 - **`queryRows` is `false` because this page shows no rows.** The table then does not ask for them. If `<AsTable>` stands on the page as well, leave it out.
+- **Tiles and charts above it** need some CSS of yours, as no part has a margin of its own. [The whole page](./kpis#whole-page) has all of them together.
 - `label` is the name of the table for screen readers.
 
 ### A table that scrolls {#height}

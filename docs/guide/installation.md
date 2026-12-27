@@ -174,11 +174,24 @@ import Components from "unplugin-vue-components/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [atscript(), vue(), Components({ resolvers: [AsResolver()] })],
+  plugins: [
+    atscript(),
+    vue(),
+    Components({ dts: "src/components.d.ts", resolvers: [AsResolver()] }),
+  ],
 });
 ```
 
 It resolves the components that you write as tags, such as `<AsForm>`, `<AsTable>` or `<AsWfForm>` ([the list](/api/ui-styles)). Components that you pass in a map, such as `AsInput`, and functions such as `useAsForm` always need an import.
+
+### The types of these tags {#components-d-ts}
+
+The plugin writes the types of the tags into the file that `dts` names. From it TypeScript and your editor know their props. In `src` the `tsconfig` of the Vite template finds it.
+
+- **Write it before the first `npm run build`.** This script of the template checks the types first, and only Vite writes the file. Run `npx vite build` once.
+- **Commit the file**, so that the type check in CI has it. The dev server adds the tags of each page that you open, a build writes all.
+
+Without the file every such tag takes any prop, and a function in a template such as `:row-status="(row) => …"` stops the type check: `Parameter 'row' implicitly has an 'any' type` (TS7006).
 
 ## Language, numbers and dates
 
@@ -207,4 +220,4 @@ The cells of a table have a setting of their own, with a time zone: [Language an
 - [The `.as` File](./the-as-file): the annotations that the components read
 - [Forms](/forms/), [Tables](/tables/) and [Workflows](/workflows/)
 - [A Server for Tables and Forms](./server)
-- [Bundle Size](./bundle-optimization): what of all this reaches the browser
+- [Bundle Size](./bundle-optimization): what of all this reaches the browser, and how to [load each page when it is opened](./bundle-optimization#pages)

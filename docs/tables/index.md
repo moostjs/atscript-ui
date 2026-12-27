@@ -86,6 +86,7 @@ The server is one controller of [Atscript DB](https://db.atscript.dev/http/setup
 
 - [Totals per Group](./totals): the revenue by country, channel and month, down to the single rows
 - [KPI Tiles](./kpis): large numbers, better or worse than last year, or than a target
+- [Filters, tiles, charts and table together](./kpis#whole-page): a whole page to copy
 - [Charts](./charts): bars, columns, lines with a trend, donuts; a click filters the page
 - [Totals in Your Own Design](./own-totals): the same numbers in your cards, lists and tables
 - [Your Own Chart](./own-charts): any chart library, with our data and filters

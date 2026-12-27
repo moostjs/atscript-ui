@@ -107,7 +107,7 @@ asPresetVunor({
 
 ## Dark mode
 
-Everything inside an element with the class `dark` is dark. Usually that is the whole page:
+All components inside an element with the class `dark` are dark. Usually that element is `<html>`:
 
 ```html
 <html class="dark"></html>
@@ -118,6 +118,28 @@ You set the class yourself. A button that switches it needs one line:
 ```ts
 document.documentElement.classList.toggle("dark");
 ```
+
+### The page itself {#dark-page}
+
+The class changes only what takes its colors from the theme. The background and the text of your page do not yet. Put a [layer](https://vunor.atscript.dev/guide/layers) on the `<body>`: it is white in light mode and nearly black in dark mode:
+
+```html
+<!-- index.html -->
+<body class="layer-0"></body>
+```
+
+And tell the browser, so that its own parts, such as scrollbars and plain inputs, are dark too:
+
+```css
+/* src/app.css, imported where the app starts */
+.dark {
+  color-scheme: dark;
+}
+```
+
+Without UnoCSS there is no `layer-0`: take [these lines](/styling/prebuilt-css#dark-mode).
+
+### Follow the system {#follow-the-system}
 
 To follow the system, and to remember the choice without a flash when the page loads, take the script in [Dark Mode](https://vunor.atscript.dev/guide/dark-mode#follow-the-system-or-a-switch) of Vunor. The icons `i-as-sun` and `i-as-moon` are there for the button.
 

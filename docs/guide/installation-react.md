@@ -185,4 +185,4 @@ The cells of a table have a setting of their own, with a time zone: [Language an
 - [What Stays the Same](./react-renders): the one rule to know before the second form
 - [Forms](/forms/), [Tables](/tables/) and [Workflows](/workflows/)
 - [A Server for Tables and Forms](./server)
-- [Bundle Size](./bundle-optimization): what of all this reaches the browser
+- [Bundle Size](./bundle-optimization): what of all this reaches the browser, and how to [load each page when it is opened](./bundle-optimization#pages)

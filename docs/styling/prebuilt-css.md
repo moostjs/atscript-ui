@@ -92,7 +92,21 @@ The rules for dark are in the files. Set the class `dark` on `<html>`, or on any
 <html class="dark"></html>
 ```
 
-More: [Dark mode](/styling/theme#dark-mode).
+The class darkens our components, not your page. Set the background and the text of the page yourself, and `color-scheme` for what the browser draws, such as scrollbars and plain inputs:
+
+```css
+/* src/app.css, imported where the app starts */
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background: #1a1b1c;
+  color: white;
+}
+```
+
+A button that switches it, and the choice of the system: [Dark mode](/styling/theme#dark-mode).
 
 ## Next steps
 

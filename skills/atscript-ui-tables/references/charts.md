@@ -10,6 +10,7 @@ Vue, React with the same props:
 <!-- src/SalesPage.vue -->
 <script setup lang="ts">
 import { AsChart, AsFilters, AsTableRoot } from "@atscript/vue-table";
+import "./sales-page.css"; // the grid: see below
 </script>
 
 <template>
@@ -20,13 +21,25 @@ import { AsChart, AsFilters, AsTableRoot } from "@atscript/vue-table";
     :query-rows="false"
   >
     <AsFilters />
-    <div class="as-page-charts">
+    <div class="sales-charts">
       <AsChart by="soldAt" total="revenue" type="line" trend />
       <AsChart by="country" total="revenue" type="donut" />
     </div>
   </AsTableRoot>
 </template>
 ```
+
+A chart has no outer margin. The grid of two charts:
+
+```css
+.sales-charts {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+```
+
+With UnoCSS the class `as-page-charts` does the same without CSS; the pre-built stylesheet does not have it. Filters, tiles, charts and the table on one page: [kpis.md](kpis.md).
 
 | Prop    |                                                                                                                                                    |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

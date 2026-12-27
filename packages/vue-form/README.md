@@ -36,7 +36,7 @@ import Components from "unplugin-vue-components/vite";
 import { AsResolver } from "@atscript/ui-styles/vite";
 
 export default {
-  plugins: [Components({ resolvers: [AsResolver()] })],
+  plugins: [Components({ dts: "src/components.d.ts", resolvers: [AsResolver()] })],
 };
 ```
 

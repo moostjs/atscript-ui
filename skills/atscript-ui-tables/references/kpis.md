@@ -8,6 +8,7 @@ The fields need marks as for [totals](totals.md#1-mark-the-fields): `@db.column.
 <!-- src/SalesPage.vue -->
 <script setup lang="ts">
 import {
+  AsAnalyticalTable,
   AsChart,
   AsFilters,
   AsKpis,
@@ -16,6 +17,7 @@ import {
   type KpiTile,
 } from "@atscript/vue-table";
 import { ref } from "vue";
+import "./sales-page.css"; // the gaps: see below
 
 const tiles: KpiTile[] = [
   { total: "revenue", better: "more" },
@@ -28,17 +30,45 @@ const total = ref<string | GroupingTotal>("revenue");
 <template>
   <AsTableRoot
     url="/api/sales"
-    :grouping="{}"
+    :grouping="{ by: ['country', 'soldAt'] }"
     :filters="{ soldAt: [{ type: 'eq', value: ['year'] }] }"
     :filter-fields="['soldAt', 'country', 'currency']"
     :query-rows="false"
   >
-    <AsFilters />
-    <AsKpis v-model:total="total" compare="year" :tiles="tiles" />
-    <AsChart by="soldAt" :total="total" />
+    <div class="sales-page">
+      <div class="sales-filters"><AsFilters /></div>
+      <AsKpis v-model:total="total" compare="year" :tiles="tiles" />
+      <div class="sales-charts">
+        <AsChart by="soldAt" :total="total" />
+        <AsChart by="country" :total="total" />
+      </div>
+      <AsAnalyticalTable label="Sales by country and month" />
+    </div>
   </AsTableRoot>
 </template>
 ```
+
+**No part has an outer margin, and `<AsFilters>` has no element around it.** Without CSS of the app they touch each other:
+
+```css
+.sales-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.sales-filters {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 24rem));
+}
+.sales-charts {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+```
+
+Tiles alone need only `:grouping="{}"`.
 
 React: `<AsKpis total={total} onTotalChange={setTotal} compare="year" tiles={TILES} />`, `defaultFilters`, `defaultGrouping={{}}`.
 
