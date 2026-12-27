@@ -99,6 +99,25 @@ describe("<AsExportButton direct>", () => {
     expect(sheets.get("export")!.at(-1)!.cells[0]).toBe("Total");
   });
 
+  it("says after two seconds that the server is busy, and goes on by itself", async () => {
+    const { button, said } = await open({ columns: ["id"] });
+    vi.useFakeTimers();
+    sales.pages.mockRejectedValueOnce(
+      Object.assign(new Error("Busy"), { status: 429, errors: [{ params: { retryAfter: 5 } }] }),
+    );
+    await button().trigger("click");
+    await vi.advanceTimersByTimeAsync(1900);
+    expect([button().text(), said()]).toEqual(["…", "Export is running"]);
+    await vi.advanceTimersByTimeAsync(200);
+    const busy = "The server is busy, waiting…";
+    expect([button().text(), said()]).toEqual([busy, busy]);
+    await vi.advanceTimersByTimeAsync(5000);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await settle();
+    expect([button().text(), said()]).toEqual(["Export", "Export finished"]);
+  });
+
   it("shows how far it is; Cancel ends it, and the focus goes back to the button", async () => {
     const read = sales.pages.getMockImplementation()!;
     let signal: AbortSignal | undefined;

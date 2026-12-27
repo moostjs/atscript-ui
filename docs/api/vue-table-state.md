@@ -981,7 +981,7 @@ It returns these refs:
 | `searchNote`          | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does |
 | `clearSearch()`       | Takes the search text away, and leaves the filters                                                                                                                                                                                             |
 | `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                                                                                                                                                                 |
-| `note`                | `openAll()` has stopped at 100 groups, in words. Empty after the next change                                                                                                                                                                   |
+| `note`                | `openAll()` has stopped at 100 groups, in words, until the next change; or "The server is busy, waiting…", while groups wait [for a busy server](/tables/export#throttled) for more than two seconds. Else empty                               |
 
 and these functions:
 
@@ -1777,7 +1777,7 @@ interface UseAsExportButtonReturn {
   run: (options?: ExportButtonRun) => Promise<void>;
   cancel: () => void;
   running: ComputedRef<boolean>;
-  /** `"3,000 of 12,345 rows"`; empty before the first answer. */
+  /** `"3,000 of 12,345 rows"`; empty before the first answer. In a long wait: "The server is busy, waiting…". */
   text: ComputedRef<string>;
   /** The same in percent; `undefined` while nobody knows. */
   part: ComputedRef<number | undefined>;

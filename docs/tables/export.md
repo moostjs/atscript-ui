@@ -250,11 +250,11 @@ Without a connection the button is [off](./offline). An export that loses it on 
 
 ### A server with a limit {#throttled}
 
-Some servers allow only so many requests in a second and answer the others with the status 429. The export then waits and asks again: after 1, 2 and 4 seconds, or after the time that the server names, 10 seconds at most. While it waits, it asks for no other page or group. The progress stays where it is, and a cancel works at once. If the server still refuses after the third time, the export fails with its error.
+Some servers allow only so many requests in a second and answer the others with the status 429. The export then waits and asks again: after 1, 2 and 4 seconds, or after the time that the server names, 10 seconds at most. While it waits, it asks for no other page or group. A wait of more than two seconds is said in place of the progress, on the button and in the dialog: "The server is busy, waiting…" (`UI_SERVER_BUSY`). A cancel works at once. If the server still refuses after the third time, the export fails with its error.
 
 - The time comes from [`params.retryAfter`](https://db.atscript.dev/http/errors) in an entry of the error, in seconds. With it, a 503 is asked again too. A `queryFn` or a client of your own can throw such an error: `{ status: 429, errors: [{ path: "", message: "Busy", params: { retryAfter: 5 } }] }`.
 - The names that codes have in their dictionary wait too. If the server still refuses, the export goes on [without them](#missing-texts).
-- The groups and totals of a [table](./totals) wait in the same way. Nothing that writes is ever sent twice.
+- The groups and totals of a [table](./totals) wait in the same way, and the line below the bar with "Open all" says so. Nothing that writes is ever sent twice.
 - To meet the limit less often, set `concurrency` to 1, or `maxGroups` to fewer groups.
 
 ## The columns {#columns}

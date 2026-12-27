@@ -173,6 +173,9 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** After a form or an action was sent; nobody knows whether it was done. */
   UI_OFFLINE_NOT_SENT: "The server did not answer. Check your connection, then try again.",
 
+  /** While an export or groups wait after "too many requests", from the third second on. */
+  UI_SERVER_BUSY: "The server is busy, waiting…",
+
   // ── Groups and totals ─────────────────────────────────────
   UI_GROUP_BY: "Group by",
   UI_GROUP_TOTALS: "Totals",

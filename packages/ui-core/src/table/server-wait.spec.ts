@@ -1,5 +1,6 @@
 import { ClientError } from "@atscript/db-client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { watch } from "../reactivity";
 import { serverWaitOf } from "./server-wait";
 
 beforeEach(() => void vi.useFakeTimers());
@@ -101,4 +102,44 @@ it("a server that refuses all is not waited for again by each of many", async ()
   await vi.advanceTimersByTimeAsync(100_000);
   await later;
   expect(sent).toHaveLength(12);
+});
+
+it("tells the user after two seconds, once, and not of a short wait", async () => {
+  const { wait, read } = setup(refused(429, 6), refused(429, 1));
+  const said: [number, boolean][] = [];
+  const start = Date.now();
+  watch(wait.isBusy, (is) => void said.push([Date.now() - start, is]), { flush: "sync" });
+  const answer = read();
+  await vi.advanceTimersByTimeAsync(60_000);
+  await answer;
+  // The second wait goes on from the first one.
+  expect(said).toEqual([
+    [2000, true],
+    [7000, false],
+  ]);
+
+  const short = setup(refused(429, 1.9));
+  watch(short.wait.isBusy, () => void said.push([0, true]), { flush: "sync" });
+  const second = short.read();
+  await vi.advanceTimersByTimeAsync(60_000);
+  await second;
+  expect(said).toHaveLength(2);
+});
+
+it("the server is busy no more after a cancel, or when it refuses for good", async () => {
+  const { wait, read, abort } = setup(refused(429, 9));
+  const answer = expect(read()).rejects.toThrow();
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(wait.isBusy.value).toBe(true);
+  abort.abort();
+  await answer;
+  expect(wait.isBusy.value).toBe(false);
+
+  const never = setup(refused(), refused(), refused(), refused());
+  const failed = expect(never.read()).rejects.toThrow();
+  await vi.advanceTimersByTimeAsync(6900);
+  expect(never.wait.isBusy.value).toBe(true);
+  await vi.advanceTimersByTimeAsync(200);
+  await failed;
+  expect(never.wait.isBusy.value).toBe(false);
 });

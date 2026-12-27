@@ -25,6 +25,7 @@ import {
   type Unit,
 } from "../../reactivity";
 import { startUnits } from "../../units";
+import { serverWaitOf } from "../server-wait";
 import type { ReactiveTableState } from "../types";
 import { createGroupLinks, type LinkOfGroup } from "./group-links";
 import { groupingListsOf } from "./lists";
@@ -180,7 +181,10 @@ export interface TableGroups<R extends TableGroupsOrSingleRow = TableGroupsRow>
   hasNothing: ComputedRef<boolean>;
   /** For a screen reader: how many groups or rows the one opened last has, or the `note`. */
   message: ComputedRef<string>;
-  /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
+  /**
+   * `openAll` has stopped at its limit, and how to go on, until the next change; or that the server
+   * is busy, while groups wait for it for more than two seconds. Else empty.
+   */
   note: ComputedRef<string>;
 
   /** Opens or closes a group. */
@@ -319,6 +323,7 @@ export function createTableGroups(
 ): TableGroups<TableGroupsOrSingleRow> {
   const { grouped } = state;
   const share = requestShareOf(state);
+  const { isBusy } = serverWaitOf(state);
   const texts = createGroupingTexts(state);
   const lists = groupingListsOf(state);
   const line = createTotalsPart(
@@ -785,13 +790,24 @@ export function createTableGroups(
     return keepRows(out);
   });
 
-  const note = computed(() => {
+  const stopped = computed(() => {
     void version.value;
     return stoppedAt > 0 ? texts.t("UI_GROUP_OPEN_ALL_STOPPED", { count: stoppedAt }) : "";
   });
+  /** An export waits as well, but says so itself. */
+  const busy = computed(() => {
+    if (!isBusy.value) return "";
+    const isAwaited =
+      all.loading.value ||
+      loading.value ||
+      rows.value.some((row) => (row.kind === "group" || row.kind === "more") && row.loading);
+    return isAwaited ? texts.t("UI_SERVER_BUSY") : "";
+  });
+  const note = computed(() => [stopped.value, busy.value].filter(Boolean).join(" "));
   const message = computed(() => {
     void version.value;
-    if (note.value) return note.value;
+    if (busy.value) return busy.value;
+    if (stopped.value) return stopped.value;
     if (openedLast !== undefined && singles.isOpen(openedLast)) return singles.message(openedLast);
     const level = openedLast === undefined ? undefined : levels.get(openedLast);
     if (!level || level.error || isOutdated(level)) return "";
