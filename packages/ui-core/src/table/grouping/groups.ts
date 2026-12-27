@@ -74,6 +74,15 @@ export interface GroupRow {
   outdated: boolean;
 }
 
+const ROW_COUNT = totalKey({ fn: "count", field: "*" });
+
+/** How many rows are in a group, where the table shows that total and its number is no old one. */
+export function rowCountOf({ cells, outdated }: GroupRow): number | undefined {
+  if (outdated) return undefined;
+  const value = cells.find(({ key }) => key === ROW_COUNT)?.lines[0]?.entry?.value;
+  return value === undefined || value === null ? undefined : Number(value);
+}
+
 /** About the groups in one group, or at the top; it stands behind the last one of them. */
 interface NoteRow {
   key: string;

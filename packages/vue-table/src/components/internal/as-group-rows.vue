@@ -14,10 +14,12 @@ const props = defineProps<{
   row: GroupRow;
   filter: SelectionQuery;
   link?: GroupLink;
+  /** How many there will be, where that is known. */
+  rowCount?: number;
   rowActionsColumn?: RowActionsColumnPlacement;
 }>();
 
-const { t } = useAsTexts();
+const { t, locale } = useAsTexts();
 const { controls } = useTableContext();
 const table = useAsGroupRowsTable(() => props.filter);
 const inner = useTemplateRef("inner");
@@ -25,7 +27,7 @@ const inner = useTemplateRef("inner");
 const count = computed(() => {
   const rows = inner.value?.state;
   return rows && !rows.loading.value && rows.totalCountKnown.value && !rows.queryError.value
-    ? rowsLabel(rows.totalCount.value, t)
+    ? rowsLabel(rows.totalCount.value, t, locale())
     : "\u00A0";
 });
 function openSettings({ currentTarget }: Event) {
@@ -65,7 +67,7 @@ function openSettings({ currentTarget }: Event) {
   </div>
   <div class="as-group-rows-dialog-body">
     <AsTableRoot ref="inner" v-bind="table">
-      <AsWindowTable :row-actions-column="rowActionsColumn" />
+      <AsWindowTable :max-rows="rowCount" :row-actions-column="rowActionsColumn" />
     </AsTableRoot>
   </div>
 </template>

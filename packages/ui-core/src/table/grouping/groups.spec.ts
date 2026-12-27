@@ -16,7 +16,14 @@ import {
 } from "../../__tests__/sales-helpers";
 import { createMockMeta, stubClient } from "../../__tests__/table-helpers";
 import type { ReactiveTableState } from "../types";
-import { createTableGroups, nearestGroup, tallOf, type GroupRow, type TableGroups } from "./groups";
+import {
+  createTableGroups,
+  nearestGroup,
+  rowCountOf,
+  tallOf,
+  type GroupRow,
+  type TableGroups,
+} from "./groups";
 import { createTableTotals } from "./totals";
 
 // Against a real database, whose answers the test can hold back.
@@ -717,6 +724,22 @@ describe("what is old", () => {
     gate.close();
     await typeFilters(state, {});
     expect([marks(groups), groups.total.value]).toEqual([[true, false], null]);
+  });
+});
+
+describe("how many rows a group has", () => {
+  it("as its total says, while that is no old number", async () => {
+    const { state, groups, gate } = await setup({ by: ["country"], totals: [REVENUE, COUNT] });
+    expect(rowCountOf(rowOf(groups, "DE"))).toBe(count((row) => row.country === "DE"));
+    gate.close();
+    state.query();
+    await nextTick();
+    expect(rowCountOf(rowOf(groups, "DE"))).toBeUndefined();
+  });
+
+  it("unknown without that total", async () => {
+    const { groups } = await setup({ by: ["country"], totals: [REVENUE] });
+    expect(rowCountOf(rowOf(groups, "DE"))).toBeUndefined();
   });
 });
 

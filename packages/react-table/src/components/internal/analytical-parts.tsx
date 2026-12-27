@@ -314,8 +314,8 @@ export interface AllRowsLineProps {
 
 /** Below the first rows of a group: to all of them, or that there are none. */
 export function AllRowsLine({ row, way, span, focus, onOpen, onFollow }: AllRowsLineProps) {
-  const { t } = useAsLocale();
-  const text = allRowsText(row, way.opens !== undefined, t);
+  const { t, locale } = useAsLocale();
+  const text = allRowsText(row, way.opens !== undefined, t, locale);
   const className = "as-analytical-table-note-btn";
   const label = (
     <>

@@ -109,6 +109,7 @@ export {
 export {
   createTableGroups,
   nearestGroup,
+  rowCountOf,
   tallOf,
   type FailedGroupsRow,
   type GroupRow,
