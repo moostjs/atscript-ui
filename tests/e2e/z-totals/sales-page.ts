@@ -34,6 +34,13 @@ export async function toggle(page: Page, path: string): Promise<void> {
   await settled(page);
 }
 
+/** Where a group of the last level leads: `"Inside"` (first), `"Dialog"`, `"Page"`. */
+export const rowsIn = (page: Page, way: string): Promise<void> =>
+  page
+    .getByRole("group", { name: "Rows of a group" })
+    .getByRole("button", { name: way, exact: true })
+    .click();
+
 /** The groups of a level (0 = top), as they are read. */
 export async function groupsAt(page: Page, level: number): Promise<string[]> {
   return table(page)

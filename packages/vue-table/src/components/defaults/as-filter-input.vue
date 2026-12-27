@@ -58,15 +58,17 @@ function onFocus(event: FocusEvent) {
   <div v-if="!needsInput" class="as-filter-input-disabled" aria-hidden="true" />
 
   <!-- Boolean select -->
-  <select
-    v-else-if="filterType === 'boolean'"
-    class="as-filter-input as-filter-select"
-    :value="String(condition.value[0] ?? '')"
-    @change="selectBool(($event.target as HTMLSelectElement).value)"
-  >
-    <option value="" disabled>{{ t("UI_SELECT_PLACEHOLDER") }}</option>
-    <option v-for="opt in boolOptions" :key="opt.key" :value="opt.key">{{ opt.label }}</option>
-  </select>
+  <span v-else-if="filterType === 'boolean'" class="as-select-wrap">
+    <select
+      class="as-filter-input as-filter-select"
+      :value="String(condition.value[0] ?? '')"
+      @change="selectBool(($event.target as HTMLSelectElement).value)"
+    >
+      <option value="" disabled>{{ t("UI_SELECT_PLACEHOLDER") }}</option>
+      <option v-for="opt in boolOptions" :key="opt.key" :value="opt.key">{{ opt.label }}</option>
+    </select>
+    <span class="as-select-caret i-as-chevron-down" aria-hidden="true" />
+  </span>
 
   <!-- Date / date-time: native inputs, a pill for a relative or epoch value -->
   <div v-else-if="isTemporal" class="as-filter-input-temporal">

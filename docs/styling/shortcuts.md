@@ -83,6 +83,7 @@ These are asked for most:
 :::
 
 - `as-default-field` is a whole field with its input, and the mark of a required one.
+- `as-digits` is the look of [all numbers and amounts](#numbers).
 - `as-table` is a table with its header and rows.
 - `as-close-btn`, `as-overlay` and `as-kbd` are the close button, the loading overlay and a key on a keyboard.
 
@@ -141,7 +142,7 @@ The key of each style is in the printed map, see [above](#find-the-name). A plai
 
 ## Sizes that you set with CSS {#css-properties}
 
-Two sizes are CSS variables. Set them on the page, or on any element around the component:
+Two sizes are CSS variables, as the [font of numbers](#numbers) is. Set them on the page, or on any element around the component:
 
 | Variable              | Default | What it changes                                                                                    |
 | --------------------- | ------- | -------------------------------------------------------------------------------------------------- |
@@ -155,6 +156,31 @@ Two sizes are CSS variables. Set them on the page, or on any element around the 
 ```
 
 The height of controls has variables too: [Touch Screens](/styling/touch).
+
+## The font of numbers {#numbers}
+
+Numbers have the font of your page, with all digits equally wide, so that amounts below each other are in line. One variable gives them another font, everywhere: cells and totals of tables, key figures, charts, number fields, counts.
+
+```css
+:root {
+  --as-digits-font: "IBM Plex Mono", monospace;
+}
+```
+
+It works with the [pre-built stylesheet](/styling/prebuilt-css#numbers) too. For more than the font, override the style that all numbers are built on:
+
+```ts
+import { defineShortcuts } from "@atscript/ui-styles";
+
+export const changes = defineShortcuts({
+  "as-digits": "font-mono tracking-tight",
+});
+```
+
+- **Some numbers are bold**, such as the line with all totals, and stay so. `!font-400` makes all of them light.
+- **For numbers in your own markup** take the class `as-digits` as well.
+- **A font without digits of one width** does not line up: `9` is wider than `1` there. Most fonts for screens have them.
+- **Code keeps its own font**: JSON in a cell, the lines of a CSV file, recovery codes.
 
 ## Selectors with a comma {#comma}
 

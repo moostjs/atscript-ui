@@ -156,7 +156,7 @@ describe("<AsExportButton direct>", () => {
     await vi.waitFor(() => expect(failed).toHaveBeenCalled());
     await settle();
     expect(failed.mock.calls[0]![0]).toBeInstanceOf(ExportError);
-    expect(wrapper.get("[role=alert]").text()).toContain("1,048,576 rows");
+    expect(wrapper.get("[role=alert]").text()).toContain("1,048,476 rows");
   });
 
   it("takes the options as one object; a prop of its own wins", async () => {

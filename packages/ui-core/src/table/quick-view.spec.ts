@@ -53,7 +53,7 @@ describe("a quick view", () => {
       description: null,
       facts: [
         { path: "city", label: "City", text: undefined },
-        { path: "openAmount", label: "Open amount", text: undefined },
+        { path: "openAmount", label: "Open amount", text: undefined, isNumber: true },
       ],
       link: undefined,
     });

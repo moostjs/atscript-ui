@@ -1,5 +1,6 @@
 import type { TTableActionInfo } from "@atscript/ui-table";
 import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../reactivity";
+import type { RowsHost } from "./rows-host";
 import type { MainActionRequest, ReactiveTableState } from "./types";
 
 type Row = Record<string, unknown>;
@@ -14,7 +15,11 @@ export interface MainActionRegistry {
    */
   hasMainActionAvailable: ComputedRef<boolean>;
   registerMainActionListener: (cb: (req: MainActionRequest) => void) => () => void;
+  /** Tells the listeners. */
+  tellMainAction: (req: MainActionRequest) => void;
   requestMainAction: (event: KeyboardEvent | MouseEvent) => void;
+  /** The same for a row that is not the active one, such as one below its group. */
+  runMainAction: (row: Row, absIndex: number, event: KeyboardEvent | MouseEvent) => void;
 }
 
 export interface CreateMainActionRegistryOpts {
@@ -28,6 +33,8 @@ export interface CreateMainActionRegistryOpts {
    * `use-table-state.ts`.
    */
   invokeFallback?: (row: Row, event: KeyboardEvent | MouseEvent) => void;
+  /** The table around one with the rows of a group: its listeners count where there are no own ones. */
+  host?: Pick<RowsHost, "hasMainActionListener" | "tellMainAction">;
 }
 
 /**
@@ -40,9 +47,14 @@ export interface CreateMainActionRegistryOpts {
 export function createMainActionRegistry(opts: CreateMainActionRegistryOpts): MainActionRegistry {
   const listeners = new Set<(req: MainActionRequest) => void>();
   const hasMainActionListener = ref(false);
+  const isHostAsked = () => opts.host?.hasMainActionListener() ?? false;
   const hasMainActionAvailable = computed(
-    () => hasMainActionListener.value || opts.getDefaultRowAction?.() !== undefined,
+    () =>
+      hasMainActionListener.value || isHostAsked() || opts.getDefaultRowAction?.() !== undefined,
   );
+  function tellMainAction(req: MainActionRequest): void {
+    for (const cb of listeners) cb(req);
+  }
 
   function registerMainActionListener(cb: (req: MainActionRequest) => void): () => void {
     listeners.add(cb);
@@ -60,11 +72,13 @@ export function createMainActionRegistry(opts: CreateMainActionRegistryOpts): Ma
     const abs = opts.getActiveIndex();
     if (abs < 0) return;
     const row = opts.getActiveRow();
-    if (row === undefined) return;
+    if (row !== undefined) runMainAction(row, abs, event);
+  }
 
-    if (listeners.size > 0) {
-      const req: MainActionRequest = { row, absIndex: abs, event };
-      for (const cb of listeners) cb(req);
+  function runMainAction(row: Row, absIndex: number, event: KeyboardEvent | MouseEvent): void {
+    if (listeners.size > 0 || isHostAsked()) {
+      const tell = listeners.size > 0 ? tellMainAction : opts.host!.tellMainAction;
+      tell({ row, absIndex, event });
       return;
     }
 
@@ -77,7 +91,9 @@ export function createMainActionRegistry(opts: CreateMainActionRegistryOpts): Ma
     hasMainActionListener,
     hasMainActionAvailable,
     registerMainActionListener,
+    tellMainAction,
     requestMainAction,
+    runMainAction,
   };
 }
 

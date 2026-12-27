@@ -3,7 +3,13 @@ import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typesc
 import type { ColumnDef, FieldPathOf, FieldValueAt, SortControl } from "@atscript/ui";
 import type { AsFieldComponents, AsTypeComponents } from "@atscript/react-form";
 import type { OrUndefined } from "@atscript/react-form/internal";
-import type { ColumnMenuConfig, GroupRow, SelectAllState } from "@atscript/ui-core/table";
+import type {
+  ColumnMenuConfig,
+  GroupLink,
+  GroupRow,
+  RowActionsColumnPlacement,
+  SelectAllState,
+} from "@atscript/ui-core/table";
 import type {
   ColumnFilterType,
   ColumnWidthEntry,
@@ -161,6 +167,10 @@ export interface AsGroupRowsDialogProps {
   row: GroupRow;
   /** Which rows: for `useAsGroupRowsTable`. */
   filter: SelectionQuery;
+  /** To the page of the app with these rows, when the table names one. */
+  link?: GroupLink | undefined;
+  /** Where the actions of a row stand; without it there is no column for them. */
+  rowActionsColumn?: RowActionsColumnPlacement | undefined;
   /** It closed: gives the focus back to the group. */
   onCloseAutoFocus?: ((event: Event) => void) | undefined;
 }

@@ -40,9 +40,11 @@ export const asFilterFieldShortcuts = defineShortcuts({
     "": "cursor-pointer opacity-70 size-fingertip-xs shrink-0 inline-grid place-items-center text-callout leading-none",
     [whenHover]: "opacity-100",
   },
-  // On a phone the chips get more of the room than the empty input.
-  "as-filter-field-search":
-    "border-0 outline-none flex-1 min-w-[min(4.9em,30%)] p-0 m-0 bg-transparent placeholder:text-current/65",
+  // On a phone the chips get more of the room than the empty input, and nearly all until it is used.
+  "as-filter-field-search": {
+    "": "border-0 outline-none flex-1 min-w-[min(4.9em,30%)] p-0 m-0 bg-transparent placeholder:text-current/65",
+    "[.as-filter-field:not(:focus-within)_&]:": "min-w-[1.5em]",
+  },
   "as-filter-field-f4": {
     "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/70 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.25em] leading-none",
     [whenHover]: "layer-2 text-current-hl",

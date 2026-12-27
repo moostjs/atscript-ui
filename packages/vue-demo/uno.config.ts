@@ -46,6 +46,11 @@ const demoShortcuts = defineShortcuts({
   "table-pagination":
     "flex flex-wrap items-center justify-center gap-x-$m gap-y-$xs py-$s flex-shrink-0",
   "table-pagination-size": "w-[5.5em]",
+  "table-pagination-select": {
+    "": "relative inline-flex",
+    "[&>select]:":
+      "i8-filled h-fingertip-s pl-$xs pr-[1.75em] rounded-base border-1 layer-0 cursor-pointer appearance-none",
+  },
   "table-pagination-list": "flex items-center gap-[0.15em]",
   "table-pagination-btn": {
     "": "scope-primary inline-grid place-items-center w-fingertip-s h-fingertip-s p-0 border-0 bg-transparent text-current/70 cursor-pointer rounded-base text-callout font-500 leading-none outline-none transition-colors",

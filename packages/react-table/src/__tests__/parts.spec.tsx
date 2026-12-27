@@ -265,6 +265,7 @@ describe("a filter field", () => {
     const texts = (selector: string) =>
       [...filter.querySelectorAll(selector)].map((el) => el.textContent!.trim());
     expect(texts(".as-filter-condition-select option")).toEqual(["on"]);
+    expect(filter.querySelector(".as-filter-condition-select + .as-select-caret")).not.toBeNull();
     expect(texts(".as-filter-shortcut-btn")).toEqual(["Today", "Yesterday"]);
     await click(button(filter, "Today"));
     await click(button(filter, "Apply"));
@@ -272,6 +273,12 @@ describe("a filter field", () => {
     expect(table.buildQuery().filter).toEqual({
       due: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
+    // How a date is written goes once there is a chip, for which it has no room.
+    const input = document.querySelector<HTMLInputElement>(".as-filter-field-search")!;
+    expect(input.placeholder).toBe("");
+    table.removeFieldFilter("due");
+    await settle();
+    expect(input.placeholder).toBe("YYYY-MM-DD");
   });
 
   // The next key replaces a number: typed into 403, 405 gave 403405.

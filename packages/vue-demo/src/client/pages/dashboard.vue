@@ -19,6 +19,7 @@ const visible = computed(() => filterNavByPermissions(DEMO_TABLES, me.value?.per
           v-for="t in visible"
           :key="t.path"
           :path="t.path"
+          :api-path="t.apiPath"
           :label="t.label"
           :icon="t.icon"
         />

@@ -3,9 +3,13 @@ import type { TableGroupingInput } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { readSheets, type ReadRow } from "../../../ui-table/src/__tests__/xlsx-reader";
 import {
+  bundlesOf,
+  limitServer,
   openSales,
   saleRows,
+  settle,
   startSales,
+  stopTime,
   type Row,
   type Sales,
   type SalesTableOptions,
@@ -17,7 +21,10 @@ let sales: Sales;
 beforeAll(async () => {
   sales = await openSales(saleRows());
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 const revenue = { fn: "sum", field: "revenue" } as const;
 const fee = { fn: "sum", field: "fee" } as const;
@@ -151,7 +158,11 @@ describe("the rows", () => {
       pages: 1,
     }));
     state.fetchPage = fetchPage;
-    await expect(run()).rejects.toMatchObject({ name: "ExportError", code: "tooManyRows" });
+    await expect(run()).rejects.toMatchObject({
+      name: "ExportError",
+      code: "tooManyRows",
+      message: expect.stringContaining("takes 1048476 rows, and there are 2000000"),
+    });
     expect([fetchPage.mock.calls.length, exporting.value]).toEqual([1, false]);
   });
 });
@@ -387,6 +398,93 @@ describe("the groups", () => {
     expect(sent).toEqual([]);
     state.searchTerm.value = "";
     expect([...(await run({ content: "groups" })).sheets.keys()]).toEqual(["Groups"]);
+  });
+
+  // WHY: one request per group, six at a time whatever `concurrency` said: 429 at 40 a second.
+  it("as many requests at once as `concurrency` says, sent together; the file is the same", async () => {
+    const { state, run, gate } = await setup({
+      by: ["country", "channel", { field: "soldAt", period: "month" }],
+      totals: [ROWS],
+    });
+    const files: unknown[] = [];
+    for (const [concurrency, first] of [
+      [undefined, [1, 1, 3, 2, 3]],
+      [1, [1, 1, 1, 1, 1]],
+      [8, [1, 1, 5, 8]],
+    ] as const) {
+      const bundles = bundlesOf(state);
+      gate.close();
+      const file = run({ content: "groups", concurrency });
+      let isOver = false;
+      void file.finally(() => (isOver = true));
+      let most = 0;
+      while (!isOver) {
+        await settle();
+        most = Math.max(most, gate.held());
+        while (gate.held() > 0) gate.answer(0);
+      }
+      gate.open();
+      expect(bundles.slice(0, first.length)).toEqual(first);
+      expect([most, Math.max(...bundles)]).toEqual([concurrency ?? 3, concurrency ?? 3]);
+      files.push(cells((await file).sheet("Groups")));
+    }
+    expect(files[1]).toEqual(files[0]);
+    expect(files[2]).toEqual(files[0]);
+  });
+
+  it("a server with a limit gets all groups and pages in the end; the file is the same", async () => {
+    const { state, run, progress } = await setup({
+      by: ["country", "channel", { field: "soldAt", period: "month" }, "isPaid"],
+      totals: [ROWS],
+    });
+    const opts: ExportRowsOptions = { content: "both", columns: ["id"], pageSize: 10 };
+    const { sheet: free } = await run(opts);
+    stopTime();
+    const server = limitServer(state, 40);
+    const { fetchPage } = state;
+    let isBusy = true;
+    state.fetchPage = async (...args) => {
+      // The third page meets the wall as well, once.
+      if (args[1] === 3 && isBusy) {
+        isBusy = false;
+        throw Object.assign(new Error("Too many requests"), { status: 429 });
+      }
+      return fetchPage(...args);
+    };
+    const done: number[] = [];
+    const file = run({ ...opts, onProgress: (count) => done.push(count) });
+    const { sheet } = await server.run(file);
+    expect(server.seen.refused).toBeGreaterThan(0);
+    expect(server.seen.sent - server.seen.refused).toBeGreaterThanOrEqual(75);
+    for (const name of ["export", "Groups"]) expect(cells(sheet(name))).toEqual(cells(free(name)));
+    expect(done).toEqual(done.toSorted((a, b) => a - b));
+    expect([done.at(-1), isBusy, progress.value]).toEqual([120, false, null]);
+  });
+
+  it("a cancel does not wait for the server, and the last refusal is told as it is", async () => {
+    const { state, exportRows, progress } = await setup(grouping);
+    stopTime();
+    const refusal = Object.assign(new Error("Too many requests"), { status: 429 });
+    const ask = vi.fn(() => Promise.reject(refusal));
+    state.grouped.aggregate = ask;
+    const controller = new AbortController();
+    const opts = { format: "xlsx", content: "groups" } as const;
+    const cancelled = expect(
+      exportRows({ ...opts, signal: controller.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(ask).toHaveBeenCalled());
+    await settle();
+    expect(progress.value).toEqual({ done: 0 });
+    controller.abort();
+    await cancelled;
+    expect(vi.getTimerCount()).toBe(0);
+
+    ask.mockClear();
+    const failed = expect(exportRows(opts)).rejects.toBe(refusal);
+    await settle();
+    await vi.advanceTimersByTimeAsync(7000);
+    await failed;
+    expect(ask.mock.calls.length).toBeLessThanOrEqual(8);
   });
 
   it("needs a grouping, and Excel", async () => {

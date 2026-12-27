@@ -14,7 +14,7 @@ import AsTotalsPanel from "./as-totals-panel.vue";
  * The bar above `<AsAnalyticalTable>`: it writes `state.grouping`, and opens and closes all groups.
  * On a phone it is a line of three buttons; the page has both, and its CSS shows one.
  */
-const props = defineProps<{ groups: UseTableGroupsReturn; lists: AsGroupingLists }>();
+const props = defineProps<{ groups: Omit<UseTableGroupsReturn, "rows">; lists: AsGroupingLists }>();
 
 const { state, controls } = useTableContext();
 const { t } = useAsTexts();

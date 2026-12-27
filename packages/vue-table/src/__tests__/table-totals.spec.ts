@@ -4,6 +4,7 @@ import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref, shallowRef } from "vue";
 import AsAnalyticalTable from "../components/as-analytical-table.vue";
+import AsTable from "../components/as-table.vue";
 import AsKpis from "../components/as-kpis.vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import { useAsGroupRowsTable } from "../composables/use-as-group-rows-table";
@@ -329,6 +330,58 @@ describe("useAsGroupRowsTable", () => {
     await settle();
     expect(state.columnNames.value).toEqual(["score", "id"]);
     expect(sales.aggregate).toHaveBeenCalledTimes(grouped);
+  });
+
+  it("the main action, `rowActions` and `action` of the table with the groups count for them, too", async () => {
+    const ship = { name: "ship", label: "Ship", level: "row", processor: "backend", value: "ship" };
+    const read = sales.meta.getMockImplementation()!;
+    sales.meta.mockImplementation(
+      async () => ({ ...(await read()), actions: [{ ...ship, default: true }] }) as never,
+    );
+    const run = vi.fn(async () => ({ ok: true }));
+    Object.assign(sales.client, { action: run });
+    const Rows = defineComponent({
+      setup() {
+        const table = useAsGroupRowsTable({ filter: { country: "DE" } });
+        return () => h(AsTableRoot as never, table.value as never, () => h(AsTable));
+      },
+    });
+    const onMainAction = vi.fn();
+    const onAction = vi.fn();
+    const grouping = { by: ["country"], totals: [COUNT] };
+    const listening = mountSales(sales, { grouping, onMainAction }, () => h(Rows));
+    await settle();
+    await listening.wrapper.get("tbody tr[aria-rowindex]").trigger("dblclick");
+    expect(onMainAction).toHaveBeenCalledWith(
+      expect.objectContaining({ country: "DE" }),
+      0,
+      expect.any(MouseEvent),
+    );
+    await settle();
+    expect(run).not.toHaveBeenCalled();
+    listening.wrapper.unmount();
+
+    const given = { grouping, onAction, rowActions: { exclude: ["ship"] } };
+    const { wrapper, props } = mountSales(sales, given, () => [h(AsAnalyticalTable), h(Rows)]);
+    await settle();
+    const row = wrapper.get("tbody tr[aria-rowindex]");
+    await row.trigger("dblclick");
+    await settle();
+    expect(run).not.toHaveBeenCalled();
+    props.rowActions = undefined;
+    await settle();
+    const grouped = sales.aggregate.mock.calls.length;
+    await row.trigger("dblclick");
+    await settle();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    // The groups and the line of totals, again.
+    expect(sales.aggregate).toHaveBeenCalledTimes(grouped + 2);
+    // One tap of a finger is enough.
+    const tap = new PointerEvent("click", { bubbles: true, detail: 1, pointerType: "touch" });
+    row.get("td").element.dispatchEvent(tap);
+    await settle();
+    expect(run).toHaveBeenCalledTimes(2);
   });
 
   it("without an endpoint it says so", async () => {

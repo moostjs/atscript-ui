@@ -335,6 +335,7 @@ describe("<AsFilterConditions> on a date-time column", () => {
   it("words the operators for dates", () => {
     const { wrapper } = mountConditions();
     const options = wrapper.findAll(".as-filter-condition-select option").map((o) => o.text());
+    expect(wrapper.find(".as-filter-condition-select + .as-select-caret").exists()).toBe(true);
     expect(options).toEqual([
       "on",
       "not on",
@@ -406,5 +407,19 @@ describe("<AsFilterField> chips on a date-time column", () => {
     await input.setValue("abc");
     await input.trigger("keydown.enter");
     expect(state.filters.value.createdAt).toHaveLength(1);
+  });
+
+  it("the date format goes once there is a chip, for which it has no room", async () => {
+    const { wrapper, state } = mountWithTableContext(AsFilterField, {
+      columns,
+      props: { column: createdAt },
+    });
+    const placeholder = () => wrapper.find("input").attributes("placeholder");
+    state.setFieldFilter("createdAt", [{ type: "gte", value: ["2026-01-01"] }]);
+    await nextTick();
+    expect(placeholder()).toBeUndefined();
+    state.setFieldFilter("createdAt", []);
+    await nextTick();
+    expect(placeholder()).toBe("YYYY-MM-DD");
   });
 });

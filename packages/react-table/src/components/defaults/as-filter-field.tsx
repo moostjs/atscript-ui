@@ -7,7 +7,7 @@ import {
   useAsTextInput,
 } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
-import { keepTabInDialog } from "@atscript/ui-core/form";
+import { isQuietFocus, keepTabInDialog } from "@atscript/ui-core/form";
 import { columnFilterKind, isTemporalKind } from "@atscript/ui-table";
 import {
   useAsDragScroll,
@@ -131,6 +131,10 @@ function Typed({ column, field, inputId }: ControlProps) {
   const { t } = useAsLocale();
   const { chipsRef, scrollToEnd, onKey, onPaste } = useChips(field);
   const text = useAsTextInput(field.search, field.setSearch);
+  const isTemporal = isTemporalKind(columnFilterKind(column));
+  // Beside a chip there is no room for how a date is written, and one is there to be seen.
+  const example =
+    isTemporal && field.chips.length === 0 ? t("UI_FILTER_DATE_PLACEHOLDER") : undefined;
   return (
     <div className="as-filter-field-input">
       <Chips field={field} chipsRef={chipsRef} />
@@ -138,10 +142,7 @@ function Typed({ column, field, inputId }: ControlProps) {
         {...text.inputProps}
         id={inputId}
         className="as-filter-field-search"
-        placeholder={
-          field.hint ??
-          (isTemporalKind(columnFilterKind(column)) ? t("UI_FILTER_DATE_PLACEHOLDER") : undefined)
-        }
+        placeholder={field.hint ?? example}
         title={field.hint}
         readOnly={field.locked}
         onKeyDown={(event) => {
@@ -209,7 +210,7 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
         }}
         onPaste={onPaste}
         onFocus={() => {
-          openPicker();
+          if (!isQuietFocus()) openPicker();
           scrollToEnd();
         }}
       />

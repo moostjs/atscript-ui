@@ -15,6 +15,7 @@ import { OfficesTable } from "./schemas/offices.as";
 import { OrdersTable } from "./schemas/orders.as";
 import { PaymentsTable } from "./schemas/payments.as";
 import { ProductsTable } from "./schemas/products.as";
+import { ReviewsTable } from "./schemas/reviews.as";
 import { RolesTable } from "./schemas/roles.as";
 import { SalesTable } from "./schemas/sales.as";
 import { TaskBoardView } from "./schemas/task-board.as";
@@ -32,6 +33,7 @@ export const dbTables = [
   OrdersTable,
   PaymentsTable,
   ProductsTable,
+  ReviewsTable,
   RolesTable,
   SalesTable,
   TasksTable,

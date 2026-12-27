@@ -125,7 +125,7 @@ Codes of a [reference](./filter-pickers#dictionary-bindings) are looked up first
 In the dialog a pasted list makes a condition for each value, also with "is not": all rows except these.
 
 ::: warning How many values fit
-A filter takes 5,000 values. A server with Atscript DB gets a long filter in the [body of a request](https://db.atscript.dev/http/query-syntax#long), and takes 5,000 conditions in it. A list of numbers or texts is one condition, each day is one, and each day with "is not" is two.
+A filter takes 5,000 values. A server with Atscript DB gets a long filter in the [body of a request](https://db.atscript.dev/http/query-syntax#long), and takes 5,000 conditions and 30,000 values in it, all filters together. A list of numbers or texts is one condition, each day is one, and each day with "is not" is two.
 
 Any other server gets the filter in the address of the request, and that is shorter: about 1,600 numbers of seven digits, or 300 UUIDs, together with everything else that is filtered. The same goes for a [function of your own](./query-function#path-b-custom-queryfn). If it sends the filter in another way, set `maxQueryLength` to `Infinity`.
 

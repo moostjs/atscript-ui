@@ -26,11 +26,13 @@ The dialog of a table of orders.
 - **The export goes on** if the user goes to another page of your app meanwhile, and the file comes when it is ready. If it fails by then, React calls `onError`, and in Vue the error goes to `app.config.errorHandler`. It ends when the browser tab is closed or loaded anew.
 - **An amount [in cents](./cells#numbers)** is always written in the main unit. The file name gets the date, and a CSV file the [mark](./export#csv) with which Excel reads "Müller" right.
 - **The code of the dialog** is loaded with the first press on the button.
-- With more than 20,000 rows it says that this takes longer, and with more rows than a sheet of Excel holds it says so before the export.
+- With more than 20,000 rows it says that this takes longer, and with more than [an Excel file takes](./export#limits) it says so before the export.
 
 ## The last choice {#choice}
 
 The dialog remembers what the user has chosen until the browser tab is closed. It says so, with a button back to your settings. Columns that were switched off are there again the next time, as a missing column is easily overlooked.
+
+**Two buttons share one choice** if they are for the same type of rows and have the same `format`, `content`, `totals`, `filters`, `values` and `filename`, also on two pages of your app. Another `filename` is enough to give a button a choice of its own. So keep the name the same from day to day: the dialog adds the date by itself.
 
 To keep the choice longer, take it with `v-model:choice` in Vue, or with `choice` and `onChoiceChange` in React. It is plain data that you can save as JSON, and `undefined` when the user goes back to your settings:
 
@@ -69,7 +71,7 @@ export function OrdersExport() {
 
 ## A dialog of your own {#own-dialog}
 
-`useAsExportDialog()` has all of it without our look: the settings, the columns, the preview and `run()`. See [Vue](/api/vue-table-state#useasexportdialog) and [React](/api/react-table-state#useasexportdialog). Put your component into [`controls`](./customization#controls-map-controls) as `exportDialog`, and `<AsExportButton>` opens it. `exportDialog: null` is the same as [`direct`](./export#direct) for all buttons of the table.
+`useAsExportDialog()` has all of it without our look: the settings, the columns, the preview and `run()`. See [Vue](/api/vue-table-state#useasexportdialog) and [React](/api/react-table-state#useasexportdialog). Put your component into [`controls`](./customization#controls-map-controls) as `exportDialog`, and `<AsExportButton>` opens it. It gets `exporter` and the choice ([Vue](/api/vue-table#tastablecontrols), [React](/api/react-table#astablecontrols)), and `exporter.open` says whether to show it. `exportDialog: null` is the same as [`direct`](./export#direct) for all buttons of the table.
 
 ## Next steps
 

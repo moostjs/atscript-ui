@@ -64,6 +64,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `ActivePresetView` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `AddableField` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`addTag`](/api/ui-forms#list-keys) ·
+`AllRowsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`allShortcuts`](/api/ui-styles#shortcuts) ·
 [`amountErrors`](/api/ui-forms#amounterrors) ·
 [`aoothShortcuts`](/api/ui-styles#shortcuts) ·
@@ -655,8 +656,12 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`GroupingUrlReader`](/api/ui-table-url#readgroupingurl) ·
 [`groupInteger`](/api/ui-values#decimal-parts) ·
 [`groupKey`](/api/ui-table#groupfilter) ·
+`GroupLink` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`groupOptions`](/api/ui-forms#groupoptions) ·
 `GroupRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`GroupRowsPage` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`GroupRowsSetting` ([Vue](/api/vue-table#asanalyticaltable), [React](/api/react-table#asanalyticaltable)) ·
+`GroupRowsTarget` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`GroupStep`](/api/ui-table#groupfilter) ·
 [`groupText`](/api/ui-table#groupfilter)
 
@@ -730,6 +735,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 [`LevelList`](/api/vue-table-state#useasgroupingbar) (Vue) ·
 `LevelRow` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
+`LinkOfGroup` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 [`listsDictionary`](/api/ui-value-help#listsdictionary) ·
 [`loadTotals`](/api/ui-table#loadtotals) ·
 [`loadValueHelpTexts`](/api/ui-value-help#loadvaluehelptexts) ·
@@ -897,6 +903,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`RowAttrsHook`](/api/vue-table#rowhookcontext) (Vue) ·
 [`RowClassHook`](/api/vue-table#rowhookcontext) (Vue) ·
 `RowDeleteOpt` ([Vue](/api/vue-table#rowdeleteopt), [React](/api/react-table#rowdeleteopt)) ·
+`RowFact` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 `RowFocusTargets` ([Vue](/api/vue-form-controls#removerowkeepingfocus), [React](/api/react-form-controls#focus)) ·
 `RowHookContext` ([Vue](/api/vue-table#rowhookcontext), [React](/api/react-table#rowhookcontext)) ·
 `RowSelectableHook` ([Vue](/api/vue-table#rowhookcontext), [React](/api/react-table-state)) ·
@@ -934,6 +941,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`setUiLocale`](/api/ui-values#setuilocale) ·
 [`setValueHelpCacheTtl`](/api/ui-value-help#invalidatevaluehelpcache) ·
 [`ShadowFieldSpec`](/api/moost-wf#subclassing) ·
+`SingleRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`SingleRowsOptions` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 `SortChoice` ([Vue](/api/vue-table-state#useasgroupingbar), [React](/api/react-table-state#useasgroupingbar)) ·
 [`SortControl`](/api/ui-tables#tablequerystate) ·
 [`sortersEqual`](/api/ui-table#utilities) ·
@@ -963,6 +972,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`TableDef`](/api/ui-tables#tabledef) ·
 [`TableGrouping`](/api/ui-table#tablegrouping) ·
 [`TableGroupingInput`](/api/ui-table#tablegrouping) ·
+`TableGroupsOrSingleRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 `TableGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
 `TableKpisOptions` ([Vue](/api/vue-table-state#tablekpisoptions), [React](/api/react-table-state#tablekpisoptions)) ·
 [`TableNavBridge`](/api/vue-table-state#usetablenavbridge) (Vue) ·

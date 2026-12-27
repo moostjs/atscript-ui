@@ -26,6 +26,13 @@ export interface SaleRow {
 
     soldIso?: string.isoDate
 
+    // The month as a text and the year as a number, as services without periods send them.
+    @db.column.dimension
+    soldMonth?: string
+
+    @db.column.dimension
+    soldYear?: number.int
+
     @db.column.dimension
     @db.column.precision 10, 2
     rate: decimal

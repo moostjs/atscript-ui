@@ -17,15 +17,10 @@ import { numberCell } from "@atscript/ui-table/typed-sheet";
 import { computed, ref, shallowRef, type ComputedRef, type Ref, type Unit } from "../reactivity";
 import type { ExportButton, ExportButtonRun } from "./export-button";
 import { askedColumns, formatterOf } from "./export-columns";
-import {
-  createFilterLines,
-  createSheets,
-  filterHeader,
-  isWithoutTotals,
-  MAX_SHEET_ROWS,
-} from "./export-sheets";
+import { createFilterLines, createSheets, filterHeader, isWithoutTotals } from "./export-sheets";
 import { requestShareOf } from "./grouping/request-share";
-import { exportFileName, scalarOf, type ExportSettings } from "./table-export";
+import { FN_TEXTS } from "./grouping/texts";
+import { exportFileName, MAX_SHEET_ROWS, scalarOf, type ExportSettings } from "./table-export";
 import type { ReactiveTableState } from "./types";
 
 type Row = Record<string, unknown>;
@@ -67,7 +62,7 @@ export interface ExportPreviewSheet {
   isList: boolean;
   /** "and 1,281 more rows"; empty where there are none. */
   more: string;
-  /** The totals behind them. "EUR …": the number is not known yet. */
+  /** The totals behind them. "Sum EUR": the number is not known yet. */
   totals: ExportPreviewCell[][];
 }
 
@@ -400,8 +395,13 @@ export function createExportDialog(
     isStored: boolean,
   ): XlsxCell {
     if (value === null || isStored) return null;
+    /** Where the number will stand: what it will be. */
+    const later = (...more: (string | undefined)[]) => ({
+      value: [state.textOptions.value.t!(FN_TEXTS[fn]), ...more].filter(Boolean).join(" "),
+      format: {},
+    });
     if (!column || fn === "count" || fn === "countDistinct") {
-      return { value: value === undefined ? "…" : Number(value), format: { digits: 0 } };
+      return value === undefined ? later() : { value: Number(value), format: { digits: 0 } };
     }
     const cell = numberCell(
       column,
@@ -412,7 +412,7 @@ export function createExportDialog(
     if (value !== undefined || typeof cell !== "object" || !cell || cell instanceof Date)
       return cell;
     const { currency, unit } = cell.format ?? {};
-    return { value: [currency, "…", unit].filter(Boolean).join(" "), format: {} };
+    return later(currency, unit);
   }
 
   const toPreview = (cells: readonly XlsxCell[]) =>
@@ -560,7 +560,7 @@ export function createExportDialog(
       return [...out].map(([label, words]) => `${label}: ${words.join(", ")}`);
     }),
     warning: computed(() =>
-      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: count(1_048_576) }) : "",
+      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: count(MAX_SHEET_ROWS) }) : "",
     ),
     hint: computed(() =>
       !isTooLong.value && hasRows.value && (wanted.value ?? 0) > LONG ? t("UI_EXPORT_LONG") : "",

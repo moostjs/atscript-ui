@@ -11,9 +11,10 @@ import { popperCapped, popupMinWidth } from "./_shared";
  */
 export const asFiltersShortcuts = defineShortcuts({
   // Neutral chrome, deliberately quieter than a filter field: it is a
-  // disclosure, not a control. `relative` anchors the count badge.
+  // disclosure, not a control. `relative` anchors the count badge. As high as a field, and at the
+  // top of the row as it is: a message below a field moves neither.
   "as-filters-overflow-trigger": {
-    "": "relative scope-neutral c8-chrome btn h-fingertip-s px-$s gap-$xxs shrink-0",
+    "": "relative scope-neutral c8-chrome btn h-fingertip-m px-$s gap-$xxs shrink-0 self-start",
     "[&[aria-expanded=true]]:": "scope-primary c8-light",
   },
   "as-filters-overflow-trigger-icon": "text-[1.25em] shrink-0",
@@ -23,7 +24,7 @@ export const asFiltersShortcuts = defineShortcuts({
   // `as-collapsible-error-badge`'s geometry (the other "n things you can't see
   // right now" badge in the system) in the primary scope instead of error.
   "as-filters-overflow-badge":
-    "scope-primary surface-700 inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-$xxs rounded-r0 text-callout font-mono font-600 leading-none shrink-0",
+    "scope-primary surface-700 inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-$xxs rounded-r0 text-callout as-digits font-600 leading-none shrink-0",
 
   // Vertical stack — the popover is narrow, so the fields go one per row
   // rather than trying to reproduce the toolbar's wrapping flow.

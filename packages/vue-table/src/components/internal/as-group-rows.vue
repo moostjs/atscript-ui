@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import { DialogClose, DialogDescription, DialogTitle } from "reka-ui";
-import type { GroupRow } from "@atscript/ui-core/table";
+import type { GroupLink, GroupRow, RowActionsColumnPlacement } from "@atscript/ui-core/table";
 import { rowsLabel, type SelectionQuery } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
@@ -10,9 +10,16 @@ import AsTableRoot from "../as-table-root.vue";
 import AsWindowTable from "../as-window-table.vue";
 
 /** What is in `<AsGroupRowsDialog>` while it is open. */
-const props = defineProps<{ row: GroupRow; filter: SelectionQuery }>();
+const props = defineProps<{
+  row: GroupRow;
+  filter: SelectionQuery;
+  link?: GroupLink;
+  /** How many there will be, where that is known. */
+  rowCount?: number;
+  rowActionsColumn?: RowActionsColumnPlacement;
+}>();
 
-const { t } = useAsTexts();
+const { t, locale } = useAsTexts();
 const { controls } = useTableContext();
 const table = useAsGroupRowsTable(() => props.filter);
 const inner = useTemplateRef("inner");
@@ -20,7 +27,7 @@ const inner = useTemplateRef("inner");
 const count = computed(() => {
   const rows = inner.value?.state;
   return rows && !rows.loading.value && rows.totalCountKnown.value && !rows.queryError.value
-    ? rowsLabel(rows.totalCount.value, t)
+    ? rowsLabel(rows.totalCount.value, t, locale())
     : "\u00A0";
 });
 function openSettings({ currentTarget }: Event) {
@@ -37,6 +44,9 @@ function openSettings({ currentTarget }: Event) {
       <DialogDescription class="as-group-rows-dialog-sub">{{ count }}</DialogDescription>
     </div>
     <div class="as-group-rows-dialog-actions">
+      <a v-if="link" class="as-group-rows-dialog-link" :href="link.href" @click="link.follow">{{
+        t("UI_GROUP_ROWS_PAGE")
+      }}</a>
       <button
         v-if="controls.configDialog !== null"
         type="button"
@@ -57,7 +67,7 @@ function openSettings({ currentTarget }: Event) {
   </div>
   <div class="as-group-rows-dialog-body">
     <AsTableRoot ref="inner" v-bind="table">
-      <AsWindowTable />
+      <AsWindowTable :max-rows="rowCount" :row-actions-column="rowActionsColumn" />
     </AsTableRoot>
   </div>
 </template>

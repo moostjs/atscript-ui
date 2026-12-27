@@ -82,7 +82,9 @@ function Picker({ select, isDictionary, paste, note }: Omit<ValueHelpTableProps,
               <span className="i-as-filter" aria-hidden="true" />
             </button>
           )}
-          {recordCount === undefined ? "" : t("UI_TABLE_RECORDS", { count: recordCount })}
+          <span className="as-filter-value-help-count-text">
+            {recordCount === undefined ? "" : t("UI_TABLE_RECORDS", { count: recordCount })}
+          </span>
         </span>
       </div>
       {paste && (

@@ -34,7 +34,7 @@ const shown = computed(() => props.facts ?? own.value);
   <dl class="as-facts" :aria-busy="loading || undefined">
     <template v-for="fact in shown" :key="fact.path">
       <dt class="as-facts-label">{{ fact.label }}</dt>
-      <dd class="as-facts-value">
+      <dd class="as-facts-value" :class="{ 'as-facts-number': fact.isNumber }">
         <span v-if="fact.text === undefined && loading" class="as-facts-bar" />
         <span v-else-if="fact.text === ''" class="as-facts-empty">–</span>
         <!-- A space keeps the line, so that nothing moves when the value comes. -->

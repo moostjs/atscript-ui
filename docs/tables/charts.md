@@ -124,11 +124,13 @@ This gives two charts side by side, and one below the other on a phone:
 | ------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
 | `by`    | `"country"`, `{ field: "soldAt", period: "week" }` | needed                                                                  |
 | `total` | `"revenue"`, `{ fn: "avg", field: "revenue" }`     | the first total of the `grouping`                                       |
+| `sort`  | `"group"`                                          | the largest first: [the order](#order)                                  |
 | `limit` | `5`                                                | 10 bars or 5 slices, then ["Others"](#others). At most 100, or 8 slices |
 | `type`  | `"line"`, `"donut"`                                | columns for periods, bars for all else: [Which type](#types)            |
 | `trend` | `true`                                             | no [trend line](#trend)                                                 |
 | `label` | `"Where we sell"`                                  | the title says the total and the field                                  |
 
+- A month that is a text, such as `2026-11`, takes a `period` too: [Months that are a text](#text-periods).
 - A field alone as `total` takes the total from its [annotation](./totals#marks), else the sum. For the number of rows write `{ fn: "count", field: "*" }`.
 - Each chart is a [card](#card), and has room for [controls of yours](#tools) in its head.
 - `queryRows` is `false` because this page shows no rows. Leave it out when an `<AsTable>` stands there too.
@@ -176,7 +178,7 @@ Bars, columns, a line with its [trend](#trend), and a [donut](#donut).
 
 | You ask for                                                                                    | You get | Because                                          |
 | ---------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------ |
-| a line by a field that is no time                                                              | bars    | nothing is between two countries                 |
+| a line by a field without periods                                                              | bars    | nothing is between two countries                 |
 | a donut or a pie by a time                                                                     | columns | months have an order, which a ring does not show |
 | a donut or a pie of an average, a smallest or a largest value, or a number of different values | bars    | they do not add up to a whole                    |
 
@@ -217,6 +219,69 @@ The slices are steps of the main color of your [theme](/styling/theme), the larg
 - **A color belongs to a place, not to a value.** The largest slice has the first one. After a filter this can be another country.
 - Set those for a [dark page](/styling/theme#dark-mode) too, with `.dark .sales-charts`.
 - Many people do not tell red from green. Take colors that differ in lightness as well.
+
+## The order {#order}
+
+Periods stand in the order of time, and all other values with the largest first. For two cases the chart needs a word from you.
+
+### Months that are a text {#text-periods}
+
+Many servers do not group a time by month, as most OData services do not. They have a field with the month instead: `2026-11`. **Say that it is a month**, and the chart looks and works like one by a timestamp:
+
+::: vue
+
+```vue
+<AsChart :by="{ field: 'orderMonth', period: 'month' }" total="revenue" :limit="12" />
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsChart by={{ field: "orderMonth", period: "month" }} total="revenue" limit={12} />
+```
+
+:::
+
+You get columns in the order of time, names such as "November 2026", a place for each month without sales, and a line or a [trend](#trend) if you ask for it. A click filters by the text of the field.
+
+| `period`    | The field holds                                            |
+| ----------- | ---------------------------------------------------------- |
+| `"day"`     | `2026-11-30`, `20261130`, or a `string.day`, `string.date` |
+| `"month"`   | `2026-11`, `202611`                                        |
+| `"quarter"` | `2026-Q4`, `2026Q4`, `20264`                               |
+| `"year"`    | `2026`                                                     |
+
+- **Whole numbers work like texts.** Weeks and hours do not.
+- **The chart cannot know it by itself.** `202611` can be November 2026, or week 11 of 2026. Without a `period` such months are values like countries: the largest comes first.
+- **`limit` is how many months at most, counted from the last one.** Without it there are 60. When there are older ones, the title says so: "Revenue by month · only the last 12".
+- A value that is no month, such as `open`, stands behind the months as it is. If no value is one, the chart shows them as values, and during development the console says so.
+
+### Values in their own order {#sort}
+
+Stars, price classes or fiscal periods have an order of their own. `sort="group"` keeps it:
+
+::: vue
+
+```vue
+<AsChart by="stars" total="reviews" sort="group" />
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsChart by="stars" total="reviews" sort="group" />
+```
+
+:::
+
+- **The order is that of the values in the database**, from the first to the last. For a code with a name, such as `N` for "New", it is that of the code.
+- **With more values than `limit`, the last ones stay**, and the title says "only the last 10". There is no "Others".
+- The bar "empty" stands last.
+- A donut and a pie always begin with the largest value.
 
 ## The size {#size}
 
@@ -389,7 +454,7 @@ The field with the currency or unit has to be a dimension, as for [every total](
 ## Periods {#periods}
 
 - **Months without sales stand there as zero.** An average, a smallest or a largest value has nothing to show for them, so their place stays empty and says "no value". A line has a gap there.
-- **At most 60 periods.** When the time is too long for days, the chart takes weeks, or the next period that fits. The title says so: "Revenue by week". A click then chooses a week. Of more than 60 years it shows the last 60.
+- **At most 60 periods.** When the time is too long for days, the chart takes weeks, or the next period that fits. The title says so: "Revenue by week". A click then chooses a week. Of more than 60 years it shows the last 60, and the title says "only the last 60".
 - **A filter can cut a period.** With "from March 15" the first column has only the second half of March, and a click on it chooses just that half.
 - Rows without a time stand last, as "empty". It cannot be clicked, and no line leads to it.
 - The periods go by the [time zone and the first day of the week](./date-filters#time-zone) of the table.
@@ -424,27 +489,27 @@ When no row matches, the chart says "No matching values". To say something else,
 
 ::: vue
 
-| Slot             | Replaces                                                             | Gets                                                                  |
-| ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
-| `#tools`         | nothing: your [controls](#tools) come into the head                  | nothing                                                               |
-| `#empty`         | the text when nothing matches                                        | nothing                                                               |
-| the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`           |
+| Slot             | Replaces                                                             | Gets                                                                              |
+| ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `#head`          | the title, the amount under the pointer and the switch of currencies | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
+| `#tools`         | nothing: your [controls](#tools) come into the head                  | nothing                                                                           |
+| `#empty`         | the text when nothing matches                                        | nothing                                                                           |
+| the default slot | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`                       |
 
 :::
 
 ::: react
 
-| Prop          | Replaces                                                             | Gets                                                                  |
-| ------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
-| `renderTools` | nothing: your [controls](#tools) come into the head                  | nothing                                                               |
-| `renderEmpty` | the text when nothing matches                                        | nothing                                                               |
-| `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`           |
+| Prop          | Replaces                                                             | Gets                                                                              |
+| ------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `renderHead`  | the title, the amount under the pointer and the switch of currencies | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId` |
+| `renderTools` | nothing: your [controls](#tools) come into the head                  | nothing                                                                           |
+| `renderEmpty` | the text when nothing matches                                        | nothing                                                                           |
+| `children`    | the drawing: see [Another drawing](./own-charts#drawing)             | `chart`, `type`, `labelledby`, `shown`, `show()`, `trendId`                       |
 
 :::
 
-With a head of your own there are no tools: the whole line is yours. A title of yours in the head needs the `id`: it names the chart for screen readers. With a [trend](#trend), write `trend.label` there too, in an element with `trendId` as its id: it describes the chart. `trend` is `undefined` when there is none.
+With a head of your own there are no tools: the whole line is yours. A title of yours in the head needs the `id`: it names the chart for screen readers. With a [trend](#trend), write `trend.label` there too, in an element with `trendId` as its id: it describes the chart. `trend` is `undefined` when there is none. Write `moreText` beside the title: it is "only the last 12" when there are older months, else `undefined`.
 
 ## Limits {#limits}
 

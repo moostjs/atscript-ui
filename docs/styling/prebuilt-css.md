@@ -6,7 +6,7 @@ description: One finished stylesheet for all forms and tables, without UnoCSS - 
 
 One import gives all forms, tables and workflows their default look. You need no [UnoCSS](https://unocss.dev) and no config.
 
-It fits when the default look is fine for you, or when your app has its own CSS and you want no second tool. The colors, the radius and the icons are fixed in it. To change them, take the [setup with UnoCSS](/guide/installation#unocss): the components stay the same.
+It fits when the default look is fine for you, or when your app has its own CSS and you want no second tool. The colors, the radius and the icons are fixed in it; the [font of numbers](#numbers) is not. To change them, take the [setup with UnoCSS](/guide/installation#unocss): the components stay the same.
 
 ## Import it
 
@@ -64,17 +64,17 @@ The styles need a CSS reset. Without one, the lines between the sections of a fo
 
 | Import                          | For                                 | Size, gzipped |
 | ------------------------------- | ----------------------------------- | ------------- |
-| `@atscript/ui-styles/css/all`   | everything                          | 52 KB         |
-| `@atscript/ui-styles/css/form`  | an app with forms only              | 12 KB         |
-| `@atscript/ui-styles/css/table` | an app with tables only             | 48 KB         |
-| `@atscript/ui-styles/css/wf`    | an app with workflows only          | 13 KB         |
-| `@atscript/ui-styles/css/aooth` | an app with sign-in components only | 15 KB         |
+| `@atscript/ui-styles/css/all`   | everything                          | about 55 KB   |
+| `@atscript/ui-styles/css/form`  | an app with forms only              | about 15 KB   |
+| `@atscript/ui-styles/css/table` | an app with tables only             | about 55 KB   |
+| `@atscript/ui-styles/css/wf`    | an app with workflows only          | about 15 KB   |
+| `@atscript/ui-styles/css/aooth` | an app with sign-in components only | about 15 KB   |
 
 ::: warning Take one file, not two
 Each file is complete and has the common rules in it. For forms and tables together, take `all`.
 :::
 
-UnoCSS makes about the same size for the same components. The reason to take it is the theme, not the size.
+UnoCSS leaves out the components that your app does not name. For a table with filters that is about a quarter less. The main reason to take it is the theme, not the size.
 
 ## What the files hold
 
@@ -83,6 +83,19 @@ They have the classes that our components use, and nothing else. For your own ma
 - the classes on [Styles for Your Own Markup](/styling/own-markup), such as `as-page-header`, `as-fpill` and `c8-progress`
 - [classes of Vunor](https://vunor.atscript.dev/reference/classes) and utilities of UnoCSS, such as `c8-filled` or `px-$m`
 - icons that our components do not show
+
+## The font of numbers {#numbers}
+
+The components take the font of your page. For numbers and amounts, one variable sets another one, such as a font where all characters are equally wide:
+
+```css
+/* src/app.css, imported where the app starts */
+:root {
+  --as-digits-font: ui-monospace, Menlo, Consolas, monospace;
+}
+```
+
+It reaches [all numbers](/styling/shortcuts#numbers): tables, totals, key figures, charts and number fields.
 
 ## Dark mode
 

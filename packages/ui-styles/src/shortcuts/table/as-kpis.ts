@@ -68,9 +68,9 @@ export const asKpisShortcuts = defineShortcuts({
   // A long number gets smaller before it is cut: `--as-kpi-chars` is the length of its text.
   "as-kpi-amount": "flex items-center [container-type:inline-size] h-[2.8em]",
   "as-kpi-amount-text":
-    "block text-[length:min(2em,calc(100cqi/(var(--as-kpi-chars,8)*0.6)))] leading-none font-600 tracking-[-0.02em] whitespace-nowrap",
+    "as-digits block text-[length:min(2em,calc(100cqi/(var(--as-kpi-chars,8)*0.6)))] leading-none font-600 tracking-[-0.02em] whitespace-nowrap",
   "as-kpi-change": {
-    "": "flex items-center gap-x-$s h-[1.9em] min-w-0 text-callout [&>.as-status-badge]:shrink-0",
+    "": "flex items-center gap-x-$s h-[1.9em] min-w-0 text-callout [&>.as-status-badge]:shrink-0 [&>.as-status-badge]:as-digits",
     [narrower(PHONE)]: "flex-col items-start gap-y-[0.25em] h-[3.6em]",
   },
   "as-kpi-note": "min-w-0 max-w-full truncate text-current/70 tabular-nums",

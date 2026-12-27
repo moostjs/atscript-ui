@@ -14,7 +14,7 @@ import AsTotalLabel from "./as-total-label.vue";
 const props = defineProps<{
   total: TotalHeader;
   totals: AsGroupingLists["totals"];
-  groups: UseTableGroupsReturn;
+  groups: Omit<UseTableGroupsReturn, "rows">;
   /** The step of a total to the left; the other way round on a page from right to left. */
   stepLeft: () => -1 | 1;
 }>();

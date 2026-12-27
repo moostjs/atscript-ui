@@ -227,6 +227,19 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_GROUP_ANOTHER_COLUMN: "Another column",
   /** The button above the rows of a group. */
   UI_GROUP_ROWS_COLUMNS: "Columns and sorters",
+  // The link from the dialog to the page of the app with these rows.
+  UI_GROUP_ROWS_PAGE: "Open as a page",
+  // Below the first rows of a group. {rows} is "132 rows".
+  UI_GROUP_ROWS_ALL: "All {rows}",
+  // The same, when the server does not tell how many.
+  UI_GROUP_ROWS_ALL_UNKNOWN: "All rows",
+  UI_GROUP_ROWS_FIRST: "The first {shown} of {rows}",
+  UI_GROUP_ROWS_FIRST_UNKNOWN: "The first {shown} rows",
+  UI_GROUP_ROWS_FAILED: "These rows could not be loaded.",
+  UI_GROUP_ROWS_NONE: "No rows any more.",
+  // For a screen reader, once a group is open.
+  UI_GROUP_ROWS_OPENED: "{group}: {rows}",
+  UI_GROUP_ROWS_OPENED_FIRST: "{group}: {shown} of {rows}",
   UI_GROUP_ONE_UNIT: "Filter by one unit first",
   /** The rows whose text is `""`; those without a value are `UI_FILTER_EMPTY`. */
   UI_GROUP_EMPTY_TEXT: "(empty text)",
@@ -275,6 +288,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_CHART_TREND_YEAR: "Trend: {change} per year",
   /** The bar for all values behind the last one. */
   UI_CHART_OTHERS: "Others",
+  /** Beside the title, when there are older months, or groups before the first one here. */
+  UI_CHART_LAST: "only the last {count}",
   /** In place of the amount: an average over no rows is not zero. */
   UI_CHART_NO_VALUE: "no value",
   UI_CHART_FAILED: "The chart could not be loaded.",

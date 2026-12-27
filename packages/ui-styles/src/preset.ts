@@ -26,6 +26,7 @@ export const defaultAsIconAliases: Record<string, string> = {
   "chevron-double-right": "ph:caret-double-right",
   "arrow-up": "ph:arrow-up",
   "arrow-down": "ph:arrow-down",
+  "arrow-right": "ph:arrow-right",
   grip: "ph:dots-six-vertical",
   filter: "tabler:filter-2",
   "filter-ops": "tabler:filter-2-edit",

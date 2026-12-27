@@ -22,16 +22,16 @@ export default function Page() {
   );
 }
 
-function CountCard({ table: { path, label, icon } }: { table: DemoTable }) {
+function CountCard({ table: { path, apiPath = path, label, icon } }: { table: DemoTable }) {
   const [count, setCount] = useState<string>();
   useEffect(() => {
-    clientForTable(path)
+    clientForTable(apiPath)
       .count()
       .then(
         (rows) => setCount(String(rows)),
         () => setCount("—"),
       );
-  }, [path]);
+  }, [apiPath]);
   return (
     <Link
       to={`/${path}`}

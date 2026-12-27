@@ -74,6 +74,16 @@ export const asChartShortcuts = defineShortcuts({
     [whenCoarse]: "min-h-fingertip-l",
     "[.as-kpis~*_&:not(:has(~.as-segment))]:": "min-h-0",
   },
+  // The title and "only the last 12", which goes into the next line where there is no room beside it.
+  // The dot stands in the gap between the two. There is none before the first of a line: the dot is
+  // past the edge then, and cut off.
+  "as-chart-title-noted":
+    "[--as-chart-title-gap:0.9em] flex flex-wrap gap-x-[var(--as-chart-title-gap)] min-w-0 [overflow-x:clip]",
+  "as-chart-title-note": {
+    "": "relative font-400 text-current/70",
+    "[&>[aria-hidden]]:":
+      "absolute [inset-inline-end:100%] w-[var(--as-chart-title-gap)] text-center",
+  },
   "as-chart-tools": "order-1 flex flex-wrap items-center gap-$s min-w-0 max-w-full mt-$xs",
   // The trend and the value of a point. Always there, so nothing moves with the pointer.
   "as-chart-sub": {
@@ -94,7 +104,7 @@ export const asChartShortcuts = defineShortcuts({
       "order-1 flex-[1_1_6.5em] flex-col items-end justify-center gap-0 h-[2.6em] mt-$xs",
   },
   "as-chart-value-name": "min-w-0 max-w-full truncate text-current/70",
-  "as-chart-value-amount": "shrink-0 font-600 tabular-nums",
+  "as-chart-value-amount": "as-digits shrink-0 font-600",
   "as-chart-trend": {
     "": "flex items-center gap-$xs min-w-0 shrink-0 text-current/70 tabular-nums whitespace-nowrap",
     // No room for both.
@@ -173,13 +183,13 @@ export const asChartShortcuts = defineShortcuts({
     "": "top-1/2 -translate-y-1/2 h-[62%] max-h-[1.4em] left-[var(--as-chart-start)] w-[var(--as-chart-share)] min-w-[0.15em] rounded-r-[0.3em]",
     "[&[data-negative]]:": "rounded-r-0 rounded-l-[0.3em]",
   },
-  "as-chart-bar-amount": "pl-$m pr-$s text-right tabular-nums whitespace-nowrap",
+  "as-chart-bar-amount": "pl-$m pr-$s text-right as-digits whitespace-nowrap",
 
   // ── Columns ───────────────────────────────────────────────
   "as-chart-columns":
     "grid min-h-0 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-x-$s gap-y-$xs pt-$s",
   // All texts in one cell: it is as wide as the longest.
-  "as-chart-ticks": "grid min-h-0 text-callout text-current/65 tabular-nums text-right",
+  "as-chart-ticks": "grid min-h-0 text-callout text-current/65 as-digits text-right",
   "as-chart-tick-text":
     "[grid-area:1/1] self-end relative bottom-[var(--as-chart-place)] translate-y-1/2 leading-none whitespace-nowrap",
   "as-chart-plot": { ...pageColor, "": `relative min-h-0 min-w-0 ${pageColor[""]}` },
@@ -282,7 +292,7 @@ export const asChartShortcuts = defineShortcuts({
   "as-chart-hole-name": "max-w-full truncate text-callout text-current/70",
   // As large as its length allows (`--as-chart-chars`), at most as large as the names of the page.
   "as-chart-hole-amount":
-    "text-[length:min(1.4em,calc(54cqmin/(var(--as-chart-chars)*0.62)))] font-600 tabular-nums whitespace-nowrap leading-tight",
+    "text-[length:min(1.4em,calc(54cqmin/(var(--as-chart-chars)*0.62)))] font-600 as-digits whitespace-nowrap leading-tight",
 
   "as-chart-legend": {
     "": "grid min-h-0 overflow-y-auto [align-content:safe_center] grid-cols-[auto_minmax(0,1fr)_auto_auto] auto-rows-[minmax(var(--v-fingertip-xs),var(--v-fingertip-m))]",
@@ -300,6 +310,6 @@ export const asChartShortcuts = defineShortcuts({
     // Bold here alone: a wider amount would move the others.
     "[[aria-selected=true]_&]:": "font-600",
   },
-  "as-chart-legend-part": "pl-$s text-right tabular-nums whitespace-nowrap text-current/70",
+  "as-chart-legend-part": "pl-$s text-right as-digits whitespace-nowrap text-current/70",
   "as-chart-legend-amount": "as-chart-bar-amount",
 });

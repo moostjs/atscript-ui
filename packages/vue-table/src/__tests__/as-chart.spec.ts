@@ -120,6 +120,61 @@ describe("<AsChart>", () => {
     ]);
   });
 
+  describe("the order", () => {
+    const TEXT_MONTHS = { by: { field: "soldMonth", period: "month" }, total: COUNT };
+    /** A sale in each month from November 2025 to March 2026. */
+    beforeEach(async () => {
+      sales = await openSalesClient(
+        ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03"].map((soldMonth, i) => ({
+          ...saleRowsOfTest[0]!,
+          id: i + 1,
+          soldMonth,
+        })),
+      );
+    });
+
+    it("a month that is a text: columns in the order of time, and a click sets the text", async () => {
+      const { wrapper, names, options, state, list } = await open(TEXT_MONTHS);
+      expect(wrapper.get(".as-chart-title").text()).toBe("Rows by month");
+      expect(wrapper.find(".as-chart-title-note").exists()).toBe(false);
+      expect(names()).toEqual([
+        "November 2025: 1",
+        "December 2025: 1",
+        "January 2026: 1",
+        "February 2026: 1",
+        "March 2026: 1",
+      ]);
+      expect(list().classes()).toEqual(["as-chart-points"]);
+      await options()[2]!.trigger("click");
+      expect(state.filters.value).toEqual({ soldMonth: eq("2026-01") });
+      expect(options()[2]!.attributes("aria-selected")).toBe("true");
+    });
+
+    it("older ones are said beside the title, also beside a label and in the slot `head`", async () => {
+      const { wrapper, names } = await open({ ...TEXT_MONTHS, limit: 2, label: "Mine" });
+      expect(names()).toEqual(["February 2026: 1", "March 2026: 1"]);
+      const title = wrapper.get(".as-chart-title");
+      expect(title.element.textContent!.replace(/\s+/gu, " ").trim()).toBe(
+        "Mine · only the last 2",
+      );
+      expect(title.attributes("id")).toBe(wrapper.get("figure").attributes("aria-labelledby"));
+      expect(title.get("[aria-hidden=true]").text()).toBe("·");
+      const own = await open(
+        { ...TEXT_MONTHS, limit: 3 },
+        { head: ({ id, title, moreText }) => h("h3", { id }, `${title}, ${moreText}`) },
+      );
+      expect(own.wrapper.get("h3").text()).toBe("Rows by month, only the last 3");
+    });
+  });
+
+  it("sort `group`: the values in their own order, as bars", async () => {
+    const { wrapper, names, list } = await open({ ...COUNTRIES, sort: "group" });
+    expect(names().slice(0, 3)).toEqual(["DE: 24", "FR: 24", "NL: 24"]);
+    expect(names()).toHaveLength(5);
+    expect(list().classes()).toEqual(["as-chart-bars"]);
+    expect(wrapper.find("[sort]").exists()).toBe(false);
+  });
+
   it("a click filters the table, and the chart keeps its bars; the second one takes it back", async () => {
     const { wrapper, state, options, names, load, list } = await open(COUNTRIES);
     const all = names();

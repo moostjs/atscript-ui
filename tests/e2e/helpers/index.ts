@@ -31,6 +31,9 @@ export {
 // A finger that moves: Playwright itself only taps.
 export { newFinger } from "./finger";
 
+// Controls of one row: equally high?
+export { unevenControls } from "./even";
+
 // How well a text can be read.
 export { textContrast } from "./contrast";
 

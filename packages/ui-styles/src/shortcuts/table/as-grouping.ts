@@ -1,7 +1,14 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 import { popupLevel } from "../common/levels";
 import { nativeDark, whenCoarse } from "../form/_shared";
-import { dialogBase, dialogOverlay, focusRing, holdable, noOutline, popperCapped } from "./_shared";
+import {
+  dialogFrame,
+  dialogOverlay,
+  focusRing,
+  holdable,
+  noOutline,
+  popperCapped,
+} from "./_shared";
 
 /** The bar above `<AsAnalyticalTable>`: the chosen groups as chips, the totals, open / close all. */
 const bar = defineShortcuts({
@@ -94,20 +101,28 @@ const config = defineShortcuts({
   "as-grouping-config-sort-label": "text-current/70 whitespace-nowrap",
   "as-grouping-config-sort-choice": "flex items-center gap-$xs flex-[1_1_11.5em] min-w-0",
   "as-grouping-config-sort-select": {
-    "": `scope-primary layer-0 i8-bare flex-1 min-w-0 h-fingertip-s px-$xs cursor-pointer ${nativeDark}`,
-    [whenCoarse]: "h-fingertip-l",
+    "": `scope-primary layer-0 i8-bare w-full min-w-0 h-fingertip-s pl-$xs pr-[1.75em] cursor-pointer appearance-none ${nativeDark}`,
+    [whenCoarse]: "h-fingertip-xl",
   },
 });
 
 /** `<AsGroupRowsDialog>`: the rows of a group, in a table of their own. */
 const rowsDialog = defineShortcuts({
   "as-group-rows-dialog-overlay": dialogOverlay,
-  "as-group-rows-dialog-content": `${dialogBase} sm:w-[72em] sm:max-w-[92vw] sm:h-[80vh]`,
+  // Its top stays, however many rows there are.
+  "as-group-rows-dialog-content": `${dialogFrame} sm:top-[10vh] sm:w-[72em] sm:max-w-[92vw] sm:max-h-[80vh] sm:h-[var(--as-dialog-height,80vh)]`,
+  // The number of rows is known: as high as they are.
+  "as-group-rows-dialog-fits": "[--as-dialog-height:auto]",
   "as-group-rows-dialog-header": "flex items-start gap-$m px-$l py-$m border-b-1 flex-shrink-0",
   "as-group-rows-dialog-titles": "flex flex-col gap-$xxs min-w-0",
   "as-group-rows-dialog-title": "m-0 text-body-l font-600 tracking-[-0.01em] break-words",
   "as-group-rows-dialog-sub": "as-description",
   "as-group-rows-dialog-actions": "flex items-center gap-$s shrink-0 ms-auto",
+  "as-group-rows-dialog-link": {
+    "": `scope-primary c8-flat btn h-fingertip-s px-$s text-callout font-500 tracking-normal text-current-hl decoration-none shrink-0 whitespace-nowrap ${noOutline}`,
+    "focus-visible:": focusRing,
+    [whenCoarse]: "h-fingertip-m",
+  },
   "as-group-rows-dialog-close": "as-dialog-close",
   "as-group-rows-dialog-body": "flex flex-col flex-1 min-h-0",
 });

@@ -68,7 +68,14 @@ const ZONE_PARTS: Intl.DateTimeFormatOptions = {
   second: "numeric",
 };
 
+const zoneFormats = new Map<string, Intl.DateTimeFormat | null>();
+
 /** The formatter that reads a zone's wall clock as numeric parts; `null` for an unknown zone. */
 export function getZoneFormat(timeZone: string): Intl.DateTimeFormat | null {
-  return lookup("en-US", { ...ZONE_PARTS, timeZone });
+  let format = zoneFormats.get(timeZone);
+  if (format === undefined) {
+    format = lookup("en-US", { ...ZONE_PARTS, timeZone });
+    zoneFormats.set(timeZone, format);
+  }
+  return format;
 }

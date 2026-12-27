@@ -14,6 +14,8 @@ export interface SaleRow {
   country?: string;
   channel: "web" | "store";
   soldAt: number;
+  /** `2026-03`; the server tells of it only when the first row has one. */
+  soldMonth?: string;
   currency: string;
   revenue: string;
   score: number;
@@ -48,6 +50,7 @@ export async function salesServer(rows: SaleRow[] = saleRows()) {
   const table = space.getTable(Sale as never);
   await table.insertMany(rows as never);
   const names = ["id", "country", "channel", "soldAt", "currency", "revenue", "score"];
+  if (rows[0]?.soldMonth) names.push("soldMonth");
   const fields = Object.fromEntries(names.map((name) => [name, FLAGS]));
   const response = {
     type: serializeMetaType(Sale as unknown as TAtscriptAnnotatedType, metaSerializeOptions()),

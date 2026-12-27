@@ -207,7 +207,7 @@ describe("how many", () => {
     expect(many.hint.value).toContain("can take a minute");
     const { state } = await orders(ROWS, 1_312_400);
     const tooMany = open(state, { format: "xlsx" });
-    expect(tooMany.warning.value).toContain("1,048,576 rows");
+    expect(tooMany.warning.value).toContain("1,048,476 rows");
     expect([tooMany.hint.value, tooMany.canExport.value]).toEqual(["", false]);
     tooMany.set({ format: "csv" });
     expect([tooMany.warning.value, tooMany.canExport.value]).toEqual(["", true]);
@@ -380,9 +380,9 @@ describe("a table with groups", () => {
     expect(contents.value.map(({ text }) => text)).toEqual(["Rows", "Groups", "Both"]);
     expect([count.value, hasTotals.value]).toEqual(["All rows", true]);
     expect(texts(sheets.value[0]!.totals)).toEqual([
-      ["Total", "EUR …", "EUR"],
-      ["Total", "JPY …", "JPY"],
-      ["Total", "USD …", "USD"],
+      ["Total", "Sum EUR", "EUR"],
+      ["Total", "Sum JPY", "JPY"],
+      ["Total", "Sum USD", "USD"],
     ]);
     set({ content: "groups" });
     // The groups have their totals in any case, and no columns to choose.

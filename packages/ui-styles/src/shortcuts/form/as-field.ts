@@ -45,7 +45,10 @@ export const asFieldShortcuts = defineShortcuts({
     // which also sets `text-right`; AsDecimal keeps the integer half right
     // and the decimal half left, so it deliberately renders `type="text"`
     // and isn't affected by this rule.
-    "[&_input[type=number]]:": "text-right",
+    "[&_input[type=number]]:": "text-right as-digits [appearance:textfield]",
+    // The browser keeps room for its arrows behind the number, also while they are hidden: the
+    // number would not end where an amount does. The arrow keys count up and down as before.
+    "[&_input[type=number]::-webkit-inner-spin-button]:": "[appearance:none] m-0",
 
     // `<select>` element-specific overrides:
     // - `!bg-current` — Chromium ships native form widgets with an internal
@@ -115,7 +118,7 @@ export const asFieldShortcuts = defineShortcuts({
   },
 
   "as-field-description": "as-description -mt-[0.2em]",
-  "as-field-label-index": "text-current/65 font-400 font-mono normal-case",
+  "as-field-label-index": "as-digits text-current/65 font-400 normal-case",
 
   // Clear/Remove buttons share chrome so they read as one family in
   // headers; only layout (text-pill vs square-icon) differs.

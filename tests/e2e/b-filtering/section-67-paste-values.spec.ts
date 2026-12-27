@@ -119,6 +119,23 @@ test.describe("Section 67.2 — What does not fit, and the undo", () => {
     await expect(said).toHaveText("2 do not fit: x, y");
     await expect(page.locator(".as-filter-field-dropdown")).toHaveCount(0);
   });
+
+  // WHY: in React the list opened with the focus that comes back, and covered the message.
+  test("Undo leaves the list closed, a click on the input opens it", async ({ page }) => {
+    await gotoTable(page, "products");
+    const { input, chips, said, note } = await field(page, "Category");
+    const list = page.locator(".as-filter-field-dropdown");
+    await pasteText(input, "1\n2\n");
+    await expect(said).toHaveText("2 values added");
+    await note("Undo").click();
+    await expect(chips).toHaveCount(0);
+    await expect(input).toBeFocused();
+    // It opened with a frame's delay.
+    await page.waitForTimeout(300);
+    await expect(list).toHaveCount(0);
+    await input.click();
+    await expect(list).toBeVisible();
+  });
 });
 
 test.describe("Section 67.3 — Many values", () => {

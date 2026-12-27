@@ -8,7 +8,7 @@ import { defineShortcuts, whenHover } from "vunor/theme";
  */
 export const asResidualFilterShortcuts = defineShortcuts({
   "as-residual-filter":
-    "scope-primary inline-flex items-stretch h-fingertip-m border-1 rounded-base layer-0 min-w-0 max-w-[min(32em,100%)] flex-shrink-0 overflow-hidden",
+    "scope-primary inline-flex items-stretch h-fingertip-m border-1 rounded-base layer-0 min-w-0 max-w-[min(32em,100%)] flex-shrink-0 self-start overflow-hidden",
   "as-residual-filter-label":
     "inline-flex items-center px-$s layer-2 text-current/80 text-callout font-500 border-r-1 whitespace-nowrap flex-shrink-0",
   "as-residual-filter-text":
