@@ -116,7 +116,7 @@ export function AsChart(props: AsChartProps) {
           />
         )}
       </figcaption>
-      <OfflineNote note={chart.offlineNote} />
+      {chart.offlineNote && <OfflineNote note={chart.offlineNote} />}
       <Body
         chart={chart}
         drawnType={drawnType}

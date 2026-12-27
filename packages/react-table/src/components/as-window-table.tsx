@@ -7,6 +7,7 @@ import {
   useAsTableLayout,
   useAsTableRows,
   useAsWindowTableGrid,
+  useTableOfflineNote,
   type AsGrid,
   type AsRow,
   type UseAsWindowTableGridOptions,
@@ -18,9 +19,9 @@ import {
   TableColumns,
   TableHead,
   TableOverlay,
-  TableNote,
   TableStatus,
 } from "./internal/table-parts";
+import { OfflineNote } from "./internal/offline-note";
 import { TableQuickView } from "./internal/table-quick-view";
 import { TableRow } from "./internal/table-row";
 import { WindowScrollbar } from "./internal/window-scrollbar";
@@ -51,6 +52,7 @@ export function AsWindowTable<TRow extends Record<string, any> = AsRow>(
     className,
     ...options
   } = props;
+  const offlineNote = useTableOfflineNote();
   const grid = useAsWindowTableGrid(options);
   return (
     <div
@@ -59,7 +61,7 @@ export function AsWindowTable<TRow extends Record<string, any> = AsRow>(
     >
       <div {...grid.aboveProps} className="as-window-table-above">
         <SelectionBanner scope="loaded" render={renderSelectionBanner} />
-        <TableNote />
+        {offlineNote && <OfflineNote note={offlineNote} />}
       </div>
       <div className="as-window-table-scroll-area">
         <div {...grid.containerProps} className="as-window-table-wrapper">

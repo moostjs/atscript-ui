@@ -10,7 +10,6 @@ import {
   useAsTableHeader,
   useAsTableLayout,
   useAsTableStatus,
-  useTableOfflineNote,
   useTableState,
   type AsGrid,
   type AsHeaderCellView,
@@ -22,7 +21,6 @@ import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsHeaders, AsSelectHeaderState } from "../types";
 import { Custom } from "./custom";
 import { LoadError } from "./load-error";
-import { OfflineNote } from "./offline-note";
 import { useColumnCheck } from "./use-column-check";
 
 /** The widths of the columns. The columns are those of the cells of a row, in the same order. */
@@ -163,9 +161,6 @@ export interface AsTableEmptyState {
   hasActiveFilters: boolean;
   clearFilters: () => void;
 }
-
-/** The offline note above a table, unless another part of the page has it. */
-export const TableNote = () => <OfflineNote note={useTableOfflineNote()} />;
 
 interface StatusRenders {
   renderError?: ((failure: AsTableErrorState) => ReactNode) | undefined;

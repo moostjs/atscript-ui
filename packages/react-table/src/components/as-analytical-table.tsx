@@ -201,7 +201,7 @@ export function AsAnalyticalTable(props: AsAnalyticalTableProps) {
           note={groups.note}
         />
       )}
-      <OfflineNote note={offlineNote} />
+      {offlineNote && <OfflineNote note={offlineNote} />}
       <div className="as-table-outer-wrap">
         <div className="as-table-scroll-container as-analytical-table-scroll">
           {hasNothing ? (

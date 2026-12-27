@@ -81,7 +81,7 @@ export function AsKpis(props: AsKpisProps) {
           ))}
         </div>
       )}
-      <OfflineNote note={offlineNote} />
+      {offlineNote && <OfflineNote note={offlineNote} />}
       <div className="as-kpis-body">
         <div className={cx("as-kpis-tiles", outdated && "as-kpis-busy")}>
           {kpis.tiles.map((kpi) => {
