@@ -544,6 +544,8 @@ describe("the rows of a group", () => {
       expect(rows.querySelector("h2")!.textContent).toBe(name);
       const text = count === "1" ? "1 row" : `${count} rows`;
       expect(rows.querySelector(".as-group-rows-dialog-sub")!.textContent).toBe(text);
+      // As high as its rows from the start.
+      expect(rows.className).toContain("as-group-rows-dialog-fits");
       const [query] = api.pages.mock.calls.at(-1)! as unknown as [Asked];
       expect(query.controls).toMatchObject({ $search: "sale", $sort: { id: 1, revenue: -1 } });
       const heads = [...rows.querySelectorAll("th[data-column-path]")];

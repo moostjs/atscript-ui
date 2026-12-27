@@ -408,6 +408,8 @@ describe("the rows of a group", () => {
     expect(lines(wrapper)).toContain(`DE / web, show rows|${expected}`);
     expect(trimmed(dialog()!.querySelector("h2")!)).toBe("DE / web");
     expect(trimmed(dialog()!.querySelector("p")!)).toBe(`${expected} rows`);
+    // As high as its rows from the start.
+    expect(dialog()!.className).toContain("as-group-rows-dialog-fits");
     const [query] = sales.pages.mock.calls.at(-1)! as unknown as [
       { controls: Record<string, unknown> },
     ];

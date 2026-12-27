@@ -49,8 +49,8 @@ function onSelectVariant(ctx: TAsUnionContext, index: number) {
       :title="t('UI_FORM_SWITCH_TYPE', { type: currentLabel })"
       @click="toggle"
     >
-      {{ currentLabel || t("UI_FORM_SWITCH")
-      }}<span class="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true" />
+      <span class="as-variant-trigger-text">{{ currentLabel || t("UI_FORM_SWITCH") }}</span
+      ><span class="as-variant-trigger-caret i-as-chevron-down" aria-hidden="true" />
     </button>
     <div v-if="isOpen" class="as-dropdown-menu">
       <button

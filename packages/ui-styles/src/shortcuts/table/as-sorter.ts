@@ -11,7 +11,7 @@ export const asSorterShortcuts = defineShortcuts({
     [`${whenCoarse}[&>.as-orderable-list-item-label]:`]: "basis-[7em]",
   },
   "as-sorter-index":
-    "inline-grid place-items-center size-[1.5em] rounded-r0 layer-2 text-callout text-current/70 font-mono font-500 flex-shrink-0",
+    "inline-grid place-items-center size-[1.5em] rounded-r0 layer-2 text-callout text-current/70 as-digits font-500 flex-shrink-0",
   "as-sorter-segment": {
     "": "inline-flex items-stretch gap-0 p-[0.15em] border-1 rounded-base layer-0 flex-shrink-0",
   },
@@ -21,19 +21,26 @@ export const asSorterShortcuts = defineShortcuts({
   },
   "as-sorter-segment-btn-active": "layer-2 text-current",
   // One of a few, or a single one to switch on: a button with `aria-pressed`. For the tools of an app too.
-  "as-segment": `as-sorter-segment max-w-full overflow-x-auto ${scrollbarHidden}`,
+  "as-segment": {
+    "": `as-sorter-segment h-fingertip-m max-w-full overflow-x-auto ${scrollbarHidden}`,
+    [whenCoarse]: "h-fingertip-l",
+  },
   "as-segment-btn": {
-    "": "as-sorter-segment-btn h-fingertip-s shrink-0",
+    "": "as-sorter-segment-btn !h-auto shrink-0",
     "aria-[pressed=true]:": "layer-2 text-current",
     [`${whenForcedColors}aria-[pressed=true]:`]:
       "[forced-color-adjust:none] bg-[Highlight] text-[HighlightText]",
     "focus-visible:": focusRing,
     "disabled:": "opacity-50 cursor-not-allowed",
-    [whenCoarse]: "h-fingertip-m",
   },
-  // In its place where there are too many choices for buttons: a `<select>` of the same height.
+  // In its place where there are too many choices for buttons: a `<select>` of the same height. In an
+  // `as-segment-select-wrap` with an `as-select-caret` it has our arrow, else that of the browser.
+  "as-segment-select-wrap": {
+    "": "relative inline-flex max-w-full",
+    "[&>select]:": "max-w-full pl-$s pr-[1.75em] appearance-none",
+  },
   "as-segment-select": {
-    "": `scope-primary layer-0 i8-bare h-fingertip-m px-$xs text-callout cursor-pointer ${nativeDark}`,
+    "": `scope-primary layer-0 i8-bare h-fingertip-m px-$xs cursor-pointer ${nativeDark}`,
     // That of `i8-bare` is transparent, and forced colours draw it.
     [`${whenForcedColors}[&:not(:focus-visible)]:`]: "[outline-style:none]",
     [whenCoarse]: "h-fingertip-l",

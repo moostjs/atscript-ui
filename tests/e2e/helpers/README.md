@@ -178,7 +178,7 @@ TablePage's `<TablePagination>` — paginated browsing (Section 10). The paginat
 
 - `clickPaginationPage(page, n)` — clicks `.table-pagination-btn` whose label is exactly `n` (anchored regex).
 - `clickPaginationNext(page)` — clicks `.table-pagination-btn[aria-label='Next page']`.
-- `setItemsPerPage(page, n)` — `selectOption` on `.table-pagination select.i8-filled`.
+- `setItemsPerPage(page, n)` — `selectOption` on `.table-pagination-select select`.
 
 **Does not:** assert on the wire (`$page` / `$size`) — compose with `expectSinglePages(page, () => clickPaginationPage(...))` and assert on the captured URL.
 

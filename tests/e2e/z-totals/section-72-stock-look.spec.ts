@@ -9,9 +9,12 @@ import {
   commitPillInput,
   gotoTable,
   MOBILE_VIEWPORT,
+  pasteText,
   pickSort,
   setTextSize,
+  unevenControls,
 } from "../helpers";
+import { gotoSales, group, rowsIn } from "./sales-page";
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
 
@@ -30,6 +33,7 @@ const spaceBehind = (input: Locator, shell: string) =>
     const style = getComputedStyle(field);
     const text = document.createElement("span");
     text.style.font = style.font;
+    text.style.fontVariantNumeric = style.fontVariantNumeric;
     text.style.position = "absolute";
     text.textContent = field.value;
     document.body.append(text);
@@ -198,4 +202,172 @@ test("72.5 the arrow of the kind of a condition has the text colour of its field
     );
     colors[0]!.forEach((part, i) => expect(Math.abs(part - colors[1]![i]!)).toBeLessThan(12));
   }
+});
+
+/** Every row of controls that a page or a dialog of ours has, each at two sizes of the text. */
+async function expectEven(page: Page, scope: Locator, what: string) {
+  for (const size of [13, 16]) {
+    await setTextSize(page, size);
+    expect(await unevenControls(scope), `${what}, ${size} px`).toEqual([]);
+  }
+  await setTextSize(page, 13);
+}
+
+for (const [name, options] of Object.entries(SCREENS)) {
+  test.describe(`the controls of a row are equally high on ${name}`, () => {
+    test.use(options);
+    const main = (page: Page) => page.locator("main");
+    const dialog = (page: Page) => page.locator("[role=dialog]");
+
+    test("72.6 above a table: tools, filters, the button for more, the pager", async ({ page }) => {
+      await gotoTable(page, "orders-filters", { apiPath: "orders" });
+      await page.locator(".demo-built-in-trigger").check();
+      const more = page.locator(".as-filters-overflow-trigger");
+      await expect(more).toBeVisible();
+      await expectEven(page, main(page), "the page");
+
+      // A filter behind it gives it a count, and a message below the field leaves it where it is.
+      await more.click();
+      const popover = page.locator(".as-filters-overflow");
+      await commitPillInput(popover.locator(".as-filter-field").last(), ">10");
+      await page.keyboard.press("Escape");
+      await expect(more.locator(".as-filters-overflow-badge")).toHaveText("1");
+      const field = page.locator(".as-page-filters-row .as-filter-field").first();
+      await pasteText(field.locator("input"), "1\n2\nnobody at all\nnobody else");
+      await expect(page.locator(".as-filter-field-note").first()).not.toBeEmpty();
+      for (const size of [13, 16]) {
+        await setTextSize(page, size);
+        const [a, b] = [(await field.boundingBox())!, (await more.boundingBox())!];
+        expect(Math.abs(a.height - b.height), `${size} px`).toBeLessThan(1);
+        if (b.x > a.x + a.width) expect(Math.abs(a.y - b.y), `${size} px`).toBeLessThan(1);
+      }
+    });
+
+    test("72.7 the page with totals: bar, heads of the charts and of the key figures", async ({
+      page,
+    }) => {
+      await gotoSales(page);
+      await expectEven(page, main(page), "the page");
+    });
+
+    test("72.8 the dialogs: settings, filter with a list and without, export", async ({ page }) => {
+      await gotoSales(page);
+      await page
+        .getByTestId("sales-groups")
+        .getByRole("button", { name: "Table Settings" })
+        .click();
+      await expect(dialog(page)).toBeVisible();
+      for (const tab of await dialog(page).getByRole("tab").all()) {
+        await tab.click();
+        await expectEven(page, dialog(page), `settings, ${await tab.innerText()}`);
+      }
+      await page.keyboard.press("Escape");
+      await page.getByTestId("sales-export").getByRole("button").click();
+      await expect(dialog(page).locator(".as-export-dialog-grid")).toBeVisible();
+      await expectEven(page, dialog(page), "export");
+
+      await gotoTable(page, "products");
+      const category = await addFilterPill(page, "Category");
+      await category.locator(".as-filter-field-f4").click();
+      await expect(dialog(page).locator("tbody tr td").first()).toBeVisible();
+      await dialog(page).locator(".as-filter-value-help-filters-toggle").click();
+      await expectEven(page, dialog(page), "filter with a list");
+      await dialog(page)
+        .getByRole("tab", { name: /^Conditions/u })
+        .click();
+      await expectEven(page, dialog(page), "conditions");
+      await page.keyboard.press("Escape");
+    });
+  });
+}
+
+test("72.9 the dialog with the rows of a group has its height before they are there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const dialog = page.locator(".as-group-rows-dialog-content");
+  const heights = async (query: string, name: string, font?: string) => {
+    await gotoSales(page, query);
+    if (font) await page.addStyleTag({ content: `body { font-family: ${font} !important }` });
+    await rowsIn(page, "Dialog");
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/sales/pages*", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await group(page, name).click();
+    await expect(dialog.locator("thead th").first()).toBeVisible();
+    const before = (await dialog.boundingBox())!;
+    answer();
+    await expect(dialog.locator("tbody tr.as-window-data-row").first()).toBeVisible();
+    const after = (await dialog.boundingBox())!;
+    const rows = await dialog.locator("tbody tr.as-window-data-row").count();
+    const last = await dialog.locator("tbody tr.as-window-data-row").last().boundingBox();
+    await page.unroute("**/sales/pages*");
+    expect([after.y, after.height], name).toEqual([
+      expect.closeTo(before.y, 0),
+      expect.closeTo(before.height, 0),
+    ]);
+    // Its top stays, and all rows of a small group are seen.
+    expect(after.y).toBeCloseTo(80, 0);
+    return { height: after.height, rows, end: after.y + after.height - (last!.y + last!.height) };
+  };
+  const few = await heights("?$group=country&$totals=count(*)&id<=12", "DE");
+  // Whatever the font of the page is.
+  for (const font of ["Georgia, serif", "monospace"]) {
+    await heights("?$group=country&$totals=count(*)&id<=12", "DE", font);
+  }
+  expect(few.end).toBeLessThan(30);
+  const many = await heights("?$group=country&$totals=count(*)", "DE");
+  expect(many.height).toBeCloseTo(640, 0);
+  expect(few.height).toBeLessThan(many.height);
+  // Without the number of rows nobody is asked for it.
+  const unknown = await heights("?$group=country&$totals=sum(revenue)&id<=12", "DE");
+  expect(unknown.height).toBeCloseTo(640, 0);
+
+  // An error has the room for its button, also where there is one row.
+  await gotoSales(page, "?$group=country&$totals=count(*)&id<=12");
+  await rowsIn(page, "Dialog");
+  await page.route("**/sales/pages*", (route) => route.fulfill({ status: 404, body: "{}" }));
+  await group(page, "CH").click();
+  const again = dialog.getByRole("button", { name: "Retry" });
+  await expect(again).toBeVisible();
+  const [box, button] = [(await dialog.boundingBox())!, (await again.boundingBox())!];
+  expect(button.y + button.height).toBeLessThan(box.y + box.height);
+});
+
+test("72.10 all numbers have the font of the page, and another one by one variable", async ({
+  page,
+}) => {
+  const fontOf = (part: Locator) => part.first().evaluate((el) => getComputedStyle(el).fontFamily);
+  const everywhere = async (check: (font: string, part: string) => void) => {
+    await gotoSales(page);
+    await setNumberFont();
+    const parts = [
+      ".as-kpi-amount-text",
+      ".as-chart-ticks",
+      ".as-chart-bar-amount",
+      ".as-analytical-table td.as-cell-number",
+      "tfoot.as-analytical-table-total td.as-cell-number",
+    ];
+    for (const part of parts) check(await fontOf(page.locator(part)), part);
+    await gotoTable(page, "products");
+    await setNumberFont();
+    check(await fontOf((await numberColumn(page, "price")).cell), "a cell");
+    await page.goto("/forms-demo/adornments");
+    await setNumberFont();
+    for (const part of [".as-decimal-integer", ".as-number-input"]) {
+      check(await fontOf(page.locator(part)), part);
+    }
+  };
+  let isOwn = false;
+  const setNumberFont = async () => {
+    if (isOwn) await page.addStyleTag({ content: ":root { --as-digits-font: Georgia, serif }" });
+  };
+  await gotoSales(page);
+  const ofPage = await fontOf(page.locator("body"));
+  await everywhere((font, part) => expect([part, font]).toEqual([part, ofPage]));
+  isOwn = true;
+  await everywhere((font, part) => expect([part, font]).toEqual([part, "Georgia, serif"]));
 });

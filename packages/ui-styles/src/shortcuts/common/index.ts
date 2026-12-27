@@ -9,6 +9,10 @@ const baseCommon = defineShortcuts({
   // indicators across the UI share a single visual language.
   "as-kbd":
     "inline-flex items-center justify-center min-w-[1.5em] h-[1.5em] px-$xs rounded-r0 layer-2 text-callout font-mono font-600 text-current/70 leading-none shrink-0",
+  // The look of every number: cells, totals, charts, key figures, number fields, counts. In the font of
+  // the page, each digit equally wide, so that numbers below each other are in line. An app changes the
+  // font with the variable, and the rest by overriding this one shortcut: the others are built on it.
+  "as-digits": "tabular-nums [font-family:var(--as-digits-font,inherit)]",
   // Single source of truth for descriptive helper text (size + color +
   // margin reset). Case-specific descriptions extend this so consumers
   // restyle every description across the UI by overriding one shortcut.

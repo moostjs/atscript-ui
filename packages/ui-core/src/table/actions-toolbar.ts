@@ -206,7 +206,7 @@ function resolveActions(state: ReactiveTableState, opts: ActionsToolbarOptions):
   // an action is enabled when at least one loaded selected row allows it (`rowsActionGate`); a
   // selected value whose row is not loaded has no say. The server checks every row in both.
   const gated = query
-    ? applyGate(buckets, queryTargetGate(selected, opts.t))
+    ? applyGate(buckets, queryTargetGate(selected, opts.t, state.textOptions.value.locale))
     : applyRowsGate(buckets, state.selectedRowObjects.value);
   // The screen's policy last, as for one row: it cannot bring an action back.
   const own = state.rowActionsPolicy.value.apply(gated);

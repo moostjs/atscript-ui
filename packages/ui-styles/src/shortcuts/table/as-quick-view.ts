@@ -85,6 +85,7 @@ const facts = defineShortcuts({
   },
   "as-facts-label": "text-current/65 [overflow-wrap:anywhere]",
   "as-facts-value": "m-0 min-w-0 tabular-nums [overflow-wrap:anywhere]",
+  "as-facts-number": "as-digits",
   "as-facts-empty": "text-current/50",
   // In place of a value that is on its way.
   "as-facts-bar":

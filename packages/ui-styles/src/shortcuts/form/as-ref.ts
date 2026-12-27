@@ -25,7 +25,7 @@ export const asRefShortcuts = defineShortcuts({
     "data-[highlighted]:": "layer-3",
     "data-[state=checked]:": "bg-current-hl/10 text-current-hl",
   },
-  "as-ref-item-id": "font-mono text-callout text-current/65 flex-shrink-0 min-w-[2em] text-right",
+  "as-ref-item-id": "as-digits text-callout text-current/65 flex-shrink-0 min-w-[2em] text-right",
   "as-ref-item-label": "text-current flex-1",
   "as-ref-item-description": "as-description",
   "as-ref-status": "flex items-center justify-center px-$m py-$m text-current/65",

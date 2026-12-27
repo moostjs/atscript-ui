@@ -858,6 +858,8 @@ interface Fact {
   label: string;
   /** `""` for an empty value, `undefined` without a `row`. */
   text: string | undefined;
+  /** A number or an amount: `<AsFacts>` gives it the font of numbers. */
+  isNumber?: true;
 }
 
 /** The fields with `@ui.dict.attr`. */

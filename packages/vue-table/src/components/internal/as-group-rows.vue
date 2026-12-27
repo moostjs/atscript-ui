@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import { DialogClose, DialogDescription, DialogTitle } from "reka-ui";
-import type { GroupLink, GroupRow, RowActionsColumnPlacement } from "@atscript/ui-core/table";
+import {
+  roomOf,
+  type GroupLink,
+  type GroupRow,
+  type RowActionsColumnPlacement,
+} from "@atscript/ui-core/table";
 import { rowsLabel, type SelectionQuery } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
@@ -14,10 +19,12 @@ const props = defineProps<{
   row: GroupRow;
   filter: SelectionQuery;
   link?: GroupLink;
+  /** How many there will be, where that is known. */
+  rowCount?: number;
   rowActionsColumn?: RowActionsColumnPlacement;
 }>();
 
-const { t } = useAsTexts();
+const { t, locale } = useAsTexts();
 const { controls } = useTableContext();
 const table = useAsGroupRowsTable(() => props.filter);
 const inner = useTemplateRef("inner");
@@ -25,8 +32,14 @@ const inner = useTemplateRef("inner");
 const count = computed(() => {
   const rows = inner.value?.state;
   return rows && !rows.loading.value && rows.totalCountKnown.value && !rows.queryError.value
-    ? rowsLabel(rows.totalCount.value, t)
+    ? rowsLabel(rows.totalCount.value, t, locale())
     : "\u00A0";
+});
+const maxRows = computed(() => {
+  const rows = inner.value?.state;
+  const isMessage =
+    !!rows && !rows.loading.value && (!!rows.queryError.value || rows.totalCount.value === 0);
+  return roomOf(props.rowCount, isMessage);
 });
 function openSettings({ currentTarget }: Event) {
   // Safari does not focus a button that is clicked, and the dialog gives the focus back.
@@ -65,7 +78,7 @@ function openSettings({ currentTarget }: Event) {
   </div>
   <div class="as-group-rows-dialog-body">
     <AsTableRoot ref="inner" v-bind="table">
-      <AsWindowTable :row-actions-column="rowActionsColumn" />
+      <AsWindowTable :max-rows="maxRows" :row-actions-column="rowActionsColumn" />
     </AsTableRoot>
   </div>
 </template>

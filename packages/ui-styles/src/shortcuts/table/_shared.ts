@@ -8,7 +8,7 @@ export const dialogOverlay = `fixed inset-0 bg-black/30 ${overlayLevel}`;
 // At `sm` and above: centered, with chrome restored. Consumers add explicit
 // width / height utilities behind `sm:` so the desktop size is stable; the
 // mobile path uses the default `inset-0 size-full`.
-const dialogFrame =
+export const dialogFrame =
   `layer-0 fixed ${dialogLevel} flex flex-col [outline:none] ` +
   "inset-0 size-full " +
   "sm:inset-auto sm:left-1/2 sm:-translate-x-1/2 " +

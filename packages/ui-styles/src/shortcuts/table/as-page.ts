@@ -24,19 +24,19 @@ export const asPageShortcuts = defineShortcuts({
   // Same chrome as dialog buttons (`as-filter-btn` etc.) — `c8-chrome`
   // handles bg + border + hover (only the bg shifts on hover, text color
   // stays neutral). Layout-only utilities live alongside.
-  "as-page-toolbar-btn": "scope-neutral c8-chrome btn text-callout leading-none",
+  "as-page-toolbar-btn": "scope-neutral c8-chrome btn leading-none",
   // Island wrapper grouping a set of square icon-only toolbar buttons (e.g.
   // Columns / Filters / Sorters config triggers). Single shared border,
   // internal dividers between buttons, rounded outer ends. Children should
   // use `as-page-toolbar-island-btn` so their own border-0 lets the island
   // chrome show through.
   "as-page-toolbar-island":
-    "inline-flex items-stretch surface-0 border-1 rounded-base overflow-hidden [&_>button:not(:first-child)]:border-l-1",
+    "inline-flex items-stretch h-fingertip-m surface-0 border-1 rounded-base overflow-hidden [&_>button:not(:first-child)]:border-l-1",
   // Square icon-only button living inside `as-page-toolbar-island`. Sized
   // like the rest of the toolbar (`fingertip-m`) but icon-only and
   // border-0 so the parent island's border + dividers show through.
   "as-page-toolbar-island-btn": {
-    "": "scope-neutral btn btn-square bg-transparent border-0",
+    "": "scope-neutral btn btn-square !h-auto bg-transparent border-0",
     [`${whenHover}not-disabled:`]: "current-bg-scope-light-1 bg-current",
     [`dark:${whenHover}not-disabled:`]: "current-bg-scope-dark-1",
     "[&_>span]:": "text-[1.25em]",
@@ -60,19 +60,20 @@ export const asPageShortcuts = defineShortcuts({
   // pill-only state collapses to text height and the row jumps.
   "as-page-toolbar-right": "flex items-center gap-$s flex-shrink-0 col-start-2 min-h-fingertip-m",
   "as-page-pill":
-    "inline-flex items-center gap-$xs px-$s py-$xs rounded-r0 layer-2 text-current/70 text-callout font-mono whitespace-nowrap",
+    "inline-flex items-center gap-$xs px-$s py-$xs rounded-r0 layer-2 text-current/70 text-callout as-digits whitespace-nowrap",
   "as-page-pill-strong": "text-current font-600",
   // Row holding active filter chips (`<AsFilters>`) plus, when there's an
   // active selection, the right-aligned `as-page-selection-summary`. Spans
   // both grid columns of `as-page-toolbar`. The selection summary uses
   // `ml-auto` to slide to the right edge regardless of how many chips are
   // present (zero or many).
-  "as-page-filters-row": "flex items-center gap-$s flex-wrap min-w-0 col-span-2",
+  // By the top: a message below one field leaves the others and the buttons where they are.
+  "as-page-filters-row": "flex items-start gap-$s flex-wrap min-w-0 col-span-2",
   // Right-aligned selection summary: count badge + Clear button. `ml-auto`
   // pushes to the row's right end so it visually pairs with the count
   // pill above.
-  "as-page-selection-summary": "ml-auto flex items-center gap-$s",
-  "as-page-selection-count": "scope-primary font-mono text-callout font-600 text-current-hl",
+  "as-page-selection-summary": "ml-auto flex items-center gap-$s min-h-fingertip-m",
+  "as-page-selection-count": "scope-primary as-digits text-callout font-600 text-current-hl",
   "as-page-clear": {
     "": "inline-flex items-center gap-$xs h-fingertip-m px-$s border-0 bg-transparent text-current/70 text-callout cursor-pointer ml-auto transition-colors duration-120",
     [whenHover]: "text-current-hl",

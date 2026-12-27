@@ -559,7 +559,10 @@ describe("how they are shown", () => {
     const { t } = getUiTexts();
     const said = (shown: number, count: number | undefined, isWay: boolean) =>
       allRowsText({ shown, count } as AllRowsRow, isWay, t);
-    expect(said(5, 1320, true)).toBe("All 1320 rows");
+    expect(said(5, 1320, true)).toBe("All 1,320 rows");
+    expect(allRowsText({ shown: 5, count: 1320 } as AllRowsRow, true, t, "de")).toBe(
+      "All 1.320 rows",
+    );
     expect(said(5, undefined, true)).toBe("All rows");
     expect(said(5, 132, false)).toBe("The first 5 of 132 rows");
     expect(said(5, undefined, false)).toBe("The first 5 rows");

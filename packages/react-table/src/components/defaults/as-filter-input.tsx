@@ -15,20 +15,23 @@ export function AsFilterInput(props: AsFilterInputProps) {
   if (!input.needsInput) return <div className="as-filter-input-disabled" aria-hidden="true" />;
   if (filterType === "boolean") {
     return (
-      <select
-        className="as-filter-input as-filter-select"
-        value={String(condition.value[0] ?? "")}
-        onChange={(event) => input.selectBool(event.target.value)}
-      >
-        <option value="" disabled>
-          {t("UI_SELECT_PLACEHOLDER")}
-        </option>
-        {input.boolOptions.map(({ key, label }) => (
-          <option key={key} value={key}>
-            {label}
+      <span className="as-select-wrap">
+        <select
+          className="as-filter-input as-filter-select"
+          value={String(condition.value[0] ?? "")}
+          onChange={(event) => input.selectBool(event.target.value)}
+        >
+          <option value="" disabled>
+            {t("UI_SELECT_PLACEHOLDER")}
           </option>
-        ))}
-      </select>
+          {input.boolOptions.map(({ key, label }) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <span className="as-select-caret i-as-chevron-down" aria-hidden="true" />
+      </span>
     );
   }
   if (input.isTemporal) return <Temporal {...props} input={input} />;

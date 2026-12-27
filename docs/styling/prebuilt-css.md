@@ -6,7 +6,7 @@ description: One finished stylesheet for all forms and tables, without UnoCSS - 
 
 One import gives all forms, tables and workflows their default look. You need no [UnoCSS](https://unocss.dev) and no config.
 
-It fits when the default look is fine for you, or when your app has its own CSS and you want no second tool. The colors, the radius and the icons are fixed in it. To change them, take the [setup with UnoCSS](/guide/installation#unocss): the components stay the same.
+It fits when the default look is fine for you, or when your app has its own CSS and you want no second tool. The colors, the radius and the icons are fixed in it; the [font of numbers](#numbers) is not. To change them, take the [setup with UnoCSS](/guide/installation#unocss): the components stay the same.
 
 ## Import it
 
@@ -83,6 +83,19 @@ They have the classes that our components use, and nothing else. For your own ma
 - the classes on [Styles for Your Own Markup](/styling/own-markup), such as `as-page-header`, `as-fpill` and `c8-progress`
 - [classes of Vunor](https://vunor.atscript.dev/reference/classes) and utilities of UnoCSS, such as `c8-filled` or `px-$m`
 - icons that our components do not show
+
+## The font of numbers {#numbers}
+
+The components take the font of your page. For numbers and amounts, one variable sets another one, such as a font where all characters are equally wide:
+
+```css
+/* src/app.css, imported where the app starts */
+:root {
+  --as-digits-font: ui-monospace, Menlo, Consolas, monospace;
+}
+```
+
+It reaches [all numbers](/styling/shortcuts#numbers): tables, totals, key figures, charts and number fields.
 
 ## Dark mode
 

@@ -7,8 +7,8 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 const props = defineProps<{ row: AllRowsRow; way: GroupWay }>();
 const emit = defineEmits<{ (e: "open"): void; (e: "follow", event: MouseEvent): void }>();
 
-const { t } = useAsTexts();
-const text = computed(() => allRowsText(props.row, props.way.opens !== undefined, t));
+const { t, locale } = useAsTexts();
+const text = computed(() => allRowsText(props.row, props.way.opens !== undefined, t, locale()));
 </script>
 
 <template>

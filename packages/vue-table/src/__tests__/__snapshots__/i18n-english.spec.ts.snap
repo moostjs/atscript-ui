@@ -61,9 +61,7 @@ exports[`built-in English texts are unchanged > filter conditions and inputs 2`]
 exports[`built-in English texts are unchanged > filter conditions and inputs 3`] = `
 "<!--v-if-->
 <div class="as-filter-condition-row"><span class="as-select-wrap"><select class="as-filter-condition-select" value="eq"><option value="eq">equals</option><option value="ne">not equals</option></select><span class="as-select-caret i-as-chevron-down" aria-hidden="true"></span></span><!-- Null/notNull: render a plain layer-1 box the size of a filter input, no text. -->
-  <!-- Boolean select --><select class="as-filter-input as-filter-select" value=""><option disabled="" value="">Select...</option>
-    <option value="true">Yes</option>
-    <option value="false">No</option></select><button type="button" class="as-filter-condition-remove" disabled="" style="visibility: hidden;" aria-label="Remove condition"><span class="i-as-close" aria-hidden="true"></span></button></div>
+  <!-- Boolean select --><span class="as-select-wrap"><select class="as-filter-input as-filter-select" value=""><option disabled="" value="">Select...</option><option value="true">Yes</option><option value="false">No</option></select><span class="as-select-caret i-as-chevron-down" aria-hidden="true"></span></span><button type="button" class="as-filter-condition-remove" disabled="" style="visibility: hidden;" aria-label="Remove condition"><span class="i-as-close" aria-hidden="true"></span></button></div>
 <!--v-if-->
 <div><button type="button" class="as-filter-add-condition">+ Add condition</button>
   <p role="status" class="as-filter-note"></p></div>
@@ -84,9 +82,7 @@ exports[`built-in English texts are unchanged > filter conditions and inputs 4`]
 exports[`built-in English texts are unchanged > filter conditions and inputs 5`] = `
 "<!-- Null/notNull: render a plain layer-1 box the size of a filter input, no text. -->
 <!-- Boolean select -->
-<select class="as-filter-input as-filter-select" value=""><option disabled="" value="">Select...</option>
-  <option value="true">Yes</option>
-  <option value="false">No</option></select>"
+<span class="as-select-wrap"><select class="as-filter-input as-filter-select" value=""><option disabled="" value="">Select...</option><option value="true">Yes</option><option value="false">No</option></select><span class="as-select-caret i-as-chevron-down" aria-hidden="true"></span></span>"
 `;
 
 exports[`built-in English texts are unchanged > filter conditions and inputs 6`] = `

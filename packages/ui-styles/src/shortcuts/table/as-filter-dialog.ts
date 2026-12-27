@@ -29,7 +29,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-dialog-chips-bar":
     "layer-1 flex flex-col gap-$s px-$l py-$m border-t-1 flex-shrink-0 max-h-[10em] overflow-y-auto",
   "as-filter-dialog-chips-header": "flex items-center justify-between text-callout text-current/65",
-  "as-filter-dialog-chips-count": "text-current font-600",
+  "as-filter-dialog-chips-count": "as-digits text-current font-600",
   "as-filter-dialog-clear-all": {
     "": "border-0 bg-transparent text-callout font-500 text-current/70 cursor-pointer p-0 whitespace-nowrap",
     [whenHover]: "underline text-current",
@@ -48,7 +48,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
     [whenCoarse]: "min-h-fingertip-xs",
   },
   "as-filter-dialog-chips": "flex flex-wrap gap-$xs",
-  "as-filter-dialog-chip": `${chipBase} gap-$xs bg-current-hl/10 border-1 border-current-hl/40 text-current-hl`,
+  "as-filter-dialog-chip": `scope-primary ${chipBase} gap-$xs bg-current-hl/10 border-1 border-current-hl/40 text-current-hl`,
   "as-filter-dialog-chips-more": {
     "": `${chipBase} bg-transparent text-current/70 font-500 italic cursor-pointer`,
     [whenHover]: "text-current",
@@ -68,13 +68,14 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-value-help-search-icon": searchIcon,
   "as-filter-value-help-search": `${smallInputBase} pl-[2em]`,
   "as-filter-value-help-count":
-    "inline-flex items-center gap-$s ml-auto text-callout text-current/65 whitespace-nowrap flex-shrink-0",
+    "inline-flex items-center gap-$s ml-auto whitespace-nowrap flex-shrink-0",
+  "as-filter-value-help-count-text": "text-callout text-current/65",
   "as-filter-value-help-filters-toggle": {
     "": "inline-grid place-items-center size-fingertip-s border-1 rounded-base layer-0 text-current/70 cursor-pointer leading-none transition-colors duration-120",
     [whenHover]: "layer-2 text-current",
   },
   "as-filter-value-help-filters-toggle-active":
-    "bg-current-hl/10 border-current-hl text-current-hl",
+    "scope-primary bg-current-hl/10 border-current-hl text-current-hl",
   "as-filter-value-help-table": "flex flex-col flex-1 min-h-0 overflow-hidden",
 
   // What to do before the column takes a condition.
@@ -97,9 +98,13 @@ export const asFilterDialogShortcuts = defineShortcuts({
     [whenHover]: "underline",
   },
 
-  "as-filter-input": `scope-primary layer-0 i8-bare flex-1 h-fingertip-m px-$s min-w-0 ${nativeDark}`,
+  "as-filter-input": {
+    "": `scope-primary layer-0 i8-bare flex-1 h-fingertip-m px-$s min-w-0 ${nativeDark}`,
+    "[&:is([type=number],[inputmode=numeric],[inputmode=decimal])]:": "as-digits",
+  },
   "as-filter-input-disabled": "flex-1 h-fingertip-m layer-1 rounded-base border-1 min-w-0",
-  "as-filter-select": "cursor-pointer",
+  // Its arrow is an `as-select-caret` beside it, in an `as-select-wrap`.
+  "as-filter-select": "w-full pr-[1.75em] cursor-pointer appearance-none",
   // Two dates with their times take two lines where the room is short.
   "as-filter-input-range": {
     "": "flex flex-wrap items-center gap-$xs flex-1 min-w-0",

@@ -35,13 +35,15 @@ const sizeOptions = [10, 25, 50, 100];
   <div class="table-pagination">
     <label class="flex items-center gap-$xs text-callout text-current/60">
       <span>Rows per page</span>
-      <select
-        class="i8-filled h-fingertip-s px-$xs rounded-base border-1 layer-0 cursor-pointer"
-        :value="itemsPerPage"
-        @change="itemsPerPage = Number(($event.target as HTMLSelectElement).value)"
-      >
-        <option v-for="n in sizeOptions" :key="n" :value="n">{{ n }}</option>
-      </select>
+      <span class="table-pagination-select">
+        <select
+          :value="itemsPerPage"
+          @change="itemsPerPage = Number(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="n in sizeOptions" :key="n" :value="n">{{ n }}</option>
+        </select>
+        <span class="as-select-caret i-as-chevron-down" aria-hidden="true" />
+      </span>
     </label>
     <PaginationRoot
       v-slot="{ page }"

@@ -1,5 +1,5 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
-import { inputBase, numberFont, whenCoarse } from "./_shared";
+import { inputBase, whenCoarse } from "./_shared";
 
 /**
  * Decimal + number default renderers — the "bank UX" shell. Both share
@@ -37,7 +37,7 @@ import { inputBase, numberFont, whenCoarse } from "./_shared";
 // `!px-0` — bank UX: the inputs should butt directly against the separator
 // pill, with the shell's own padding around them. Any inner
 // horizontal padding leaks visible whitespace between digits and the dot.
-const innerInputReset = `!bg-transparent !border-0 !outline-0 !ring-0 !shadow-none !h-full !px-0 !layer-0 ${numberFont}`;
+const innerInputReset = `!bg-transparent !border-0 !outline-0 !ring-0 !shadow-none !h-full !px-0 !layer-0 as-digits`;
 
 // `flex w-full` — fill the available width of the form's input row so the
 // inner integer input has room to flex-grow. `inline-flex` made the shell
@@ -61,10 +61,10 @@ const errorBorder = "scope-error current-border-hl !border-current";
 
 export const asDecimalNumberShortcuts = defineShortcuts({
   // ── Shared adornment pills (prefix + suffix) ──────────────
-  // Adornments stay on the body font; only inputs use `font-mono` for
-  // tabular digit alignment.
-  "as-prefix": adornmentBase,
-  "as-suffix": adornmentBase,
+  // Adornments stay on the body font; the numbers have `as-digits`.
+  // An icon beside the text is as far from it as the value is.
+  "as-prefix": { "": adornmentBase, "[.as-prefix-icon+&]:": "pl-$xs" },
+  "as-suffix": { "": adornmentBase, "[&:has(+.as-suffix-icon)]:": "pr-$xs" },
 
   // ── Icon adornments (`@ui.form.prefix.icon` / `@ui.form.suffix.icon`) ──
   // The annotation argument is dropped onto the span as a CSS class
@@ -98,7 +98,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
       "!pr-$xs",
   },
   "as-decimal-integer": `${innerInputReset} !w-auto flex-1 min-w-0 text-right disabled:!text-current/40 disabled:!cursor-not-allowed`,
-  "as-decimal-sep": "text-current/65 select-none px-0",
+  "as-decimal-sep": "as-digits text-current/65 select-none px-0",
   // As narrow as its digits on a fine pointer; at least the `fingertip-xs`
   // step wide on a coarse one, so the decimal half takes a tap of its own.
   // By `ch`, as the `size` of an input leaves room behind the digits. The
@@ -127,7 +127,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
 
   // The text input of a `decimal` or a `long` in a `number` field without an
   // adornment: the border of any plain input, the digits as in a number input.
-  "as-exact-number": `text-right ${numberFont}`,
+  "as-exact-number": "text-right as-digits",
 
   // ── AsAdornmentShell merged chrome (any adornment is present) ──
   // Same merged-chrome family as AsDecimal / AsNumber so adornment pills

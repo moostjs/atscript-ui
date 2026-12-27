@@ -112,7 +112,9 @@ function onSearchInput(event: Event) {
         >
           <span class="i-as-filter" aria-hidden="true" />
         </button>
-        {{ recordCount === undefined ? "" : t("UI_TABLE_RECORDS", { count: recordCount }) }}
+        <span class="as-filter-value-help-count-text">{{
+          recordCount === undefined ? "" : t("UI_TABLE_RECORDS", { count: recordCount })
+        }}</span>
       </span>
     </div>
     <p v-if="paste" role="status" class="as-filter-value-help-note">{{ note }}</p>

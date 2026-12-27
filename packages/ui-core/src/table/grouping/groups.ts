@@ -83,6 +83,25 @@ export interface GroupRow {
   outdated: boolean;
 }
 
+const ROW_COUNT = totalKey({ fn: "count", field: "*" });
+
+/** How many rows are in a group, where the table shows that total and its number is no old one. */
+export function rowCountOf({ cells, outdated }: GroupRow): number | undefined {
+  if (outdated) return undefined;
+  const value = cells.find(({ key }) => key === ROW_COUNT)?.lines[0]?.entry?.value;
+  return value === undefined || value === null ? undefined : Number(value);
+}
+
+/** Rows as high as "no data" or an error with its button. */
+const MESSAGE_ROWS = 8;
+
+/**
+ * The `maxRows` of a window table with the rows of a group: as many as the group says it has, from
+ * the start. A message in their place needs its own room, also where there would be one row.
+ */
+export const roomOf = (count: number | undefined, isMessage: boolean): number | undefined =>
+  isMessage && count !== undefined ? Math.max(count, MESSAGE_ROWS) : count;
+
 /** About the groups in one group, or at the top; it stands behind the last one of them. */
 interface NoteRow {
   key: string;

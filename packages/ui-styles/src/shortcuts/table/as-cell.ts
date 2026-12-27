@@ -2,7 +2,7 @@ import { defineShortcuts, whenHover } from "vunor/theme";
 import { popupLevel } from "../common/levels";
 
 export const asCellShortcuts = defineShortcuts({
-  "as-cell-decimal": "text-right tabular-nums font-mono",
+  "as-cell-decimal": "text-right as-digits",
 
   "as-cell-chips": {
     // Firefox honours `scrollbar-width: none`; WebKit/Chromium needs the

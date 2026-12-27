@@ -392,8 +392,9 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
       const group = texts.path(page.path);
       const shown = shownOf(page).length;
       const isFirst = shown < page.rows.length;
+      const { locale } = state.textOptions.value;
       if (isFirst && page.count !== undefined) {
-        const rows = rowsLabel(page.count, texts.t);
+        const rows = rowsLabel(page.count, texts.t, locale);
         return texts.t("UI_GROUP_ROWS_OPENED_FIRST", { group, shown, rows });
       }
       const rows =
@@ -401,7 +402,7 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
           ? texts.t("UI_GROUP_ROWS_NONE")
           : isFirst
             ? texts.t("UI_GROUP_ROWS_FIRST_UNKNOWN", { shown })
-            : rowsLabel(shown, texts.t);
+            : rowsLabel(shown, texts.t, locale);
       return texts.t("UI_GROUP_ROWS_OPENED", { group, rows });
     },
     sweep(isShown) {
@@ -437,12 +438,17 @@ export function createSingleRows(state: ReactiveTableState, source: SingleRowsSo
 }
 
 /** What the line below the first rows says; `isWay`: it leads to all of them. */
-export function allRowsText({ shown, count }: AllRowsRow, isWay: boolean, t: UiT): string {
+export function allRowsText(
+  { shown, count }: AllRowsRow,
+  isWay: boolean,
+  t: UiT,
+  locale?: string,
+): string {
   if (shown === 0) return t("UI_GROUP_ROWS_NONE");
   if (count === undefined) {
     return isWay ? t("UI_GROUP_ROWS_ALL_UNKNOWN") : t("UI_GROUP_ROWS_FIRST_UNKNOWN", { shown });
   }
-  const rows = rowsLabel(count, t);
+  const rows = rowsLabel(count, t, locale);
   return isWay ? t("UI_GROUP_ROWS_ALL", { rows }) : t("UI_GROUP_ROWS_FIRST", { shown, rows });
 }
 

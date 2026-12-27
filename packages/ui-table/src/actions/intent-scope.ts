@@ -1,5 +1,5 @@
 import type { TDbActionInfo } from "@atscript/db-client";
-import { setByPath, getUiTexts, type TableDef, type UiT } from "@atscript/ui";
+import { getNumberFormat, getUiTexts, setByPath, type TableDef, type UiT } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import { getCellValue } from "../cells/cell-text";
 import { REMOVE_PROCESSOR, type ConfirmScope, type TTableActionInfo } from "./action-types";
@@ -230,11 +230,15 @@ export const QUERY_TARGET_UNSUPPORTED_REASON = AS_UI_MESSAGES.UI_ACTION_QUERY_UN
  * the matching rows cannot speak for the rest; the server gates every row
  * when the action runs.
  */
-export function queryTargetGate(count: number, t: UiT = getUiTexts().t): ActionGate {
+export function queryTargetGate(
+  count: number,
+  t: UiT = getUiTexts().t,
+  locale?: string,
+): ActionGate {
   return (a) => {
     if (!a.queryTarget) return t("UI_ACTION_QUERY_UNSUPPORTED");
     const max = a.queryTarget.maxRows;
-    return count > max ? t("UI_ACTION_AT_MOST", { rows: rowsLabel(max, t) }) : true;
+    return count > max ? t("UI_ACTION_AT_MOST", { rows: rowsLabel(max, t, locale) }) : true;
   };
 }
 
@@ -463,9 +467,10 @@ export function substitute(template: string, first: string, count: number): stri
   return template.replace(/\$1/g, () => first).replace(/\$N/g, () => String(count));
 }
 
-/** `N row(s)`. */
-export function rowsLabel(count: number, t: UiT = getUiTexts().t): string {
-  return t(count === 1 ? "UI_TABLE_ROWS_ONE" : "UI_TABLE_ROWS", { count });
+/** `1,082 rows`, with the number as `locale` writes it: that of the app where it is left out. */
+export function rowsLabel(count: number, t: UiT = getUiTexts().t, locale?: string): string {
+  const number = getNumberFormat(locale ?? getUiTexts().locale(), {}).format(count);
+  return t(count === 1 ? "UI_TABLE_ROWS_ONE" : "UI_TABLE_ROWS", { count: number });
 }
 
 /**
