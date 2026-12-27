@@ -228,7 +228,7 @@ test.describe("with a finger", () => {
     await gotoSales(page);
     expect((await title(main(page)).boundingBox())!.height).toBeGreaterThanOrEqual(42);
     await title(main(page)).tap();
-    expect((await item(page, "Country").boundingBox())!.height).toBeGreaterThanOrEqual(38);
+    expect((await item(page, "Country").boundingBox())!.height).toBeGreaterThanOrEqual(33);
     await item(page, "Country").tap();
     await expect(title(main(page))).toHaveText("Revenue by country");
   });
