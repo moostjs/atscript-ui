@@ -12,6 +12,7 @@ import {
 } from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsTableHeaderCellProps } from "../types";
+import { LoadError } from "./load-error";
 
 export interface FilterDropdownProps {
   column: ColumnDef;
@@ -101,7 +102,11 @@ export function FilterDropdown({ column, field, list }: FilterDropdownProps) {
                   })}
               </tbody>
             </table>
-            {queryError && <Failed error={queryError} />}
+            {queryError && (
+              <div className="as-table-error">
+                <LoadError error={queryError} />
+              </div>
+            )}
           </div>
           {querying && (
             <div className="as-table-query-overlay">
@@ -133,19 +138,6 @@ export function FilterDropdown({ column, field, list }: FilterDropdownProps) {
     </>
   );
 }
-
-const Failed = ({ error }: { error: Error }) => {
-  const { t } = useAsLocale();
-  return (
-    <div className="as-table-error">
-      <div className="as-vh-empty">
-        <span className="as-vh-error-icon i-as-warning" aria-hidden="true" />
-        <p className="as-vh-empty-title">{t("UI_TABLE_LOAD_FAILED")}</p>
-        <p className="as-vh-empty-body">{error.message}</p>
-      </div>
-    </div>
-  );
-};
 
 function Empty({ search }: { search: string }) {
   const { t } = useAsLocale();

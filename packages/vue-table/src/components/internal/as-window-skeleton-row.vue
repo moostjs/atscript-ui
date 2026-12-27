@@ -18,6 +18,8 @@ const props = defineProps<{
    * still loading.
    */
   errored?: boolean;
+  /** Why, for the first of these rows. */
+  note?: string;
 }>();
 
 // Re-evaluates when `errored` flips so a retry (errored→ok) moves with the others again.
@@ -31,11 +33,13 @@ const animationDelay = computed(() => (props.errored ? undefined : shimmerDelay(
   >
     <td v-if="hasSelect" class="as-window-skeleton-cell" :style="ROW_POOL_CELL_STYLE" />
     <td
-      v-for="col in columns"
+      v-for="(col, i) in columns"
       :key="col.path"
       class="as-window-skeleton-cell"
       :style="ROW_POOL_CELL_STYLE"
-    />
+    >
+      <span v-if="note && i === 0" class="as-window-empty-note">{{ note }}</span>
+    </td>
     <!-- Stretch filler cell — mirrors the data row's `<td class="as-td-filler" />`
          so the skeleton spans the full table width including the trailing
          expander column. Without this, table-fixed layout would leave the

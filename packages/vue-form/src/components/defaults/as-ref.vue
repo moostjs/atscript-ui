@@ -39,6 +39,7 @@ const { inputText, valueText, showClear, clear } = picker;
 const results = help?.results;
 const searching = help?.searching;
 const failed = help?.failed;
+const isOffline = help?.isOffline;
 
 const inputRef = ref<{ $el: HTMLElement } | null>(null);
 function onSearchInput(e: Event) {
@@ -135,7 +136,11 @@ const { t } = useAsTexts();
                 </span>
               </ComboboxItem>
               <ComboboxEmpty class="as-ref-status">
-                {{ t(failed ? "UI_FORM_SEARCH_FAILED" : "UI_FORM_NO_RESULTS") }}
+                {{
+                  isOffline
+                    ? t("UI_OFFLINE_NOT_AVAILABLE")
+                    : t(failed ? "UI_FORM_SEARCH_FAILED" : "UI_FORM_NO_RESULTS")
+                }}
               </ComboboxEmpty>
             </template>
           </ComboboxViewport>

@@ -154,6 +154,10 @@ export {
   type UseAsChartShownReturn,
   type UseTableChartReturn,
 } from "./use-table-chart";
+// Without a network
+export { useNetworkStatus, type NetworkStatus } from "./use-network-status";
+export { useTableOfflineNote } from "./use-table-offline-note";
+
 export { kpiPointAt, useTableKpis, type UseTableKpisReturn } from "./use-table-kpis";
 
 // Actions

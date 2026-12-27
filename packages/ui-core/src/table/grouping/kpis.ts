@@ -43,6 +43,7 @@ import {
   type TotalEntry,
   type TotalsPage,
 } from "@atscript/ui-table";
+import { oldestOf } from "../../network";
 import { computed, shallowRef, watch, type ComputedRef, type Unit } from "../../reactivity";
 import { startUnits } from "../../units";
 import { infoOf, statusWords, type UiStatusAnswer, type UiStatusInfo } from "../status";
@@ -959,8 +960,12 @@ export function createTableKpis(
     () => !!state.tableDef.value && !!state.grouping.value && !asked.value,
   );
   // They stand above the charts and the table, also when they are loaded later.
-  const note = createSearchNote(state, () => !hasNothing.value, "head");
-  const { searchNote, clearSearch, ...search } = note;
+  const note = createSearchNote(state, {
+    place: "head",
+    isShown: () => !hasNothing.value,
+    age: () => oldestOf(parts.map((part) => part.age.value)),
+  });
+  const { searchNote, clearSearch, offlineNote, ...search } = note;
 
   const loading = nowPart.loading;
   return {
@@ -980,6 +985,7 @@ export function createTableKpis(
     hasNothing,
     searchNote,
     clearSearch,
+    offlineNote,
     refresh: loads.refresh,
     start: () => startUnits([leading(asked), search, loads]),
   };

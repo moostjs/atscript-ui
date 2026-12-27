@@ -9,6 +9,7 @@ import {
   type ExportRowsOptions,
   type ExportSettings,
 } from "./table-export";
+import { isOffline, isWithoutAnswer } from "../network";
 import type { ReactiveTableState } from "./types";
 
 /** What a button to export has besides its two events. */
@@ -55,6 +56,8 @@ export interface ExportButton extends Unit {
   part: ComputedRef<number | undefined>;
   /** Why the last one gave no file, or what is not in it; for the user. */
   error: ComputedRef<string>;
+  /** Why nothing can be exported now: there is no connection. Empty: it can. */
+  off: ComputedRef<string>;
   /** For a screen reader: the start and the end, not each page. */
   message: ComputedRef<string>;
   /** Says that the export did not work, such as when its dialog could not be loaded. */
@@ -65,6 +68,7 @@ const ERRORS = {
   tooManyRows: "UI_EXPORT_TOO_MANY_ROWS",
   writerNotLoaded: "UI_EXPORT_WRITER_NOT_LOADED",
   noTotals: "UI_GROUP_NO_SEARCH",
+  offline: "UI_EXPORT_OFFLINE",
   other: "UI_EXPORT_FAILED",
   /** There is a file, with codes in place of names. */
   noNames: "UI_EXPORT_NO_NAMES",
@@ -87,6 +91,10 @@ export function createExportButton(
   const missing = shallowRef<readonly string[]>([]);
   const outcome = shallowRef<keyof typeof MESSAGES | keyof typeof ERRORS>();
   let abort: AbortController | undefined;
+  // Rows that the app reads itself may be there without a connection.
+  const off = computed(() =>
+    isOffline() && state.grouped.hasServer ? t("UI_OFFLINE_ACTION") : "",
+  );
 
   const t = (id: string, params?: Record<string, unknown>) =>
     state.textOptions.value.t!(id, params);
@@ -101,12 +109,13 @@ export function createExportButton(
   }
 
   function fail(error: Error): void {
-    outcome.value = error instanceof ExportError ? error.code : "other";
+    if (error instanceof ExportError) outcome.value = error.code;
+    else outcome.value = isWithoutAnswer(error) ? "offline" : "other";
     onError?.(error);
   }
 
   async function run(own?: ExportButtonRun): Promise<void> {
-    if (running.value) return;
+    if (running.value || off.value) return;
     current.value = { ...options.value, ...own };
     running.value = true;
     outcome.value = undefined;
@@ -136,7 +145,9 @@ export function createExportButton(
     run,
     cancel,
     open,
+    off,
     show() {
+      if (!running.value && off.value) return;
       if (!running.value) outcome.value = undefined;
       // It gets the focus back from the dialog: a press in Safari does not give it.
       button.value?.focus({ preventScroll: true });

@@ -8,6 +8,8 @@ import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableKpis } from "../composables/use-table-kpis";
 import { useTableContext } from "../composables/use-table-state";
 import AsKpi from "./internal/as-kpi.vue";
+import AsFailedText from "./internal/as-failed-text.vue";
+import AsOfflineNote from "./internal/as-offline-note.vue";
 import AsSearchNote from "./internal/as-search-note.vue";
 
 /**
@@ -51,7 +53,7 @@ const kpis = useTableKpis(() => ({
   total: chosen.value,
 }));
 const { tiles, period, switches, hasLines, hasHead, loading, outdated, error, hasNothing } = kpis;
-const { searchNote } = kpis;
+const { searchNote, offlineNote } = kpis;
 const { state } = useTableContext();
 const { t } = useAsTexts();
 useKeptFocus(useTemplateRef<HTMLElement>("root"));
@@ -115,6 +117,7 @@ const attrsOf = (kpi: Kpi) =>
         </span>
       </template>
     </div>
+    <AsOfflineNote v-if="offlineNote" :note="offlineNote" />
     <div class="as-kpis-body">
       <div class="as-kpis-tiles" :class="{ 'as-kpis-busy': outdated }">
         <component
@@ -133,19 +136,13 @@ const attrsOf = (kpi: Kpi) =>
       </div>
       <span v-else-if="searchNote" class="as-sr-only">{{ t("UI_GROUP_NO_SEARCH") }}</span>
       <div v-if="error" class="as-kpis-error as-card" role="alert">
-        <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
-        <span class="as-analytical-table-note-text" :title="error.message">{{
-          t("UI_KPI_FAILED")
-        }}</span>
         <!-- Nothing asks for the definition of the table a second time. -->
-        <button
-          v-if="!state.metadataError.value"
-          type="button"
-          class="as-analytical-table-note-btn"
-          @click="kpis.refresh"
-        >
-          {{ t("UI_GROUP_TRY_AGAIN") }}
-        </button>
+        <AsFailedText
+          :error="error"
+          :text="t('UI_KPI_FAILED')"
+          :is-final="!!state.metadataError.value"
+          @retry="kpis.refresh"
+        />
       </div>
     </div>
   </section>

@@ -102,6 +102,18 @@ import type {
   RowDeleteOpt,
   SelectionResetEvent,
 } from "./types";
+import {
+  ageOf,
+  createNetworkWatch,
+  isCut,
+  isWithoutAnswer,
+  learn,
+  oldestOf,
+  passAge,
+  shownError,
+  type AskServer,
+  type DataAge,
+} from "../network";
 import { createActions } from "./actions";
 import { createSelectionApi, type SelectionApiOptions } from "./selection";
 import { createMainActionRegistry } from "./main-action-registry";
@@ -190,6 +202,20 @@ export interface BuildQueryOptions {
   includeActions?: boolean;
   /** Conditions of some fields, instead of the applied ones. */
   filters?: FieldFilters;
+}
+
+/** Whether the rows of `loaded` answer `query`, too: the same ones, with all of its fields. */
+function hasRowsOf(loaded: Uniquery, query: Uniquery): boolean {
+  const rest = ({ controls, ...others }: Uniquery) => {
+    const { $select: _, ...own } = controls ?? {};
+    return JSON.stringify([others, own]);
+  };
+  if (rest(loaded) !== rest(query)) return false;
+  const [has, wants] = [loaded.controls?.$select, query.controls?.$select];
+  if (!Array.isArray(has) || !Array.isArray(wants)) {
+    return JSON.stringify(has) === JSON.stringify(wants);
+  }
+  return wants.every((field) => has.includes(field));
 }
 
 /** The server, or a proxy before it, refused the length of the address (414) or the headers (431). */
@@ -415,6 +441,10 @@ export interface TableCoreOptions {
    * at setup — to change the set, re-mount.
    */
   displayColumns?: readonly DisplayColumnDef[];
+  /** How to find out that the server can be reached again; see `createNetworkWatch`. */
+  askServer?: AskServer;
+  /** The server can be reached again; the rows and totals are about to be read anew. */
+  onNetworkBack?: () => void;
 }
 
 /** What a table takes from the app around it. */
@@ -635,6 +665,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   /** What `start()` starts, in this order: it decides which reaction to a change runs first. */
   const units: Unit[] = [firstClicks];
+  // Rows of the app need no network.
+  if (!opts.query?.preSorted) units.push(createNetworkWatch(opts.askServer));
   /** Runs a handler on a change while started — and in the start, on one made before it. */
   const onChange = ((...args: Parameters<typeof createWatcher>) => {
     const watcher = createWatcher(...args);
@@ -700,6 +732,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // Wrapped in a fresh `{ error, kind }` object on every assignment so deep-equal
   // consecutive failures still fire watchers; a successful retry does NOT clear it.
   const lastError = ref<{ error: Error; kind: QueryErrorKind } | null>(null);
+
+  /** How old the loaded rows are. */
+  const rowsAge = shallowRef<DataAge>();
 
   function reportError(error: Error, kind: QueryErrorKind) {
     lastError.value = { error, kind };
@@ -1077,12 +1112,17 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     size: number,
     ...options: RequestOptions
   ): Promise<LoadedPage> {
-    if (queryOpts?.fn) return queryOpts.fn(query, page, size, ...options);
+    // It may read from anywhere.
+    if (queryOpts?.fn) {
+      return learn(Promise.resolve(queryOpts.fn(query, page, size, ...options)), true);
+    }
     const crud = tableDef.value?.crud;
     if (crud && "query" in crud && !("pages" in crud)) {
       return queryPage(query, page, size, ...options);
     }
-    return client().pages(query as Parameters<ClientLike["pages"]>[0], page, size, ...options);
+    return learn(
+      client().pages(query as Parameters<ClientLike["pages"]>[0], page, size, ...options),
+    );
   }
 
   /**
@@ -1100,11 +1140,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       ...query,
       controls: { ...query.controls, $skip: skip, $limit: size + 1 },
     } as Parameters<ClientLike["query"]>[0];
-    const rows = (await client().query(part, ...options)) as Row[];
+    const rows = (await learn(client().query(part, ...options))) as Row[];
     const more = rows.length > size;
     const count = skip + rows.length;
     const data = more ? rows.slice(0, size) : rows;
-    return { data, count, page, itemsPerPage: size, pages: Math.ceil(count / size), more };
+    const pages = Math.ceil(count / size);
+    return passAge(rows, { data, count, page, itemsPerPage: size, pages, more });
   }
 
   // ── Texts of codes and cells ─────────────────────────────
@@ -1241,9 +1282,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     buildCurrentQuery,
     dispatchPages: fetchRows,
     reportError,
-    onLoaded: () => {
+    onLoaded: (page) => {
       refreshFailed = false;
+      rowsAge.value = oldestOf([rowsAge.value, ageOf(page)]);
     },
+    shownError: (error) => shownError(error, t),
   });
   const {
     windowCache,
@@ -1603,7 +1646,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     },
     report: groupingModel.report,
     async aggregate(query, options) {
-      return (await client().aggregate(query as never, options)) as Row[];
+      return (await learn(client().aggregate(query as never, options))) as Row[];
     },
     reportError,
   };
@@ -1620,6 +1663,13 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   let loudDiscarded = false;
   /** A query has brought its rows once. */
   let landed = false;
+  /** What the loaded rows are; `undefined`: there are none. */
+  let landedFor: { query: Uniquery; place: string } | undefined;
+  /**
+   * The last rows, while others cannot be loaded without a connection: the user may go back, and
+   * take a filter away.
+   */
+  let kept: (LoadedRows & { for: typeof landedFor }) | undefined;
   /** A silent refresh failed and was reported, and no row has come since, nor a loud query. */
   let refreshFailed = false;
 
@@ -1652,8 +1702,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     queryDetected = true;
     askedActions = includeActions.value;
 
+    let query: Uniquery | undefined;
     try {
-      const query = buildCurrentQuery();
+      query = buildCurrentQuery();
       // More than one block may be there: in a window table, and in one that scrolls endlessly.
       const isPage =
         viewportRowCount.value <= 0 && results.value.length <= pagination.value.itemsPerPage;
@@ -1661,13 +1712,17 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       const loaded = silent && !isPage ? await refreshBlocks(query) : await loadPage(query);
       if (loaded === null || thisGen !== generation) return;
       land(loaded);
+      landedFor = { query, place: placeOf() };
+      kept = undefined;
     } catch (err) {
       if (thisGen !== generation) return;
       const error = err instanceof Error ? err : new Error(String(err));
-      if (silent) {
+      const hasRows = query !== undefined && isWithoutAnswer(err) && keepRows(query);
+      if (silent || hasRows) {
         // A timer fails again and again while the server is away.
-        if (!refreshFailed) reportError(error, "refresh");
-        refreshFailed = true;
+        if (!silent) reportError(error, kind);
+        else if (!refreshFailed) reportError(error, "refresh");
+        refreshFailed = silent;
         // The blocks on their way were dropped for this query: they are free to be asked for
         // again, and the new cache makes the viewport do so.
         if (windowLoading.value.size > 0) {
@@ -1679,7 +1734,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       }
       queryError.value = isTooLong(error)
         ? new Error(t("UI_TABLE_QUERY_TOO_LONG"), { cause: error })
-        : error;
+        : shownError(error, t);
+      landedFor = undefined;
+      rowsAge.value = undefined;
       results.value = [];
       windowCache.value = new Map();
       windowLoading.value = new Set();
@@ -1692,7 +1749,38 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     }
   }
 
-  function land({ data, start, count, more, cache, top }: LoadedRows): void {
+  /** What names the rows of a query beside the query itself. */
+  const placeOf = () =>
+    navMode.value === "window" || viewportRowCount.value > 0
+      ? "window"
+      : `${pagination.value.page} ${pagination.value.itemsPerPage}`;
+
+  /** Whether the rows of `query` are there although the server gave no answer. */
+  function keepRows(query: Uniquery): boolean {
+    const isFor = (found: typeof landedFor) =>
+      found !== undefined && found.place === placeOf() && hasRowsOf(found.query, query);
+    if (landedFor && !isFor(landedFor)) {
+      kept = {
+        for: landedFor,
+        data: results.value,
+        start: resultsStart.value,
+        count: totalCount.value,
+        more: !totalCountKnown.value,
+        cache: windowCache.value,
+        top: topIndex.value,
+        age: rowsAge.value,
+      };
+    } else if (!landedFor && kept && isFor(kept.for)) {
+      land(kept);
+      landedFor = kept.for;
+    }
+    if (!isFor(landedFor)) return false;
+    if (rowsAge.value) rowsAge.value = { ...rowsAge.value, isOld: true };
+    return true;
+  }
+
+  function land({ data, start, count, more, cache, top, age }: LoadedRows): void {
+    rowsAge.value = age;
     landed = true;
     refreshFailed = false;
     if (topIndex.value !== top) topIndex.value = top;
@@ -1734,7 +1822,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       pagination.value = { ...pagination.value, page };
     }
     const cache = new Map(data.map((row, i) => [start + i, row]));
-    land({ data, start, cache, count: list.length, top });
+    land({ data, start, cache, count: list.length, top, age: undefined });
     preloadTexts(data);
   }
 
@@ -1744,6 +1832,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     start: number;
     cache: Map<number, Row>;
     top: number;
+    age: DataAge | undefined;
   }
 
   /**
@@ -1769,7 +1858,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     const data = result.data as Row[];
     const start = (at - 1) * size;
     const cache = new Map(data.map((row, i) => [start + i, row]));
-    return { data, start, cache, count: result.count, more: result.more, top: topIndex.value };
+    const { count, more } = result;
+    return { data, start, cache, count, more, top: topIndex.value, age: ageOf(result) };
   }
 
   /**
@@ -1786,6 +1876,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     };
     const shown = windowCache.value;
     const blocks = new Map<number, Row[]>();
+    const ages: DataAge[] = [];
     let count = Number.POSITIVE_INFINITY;
     let more: boolean | undefined;
     let top: number;
@@ -1799,6 +1890,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       const pages = await Promise.all(missing.map((b) => fetchRows(query, b.page, blockSize)));
       if (gen !== generation) return null;
       missing.forEach((b, i) => blocks.set(b.firstIndex, pages[i]!.data as Row[]));
+      ages.push(...pages.map(ageOf));
       const end = pages.reduce((a, b) => (b.count > a.count ? b : a));
       ({ count, more } = end);
     }
@@ -1809,7 +1901,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     const start = blockStartFor(top, blockSize);
     const data: Row[] = [];
     for (let i = start; cache.has(i); i++) data.push(cache.get(i)!);
-    return { data, start, cache, count, more, top: all ? topIndex.value : top };
+    const age = oldestOf(ages);
+    return { data, start, cache, count, more, top: all ? topIndex.value : top, age };
   }
 
   // Microtask-coalesced query scheduler. Multiple `scheduleQuery` calls in
@@ -1858,6 +1951,15 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     scheduleQuery("query", { silent: landed && queryError.value === null });
   }
 
+  // All parts of the page together: they hear of it in the same tick.
+  onChange(isCut, (cut) => {
+    if (cut) return;
+    opts.onNetworkBack?.();
+    if (isGroupedAsked()) refreshGrouped(true);
+    // Rows that were never asked for are not wanted now either.
+    if (queryDetected) scheduleQuery("query", { silent: landed && queryError.value === null });
+  });
+
   function requestRefresh(): void {
     mustRefresh.value = true;
     scheduleQuery();
@@ -1881,6 +1983,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       querying.value = false;
     }
     results.value = [];
+    rowsAge.value = undefined;
+    landedFor = undefined;
+    kept = undefined;
     resetWindow();
     resultsStart.value = (pagination.value.page - 1) * pagination.value.itemsPerPage;
     totalCount.value = 0;
@@ -1936,6 +2041,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     queryError,
     metadataError,
     lastError,
+    rowsAge: computed(() => rowsAge.value),
     mustRefresh,
     forceFilters,
     forceSorters,

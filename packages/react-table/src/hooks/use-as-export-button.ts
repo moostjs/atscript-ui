@@ -59,7 +59,7 @@ export function useAsExportButton(
     [state],
   );
   const { set, ...view } = useView(unit);
-  const { running, run, cancel } = view;
+  const { running, run, cancel, off } = view;
   return {
     ...view,
     setOpen: useCallback((open: boolean) => set({ open }), [set]),
@@ -67,7 +67,8 @@ export function useAsExportButton(
       ref,
       type: "button",
       "aria-label": running ? t("UI_EXPORT_RUNNING") : undefined,
-      "aria-disabled": running || undefined,
+      "aria-disabled": running || !!off || undefined,
+      title: (!running && off) || undefined,
       "aria-busy": running || undefined,
       onClick: () => void run(),
     },

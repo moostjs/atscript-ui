@@ -30,6 +30,8 @@ import { useTableGroups } from "../composables/use-table-groups";
 import { useTableContext } from "../composables/use-table-state";
 import AsGroupHeader from "./internal/as-group-header.vue";
 import AsGroupingBar from "./internal/as-grouping-bar.vue";
+import AsFailedText from "./internal/as-failed-text.vue";
+import AsOfflineNote from "./internal/as-offline-note.vue";
 import AsSearchNote from "./internal/as-search-note.vue";
 import AsTableStatus from "./internal/as-table-status.vue";
 import AsTotalHeader from "./internal/as-total-header.vue";
@@ -90,7 +92,7 @@ const { state, controls } = table;
 const { t } = useAsTexts();
 const groups = useTableGroups(() => ({ pageSize: props.pageSize }));
 const { rows, total, totals, depth, groupDirection, loading, outdated, message } = groups;
-const { isEmpty, hasNothing, searchNote } = groups;
+const { isEmpty, hasNothing, searchNote, offlineNote } = groups;
 const lists = useAsGroupingBar();
 const { levels } = lists;
 /** Not while it is unknown yet: then there may be some. */
@@ -231,6 +233,7 @@ const lineProps = (
 <template>
   <div class="as-analytical-table-wrap">
     <AsGroupingBar v-if="bar && !hasNothing" :groups="groups" :lists="lists" />
+    <AsOfflineNote v-if="offlineNote" :note="offlineNote" />
     <div class="as-table-outer-wrap">
       <div class="as-table-scroll-container as-analytical-table-scroll">
         <div v-if="hasNothing" class="as-table-empty">
@@ -373,17 +376,11 @@ const lineProps = (
               <tr v-else :style="{ '--as-group-level': row.level }">
                 <td :colspan="columnCount" class="as-analytical-table-note-cell">
                   <div v-if="row.kind === 'failed'" class="as-analytical-table-note" role="alert">
-                    <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
-                    <span class="as-analytical-table-note-text" :title="row.error.message">{{
-                      t("UI_GROUP_FAILED")
-                    }}</span>
-                    <button
-                      type="button"
-                      class="as-analytical-table-note-btn"
-                      @click="loadMore(row, $event)"
-                    >
-                      {{ t("UI_GROUP_TRY_AGAIN") }}
-                    </button>
+                    <AsFailedText
+                      :error="row.error"
+                      :text="t('UI_GROUP_FAILED')"
+                      @retry="loadMore(row, $event)"
+                    />
                   </div>
                   <div v-else class="as-analytical-table-note">
                     <button

@@ -125,6 +125,8 @@ export {
   type TotalNumber,
   type TotalsRow,
 } from "./table/grouping/totals";
+export { createNetworkWatch, isOffline, isOfflineError, type DataAge } from "./network";
+export { createRowsPart, type OfflineNotePart } from "./table/page-parts";
 export { type SearchNote, type SearchNotePart } from "./table/grouping/search-note";
 export { type TotalCell, type TotalInfo, type TotalLine } from "./table/grouping/texts";
 export {

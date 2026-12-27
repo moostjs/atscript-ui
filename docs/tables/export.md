@@ -246,6 +246,8 @@ The rows come in pages of `pageSize`. The first page goes alone, as it brings th
 
 With [groups](#groups), each group that has groups in it is a request: a table with three levels can need 40. They go in bundles: `concurrency` of them together, and the next ones when these are answered. A client that makes one request of calls made together, such as a `$batch` of OData, sends each bundle as one. `content: "both"` loads rows and groups side by side, `concurrency` of each.
 
+Without a connection the button is [off](./offline). An export that loses it on the way ends, says so, and saves nothing.
+
 ### A server with a limit {#throttled}
 
 Some servers allow only so many requests in a second and answer the others with the status 429. The export then waits and asks again: after 1, 2 and 4 seconds, or after the time that the server names, 10 seconds at most. While it waits, it asks for no other page or group. The progress stays where it is, and a cancel works at once. If the server still refuses after the third time, the export fails with its error.

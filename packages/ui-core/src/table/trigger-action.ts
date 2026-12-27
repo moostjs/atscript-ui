@@ -14,6 +14,8 @@ import {
   substitute,
   type TTableActionInfo,
 } from "@atscript/ui-table";
+import { isOffline } from "../network";
+import { needsServer } from "./actions";
 import type {
   ActionQueryTarget,
   ActionResult,
@@ -250,7 +252,8 @@ export async function triggerAction(
   action: TTableActionInfo,
   given: ActionTriggerOpts = {},
 ): Promise<ActionResult | undefined> {
-  if (isActionDisabled(action)) return undefined;
+  // Also one of a list the app has given.
+  if (isActionDisabled(action) || (isOffline() && needsServer(action))) return undefined;
   const opts = triggerScope(state, action, given);
   const { event, row } = opts;
   // A table action runs on the table, whatever is selected.

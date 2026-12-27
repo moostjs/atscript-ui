@@ -427,6 +427,8 @@ sweep(
     ...both("useAsConfirm", (t) => table.useAsConfirm(t)),
     ...both("useAsNotLoaded", (t) => table.useAsNotLoaded(t)),
     ...both("useAsConfigTabs", (t) => table.useAsConfigTabs(t)),
+    ...both("useTableOfflineNote", (t) => table.useTableOfflineNote(t)),
+    useNetworkStatus: beside(() => table.useNetworkStatus()),
     useTableTotals: beside(
       (t) =>
         table.useTableTotals(

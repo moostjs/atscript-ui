@@ -15,6 +15,7 @@ import {
   REMOVE_PROCESSOR,
   type TTableActionInfo,
 } from "@atscript/ui-table";
+import { isOffline, isWithoutAnswer, learn, OfflineError } from "../network";
 import { triggerAction } from "./trigger-action";
 import { actionHref } from "./resolve-row-actions";
 import { followLink } from "./follow-link";
@@ -125,7 +126,10 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
   const invoking = shallowRef<Set<string>>(new Set());
   const lastResult = shallowRef<Map<string, ActionResult>>(new Map());
 
-  const groups = computed(() => buildGroups(opts.tableDef.value, opts.rowDelete(), opts));
+  const online = computed(() => buildGroups(opts.tableDef.value, opts.rowDelete(), opts));
+  const groups = computed(() =>
+    isOffline() ? withoutServer(online.value, opts.t("UI_OFFLINE_ACTION")) : online.value,
+  );
 
   // Reset on tableDef swap so long sessions with rotating action sets don't
   // accumulate entries for actions no longer present.
@@ -147,6 +151,12 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
     next.set(name, result);
     lastResult.value = next;
   }
+
+  /** Without an answer nobody knows whether it was done. */
+  const failureOf = (err: unknown): Error =>
+    isWithoutAnswer(err)
+      ? new OfflineError(opts.t("UI_OFFLINE_NOT_SENT"), { cause: err })
+      : toError(err);
 
   const way = () => ({ client: opts.client(), resolveHref: opts.state().resolveHref });
 
@@ -193,7 +203,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
           break;
         }
         case REMOVE_PROCESSOR: {
-          const data = await opts.client().remove(pk as never);
+          const data = await learn(opts.client().remove(pk as never));
           result = { ok: true, kind: "remove", data };
           break;
         }
@@ -203,13 +213,13 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
             result = await invokeOnTarget(action, callOpts.target, callOpts);
             break;
           }
-          const data = await opts.client().action(action.name, pk, callOpts?.input);
+          const data = await learn(opts.client().action(action.name, pk, callOpts?.input));
           result = { ok: true, kind: "backend", data, message: messageOf(data) };
           break;
         }
       }
     } catch (err) {
-      result = { ok: false, kind: "error", error: toError(err) };
+      result = { ok: false, kind: "error", error: failureOf(err) };
     }
 
     setLastResult(name, result);
@@ -255,7 +265,11 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
   ): Promise<ActionResult> {
     let expectCount = callOpts.expectCount;
     const run = () =>
-      opts.client().actionOnQuery<unknown>(action.name, { ...target, expectCount }, callOpts.input);
+      learn(
+        opts
+          .client()
+          .actionOnQuery<unknown>(action.name, { ...target, expectCount }, callOpts.input),
+      );
     let data: unknown;
     try {
       data = await run();
@@ -283,9 +297,9 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
     // Not an invocation: `invoking` (and its "running / finished" live
     // announcements) starts when the confirmed run does.
     try {
-      return (await opts.client().countActionTarget(action.name, target)).matched;
+      return (await learn(opts.client().countActionTarget(action.name, target))).matched;
     } catch (err) {
-      const result: ActionResult = { ok: false, kind: "error", error: toError(err) };
+      const result: ActionResult = { ok: false, kind: "error", error: failureOf(err) };
       setLastResult(action.name, result);
       opts.onResolved?.(action, [], result, event);
       return undefined;
@@ -372,6 +386,39 @@ function buildGroups(
     cellRow,
   };
 }
+
+/** `all` as they are while the server cannot be reached: what needs it is off, and says why. */
+function withoutServer(all: GroupsValue, disabledReason: string): GroupsValue {
+  const copies = new Map<TTableActionInfo, TTableActionInfo>();
+  const one = (action: TTableActionInfo): TTableActionInfo => {
+    if (!needsServer(action)) return action;
+    let copy = copies.get(action);
+    // One for each, as a default is known by its identity.
+    if (!copy) copies.set(action, (copy = { ...action, disabledReason }));
+    return copy;
+  };
+  const { table, row, rows, others, cellRow } = all;
+  const usual = Object.entries(all.default).map(([level, action]) => [
+    level,
+    action && one(action),
+  ]);
+  return {
+    table: table.map(one),
+    row: row.map(one),
+    rows: rows.map(one),
+    default: Object.fromEntries(usual),
+    others: {
+      table: others.table.map(one),
+      row: others.row.map(one),
+      rows: others.rows.map(one),
+    },
+    cellRow: cellRow.map(one),
+  };
+}
+
+/** Not a link, nor an action of the app. */
+export const needsServer = ({ processor }: TTableActionInfo): boolean =>
+  processor !== "navigate" && processor !== "custom";
 
 function buildRemoveAction(
   opts: RowDeleteOpt,

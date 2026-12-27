@@ -15,6 +15,7 @@ import {
   TableColumns,
   TableHead,
   TableOverlay,
+  TableNote,
   TableStatus,
   type AsTableEmptyState,
   type AsTableErrorState,
@@ -83,6 +84,7 @@ export function AsTable<TRow extends Record<string, any> = AsRow>(props: AsTable
   return (
     <div className={cx("as-table-outer-wrap", className)}>
       <SelectionBanner scope="page" render={renderSelectionBanner} />
+      <TableNote />
       <div {...grid.containerProps} className="as-table-scroll-container" data-virtual-scroll="">
         <Table
           grid={grid}

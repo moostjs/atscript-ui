@@ -225,6 +225,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsNumberInputProps`](/api/react-form-controls#useasnumberinput) (React) ·
 `AsObject` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
 [`asObjectShortcuts`](/api/ui-styles#by-component) ·
+[`asOfflineNoteShortcuts`](/api/ui-styles#by-component) ·
 [`asOrderableListShortcuts`](/api/ui-styles#by-component) ·
 [`asPageShortcuts`](/api/ui-styles#by-component) ·
 `AsParagraph` ([Vue](/api/vue-form#fields), [React](/api/react-form#fields)) ·
@@ -767,6 +768,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 [`navigateHrefFor`](/api/ui-tables#navigatehreffor) ·
 `NavKeyOptions` ([Vue](/api/vue-table-state#usetablenavbridge), [React](/api/react-table-state)) ·
+`NetworkStatus` ([Vue](/api/vue-table-state#usenetworkstatus), [React](/api/react-table-state#usenetworkstatus)) ·
 [`normaliseSystemPresetId`](/api/ui-table-presets#presets-id-helpers) ·
 [`normalizeLoadedEmpty`](/api/ui-forms#normalizeloadedempty) ·
 [`NULL_OPS`](/api/ui-table#condition-helpers) ·
@@ -1350,6 +1352,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UseDistinctPickerReturn`](/api/react-table-state#usedistinctpicker) (React) ·
 [`useLocalDraft`](/api/vue-table-state#uselocaldraft) (Vue) ·
 [`UseLocalDraftReturn`](/api/vue-table-state#uselocaldraft) (Vue) ·
+`useNetworkStatus` ([Vue](/api/vue-table-state#usenetworkstatus), [React](/api/react-table-state#usenetworkstatus)) ·
 `usePresets` ([Vue](/api/vue-table-state#usepresets), [React](/api/react-table-state#usepresets)) ·
 [`USER_CONF_PREFIX`](/api/ui-table-presets#presets-id-helpers) ·
 [`UserConfData`](/api/ui-table-presets#presets-application-types) ·
@@ -1372,6 +1375,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `useTableNavBridge` ([Vue](/api/vue-table-state#usetablenavbridge), [React](/api/react-table-state#usetablenavbridge)) ·
 [`UseTableNavBridgeOptions`](/api/react-table-state) (React) ·
 [`UseTableNavBridgeReturn`](/api/react-table-state#usetablenavbridge) (React) ·
+`useTableOfflineNote` ([Vue](/api/vue-table-state#usenetworkstatus), [React](/api/react-table-state#usenetworkstatus)) ·
 `UseTableOptions` ([Vue](/api/vue-table-state#usetable), [React](/api/react-table-state#usetable)) ·
 `useTableRenderer` ([Vue](/api/vue-table-state#usetablerenderer), [React](/api/react-table-state#usetablerenderer)) ·
 `useTableSearch` ([Vue](/api/vue-table-state#usetablesearch), [React](/api/react-table-state#usetablesearch)) ·

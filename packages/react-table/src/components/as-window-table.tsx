@@ -18,6 +18,7 @@ import {
   TableColumns,
   TableHead,
   TableOverlay,
+  TableNote,
   TableStatus,
 } from "./internal/table-parts";
 import { TableQuickView } from "./internal/table-quick-view";
@@ -56,7 +57,10 @@ export function AsWindowTable<TRow extends Record<string, any> = AsRow>(
       {...grid.outerProps}
       className={cx("as-table-outer-wrap as-window-table-outer-wrap", className)}
     >
-      <SelectionBanner scope="loaded" measure={grid.aboveProps} render={renderSelectionBanner} />
+      <div {...grid.aboveProps} className="as-window-table-above">
+        <SelectionBanner scope="loaded" render={renderSelectionBanner} />
+        <TableNote />
+      </div>
       <div className="as-window-table-scroll-area">
         <div {...grid.containerProps} className="as-window-table-wrapper">
           <Table grid={grid} className="as-table as-table-stretch">
@@ -126,6 +130,7 @@ function Pool({ grid, cells, renderSelectCell, height }: PoolProps) {
             hasSelect={hasSelect}
             withFiller={withFiller}
             failed={view.failed ?? false}
+            note={view.note}
           />
         ),
       )}
@@ -139,10 +144,13 @@ interface SkeletonRowProps {
   hasSelect: boolean;
   withFiller: boolean;
   failed: boolean;
+  /** Why, for the first of these rows. */
+  note: string | undefined;
 }
 
 /** In place of a row that is loading, or that failed to: then it does not shimmer. */
-function SkeletonRow({ columns, height, hasSelect, withFiller, failed }: SkeletonRowProps) {
+function SkeletonRow(props: SkeletonRowProps) {
+  const { columns, height, hasSelect, withFiller, failed, note } = props;
   const [delay] = useState(shimmerDelay);
   return (
     <tr
@@ -150,8 +158,10 @@ function SkeletonRow({ columns, height, hasSelect, withFiller, failed }: Skeleto
       style={{ height, animationDelay: failed ? undefined : delay }}
     >
       {hasSelect && <td className="as-window-skeleton-cell" style={CELL} />}
-      {columns.map((column) => (
-        <td key={column.path} className="as-window-skeleton-cell" style={CELL} />
+      {columns.map((column, i) => (
+        <td key={column.path} className="as-window-skeleton-cell" style={CELL}>
+          {note && i === 0 && <span className="as-window-empty-note">{note}</span>}
+        </td>
       ))}
       {withFiller && <td className="as-td-filler" style={CELL} />}
     </tr>

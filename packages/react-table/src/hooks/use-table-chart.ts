@@ -80,6 +80,11 @@ export interface UseTableChartReturn {
    * `clearSearch`; `"quiet"`: another part of the page does.
    */
   searchNote: SearchNote | undefined;
+  /**
+   * "Offline, data from 14:05" while there is no connection and the page shows older data. Only the
+   * first part of a page has it, the others have an empty text.
+   */
+  offlineNote: string;
   /** Takes the search text away, and leaves the filters. */
   clearSearch: () => void;
   refresh: () => void;

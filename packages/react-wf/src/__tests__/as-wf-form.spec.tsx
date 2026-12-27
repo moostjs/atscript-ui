@@ -310,6 +310,18 @@ describe("the props of <AsWfForm>", () => {
     expect(document.activeElement).toBe(input("code"));
   });
 
+  it("without an answer it says that there is no connection, and keeps what was typed", async () => {
+    const { fetch } = server(step(LoginForm));
+    const { container, input, submit } = await open([], { fetch });
+    await type(input("username"), "ann");
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await submit();
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe(
+      AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT,
+    );
+    expect(input("username").value).toBe("ann");
+  });
+
   it("neither a token nor a typed password is in the page", async () => {
     const { container, input } = await open([step(LoginForm, { token: "run-token" })], {
       initialToken: "link-token",

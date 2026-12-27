@@ -10,6 +10,7 @@ import {
   type TableDef,
 } from "@atscript/ui";
 import type { ClientLike } from "@atscript/db-client";
+import { isWithoutAnswer, learn, shownError } from "../network";
 import type { MaybeRefOrGetter, Ref, Unit } from "../reactivity";
 import type { FilterExpr } from "@uniqu/core";
 import type {
@@ -281,9 +282,19 @@ export function createTable(
       })
     : null;
 
+  /** A definition could not be loaded without a connection. */
+  let load: (() => void) | undefined;
+
   const table = createTableCore(
     {
       client: () => client,
+      async askServer() {
+        // The smallest there is: as a rule "304 Not Modified". Asked anew, whatever the factory gives.
+        const own = createMetaClient(url, opts?.clientFactory, locale, opts?.metaKey);
+        own.invalidateMeta?.();
+        return own.meta();
+      },
+      onNetworkBack: () => load?.(),
       locale,
       clientFactory: opts?.clientFactory,
       limit: opts?.limit,
@@ -357,21 +368,48 @@ export function createTable(
   if (presets) units.unshift(presets);
 
   let entry: MetaCacheEntry | undefined;
+  let release: (() => void) | undefined;
 
   function start(): () => void {
-    let release: (() => void) | undefined;
     let definition: Promise<TableDef> | undefined;
+
+    function open(): void {
+      entry = getMetaEntry(url, opts?.clientFactory, { metaKey: opts?.metaKey, texts });
+      client = entry.client;
+      // Its labels in the app's UI locale (one TableDef per locale).
+      // It may be there already: that says nothing about the network.
+      definition = learn(getMetaTableDef(entry, texts), true);
+      const prepared = internals.prepare();
+      if (prepared) definition = Promise.all([definition, prepared]).then(([def]) => def);
+    }
+    function follow(): void {
+      definition
+        ?.then((def) => {
+          internals.init(def);
+        })
+        .catch((err) => {
+          const error = err instanceof Error ? err : new Error(String(err));
+          state.metadataError.value = shownError(error, texts.t);
+          if (isWithoutAnswer(err)) load = again;
+        })
+        .finally(() => {
+          state.loadingMetadata.value = false;
+        });
+    }
+    function again(): void {
+      load = undefined;
+      release?.();
+      open();
+      release = retainMetaEntry(entry!);
+      state.metadataError.value = null;
+      state.loadingMetadata.value = true;
+      follow();
+    }
+
     if (typeof window !== "undefined") {
-      if (!entry) {
-        entry = getMetaEntry(url, opts?.clientFactory, { metaKey: opts?.metaKey, texts });
-        client = entry.client;
-        // Its labels in the app's UI locale (one TableDef per locale).
-        definition = getMetaTableDef(entry, texts);
-        const prepared = internals.prepare();
-        if (prepared) definition = Promise.all([definition, prepared]).then(([def]) => def);
-      }
+      if (!entry) open();
       // Started tables (and their filters' pickers) keep their entry in the cache.
-      release = retainMetaEntry(entry);
+      release = retainMetaEntry(entry!);
     } else {
       // A server render does not wait for `/meta`, so it asks nothing: the table
       // renders loading and the browser loads its metadata after hydration. The
@@ -379,19 +417,11 @@ export function createTable(
       client ??= createMetaClient(url, opts?.clientFactory, locale);
     }
     const stop = startUnits(units);
-    definition
-      ?.then((def) => {
-        internals.init(def);
-      })
-      .catch((err) => {
-        state.metadataError.value = err instanceof Error ? err : new Error(String(err));
-      })
-      .finally(() => {
-        state.loadingMetadata.value = false;
-      });
+    follow();
     return () => {
       stop();
       release?.();
+      release = undefined;
     };
   }
 

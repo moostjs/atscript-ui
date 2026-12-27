@@ -1,4 +1,5 @@
 import type { AskApp } from "../ask-app";
+import type { DataAge } from "../network";
 import type { QuickViewMap } from "./quick-view";
 import type { CellStatusMap, UiStatusInfo } from "./status";
 import type {
@@ -842,6 +843,11 @@ export interface ReactiveTableState extends TableStateMethods {
    * until rows load again or a query that is not silent runs.
    */
   lastError: Ref<{ error: Error; kind: QueryErrorKind } | null>;
+  /**
+   * When the loaded rows were read (`at`, in milliseconds), and whether they could not be read again
+   * without a connection or come from the device (`isOld`). `undefined` without rows.
+   */
+  rowsAge: ComputedRef<DataAge | undefined>;
   mustRefresh: Ref<boolean>;
   searchTerm: Ref<string>;
   /**

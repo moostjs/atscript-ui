@@ -15,35 +15,39 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Everywhere
 
-| Code                    | English text        |
-| ----------------------- | ------------------- |
-| `UI_YES`                | `Yes`               |
-| `UI_NO`                 | `No`                |
-| `UI_ITEM`               | `item`              |
-| `UI_CANCEL`             | `Cancel`            |
-| `UI_APPLY`              | `Apply`             |
-| `UI_SAVE`               | `Save`              |
-| `UI_CLOSE`              | `Close`             |
-| `UI_CONFIRM`            | `Confirm`           |
-| `UI_CONFIRMATION`       | `Confirmation`      |
-| `UI_REMOVE`             | `Remove`            |
-| `UI_CLEAR`              | `Clear`             |
-| `UI_CLEAR_ALL`          | `Clear all`         |
-| `UI_CLEAR_SELECTION`    | `Clear selection`   |
-| `UI_SELECT_ALL`         | `Select all`        |
-| `UI_SELECT_PLACEHOLDER` | `Select...`         |
-| `UI_SEARCH_PLACEHOLDER` | `Search...`         |
-| `UI_RESET`              | `Reset`             |
-| `UI_RETRY`              | `Retry`             |
-| `UI_ERROR`              | `Error`             |
-| `UI_MORE`               | `+{count} more`     |
-| `UI_INVALID_VALUE`      | `Invalid value`     |
-| `UI_VALIDATION_FAILED`  | `Validation failed` |
-| `UI_STATUS_GOOD`        | `Good`              |
-| `UI_STATUS_WARNING`     | `Warning`           |
-| `UI_STATUS_ERROR`       | `Error`             |
-| `UI_STATUS_INFO`        | `Information`       |
-| `UI_STATUS_NEUTRAL`     | `Neutral`           |
+| Code                       | English text                                                        |
+| -------------------------- | ------------------------------------------------------------------- |
+| `UI_YES`                   | `Yes`                                                               |
+| `UI_NO`                    | `No`                                                                |
+| `UI_ITEM`                  | `item`                                                              |
+| `UI_CANCEL`                | `Cancel`                                                            |
+| `UI_APPLY`                 | `Apply`                                                             |
+| `UI_SAVE`                  | `Save`                                                              |
+| `UI_CLOSE`                 | `Close`                                                             |
+| `UI_CONFIRM`               | `Confirm`                                                           |
+| `UI_CONFIRMATION`          | `Confirmation`                                                      |
+| `UI_REMOVE`                | `Remove`                                                            |
+| `UI_CLEAR`                 | `Clear`                                                             |
+| `UI_CLEAR_ALL`             | `Clear all`                                                         |
+| `UI_CLEAR_SELECTION`       | `Clear selection`                                                   |
+| `UI_SELECT_ALL`            | `Select all`                                                        |
+| `UI_SELECT_PLACEHOLDER`    | `Select...`                                                         |
+| `UI_SEARCH_PLACEHOLDER`    | `Search...`                                                         |
+| `UI_RESET`                 | `Reset`                                                             |
+| `UI_RETRY`                 | `Retry`                                                             |
+| `UI_ERROR`                 | `Error`                                                             |
+| `UI_MORE`                  | `+{count} more`                                                     |
+| `UI_INVALID_VALUE`         | `Invalid value`                                                     |
+| `UI_VALIDATION_FAILED`     | `Validation failed`                                                 |
+| `UI_STATUS_GOOD`           | `Good`                                                              |
+| `UI_STATUS_WARNING`        | `Warning`                                                           |
+| `UI_STATUS_ERROR`          | `Error`                                                             |
+| `UI_STATUS_INFO`           | `Information`                                                       |
+| `UI_STATUS_NEUTRAL`        | `Neutral`                                                           |
+| `UI_OFFLINE_DATA`          | `Offline, data from {time}`                                         |
+| `UI_OFFLINE_NOT_AVAILABLE` | `Not available offline`                                             |
+| `UI_OFFLINE_ACTION`        | `Not possible offline`                                              |
+| `UI_OFFLINE_NOT_SENT`      | `The server did not answer. Check your connection, then try again.` |
 
 ## Forms
 
@@ -302,6 +306,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_EXPORT_CANCELLED`         | `Export cancelled`                                                                          |
 | `UI_EXPORT_DONE`              | `Export finished`                                                                           |
 | `UI_EXPORT_FAILED`            | `The export did not work, and nothing was saved. Try again.`                                |
+| `UI_EXPORT_OFFLINE`           | `The connection was lost, and nothing was saved. Try again when it is back.`                |
 | `UI_EXPORT_TOO_MANY_ROWS`     | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`          |
 | `UI_EXPORT_WRITER_NOT_LOADED` | `The part that writes Excel files could not be loaded. Try again, or load the page anew.`   |
 | `UI_EXPORT_NO_NAMES`          | `The file is saved, but the names in {columns} could not be read. It has their codes only.` |

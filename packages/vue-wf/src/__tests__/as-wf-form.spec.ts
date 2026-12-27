@@ -99,6 +99,20 @@ describe("AsWfForm", () => {
     expect(emitted![0]![0]).toMatchObject({ message: "Not found" });
   });
 
+  it("without an answer it says that there is no connection, and keeps what was typed", async () => {
+    const { LoginForm } = await import("./fixtures/login-form.as");
+    const { fetchMock } = mockFetch([mockInputRequired(LoginForm)]);
+    const wrapper = mountAsWfForm();
+    await flushPromises();
+    await wrapper.find("input").setValue("ann");
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.text()).toContain(AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT);
+    expect(wrapper.text()).not.toContain("Failed to fetch");
+    expect(wrapper.find("input").element.value).toBe("ann");
+  });
+
   it("emits the error code and body of a refused request", async () => {
     const body = { statusCode: 409, message: "Limit reached", code: "limit" };
     vi.stubGlobal(

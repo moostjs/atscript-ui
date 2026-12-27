@@ -79,7 +79,7 @@ const exporter = useAsExportButton({
   onExported: (result) => emit("exported", result),
   onError: (error) => tellLate(error, () => emit("error", error)),
 });
-const { run, cancel, open, show, running, text, part, error, message, fail } = exporter;
+const { run, cancel, open, show, running, text, part, error, message, off, fail } = exporter;
 
 const hasDialog = computed(() => !props.direct && controls.exportDialog !== null);
 /** From the first opening on: its end can then be seen. */
@@ -103,7 +103,9 @@ function onNotLoaded(error: Error) {
       class="as-export-button-btn"
       :aria-haspopup="hasDialog ? 'dialog' : undefined"
       :aria-label="running ? t('UI_EXPORT_RUNNING') : undefined"
-      :aria-disabled="(running && !hasDialog) || undefined"
+      :aria-disabled="(running ? !hasDialog : !!off) || undefined"
+      :data-off="off && !running ? '' : undefined"
+      :title="(!running && off) || undefined"
       :aria-busy="running || undefined"
       @click="hasDialog ? show() : run()"
     >

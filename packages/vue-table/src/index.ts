@@ -150,6 +150,9 @@ export {
   type UseAsChartListReturn,
 } from "./composables/use-as-chart-list";
 export { useAsChartShown } from "./composables/use-as-chart-shown";
+// Without a network
+export { useNetworkStatus, type NetworkStatus } from "./composables/use-network-status";
+export { useTableOfflineNote } from "./composables/use-table-offline-note";
 // Key figures: the numbers, what they are compared with, and the month below the pointer
 export { useTableKpis, type UseTableKpisReturn } from "./composables/use-table-kpis";
 export { chartNames, kpiPointAt } from "@atscript/ui-core/table";

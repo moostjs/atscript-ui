@@ -23,4 +23,7 @@ export const asWindowSkeletonShortcuts = defineShortcuts({
   // blank line; the cell-level error affordance carries the "didn't load"
   // signal, not a pulsing animation.
   "as-window-empty-row": "select-none cursor-default bg-current-bg",
+  // Over the cells of the first one: one of them is too narrow.
+  "as-window-empty-note":
+    "absolute left-$m top-1/2 -translate-y-1/2 z-1 whitespace-nowrap text-callout text-scope-dark-0 dark:text-scope-light-0 opacity-75",
 });

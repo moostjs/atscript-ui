@@ -82,7 +82,7 @@ export function AsExportButton({
     onExported,
     onError,
   });
-  const { open, running, text, part, error, message, buttonProps, cancelProps } = exporter;
+  const { open, running, text, part, error, message, off, buttonProps, cancelProps } = exporter;
   const hasDialog = !direct && OwnDialog !== null;
   // From the first opening on: its end can then be seen.
   const [wasOpen, setWasOpen] = useState(open);
@@ -98,9 +98,10 @@ export function AsExportButton({
         {...buttonProps}
         {...(hasDialog && {
           "aria-haspopup": "dialog",
-          "aria-disabled": undefined,
+          "aria-disabled": (!running && !!off) || undefined,
           onClick: exporter.show,
         })}
+        data-off={off && !running ? "" : undefined}
         className="as-export-button-btn"
       >
         {running && (

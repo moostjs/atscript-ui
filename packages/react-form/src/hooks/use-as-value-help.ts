@@ -59,6 +59,8 @@ export interface UseAsValueHelpReturn extends Pick<
   pending: boolean;
   /** The last search was not answered, so `results` are empty; `true` until one is. */
   failed: boolean;
+  /** It has `failed` because nothing has answered: there is no connection. */
+  isOffline: boolean;
   /** Searches for `searchText` at once, when `pending` and no search runs, or when it `failed`. */
   searchNow: () => void;
   /** What the search is narrowed to, by the binding and the form's values. */
@@ -97,6 +99,7 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
           searching: help.searching.value,
           pending: help.pending.value,
           failed: help.failed.value,
+          isOffline: help.isOffline.value,
           scope: help.scope.value,
         })),
         search: (text: string) => {
@@ -158,6 +161,8 @@ export interface UseAsRefPickerReturn {
   pending: boolean;
   /** The last search was not answered, so there are no `rows`; `true` until one is. */
   failed: boolean;
+  /** It has `failed` because nothing has answered: there is no connection. */
+  isOffline: boolean;
   /** Searches for the typed text at once, when `pending` and no search runs, or when it `failed`. */
   searchNow: () => void;
   /** The key of the row the field holds. */
@@ -219,6 +224,7 @@ export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerRe
           searching: !!help?.searching.value,
           pending: !!help?.pending.value,
           failed: !!help?.failed.value,
+          isOffline: !!help?.isOffline.value,
           selectedKey: picker.selectedKey.value,
           inputText: picker.inputText.value,
           searchText: help?.searchText.value ?? "",

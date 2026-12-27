@@ -93,7 +93,7 @@ export interface TableTotals extends Unit, SearchNotePart {
 }
 
 /** {@link TableTotals} without the rounds that tell it when to load. */
-export interface TotalsPart extends Pick<Loader<TotalsPage>, "run" | "drop" | "isComing"> {
+export interface TotalsPart extends Pick<Loader<TotalsPage>, "run" | "drop" | "isComing" | "age"> {
   view: Omit<TableTotals, "refresh" | "start" | keyof SearchNotePart>;
   /** Names what is asked; empty: nothing. */
   key: () => string;
@@ -117,7 +117,7 @@ export function createTableTotals(
   state: ReactiveTableState,
   options: () => TableTotalsOptions = () => ({}),
 ): TableTotals {
-  const { view, key, run, drop } = createTotalsPart(state, options);
+  const { view, key, run, drop, age } = createTotalsPart(state, options);
   const loads = createLoads(
     state,
     { run, drop, loading: view.loading },
@@ -133,12 +133,17 @@ export function createTableTotals(
     },
   );
   // Nothing to total for this user: nothing on the page.
-  const note = createSearchNote(state, () => key() !== "", "own");
-  const { searchNote, clearSearch, ...search } = note;
+  const note = createSearchNote(state, {
+    place: "own",
+    isShown: () => key() !== "",
+    age: () => age.value,
+  });
+  const { searchNote, clearSearch, offlineNote, ...search } = note;
   return {
     ...view,
     searchNote,
     clearSearch,
+    offlineNote,
     refresh: loads.refresh,
     start: () => startUnits([search, loads]),
   };
@@ -272,6 +277,7 @@ export function createTotalsPart(
       loader.run(round);
     },
     drop: loader.drop,
+    age: loader.age,
     isComing: loader.isComing,
     settled: (round) => (round && !loader.isOf(round) ? undefined : page.value?.settled),
   };

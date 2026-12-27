@@ -42,7 +42,8 @@ async function refocus(hadFocus: boolean) {
     btnRef.value.focus();
     return;
   }
-  rootRef.value?.parentElement
+  rootRef.value
+    ?.closest(".as-table-outer-wrap")
     ?.querySelector<HTMLElement>(".as-th-select [role=checkbox][tabindex]")
     ?.focus();
 }

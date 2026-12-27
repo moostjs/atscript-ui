@@ -14,6 +14,7 @@ import { AsStatusBadge } from "./as-status-badge";
 import { FailedText } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
+import { OfflineNote } from "./internal/offline-note";
 import { SearchNote } from "./internal/search-note";
 
 export interface AsKpisProps
@@ -50,7 +51,7 @@ export function AsKpis(props: AsKpisProps) {
   const { tiles, date, compare, total, onTotalChange, renderTile, className, ...rest } = props;
   const { t } = useAsLocale();
   const kpis = useTableKpis({ tiles, date, compare, total });
-  const { period, hasLines, loading, outdated, error, searchNote } = kpis;
+  const { period, hasLines, loading, outdated, error, searchNote, offlineNote } = kpis;
   /** Nothing can ask for the fields of the table a second time. */
   const isUnknown = useTableState((state) => !!state.metadataError);
   const root = useKeptFocus();
@@ -80,6 +81,7 @@ export function AsKpis(props: AsKpisProps) {
           ))}
         </div>
       )}
+      <OfflineNote note={offlineNote} />
       <div className="as-kpis-body">
         <div className={cx("as-kpis-tiles", outdated && "as-kpis-busy")}>
           {kpis.tiles.map((kpi) => {

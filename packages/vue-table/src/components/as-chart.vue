@@ -12,6 +12,8 @@ import AsChartBars from "./defaults/as-chart-bars.vue";
 import AsChartColumns from "./defaults/as-chart-columns.vue";
 import AsChartLine from "./defaults/as-chart-line.vue";
 import AsChartPie from "./defaults/as-chart-pie.vue";
+import AsFailedText from "./internal/as-failed-text.vue";
+import AsOfflineNote from "./internal/as-offline-note.vue";
 import AsSearchNote from "./internal/as-search-note.vue";
 
 /**
@@ -63,7 +65,7 @@ const slots = defineSlots<{
 const { controls, state } = useTableContext();
 const chart = useTableChart(() => props);
 const { type, points, pointCount, title, trend, refs, ref: currentRef, refLabel } = chart;
-const { loading, outdated, error, isEmpty, hasNothing, searchNote } = chart;
+const { loading, outdated, error, isEmpty, hasNothing, searchNote, offlineNote } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
 const id = useId();
@@ -142,6 +144,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
         </span>
       </slot>
     </figcaption>
+    <AsOfflineNote v-if="offlineNote" :note="offlineNote" />
     <div
       class="as-chart-body"
       :class="{ 'as-chart-busy': outdated }"
@@ -150,13 +153,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
       :data-own="isOwn() ? '' : undefined"
     >
       <div v-if="error" class="as-chart-note" role="alert">
-        <span class="as-analytical-table-note-icon i-as-warning" aria-hidden="true" />
-        <span class="as-analytical-table-note-text" :title="error.message">{{
-          t("UI_CHART_FAILED")
-        }}</span>
-        <button type="button" class="as-analytical-table-note-btn" @click="chart.refresh">
-          {{ t("UI_GROUP_TRY_AGAIN") }}
-        </button>
+        <AsFailedText :error="error" :text="t('UI_CHART_FAILED')" @retry="chart.refresh" />
       </div>
       <div
         v-else-if="searchNote"
