@@ -2,6 +2,8 @@ type Compare = (a: unknown, b: unknown) => boolean;
 
 /**
  * Whether both are the same value, or lists or plain objects of the same ones.
+ *
+ * @internal
  */
 export const sameParts: Compare = (a, b) => Object.is(a, b) || sameEntries(a, b, Object.is);
 
@@ -9,6 +11,8 @@ export const sameParts: Compare = (a, b) => Object.is(a, b) || sameEntries(a, b,
  * Whether they say the same, at any depth. For settings, never for rows and other objects an app
  * may tell by identity (`row === chosen`). A function says the same as itself alone: what it closes
  * over may be another.
+ *
+ * @internal
  */
 export function saysSame(a: unknown, b: unknown, depth = MAX_DEPTH): boolean {
   if (Object.is(a, b)) return true;
