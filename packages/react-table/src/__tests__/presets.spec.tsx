@@ -194,6 +194,52 @@ describe("the presets of a table", () => {
     expect(JSON.stringify(presets.insert.mock.calls)).toContain('"label":"Mine"');
   });
 
+  it("say nothing of owners and sharing to a user who may not publish and has none of others", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ canPublish: false, userId: "me", currentUser: "me" })),
+    );
+    const manage = async (rows: AsPresetEntryRow[]) => {
+      const { trigger, unmount } = await tableWithPresets(rows);
+      await click(trigger);
+      await click(
+        [...document.querySelectorAll("[role=menuitem]")].find((item) =>
+          item.textContent?.includes("Manage"),
+        ),
+      );
+      const dialog = await found("[role=dialog]");
+      const said = {
+        text: dialog.textContent!,
+        search: dialog.querySelector<HTMLInputElement>("input[type=search]")!.placeholder,
+        legend: names(dialog, ".as-preset-dialog-legend-item"),
+        parts: dialog.querySelectorAll(
+          "[class*=as-preset-dialog-row-owner], [class*=as-preset-dialog-row-public], [class*=as-preset-dialog-row-fav]",
+        ).length,
+        owners: names(dialog, ".as-preset-dialog-row-owner"),
+        stars: dialog.querySelectorAll(".as-preset-dialog-row-fav").length,
+      };
+      await click(button(dialog, "Cancel"));
+      unmount();
+      return said;
+    };
+    const alone = await manage([preset("a", "Mine")]);
+    expect(alone.text).not.toMatch(/share|public|owner|favorite|\byou\b/i);
+    expect(alone.search).toBe("Search by name…");
+    expect(alone.legend).toEqual(["default", "delete"]);
+    expect(alone.parts).toBe(0);
+
+    const withBob = await manage([
+      preset("a", "Mine"),
+      preset("b", "Of Bob", { user: "bob", public: true } as Partial<AsPresetEntryRow>),
+    ]);
+    expect(withBob.text).toContain("Shared by others");
+    expect(withBob.text).not.toMatch(/public/i);
+    expect(withBob.search).toBe("Search by name or owner…");
+    expect(withBob.legend).toEqual(["default", "favorite", "delete"]);
+    expect(withBob.owners).toEqual(["—", "you", "bob"]);
+    expect(withBob.stars).toBe(1);
+  });
+
   it("are managed in a dialog that writes with Save alone", async () => {
     const { trigger, presets } = await tableWithPresets([
       preset("a", "Mine"),

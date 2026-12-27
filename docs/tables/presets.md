@@ -110,6 +110,9 @@ has the views, and:
 
 The public views of others are in that dialog. One that a user marks there as a favorite is in the menu too.
 
+A user who [may not publish](/tables/server-presets#who-may-publish), and never has, sees nothing of it. Once others have shared
+a view, the dialog also says whose it is, and has the stars for favorites.
+
 Without the `preset` option, and when the server refuses the request, `<AsPresetPicker>` shows nothing. So a toolbar can
 always have it.
 

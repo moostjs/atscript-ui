@@ -1557,7 +1557,7 @@ function useAsPresetManager(table?: AsTableHandle): UseAsPresetManagerReturn;
 
 Our menu and our dialog without their markup. The menu has `isOpen`, `setOpen(open)`, `sections`, `activeLabel`, `applyPreset(id)`, `canSave`, `saveActive()`, `resetActive()`, `errorText`, `canPublish`, `openManager()`, and the form for a new view: `saveAs`, `openSaveAs()`, `toggleAspect(aspect, on)`, `commitSaveAs()`, `cancelSaveAs()`.
 
-The dialog collects the changes until `save()`: `sections`, `search`, `matchCount`, `counterText`; `startRename(row)`, `stageRename()`, `endRename()`, `editingId`, `editingValue`; `toggleFavorite(id)`, `toggleDefault(id)`, `togglePublic(id)`, `canTogglePublic(row)`, `toggleDeleted(id)`, with `favoriteIds`, `defaultId`, `deletedIds` and `activeId`; `isDirty`, `saving`, `errorText`, `discard()`, `set({ … })`.
+The dialog collects the changes until `save()`: `sections`, `search`, `matchCount`, `counterText`, `showsOwners`, `showsPublic`; `startRename(row)`, `stageRename()`, `endRename()`, `editingId`, `editingValue`; `toggleFavorite(id)`, `toggleDefault(id)`, `togglePublic(id)`, `canTogglePublic(row)`, `toggleDeleted(id)`, with `favoriteIds`, `defaultId`, `deletedIds` and `activeId`; `isDirty`, `saving`, `errorText`, `discard()`, `set({ … })`.
 
 ### `usePresets()` {#usepresets}
 

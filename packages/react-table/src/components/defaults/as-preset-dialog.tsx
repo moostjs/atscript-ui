@@ -29,12 +29,13 @@ export function AsPresetDialog() {
 
 function Presets({ manager }: { manager: UseAsPresetManagerReturn }) {
   const { t } = useAsLocale();
-  const { search, sections, matchCount, isDirty, saving, errorText } = manager;
+  const { search, sections, matchCount, isDirty, saving, errorText, showsOwners, showsPublic } =
+    manager;
   const legend = [
-    ["i-as-pin", "UI_PRESET_LEGEND_DEFAULT"],
-    ["i-as-star", "UI_PRESET_LEGEND_FAVORITE"],
-    ["i-as-eye-off", "UI_PRESET_LEGEND_PUBLIC"],
-    ["i-as-trash", "UI_PRESET_LEGEND_DELETE"],
+    ["i-as-pin", "UI_PRESET_LEGEND_DEFAULT", true],
+    ["i-as-star", "UI_PRESET_LEGEND_FAVORITE", showsOwners],
+    ["i-as-eye-off", "UI_PRESET_LEGEND_PUBLIC", showsPublic],
+    ["i-as-trash", "UI_PRESET_LEGEND_DELETE", true],
   ] as const;
   const group = useId();
   return (
@@ -44,7 +45,7 @@ function Presets({ manager }: { manager: UseAsPresetManagerReturn }) {
           {t("UI_PRESET_DIALOG_TITLE")}
         </Dialog.Title>
         <Dialog.Description className="as-sr-only">
-          {t("UI_PRESET_DIALOG_DESCRIPTION")}
+          {t(showsPublic ? "UI_PRESET_DIALOG_DESCRIPTION" : "UI_PRESET_DIALOG_DESCRIPTION_OWN")}
         </Dialog.Description>
         <span className="as-preset-dialog-counter">{manager.counterText}</span>
         <CloseButton className="as-preset-dialog-close" />
@@ -56,17 +57,20 @@ function Presets({ manager }: { manager: UseAsPresetManagerReturn }) {
             type="search"
             className="as-preset-dialog-search-input"
             value={search}
-            placeholder={t("UI_PRESET_SEARCH")}
+            placeholder={t(showsOwners ? "UI_PRESET_SEARCH" : "UI_PRESET_SEARCH_OWN")}
             onChange={(event) => manager.set({ search: event.target.value })}
           />
         </div>
         <div className="as-preset-dialog-legend">
-          {legend.map(([icon, text]) => (
-            <span key={text} className="as-preset-dialog-legend-item">
-              <span className={cx(icon, "as-preset-dialog-legend-icon")} aria-hidden="true" />
-              <span>{t(text)}</span>
-            </span>
-          ))}
+          {legend.map(
+            ([icon, text, isShown]) =>
+              isShown && (
+                <span key={text} className="as-preset-dialog-legend-item">
+                  <span className={cx(icon, "as-preset-dialog-legend-icon")} aria-hidden="true" />
+                  <span>{t(text)}</span>
+                </span>
+              ),
+          )}
         </div>
       </div>
       <div className="as-preset-dialog-body">
@@ -161,18 +165,22 @@ function PresetRow({ row, manager, group }: PresetRowProps) {
           onToggle={() => manager.toggleFavorite(id)}
         />
       ) : (
-        <span className="as-preset-dialog-row-fav-spacer" aria-hidden="true" />
+        manager.showsOwners && (
+          <span className="as-preset-dialog-row-fav-spacer" aria-hidden="true" />
+        )
       )}
       <div className="as-preset-dialog-row-label">
         <Label row={row} manager={manager} isDeleted={isDeleted} />
       </div>
-      <span className="as-preset-dialog-row-owner">
-        {kind === "owned" ? (
-          <span className="as-preset-dialog-row-owner-self">{t("UI_PRESET_OWNER_YOU")}</span>
-        ) : (
-          row.ownerLabel
-        )}
-      </span>
+      {manager.showsOwners && (
+        <span className="as-preset-dialog-row-owner">
+          {kind === "owned" ? (
+            <span className="as-preset-dialog-row-owner-self">{t("UI_PRESET_OWNER_YOU")}</span>
+          ) : (
+            row.ownerLabel
+          )}
+        </span>
+      )}
       <div className="as-preset-dialog-aspect-strip">
         <AspectChips aspects={row.aspects} className="as-preset-dialog-aspect-chip" />
       </div>
@@ -184,7 +192,7 @@ function PresetRow({ row, manager, group }: PresetRowProps) {
           title={publicTitle}
           onToggle={() => manager.togglePublic(id)}
         />
-      ) : kind === "public" ? (
+      ) : !manager.showsPublic ? null : kind === "public" ? (
         <span className="as-preset-dialog-row-public-indicator" title={publicTitle}>
           <span className="i-as-eye" aria-hidden="true" />
         </span>

@@ -39,6 +39,8 @@ const {
   sections,
   matchCount,
   counterText,
+  showsOwners,
+  showsPublic,
   isDirty,
   saving,
   errorText,
@@ -131,7 +133,9 @@ function rowPublicTitle(row: PresetManagerRow): string {
             t("UI_PRESET_DIALOG_TITLE")
           }}</DialogTitle>
           <DialogDescription class="as-sr-only">
-            {{ t("UI_PRESET_DIALOG_DESCRIPTION") }}
+            {{
+              t(showsPublic ? "UI_PRESET_DIALOG_DESCRIPTION" : "UI_PRESET_DIALOG_DESCRIPTION_OWN")
+            }}
           </DialogDescription>
           <span class="as-preset-dialog-counter">{{ counterText }}</span>
           <DialogClose
@@ -151,7 +155,7 @@ function rowPublicTitle(row: PresetManagerRow): string {
               v-model="searchQuery"
               type="search"
               class="as-preset-dialog-search-input"
-              :placeholder="t('UI_PRESET_SEARCH')"
+              :placeholder="t(showsOwners ? 'UI_PRESET_SEARCH' : 'UI_PRESET_SEARCH_OWN')"
             />
           </div>
           <div class="as-preset-dialog-legend">
@@ -159,11 +163,11 @@ function rowPublicTitle(row: PresetManagerRow): string {
               <span class="i-as-pin as-preset-dialog-legend-icon" aria-hidden="true" />
               <span>{{ t("UI_PRESET_LEGEND_DEFAULT") }}</span>
             </span>
-            <span class="as-preset-dialog-legend-item">
+            <span v-if="showsOwners" class="as-preset-dialog-legend-item">
               <span class="i-as-star as-preset-dialog-legend-icon" aria-hidden="true" />
               <span>{{ t("UI_PRESET_LEGEND_FAVORITE") }}</span>
             </span>
-            <span class="as-preset-dialog-legend-item">
+            <span v-if="showsPublic" class="as-preset-dialog-legend-item">
               <span class="i-as-eye-off as-preset-dialog-legend-icon" aria-hidden="true" />
               <span>{{ t("UI_PRESET_LEGEND_PUBLIC") }}</span>
             </span>
@@ -221,7 +225,7 @@ function rowPublicTitle(row: PresetManagerRow): string {
               <!-- Star: only meaningful for non-owned, non-system rows. Own
                  + system rows already render in the picker so the star
                  would be a no-op. Keep a sized spacer so the column-grid
-                 stays aligned. -->
+                 stays aligned, where there are presets of others at all. -->
               <button
                 v-if="row.kind === 'public'"
                 type="button"
@@ -236,7 +240,11 @@ function rowPublicTitle(row: PresetManagerRow): string {
                   aria-hidden="true"
                 />
               </button>
-              <span v-else class="as-preset-dialog-row-fav-spacer" aria-hidden="true" />
+              <span
+                v-else-if="showsOwners"
+                class="as-preset-dialog-row-fav-spacer"
+                aria-hidden="true"
+              />
               <div class="as-preset-dialog-row-label">
                 <input
                   v-if="editingId === row.id"
@@ -267,7 +275,7 @@ function rowPublicTitle(row: PresetManagerRow): string {
                   >{{ row.label }}</span
                 >
               </div>
-              <span class="as-preset-dialog-row-owner">
+              <span v-if="showsOwners" class="as-preset-dialog-row-owner">
                 <span v-if="row.kind === 'owned'" class="as-preset-dialog-row-owner-self">{{
                   t("UI_PRESET_OWNER_YOU")
                 }}</span>
@@ -296,13 +304,17 @@ function rowPublicTitle(row: PresetManagerRow): string {
                 <span :class="row.isPublic ? 'i-as-eye' : 'i-as-eye-off'" aria-hidden="true" />
               </button>
               <span
-                v-else-if="row.kind === 'public'"
+                v-else-if="showsPublic && row.kind === 'public'"
                 class="as-preset-dialog-row-public-indicator"
                 :title="rowPublicTitle(row)"
               >
                 <span class="i-as-eye" aria-hidden="true" />
               </span>
-              <span v-else class="as-preset-dialog-row-public-spacer" aria-hidden="true" />
+              <span
+                v-else-if="showsPublic"
+                class="as-preset-dialog-row-public-spacer"
+                aria-hidden="true"
+              />
               <button
                 v-if="row.kind === 'owned'"
                 type="button"

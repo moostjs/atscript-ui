@@ -171,6 +171,36 @@ describe("createPresetManager", () => {
     expect(manager.counterText.value).toBe("2 / 5");
   });
 
+  it("speaks of owners and of what is public only where there is something to say", async () => {
+    const { manager, open, row, presets, capabilities } = setup();
+    const shows = () => [manager.showsOwners.value, manager.showsPublic.value];
+    const [own, ownPublic, ofBob] = presets.value;
+    manager.start();
+    await open();
+    capabilities.value = { canPublish: true, presetLimit: 5 } as never;
+    presets.value = [];
+    expect(shows()).toEqual([true, true]);
+    for (const refused of [{ canPublish: false, presetLimit: 5 } as never, null]) {
+      capabilities.value = refused;
+      presets.value = [own!];
+      expect(shows()).toEqual([false, false]);
+      manager.search.value = "you";
+      expect(manager.matchCount.value).toBe(0);
+      presets.value = [own!, ofBob!];
+      expect(shows()).toEqual([true, false]);
+      expect(manager.matchCount.value).toBe(1);
+      manager.search.value = "";
+    }
+    // Made public while the user might.
+    presets.value = [own!, ownPublic!];
+    expect(shows()).toEqual([false, true]);
+    manager.togglePublic("b");
+    expect(row("b").isPublic).toBe(false);
+    // The change can be taken back until it is saved.
+    expect(shows()).toEqual([false, true]);
+    expect(manager.canTogglePublic(row("b"))).toBe(true);
+  });
+
   it("discard drops the changes", async () => {
     const { manager, open, dialogOpen } = setup();
     manager.start();

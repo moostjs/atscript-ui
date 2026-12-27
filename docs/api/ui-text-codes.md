@@ -503,56 +503,58 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Saved views
 
-| Code                           | English text                                                                |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| `UI_PRESET_STANDARD`           | `Standard`                                                                  |
-| `UI_PRESET_SYSTEM`             | `System`                                                                    |
-| `UI_PRESET_MINE`               | `My presets`                                                                |
-| `UI_PRESET_FAVORITES`          | `Favorites`                                                                 |
-| `UI_PRESET_SHARED`             | `Shared by others`                                                          |
-| `UI_PRESET_COPY_OF`            | `Copy of {name}`                                                            |
-| `UI_PRESET_SAVE_FAILED`        | `Could not save the preset.`                                                |
-| `UI_PRESET_CHANGE_FAILED`      | `The change could not be saved.`                                            |
-| `UI_PRESET_FIELDS_UNAVAILABLE` | `Some fields in this preset aren't available to you.`                       |
-| `UI_PRESET_SAVE_AS`            | `Save as…`                                                                  |
-| `UI_PRESET_RESET`              | `Reset changes`                                                             |
-| `UI_PRESET_MANAGE`             | `Manage presets…`                                                           |
-| `UI_PRESET_SAVE_AS_TITLE`      | `Save as new preset`                                                        |
-| `UI_PRESET_NAME`               | `Name`                                                                      |
-| `UI_PRESET_SAVE_ASPECTS`       | `Save:`                                                                     |
-| `UI_PRESET_RESIDUAL_NOT_SAVED` | `Custom filter conditions are not saved with presets.`                      |
-| `UI_PRESET_MAKE_PUBLIC`        | `Make public`                                                               |
-| `UI_PRESET_ASPECT_COLUMNS`     | `Displayed Columns`                                                         |
-| `UI_PRESET_ASPECT_FILTERS`     | `Displayed Filters`                                                         |
-| `UI_PRESET_ASPECT_FILTER_OPS`  | `Filter conditions`                                                         |
-| `UI_PRESET_ASPECT_SORTERS`     | `Sorters`                                                                   |
-| `UI_PRESET_ASPECT_PAGE_SIZE`   | `Page size`                                                                 |
-| `UI_PRESET_ASPECT_GROUPING`    | `Groups and totals`                                                         |
-| `UI_PRESET_DIALOG_TITLE`       | `Presets`                                                                   |
-| `UI_PRESET_DIALOG_DESCRIPTION` | `Rename, share, favorite, pin as default or delete your saved table views.` |
-| `UI_PRESET_SEARCH`             | `Search by name or owner…`                                                  |
-| `UI_PRESET_LEGEND_DEFAULT`     | `default`                                                                   |
-| `UI_PRESET_LEGEND_FAVORITE`    | `favorite`                                                                  |
-| `UI_PRESET_LEGEND_PUBLIC`      | `public`                                                                    |
-| `UI_PRESET_LEGEND_DELETE`      | `delete`                                                                    |
-| `UI_PRESET_NO_MATCH`           | `No presets match "{query}".`                                               |
-| `UI_PRESET_OWNER_YOU`          | `you`                                                                       |
-| `UI_PRESET_WILL_APPLY`         | `This preset will be applied`                                               |
-| `UI_PRESET_CLICK_TO_APPLY`     | `Click to apply this preset on Save`                                        |
-| `UI_PRESET_RENAME_PENDING`     | `Modified — click to keep editing`                                          |
-| `UI_PRESET_CLICK_TO_RENAME`    | `Click to rename`                                                           |
-| `UI_PRESET_FAVORITED`          | `Favorited — click to remove`                                               |
-| `UI_PRESET_CLICK_TO_FAVORITE`  | `Click to add to favorites`                                                 |
-| `UI_PRESET_DEFAULT`            | `Default — click to unpin`                                                  |
-| `UI_PRESET_CLICK_TO_PIN`       | `Click to pin as default`                                                   |
-| `UI_PRESET_PUBLIC`             | `Public — click to make private`                                            |
-| `UI_PRESET_PRIVATE`            | `Private — click to make public`                                            |
-| `UI_PRESET_SHARED_PUBLIC`      | `Public preset shared with everyone`                                        |
-| `UI_PRESET_MARKED_DELETE`      | `Marked for deletion — click to undo`                                       |
-| `UI_PRESET_MARK_DELETE`        | `Mark for deletion (applied on Save)`                                       |
-| `UI_PRESET_UNSAVED`            | `unsaved changes`                                                           |
-| `UI_PRESET_SAVING`             | `Saving…`                                                                   |
-| `UI_PRESET_CHANGES_FAILED`     | `{count} changes could not be saved.`                                       |
+| Code                               | English text                                                                |
+| ---------------------------------- | --------------------------------------------------------------------------- |
+| `UI_PRESET_STANDARD`               | `Standard`                                                                  |
+| `UI_PRESET_SYSTEM`                 | `System`                                                                    |
+| `UI_PRESET_MINE`                   | `My presets`                                                                |
+| `UI_PRESET_FAVORITES`              | `Favorites`                                                                 |
+| `UI_PRESET_SHARED`                 | `Shared by others`                                                          |
+| `UI_PRESET_COPY_OF`                | `Copy of {name}`                                                            |
+| `UI_PRESET_SAVE_FAILED`            | `Could not save the preset.`                                                |
+| `UI_PRESET_CHANGE_FAILED`          | `The change could not be saved.`                                            |
+| `UI_PRESET_FIELDS_UNAVAILABLE`     | `Some fields in this preset aren't available to you.`                       |
+| `UI_PRESET_SAVE_AS`                | `Save as…`                                                                  |
+| `UI_PRESET_RESET`                  | `Reset changes`                                                             |
+| `UI_PRESET_MANAGE`                 | `Manage presets…`                                                           |
+| `UI_PRESET_SAVE_AS_TITLE`          | `Save as new preset`                                                        |
+| `UI_PRESET_NAME`                   | `Name`                                                                      |
+| `UI_PRESET_SAVE_ASPECTS`           | `Save:`                                                                     |
+| `UI_PRESET_RESIDUAL_NOT_SAVED`     | `Custom filter conditions are not saved with presets.`                      |
+| `UI_PRESET_MAKE_PUBLIC`            | `Make public`                                                               |
+| `UI_PRESET_ASPECT_COLUMNS`         | `Displayed Columns`                                                         |
+| `UI_PRESET_ASPECT_FILTERS`         | `Displayed Filters`                                                         |
+| `UI_PRESET_ASPECT_FILTER_OPS`      | `Filter conditions`                                                         |
+| `UI_PRESET_ASPECT_SORTERS`         | `Sorters`                                                                   |
+| `UI_PRESET_ASPECT_PAGE_SIZE`       | `Page size`                                                                 |
+| `UI_PRESET_ASPECT_GROUPING`        | `Groups and totals`                                                         |
+| `UI_PRESET_DIALOG_TITLE`           | `Presets`                                                                   |
+| `UI_PRESET_DIALOG_DESCRIPTION`     | `Rename, share, favorite, pin as default or delete your saved table views.` |
+| `UI_PRESET_DIALOG_DESCRIPTION_OWN` | `Rename, pin as default or delete your saved table views.`                  |
+| `UI_PRESET_SEARCH`                 | `Search by name or owner…`                                                  |
+| `UI_PRESET_SEARCH_OWN`             | `Search by name…`                                                           |
+| `UI_PRESET_LEGEND_DEFAULT`         | `default`                                                                   |
+| `UI_PRESET_LEGEND_FAVORITE`        | `favorite`                                                                  |
+| `UI_PRESET_LEGEND_PUBLIC`          | `public`                                                                    |
+| `UI_PRESET_LEGEND_DELETE`          | `delete`                                                                    |
+| `UI_PRESET_NO_MATCH`               | `No presets match "{query}".`                                               |
+| `UI_PRESET_OWNER_YOU`              | `you`                                                                       |
+| `UI_PRESET_WILL_APPLY`             | `This preset will be applied`                                               |
+| `UI_PRESET_CLICK_TO_APPLY`         | `Click to apply this preset on Save`                                        |
+| `UI_PRESET_RENAME_PENDING`         | `Modified — click to keep editing`                                          |
+| `UI_PRESET_CLICK_TO_RENAME`        | `Click to rename`                                                           |
+| `UI_PRESET_FAVORITED`              | `Favorited — click to remove`                                               |
+| `UI_PRESET_CLICK_TO_FAVORITE`      | `Click to add to favorites`                                                 |
+| `UI_PRESET_DEFAULT`                | `Default — click to unpin`                                                  |
+| `UI_PRESET_CLICK_TO_PIN`           | `Click to pin as default`                                                   |
+| `UI_PRESET_PUBLIC`                 | `Public — click to make private`                                            |
+| `UI_PRESET_PRIVATE`                | `Private — click to make public`                                            |
+| `UI_PRESET_SHARED_PUBLIC`          | `Public preset shared with everyone`                                        |
+| `UI_PRESET_MARKED_DELETE`          | `Marked for deletion — click to undo`                                       |
+| `UI_PRESET_MARK_DELETE`            | `Mark for deletion (applied on Save)`                                       |
+| `UI_PRESET_UNSAVED`                | `unsaved changes`                                                           |
+| `UI_PRESET_SAVING`                 | `Saving…`                                                                   |
+| `UI_PRESET_CHANGES_FAILED`         | `{count} changes could not be saved.`                                       |
 
 ## Workflows
 
