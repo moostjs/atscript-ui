@@ -243,9 +243,12 @@ export function oldestOf(all: readonly (DataAge | undefined)[]): DataAge | undef
 
 // ── A request without an answer ───────────────────────────────
 
-/** What `fetch` says in Chrome, Firefox and Safari. */
+/**
+ * What `fetch` says in Chrome, Firefox and Safari. Not what Chrome says of a module: that can be gone
+ * with a new version of the app.
+ */
 const FETCH_FAILED =
-  /^(failed to fetch|fetch failed|networkerror when|load failed|network ?error$|the (network|internet) connection)/i;
+  /^(failed to fetch(?! dynamically)|fetch failed|networkerror when|load failed|network ?error$|the (network|internet) connection)/i;
 
 /**
  * Whether nothing has answered a request: no server, and no proxy before it. Not one that was

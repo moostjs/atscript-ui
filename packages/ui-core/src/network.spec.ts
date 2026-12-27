@@ -39,6 +39,11 @@ describe("what a request says", () => {
     ["nothing answered", noAnswer(), true],
     ["fetch in Chrome", new TypeError("Failed to fetch"), true],
     ["fetch in Safari", new TypeError("Load failed"), true],
+    [
+      "a module in Chrome",
+      new TypeError("Failed to fetch dynamically imported module: http://x/a.js"),
+      false,
+    ],
     ["a mistake of the app", new TypeError("x is not a function"), false],
     ["cancelled", Object.assign(noAnswer(), { aborted: true }), false],
     ["cancelled by its signal", new DOMException("no", "AbortError"), false],
