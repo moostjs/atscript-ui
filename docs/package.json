@@ -7,7 +7,7 @@
     "dev": "vitepress dev",
     "build": "vitepress build",
     "serve": "vitepress serve",
-    "typecheck": "asc -f dts -c pictures/atscript.config.js && vue-tsc --noEmit -p pictures",
+    "typecheck": "node pictures/write-types.mjs && asc -f dts -c pictures/atscript.config.js && vue-tsc --noEmit -p pictures",
     "examples": "node scripts/check-examples.mjs"
   },
   "devDependencies": {
