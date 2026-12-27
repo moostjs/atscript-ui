@@ -238,6 +238,9 @@ watch(hasOverflowPopover, (has) => {
             :aria-label="t('UI_TABLE_MORE_FILTERS')"
           >
             <span class="i-as-filter as-filters-overflow-trigger-icon" aria-hidden="true" />
+            <span v-if="fold" class="as-filters-overflow-trigger-text">
+              {{ t("UI_TABLE_MORE_FILTERS") }}
+            </span>
             <span v-if="activeOverflowCount > 0" class="as-filters-overflow-badge">
               {{ activeOverflowCount }}
             </span>

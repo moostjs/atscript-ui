@@ -137,6 +137,14 @@ it("held by the page: the button only asks; folding closes the popover of the ot
   expect(find(".as-filters-fields").dataset.fold).toBe("folded");
 });
 
+it("the button of the other fields has a text for a phone, with `fold` alone", async () => {
+  const { wrapper } = await setup({ maxVisible: 1 });
+  expect(lineOf(find(".as-filters-overflow-trigger"))).toBe("More filters");
+  wrapper.unmount();
+  await setup({ maxVisible: 1, fold: false });
+  expect(lineOf(find(".as-filters-overflow-trigger"))).toBe("");
+});
+
 it("the slot replaces what is in the button", async () => {
   const { state } = await setup(
     {},

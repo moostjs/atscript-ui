@@ -77,6 +77,8 @@ export default function Page() {
 
 function Sales() {
   const { search, hash } = useLocation();
+  const isFolding = hash.startsWith("#fold");
+  const maxVisible = Number(hash.slice(6)) || undefined;
   const navigate = useNavigate();
   // Back undoes a step: another level, another order.
   const urlQuery = useTableUrlQuery(
@@ -152,8 +154,8 @@ function Sales() {
       </header>
       <div className="flex flex-col flex-1 gap-$m px-$l pb-$l min-w-0">
         <div className="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
-          {/* `/sales#fold`: the bar as one line. */}
-          <AsFilters fold={hash === "#fold"} />
+          {/* `/sales#fold`: the bar as one line; `#fold-2`: two fields in it, the others behind a button. */}
+          <AsFilters fold={isFolding} maxVisible={isFolding ? maxVisible : undefined} />
         </div>
         <AsKpis
           tiles={TILES}

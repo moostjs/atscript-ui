@@ -95,6 +95,58 @@ test.describe("on a phone", () => {
     await expect(country).toHaveValue("zz");
   });
 
+  test('73.9 open, each field and "More filters" is as wide as the button, at 320 px and with large text too', async ({
+    page,
+  }) => {
+    await startSales(page, "?country=DE&soldAt=year&revenue>100&$snapshot#fold-2");
+    await line(page).click();
+    const more = page.getByRole("button", { name: "More filters" });
+    await expect(more).toContainText("More filters");
+    await expect(more.locator(".as-filters-overflow-badge")).toHaveText("1");
+    // A long name leaves room for the value.
+    await page
+      .locator(".as-filter-field-label")
+      .filter({ hasText: "Country" })
+      .evaluate((el) => (el.textContent = "Country the goods were sent to"));
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const size of [13, 20]) {
+        await setTextSize(page, size);
+        const { x, width: wide, height } = (await line(page).boundingBox())!;
+        for (const part of [...(await fields(page).all()), more]) {
+          const box = (await part.boundingBox())!;
+          expect([box.x, box.width, box.height], `${width} px, text ${size} px`).toEqual([
+            x,
+            wide,
+            height,
+          ]);
+        }
+        expect(await misfitsOfBar(page), `${width} px, text ${size} px`).toEqual([]);
+        const cut = await page
+          .locator(".as-filters-fields .as-filter-field-chip-text")
+          .evaluateAll((all) =>
+            all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+          );
+        expect(cut, `${width} px, text ${size} px`).toEqual([]);
+      }
+    }
+    // A press on the name goes to the input, which then has room to type.
+    const country = fields(page).filter({ hasText: "Country" });
+    await country.locator(".as-filter-field-label").click();
+    const input = country.locator(".as-filter-field-search");
+    await expect(input).toBeFocused();
+    expect((await input.boundingBox())!.width).toBeGreaterThan(20);
+    await page.keyboard.press("Escape");
+    await more.click();
+    await expect(page.locator(".as-filters-overflow .as-filter-field").first()).toBeVisible();
+    expect(await misfitsOfBar(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    // On a wide screen they are as without `fold`.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(more).not.toHaveText(/More filters/u, { useInnerText: true });
+    expect((await fields(page).first().boundingBox())!.width).toBeLessThan(500);
+  });
+
   test("73.4 turned to a wide screen it is open, turned back folded", async ({ page }) => {
     await start(page);
     await page.setViewportSize({ width: 844, height: 390 });

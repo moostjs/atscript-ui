@@ -18,6 +18,8 @@ export const asFiltersShortcuts = defineShortcuts({
     "[&[aria-expanded=true]]:": "scope-primary c8-light",
   },
   "as-filters-overflow-trigger-icon": "text-[1.25em] shrink-0",
+  // With `fold` on a phone, where the button has a row of its own.
+  "as-filters-overflow-trigger-text": "sm:hidden min-w-0 flex-1 truncate text-start",
   "as-filters-overflow-chevron": "text-[1em] text-current/65 shrink-0",
 
   // Count of ACTIVE filters hidden inside the popover. Mirrors
@@ -53,6 +55,15 @@ export const asFiltersShortcuts = defineShortcuts({
     "": "contents",
     "[&[data-fold=folded]]:": "hidden",
     "max-sm:[&[data-fold=auto]]:": "hidden",
+    // On a phone one below the other, each as wide as the button above them.
+    "max-sm:[&_:is(.as-filter-field-box,.as-filter-field,.as-residual-filter,.as-filters-overflow-trigger)]:":
+      "w-full max-w-full",
+    // A long name leaves room for the value, also at 320 px with large text.
+    // So does the input until it is used: a press on the name or beside the value goes to it.
+    "max-sm:[&_.as-filter-field-label]:": "max-w-2/5",
+    "max-sm:[&_.as-filter-field-chips]:": "px-$xxs",
+    "max-sm:[&_.as-filter-field:not(:focus-within)_.as-filter-field-search]:": "min-w-0",
+    "max-sm:[&_.as-filters-overflow-trigger]:": "gap-$xs font-400 tracking-normal",
   },
 
   // Vertical stack — the popover is narrow, so the fields go one per row

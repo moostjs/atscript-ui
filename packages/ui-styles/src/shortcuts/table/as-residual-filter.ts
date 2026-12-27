@@ -12,7 +12,7 @@ export const asResidualFilterShortcuts = defineShortcuts({
   "as-residual-filter-label":
     "inline-flex items-center px-$s layer-2 text-current/80 text-callout font-500 border-r-1 whitespace-nowrap flex-shrink-0",
   "as-residual-filter-text":
-    "block self-center px-$s min-w-0 text-callout text-current-hl truncate",
+    "block grow self-center px-$s min-w-0 text-callout text-current-hl truncate",
   "as-residual-filter-remove": {
     "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/70 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.25em] leading-none",
     [whenHover]: "layer-2 text-current-hl",

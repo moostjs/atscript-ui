@@ -215,6 +215,9 @@ function Overflow(
             aria-label={t("UI_TABLE_MORE_FILTERS")}
           >
             <span className="i-as-filter as-filters-overflow-trigger-icon" aria-hidden="true" />
+            {props.fold && (
+              <span className="as-filters-overflow-trigger-text">{t("UI_TABLE_MORE_FILTERS")}</span>
+            )}
             {activeCount > 0 && <span className="as-filters-overflow-badge">{activeCount}</span>}
             <span className="i-as-chevron-down as-filters-overflow-chevron" aria-hidden="true" />
           </button>

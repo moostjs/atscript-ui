@@ -93,6 +93,7 @@ The line is a button, before the inputs and as high as one. Below 640 px the bar
 
 - **The line counts every filter of the user**, also one without an input, such as from a press on a chart. The open bar shows an input for it, for as long as it filters.
 - **The filters stand in the order they were set.** A new one comes last, so the first words of the line stay where they are.
+- **Below 640 px each input of the open bar has a row of its own**, as wide as the line, and so has "More filters" of [`maxVisible`](./own-filters#overflow).
 - **Not in it:** the search text, and the [conditions of your page](/tables/forced-scope).
 - **A text that is typed and not confirmed** is there again when the bar opens.
 - **The inputs then have an element around them**, with `display: contents`. They stand in your row as before, but a rule such as `.filters > *` no longer meets them.

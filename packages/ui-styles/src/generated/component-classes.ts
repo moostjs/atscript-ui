@@ -1612,6 +1612,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-filters-overflow-chevron",
     "as-filters-overflow-trigger",
     "as-filters-overflow-trigger-icon",
+    "as-filters-overflow-trigger-text",
     "as-narrow:col-span-1",
     "as-narrow:col-span-10",
     "as-narrow:col-span-11",
