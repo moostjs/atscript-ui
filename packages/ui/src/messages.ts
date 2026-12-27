@@ -293,6 +293,10 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** In place of the amount: an average over no rows is not zero. */
   UI_CHART_NO_VALUE: "no value",
   UI_CHART_FAILED: "The chart could not be loaded.",
+  /** The menu at the title of a chart, for a screen reader, and its two lists. */
+  UI_CHART_MENU: "Change this chart",
+  UI_CHART_MENU_BY: "By",
+  UI_CHART_MENU_TOTAL: "Shows",
 
   // ── Key figures ───────────────────────────────────────────
   /** The name of all tiles together. */

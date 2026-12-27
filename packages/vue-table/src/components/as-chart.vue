@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import type { ChartPoint, ChartRef, ChartTrend, ChartType } from "@atscript/ui-core/table";
+import type {
+  ChartByChoice,
+  ChartChoice,
+  ChartPoint,
+  ChartRef,
+  ChartTrend,
+  ChartType,
+  TableChartOptions,
+} from "@atscript/ui-core/table";
 import type { GroupingField, GroupingTotal } from "@atscript/ui-table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { computed, useId, useTemplateRef, type Component } from "vue";
 import { useAsChartShown } from "../composables/use-as-chart-shown";
+import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableChart } from "../composables/use-table-chart";
 import { useTableContext } from "../composables/use-table-state";
@@ -12,6 +21,7 @@ import AsChartBars from "./defaults/as-chart-bars.vue";
 import AsChartColumns from "./defaults/as-chart-columns.vue";
 import AsChartLine from "./defaults/as-chart-line.vue";
 import AsChartPie from "./defaults/as-chart-pie.vue";
+import AsChartTitle from "./internal/as-chart-title.vue";
 import AsSearchNote from "./internal/as-search-note.vue";
 
 /**
@@ -22,11 +32,19 @@ import AsSearchNote from "./internal/as-search-note.vue";
 const props = defineProps<{
   /**
    * The field with a point per value; `{ field, period }` for a timestamp, and for a text or a whole
-   * number that is a period, such as the month `2026-11`.
+   * number that is a period, such as the month `2026-11`. Needed without `byChoices`.
    */
-  by: string | GroupingField;
-  /** Default: the first total of the table's `grouping`. */
+  by?: string | GroupingField;
+  /**
+   * The fields the user can choose from: the title is a button with a menu then. The chart starts
+   * with the first one, or with `by`. `type`, `trend`, `sort` and `limit` count for each field they
+   * fit, and a choice can have its own: `{ by: "stars", sort: "group" }`.
+   */
+  byChoices?: readonly ChartByChoice[];
+  /** Default: the first of `totalChoices`, else of the table's `grouping`. */
   total?: string | GroupingTotal;
+  /** The totals the user can choose from, in the same menu. */
+  totalChoices?: readonly (string | GroupingTotal)[];
   /**
    * Default: columns for a period, else bars. What cannot be drawn truly is drawn as one of these: a
    * line needs periods, a donut and a pie values with a sum or a number of rows, none below zero.
@@ -44,8 +62,19 @@ const props = defineProps<{
    * `sort="group"`, and by the period of a text, so many of the last ones.
    */
   limit?: number;
+  /**
+   * Keeps what the user has chosen in the address and in saved views: `$chart.main=country`. One
+   * name for each chart of a table.
+   */
+  name?: string;
   /** In place of the title. */
   label?: string;
+}>();
+const emit = defineEmits<{
+  /** The user has chosen another field, as `byChoices` has it. */
+  "update:by": [by: string | GroupingField];
+  /** The user has chosen another total, as `totalChoices` has it. */
+  "update:total": [total: string | GroupingTotal];
 }>();
 
 const slots = defineSlots<{
@@ -68,14 +97,28 @@ const slots = defineSlots<{
     /** Its `label` needs `trendId`: it describes the chart. */
     trend: ChartTrend | undefined;
     trendId: string | undefined;
+    /** What the user can choose from. */
+    byChoices: ChartChoice[];
+    totalChoices: ChartChoice[];
+    /** Each takes the `key` of a choice. */
+    setBy: (key: string) => void;
+    setTotal: (key: string) => void;
   }) => unknown;
   /** No rows match. */
   empty?: () => unknown;
 }>();
 
 const { controls, state } = useTableContext();
-const chart = useTableChart(() => props);
+const isByHeard = useHasEmitListener("onUpdate:by");
+const isTotalHeard = useHasEmitListener("onUpdate:total");
+const options = computed<TableChartOptions>(() => ({
+  ...props,
+  onByChange: isByHeard.value ? (by) => emit("update:by", by) : undefined,
+  onTotalChange: isTotalHeard.value ? (total) => emit("update:total", total) : undefined,
+}));
+const chart = useTableChart(options);
 const { type, points, pointCount, title, moreText, trend, refs, ref: currentRef, refLabel } = chart;
+const { byChoices, totalChoices, setBy, setTotal } = chart;
 const { loading, outdated, error, isEmpty, hasNothing, searchNote } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
@@ -97,9 +140,9 @@ const drawnType = computed(() => (!state.grouping.value && props.type) || type.v
 const isOwn = () => !!slots.default || !!controls.chart;
 /** Our donut has the value in its hole. */
 const hasValue = computed(() => drawnType.value !== "donut" || isOwn());
-/** Our bars take no more room than they need. */
+/** Our bars take no more room than they need. With other fields to choose the height is always one. */
 const rows = computed(() =>
-  type.value === "bars" && !isOwn() && pointCount.value
+  type.value === "bars" && !isOwn() && !props.byChoices?.length && pointCount.value
     ? { "--as-chart-rows": pointCount.value }
     : undefined,
 );
@@ -136,17 +179,13 @@ const drawing = computed<AsChartDrawingProps>(() => ({
           refs,
           ref: currentRef,
           setRef: chart.setRef,
+          byChoices,
+          totalChoices,
+          setBy,
+          setTotal,
         }"
       >
-        <span :id="id" class="as-chart-title">
-          <span v-if="moreText" class="as-chart-title-noted"
-            >{{ title }}
-            <span class="as-chart-title-note"
-              ><span aria-hidden="true">· </span>{{ moreText }}</span
-            ></span
-          >
-          <template v-else>{{ title }}</template>
-        </span>
+        <AsChartTitle :id="id" :chart="chart" />
         <span v-if="refs.length > 1" class="as-segment" role="group" :aria-label="refLabel">
           <button
             v-for="{ value, text } of refs"

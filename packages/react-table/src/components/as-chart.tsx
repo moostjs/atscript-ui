@@ -20,6 +20,7 @@ import { AsChartBars } from "./defaults/as-chart-bars";
 import { AsChartColumns } from "./defaults/as-chart-columns";
 import { AsChartLine } from "./defaults/as-chart-line";
 import { AsChartPie } from "./defaults/as-chart-pie";
+import { ChartTitle } from "./internal/chart-title";
 import { FailedText } from "./internal/analytical-parts";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
@@ -29,7 +30,16 @@ import type { AsChartDrawingProps } from "./types";
 /** What `renderHead` gets. */
 export interface AsChartHeadState extends Pick<
   UseTableChartReturn,
-  "title" | "moreText" | "trend" | "refs" | "ref" | "setRef"
+  | "title"
+  | "moreText"
+  | "trend"
+  | "refs"
+  | "ref"
+  | "setRef"
+  | "byChoices"
+  | "totalChoices"
+  | "setBy"
+  | "setTotal"
 > {
   /** The point under the pointer or with the focus, else the chosen one if there is only one. */
   shown: ChartPoint | null;
@@ -69,17 +79,20 @@ export interface AsChartProps
  * <AsChart by={{ field: "soldAt", period: "month" }} total="revenue" type="line" trend />
  * <AsChart by="stars" total="reviews" sort="group" />
  * <AsChart by="country" total="revenue" type="donut" />
+ * <AsChart byChoices={["soldAt", "country"]} totalChoices={["revenue", "quantity"]} />
  * ```
  *
  * A user who may not see the field or the total gets no chart. Other attributes (`id`, `className`,
  * `data-…`) go to its `<figure>`. For a chart of your own: `useTableChart`.
  */
 export function AsChart(props: AsChartProps) {
-  const { by, total, sort, type, trend: hasTrend, limit, label, ...others } = props;
+  const { by, total, sort, type, trend: hasTrend, limit, label, ...more } = props;
+  const { byChoices, totalChoices, onByChange, onTotalChange, name, ...others } = more;
   const { children, renderTools, renderHead, renderEmpty, className, ...rest } = others;
-  const chart = useTableChart({ by, total, sort, type, trend: hasTrend, limit, label });
+  const asked = { by, total, sort, type, trend: hasTrend, limit, label, name };
+  const chart = useTableChart({ ...asked, byChoices, totalChoices, onByChange, onTotalChange });
   const { shown, show } = useAsChartShown(chart.points);
-  const { title, moreText, trend, refs, ref, setRef, loading, outdated } = chart;
+  const { trend, loading, outdated } = chart;
   const isKnown = useTableState((state) => !!state.grouping);
   /** Before the table knows its fields the one asked for: the chart is as high as it will be. */
   const drawnType = (!isKnown && type) || chart.type;
@@ -99,10 +112,7 @@ export function AsChart(props: AsChartProps) {
     >
       <figcaption className="as-chart-head">
         {renderHead ? (
-          <Custom
-            render={renderHead}
-            state={{ title, moreText, trend, shown, refs, ref, setRef, id, trendId }}
-          />
+          <Custom render={renderHead} state={{ ...headOf(chart), shown, id, trendId }} />
         ) : (
           <Head
             id={id}
@@ -124,11 +134,19 @@ export function AsChart(props: AsChartProps) {
         // Only a ring of ours needs it: the others are not rendered again for each point.
         shown={isOwn || DRAWINGS[chart.type] === AsChartPie ? shown : null}
         drawing={children}
+        // With other fields to choose the height is always one.
+        isFixed={!!byChoices?.length}
         renderEmpty={renderEmpty}
       />
     </figure>
   );
 }
+
+const headOf = (chart: UseTableChartReturn) => {
+  const { title, moreText, trend, refs, ref, setRef } = chart;
+  const { byChoices, totalChoices, setBy, setTotal } = chart;
+  return { title, moreText, trend, refs, ref, setRef, byChoices, totalChoices, setBy, setTotal };
+};
 
 interface HeadProps extends Pick<AsChartHeadState, "id" | "trendId" | "shown"> {
   chart: UseTableChartReturn;
@@ -137,12 +155,10 @@ interface HeadProps extends Pick<AsChartHeadState, "id" | "trendId" | "shown"> {
 }
 
 const Head = ({ id, trendId, shown, hasValue, renderTools, chart }: HeadProps) => {
-  const { title, moreText, trend, refs, ref, setRef, refLabel } = chart;
+  const { trend, refs, ref, setRef, refLabel } = chart;
   return (
     <>
-      <span className="as-chart-title" id={id}>
-        {moreText ? <TitleWithNote title={title} note={moreText} /> : title}
-      </span>
+      <ChartTitle chart={chart} id={id} />
       {refs.length > 1 && (
         <span className="as-segment" role="group" aria-label={refLabel}>
           {refs.map(({ value, text }) => (
@@ -186,25 +202,16 @@ const Head = ({ id, trendId, shown, hasValue, renderTools, chart }: HeadProps) =
   );
 };
 
-const TitleWithNote = ({ title, note }: { title: string; note: string }) => (
-  <span className="as-chart-title-noted">
-    {`${title} `}
-    <span className="as-chart-title-note">
-      <span aria-hidden="true">· </span>
-      {note}
-    </span>
-  </span>
-);
-
 interface BodyProps extends Omit<AsChartDrawingProps, "type"> {
   drawnType: ChartType;
   drawing: AsChartProps["children"];
+  isFixed: boolean;
   renderEmpty: AsChartProps["renderEmpty"];
 }
 
 /** Memoized: what the head shows changes nothing here. */
 const Body = memo(function Body(props: BodyProps) {
-  const { drawing, renderEmpty, drawnType, ...given } = props;
+  const { drawing, renderEmpty, drawnType, isFixed, ...given } = props;
   const { type, pointCount, loading, outdated, error, isEmpty, refresh } = given.chart;
   const { searchNote, clearSearch } = given.chart;
   const { t } = useAsLocale();
@@ -240,7 +247,7 @@ const Body = memo(function Body(props: BodyProps) {
   const isOwn = !!drawing || !!Own;
   /** Our bars take no more room than they need. */
   const rows =
-    type === "bars" && !isOwn && pointCount
+    type === "bars" && !isOwn && !isFixed && pointCount
       ? ({ "--as-chart-rows": pointCount } as CSSProperties)
       : undefined;
   return (

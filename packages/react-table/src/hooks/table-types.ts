@@ -27,6 +27,7 @@ import type {
   QueryOptions,
   SelectionMode,
   SystemPreset,
+  TableCharts,
   TableGrouping,
   TTableActionInfo,
 } from "@atscript/ui-table";
@@ -136,6 +137,11 @@ export interface AsTableState {
   readonly sorters: SortControl[];
   /** The groups and totals, whole; `null` for a table without them, and before it is loaded. */
   readonly grouping: TableGrouping | null;
+  /**
+   * What the user has chosen in the charts with a `name`; one that is as at its start has no entry.
+   * It is part of the address and of saved views.
+   */
+  readonly charts: TableCharts;
   /** The columns it can be grouped by; none without a `grouping`. */
   readonly dimensions: ColumnDef[];
   /** The columns that can have a total; none without a `grouping`. */
@@ -226,6 +232,7 @@ export interface AsTableModels extends OrUndefined<
       | "filterFields"
       | "sorters"
       | "grouping"
+      | "charts"
       | "columnNames"
       | "columnWidths"
       | "pagination"

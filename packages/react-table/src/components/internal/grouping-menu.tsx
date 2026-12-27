@@ -63,6 +63,8 @@ export function GroupingMenu({ label, button, onOpen, children }: GroupingMenuPr
 
 export interface GroupingMenuItemProps {
   label: string;
+  /** Belongs to the label, in a second colour: the period of a field. */
+  detail?: string | undefined;
   /** Such as `i-as-close`. */
   icon?: string;
   /** One of several to choose from: whether it is the chosen one. */
@@ -86,8 +88,8 @@ export interface GroupingMenuItemProps {
  * that a screen reader says it and why; a press does nothing then.
  */
 export function GroupingMenuItem(props: GroupingMenuItemProps) {
-  const { label, icon, checked, disabled, note, reason, reasonId, describedBy, onSelect, when } =
-    props;
+  const { label, detail, icon, checked, disabled, note, onSelect, when } = props;
+  const { reason, reasonId, describedBy } = props;
   const later = useContext(Later);
   const isRadio = checked !== undefined;
   return (
@@ -113,6 +115,7 @@ export function GroupingMenuItem(props: GroupingMenuItemProps) {
       )}
       <span className="as-column-menu-item-label">
         {label}
+        {detail && <span className="as-column-menu-item-detail">{`\u00a0${detail}`}</span>}
         {reason && (
           <span id={reasonId} className="as-column-menu-item-reason">
             {reason}

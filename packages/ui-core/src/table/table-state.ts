@@ -75,6 +75,7 @@ import {
   type KnownFields,
   type QueryOptions,
   type SelectionMode,
+  type TableCharts,
   type TableGrouping,
   type TableGroupingInput,
   type UnsupportedFilter,
@@ -798,6 +799,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     onFieldsDropped: reportFieldsDropped,
   });
   const { grouping } = groupingModel;
+  const charts = shallowRef<TableCharts>({});
+  const chartNames = shallowRef<ReadonlyMap<string, number>>(new Map());
   units.push(groupingModel);
 
   const { slice: presetSlice, internals: presetInternals } = createPresetState({
@@ -1620,6 +1623,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       return resolved?.grouping ?? { by: [], totals: [] };
     },
     report: groupingModel.report,
+    chartNames,
     goTo(address) {
       followLink(address, { client: client(), resolveHref: state.resolveHref }).catch(
         (error: unknown) => console.error("[atscript-ui] The link of a group failed:", error),
@@ -1938,6 +1942,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     residualFilters,
     sorters,
     grouping,
+    charts,
     dimensions: groupingModel.dimensions,
     measures: groupingModel.measures,
     grouped,

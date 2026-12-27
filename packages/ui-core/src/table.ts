@@ -148,6 +148,12 @@ export {
   type TableChartOptions,
 } from "./table/grouping/chart";
 export {
+  chartMenu,
+  type ChartByChoice,
+  type ChartChoice,
+  type ChartMenuPart,
+} from "./table/grouping/chart-choices";
+export {
   createTableKpis,
   kpiPointAt,
   type Kpi,

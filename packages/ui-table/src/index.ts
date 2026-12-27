@@ -252,6 +252,8 @@ export type {
   GroupStep,
   TableGrouping,
   TableGroupingInput,
+  ChartPick,
+  TableCharts,
 } from "./grouping/types";
 export {
   defaultPeriod,

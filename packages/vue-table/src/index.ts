@@ -163,6 +163,8 @@ export type {
 } from "@atscript/ui-table";
 export type {
   ChartName,
+  ChartByChoice,
+  ChartChoice,
   ChartPoint,
   ChartRef,
   ChartShown,
@@ -228,6 +230,8 @@ export type {
   PeriodCompare,
   TableGrouping,
   TableGroupingInput,
+  ChartPick,
+  TableCharts,
   TotalEntry,
   TotalSortIssue,
 } from "@atscript/ui-table";
