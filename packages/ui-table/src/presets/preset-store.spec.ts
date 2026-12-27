@@ -1,5 +1,6 @@
 import { getUiTexts } from "@atscript/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRESET_ASPECTS } from "./preset-aspects";
 import { PresetStoreClient, type PresetEntry, type PresetStore } from "./preset-store";
 import { PresetsHttpError } from "./presets-client";
 
@@ -42,7 +43,13 @@ describe("PresetStoreClient", () => {
       { id, user: "me", label: "Open", aspects: ["filters", "sorters"] },
     ]);
     expect([userConf, denied]).toEqual([null, false]);
-    expect(capabilities).toEqual({ canPublish: false, presetLimit: Infinity, userId: "me" });
+    // WHY: without `aspects` the choice in a chart was not saved.
+    expect(capabilities).toEqual({
+      canPublish: false,
+      presetLimit: Infinity,
+      userId: "me",
+      aspects: PRESET_ASPECTS,
+    });
     expect((await client.list({ capabilities: false })).capabilities).toBeUndefined();
   });
 

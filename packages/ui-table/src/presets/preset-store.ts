@@ -1,6 +1,6 @@
 import type { UiT } from "@atscript/ui";
 
-import { derivePresetAspects } from "./preset-aspects";
+import { derivePresetAspects, PRESET_ASPECTS } from "./preset-aspects";
 import type {
   AsPresetEntryRow,
   PresetCapabilities,
@@ -52,7 +52,7 @@ export interface PresetStore {
   remove(id: string, scope: PresetScope): Promise<void>;
   /** Calls `changed` when somebody else has written, such as another tab. Returns what ends it. */
   watch?(changed: () => void, scope: PresetScope): () => void;
-  /** Default: no limit, nobody may publish, and the user is `"me"`. */
+  /** Default: no limit, nobody may publish, all parts of a view are kept, and the user is `"me"`. */
   capabilities?: Partial<PresetCapabilities>;
 }
 
@@ -86,7 +86,14 @@ export class PresetStoreClient implements PresetsAccess {
   ) {}
 
   private get capabilities(): PresetCapabilities {
-    return { canPublish: false, presetLimit: Infinity, userId: "me", ...this.store.capabilities };
+    return {
+      canPublish: false,
+      presetLimit: Infinity,
+      userId: "me",
+      // Whole entries go to it, whatever is in them.
+      aspects: PRESET_ASPECTS,
+      ...this.store.capabilities,
+    };
   }
 
   async list(opts: { capabilities?: boolean } = {}): Promise<PresetsListResult> {

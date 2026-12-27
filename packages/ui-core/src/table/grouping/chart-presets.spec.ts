@@ -4,10 +4,12 @@ import {
   type AsPresetEntryRow,
   type PresetSnapshot,
   type PresetSnapshotWire,
+  type PresetStore,
 } from "@atscript/ui-table";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { openSales, saleRows, settle, startSales, type Sales } from "../../__tests__/sales-helpers";
+import { browserPresets } from "../browser-presets";
 import { createLocalDraft } from "../local-draft";
 import { createPresets } from "../presets";
 import { createTableChart, type TableChartOptions } from "./chart";
@@ -89,14 +91,16 @@ interface SetupOptions {
   isSlow?: boolean;
   preset?: object;
   query?: object;
+  /** In place of a server. */
+  store?: PresetStore;
 }
 async function setup(options: SetupOptions = {}) {
-  const { views = {}, isOld, chart: chartOptions = CHART, isSlow, preset, query } = options;
+  const { views = {}, isOld, chart: chartOptions = CHART, isSlow, preset, query, store } = options;
   const server = serverOf(views, isOld);
   if (!isSlow) server.answer();
   const presets = createPresets(
     {
-      url: "/presets",
+      ...(store ? { store } : { url: "/presets" }),
       app: "demo",
       tableKey: "sales",
       clientFactory: () => server.client as never,
@@ -255,6 +259,19 @@ describe("a server of before that", () => {
     expect(written).toEqual([{ sorters: [{ field: "id", direction: "desc" }] }]);
     expect(slice.lastError.value).toBeNull();
   });
+});
+
+// WHY: they were saved without it, as with a server of before that.
+it("views in the browser have it, also after a reload", async () => {
+  localStorage.clear();
+  const { slice, chart } = await setup({ store: browserPresets() });
+  chart.setBy("channel");
+  const id = await slice.saveAs("Channels");
+  const again = await setup({ store: browserPresets() });
+  expect(again.chart.title.value).toBe("Rows by country");
+  again.slice.apply(id);
+  await settle();
+  expect([again.chart.title.value, again.slice.isDirty.value]).toEqual(["Rows by channel", false]);
 });
 
 it("until the server has said what it stores, it counts as one of before", async () => {

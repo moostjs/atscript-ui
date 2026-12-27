@@ -430,7 +430,7 @@ interface PresetStore {
   remove(id: string, scope: PresetScope): Promise<void>;
   /** Calls `changed` when somebody else has written. Returns what ends it. */
   watch?(changed: () => void, scope: PresetScope): () => void;
-  /** Default: no limit, nobody may publish, and the user is "me". */
+  /** Default: no limit, nobody may publish, all parts of a view are kept, and the user is "me". */
   capabilities?: Partial<PresetCapabilities>;
 }
 
