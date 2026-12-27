@@ -20,7 +20,7 @@ export function misfits(page: Page): Promise<string[]> {
 
     const over = [
       ...document.querySelectorAll<HTMLElement>(
-        "[role=dialog], [role=alertdialog], [role=menu], [data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper]",
+        "dialog[open], [role=dialog], [role=alertdialog], [role=menu], [data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper]",
       ),
     ].filter((el) => el.checkVisibility());
     for (const root of over.length > 0 ? over : [document.querySelector("main") ?? document.body]) {

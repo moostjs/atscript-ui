@@ -11,6 +11,7 @@ import {
   misfits,
   MOBILE_VIEWPORT,
   openConfigDialog,
+  pasteText,
   pillByLabel,
   setTextSize,
 } from "../helpers";
@@ -163,6 +164,68 @@ for (const [name, options] of Object.entries(SCREENS)) {
         await page.locator("form button[type=submit]").first().click();
         expect(await misfits(page), path).toEqual([]);
       }
+    });
+
+    test("66.9 the export: its settings, the preview of each sheet, and each format", async ({
+      page,
+    }) => {
+      const dialog = page.getByRole("dialog", { name: "Export" });
+      await gotoTable(page, "orders");
+      await setTextSize(page, 16);
+      await page.locator("[data-testid=table-export] button").click();
+      await expect(dialog.locator("tbody td").first()).toBeVisible();
+      await dialog.locator(".as-export-dialog-more").click();
+      for (const format of ["Excel", "CSV"]) {
+        await dialog.getByRole("radio", { name: format, exact: true }).check();
+        expect(await misfits(page), `orders, ${format}`).toEqual([]);
+      }
+      await gotoSales(page);
+      await setTextSize(page, 16);
+      await page.locator("[data-testid=sales-export] button").click();
+      for (const tab of ["Groups", "Filters"]) {
+        await dialog.getByRole("tab", { name: tab }).click();
+        expect(await misfits(page), `sales, ${tab}`).toEqual([]);
+      }
+      await fits(page, dialog, "sales");
+    });
+
+    test("66.10 the quick view of a record", async ({ page }) => {
+      const view = page.locator("dialog.as-quick-view");
+      for (const path of ["orders", "products"]) {
+        await gotoTable(page, path);
+        await setTextSize(page, 16);
+        await page.locator(".as-cell-ref-btn").first().click();
+        await expect(view.locator("dd").first()).toBeVisible();
+        await expect(view.locator(".as-facts-bar")).toHaveCount(0);
+        await fits(page, view, path);
+      }
+    });
+
+    test("66.11 a filter after a paste: many values, what does not fit, and the message below", async ({
+      page,
+    }) => {
+      await gotoTable(page, "products");
+      await setTextSize(page, 16);
+      const { width } = page.viewportSize()!;
+      const check = async (label: string, text: string, said: string | RegExp) => {
+        const pill = await addFilterPill(page, label);
+        const box = page.locator(".as-filter-field-box").filter({ has: pill });
+        await pasteText(pill.locator("input"), text);
+        await expect(box).toContainText(said);
+        const [outer, inner] = [(await box.boundingBox())!, (await pill.boundingBox())!];
+        expect(outer.x).toBeGreaterThanOrEqual(0);
+        expect(outer.x + outer.width).toBeLessThanOrEqual(width);
+        expect(inner.width).toBeCloseTo(outer.width, 0);
+        expect(await misfits(page), label).toEqual([]);
+        return pill;
+      };
+      const skus = Array.from({ length: 700 }, (_, i) => `SKU-${String(i).padStart(5, "0")}`);
+      const pill = await check("SKU", skus.join("\n"), "Too long for the link.");
+      expect(await isCut(pill.getByRole("button", { name: "700 values", exact: true }))).toBe(
+        false,
+      );
+      await check("Price", "1\n2x\n3\n", "2 values added. 1 does not fit: 2x");
+      await check("Category", "1\n2\n999\n", "1 is not in the list: 999");
     });
   });
 }

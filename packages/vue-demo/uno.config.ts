@@ -43,7 +43,8 @@ const demoShortcuts = defineShortcuts({
     "flex items-center gap-$s px-$s pt-$s pb-$m mb-$s border-b-1 no-underline text-current",
 
   /* ────────── Table pagination (ported from playground) ────────── */
-  "table-pagination": "flex items-center justify-center gap-$m py-$s flex-shrink-0",
+  "table-pagination":
+    "flex flex-wrap items-center justify-center gap-x-$m gap-y-$xs py-$s flex-shrink-0",
   "table-pagination-size": "w-[5.5em]",
   "table-pagination-list": "flex items-center gap-[0.15em]",
   "table-pagination-btn": {
