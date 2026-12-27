@@ -85,18 +85,19 @@ export const tables = {
       },
       { at: button("Apply"), from: "bottom", arrow: true },
     ],
+    phone: { height: 620 },
   },
   "tables-quick-view": {
     page: "orders",
     props: { ...plain, quick: true, columns: ["customerId", "status", "due", "total"], limit: 9 },
-    before: (tab) => tab.locator("tbody").getByText("Northlight Studio").first().click(),
+    before: (tab) => tab.locator("tbody").getByText("Northlight").first().click(),
     focus: true,
     crop: several(css(".as-table-scroll-container"), quickView),
     // There it comes from below.
     phone: { dialog: true, height: 600, crop: (tab) => tab.locator("body") },
     marks: [
       {
-        at: (tab) => tab.locator("tbody").getByText("Northlight Studio").first(),
+        at: (tab) => tab.locator("tbody").getByText("Northlight").first(),
         text: true,
         from: "left",
       },

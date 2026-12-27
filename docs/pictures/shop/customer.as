@@ -4,11 +4,11 @@
 export interface Customer {
     @meta.id
     @meta.label 'No.'
-    @ui.table.width '4.5em'
+    @ui.table.width '5.2em'
     id: number
 
     @meta.label 'Name'
-    @ui.table.width '10em'
+    @ui.table.width '9.2em'
     @ui.dict.label 'text'
     @db.index.fulltext 'customers_search'
     name: string

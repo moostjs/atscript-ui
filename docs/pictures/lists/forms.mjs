@@ -201,9 +201,15 @@ export const forms = {
     dialog: true,
     height: 760,
     steps: [
-      { before: (tab) => customer(tab).click(), focus: true, crop: several(form, popup) },
+      {
+        before: (tab) => customer(tab).click(),
+        focus: true,
+        frame: false,
+        crop: several(form, popup),
+      },
       { before: (tab) => tab.getByText("See all").click(), crop: dialog },
     ],
+    phone: { height: 600 },
   },
   "forms-conflict": {
     page: "form",

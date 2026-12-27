@@ -86,7 +86,7 @@ made again when the look changes:
 ```bash
 pnpm docs:pictures                   # all, after `pnpm build`. Some minutes
 pnpm docs:pictures totals-bar        # one
-pnpm docs:pictures --sheet all.png   # and all of them side by side, to compare them
+pnpm docs:pictures --sheet all.png   # and all of them side by side, on all-1.png, all-2.png …
 pnpm docs:pictures --check           # writes nothing, and says which picture is out of date
 ```
 

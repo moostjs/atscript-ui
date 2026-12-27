@@ -55,9 +55,9 @@ The page shows the form again. Nothing is needed there:
 
 An answer with both options of `requireInput()`.
 
-1. **`errors`** stand at their fields.
-2. **`formMessage`** stands above the button.
-3. **What the user has typed** is still there.
+1. **What the user has typed** is still there.
+2. **`errors`** stand at their fields.
+3. **`formMessage`** stands above the button.
 
 :::
 

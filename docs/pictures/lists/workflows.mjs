@@ -56,9 +56,9 @@ export const workflows = {
     },
     crop: form,
     marks: [
+      { at: input("Street"), from: "left" },
       { at: words("We do not deliver there yet"), text: true, from: "left" },
       { at: words("Please choose another address"), text: true, from: "left" },
-      { at: input("Street"), from: "right" },
     ],
   },
   "workflow-actions": {

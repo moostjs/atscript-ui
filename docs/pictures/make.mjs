@@ -18,7 +18,7 @@ const sizesFile = join(here, "sizes.json");
 
 const { values, positionals: asked } = parseArgs({
   allowPositionals: true,
-  // `sheet`: a page with all pictures side by side, to compare them.
+  // `sheet`: all pictures side by side, to compare them.
   options: { check: { type: "boolean", default: false }, sheet: { type: "string" } },
 });
 const names = Object.keys(pictures);
@@ -220,7 +220,7 @@ async function take(name, form, mode) {
 }
 
 /** The part of the page in `crop`, and where its marks and its texts are. */
-async function shoot(tab, { crop, marks = [] }, window) {
+async function shoot(tab, { crop, marks = [], frame }, window) {
   await sameDates(tab);
   const targets = [crop(tab)].flat();
   const part = union(await Promise.all(targets.map((target) => boxOf(target))));
@@ -262,7 +262,7 @@ async function shoot(tab, { crop, marks = [] }, window) {
   await list.evaluate((all) => {
     for (const each of [document.body, ...all]) each.style.visibility = "";
   });
-  return { png, box, clip, marks: found, ...seen };
+  return { png, box, clip, marks: found, hasFrame: frame !== false, ...seen };
 }
 
 /** Puts the parts of the page on a sheet with a margin, and draws the marks there. */
@@ -273,7 +273,7 @@ async function onSheet(tab, shots, { picture, form, columns, margins, mode }) {
   let y = margins.top;
   for (let row = 0; row < shots.length; row += columns) {
     const inRow = shots.slice(row, row + columns);
-    for (const [column, { png, box, clip, marks, covered, frames }] of inRow.entries()) {
+    for (const [column, { png, box, clip, marks, hasFrame, covered, frames }] of inRow.entries()) {
       // What is narrower stands in the middle.
       const spare = cell - margins.left - margins.right - box.width;
       // Where no number stands at the side, a menu may use the margin.
@@ -289,7 +289,7 @@ async function onSheet(tab, shots, { picture, form, columns, margins, mode }) {
           `src="data:image/png;base64,${png.toString("base64")}" />`,
       );
       // The screen of a phone has no frame of its own.
-      if (picture.dialog && picture.frame !== false && form.key === "phone")
+      if (picture.dialog && hasFrame && form.key === "phone")
         images.push(
           `<i style="left:${to.x}px;top:${to.y}px;width:${box.width}px;height:${box.height}px"></i>`,
         );
@@ -486,23 +486,34 @@ function imageOf(name, key, form, mode) {
   return `<img width="${width}" height="${height}" src="data:image/webp;base64,${data}" />`;
 }
 
-/** All pictures on one page: light and dark, wide and phone. */
+/** All pictures side by side, light and dark, wide and phone, on as many sheets as they need. */
 async function contactSheet(file) {
   const tab = await (
     await browser.newContext({ viewport: { width: 2240, height: 1000 } })
   ).newPage();
-  const rows = names.map(
-    (name) =>
-      `<h2>${name}</h2><div>${MODES.map((mode) =>
-        FORMS.map(({ form, key }) => imageOf(name, key, form, mode)).join(""),
-      ).join("")}</div>`,
-  );
-  await tab.setContent(`<style>
-    body { margin: 32px; font: 16px sans-serif; background: #8a879c }
-    h2 { margin: 32px 0 8px; font-size: 18px }
-    div { display: flex; gap: 24px; align-items: flex-start }
-    img { border-radius: 12px }
-  </style>${rows.join("")}`);
-  await tab.evaluate(() => Promise.all([...document.images].map((each) => each.decode())));
-  await tab.screenshot({ path: file, fullPage: true });
+  const sheets = [];
+  let left = 0;
+  for (const name of names) {
+    const height = Math.max(sizes[name].wide[1], sizes[name].phone[1]) + 60;
+    if (height > left) {
+      sheets.push([]);
+      left = 6000;
+    }
+    left -= height;
+    const images = MODES.flatMap((mode) =>
+      FORMS.map(({ form, key }) => imageOf(name, key, form, mode)),
+    );
+    sheets.at(-1).push(`<h2>${name}</h2><div>${images.join("")}</div>`);
+  }
+  for (const [index, rows] of sheets.entries()) {
+    await tab.setContent(`<style>
+      body { margin: 32px; font: 16px sans-serif; background: #8a879c }
+      h2 { margin: 32px 0 8px; font-size: 18px }
+      div { display: flex; gap: 24px; align-items: flex-start }
+      img { border-radius: 12px }
+    </style>${rows.join("")}`);
+    await tab.evaluate(() => Promise.all([...document.images].map((each) => each.decode())));
+    const path = file.replace(/(\.\w+)$/, `-${index + 1}$1`);
+    await tab.screenshot({ path, fullPage: true });
+  }
 }

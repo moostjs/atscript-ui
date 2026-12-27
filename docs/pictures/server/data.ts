@@ -39,12 +39,12 @@ const contacts = [
 
 export const customers: Row<Customer>[] = [
   ["Harbour Teas", "Kiel"],
-  ["Blue Door Books", "Utrecht"],
+  ["Blue Door", "Utrecht"],
   ["Lindgren & Co", "Malmö"],
   ["Corner Bakery", "Vienna"],
-  ["Oak Street Bikes", "Lyon"],
+  ["Oak Bikes", "Lyon"],
   ["Mill Flowers", "Zurich"],
-  ["Northlight Studio", "Bergen"],
+  ["Northlight", "Bergen"],
   ["Paper & Ink", "Ghent"],
   ["Riverside Café", "Basel"],
   ["Copper Kettle", "Berlin"],

@@ -77,6 +77,7 @@ export const styling = {
       { at: (tab) => dialog(tab).locator("select"), from: "left" },
       { at: button("Postpone"), from: "bottom" },
     ],
+    phone: { height: 440 },
   },
   "style-parts": {
     page: "parts",
