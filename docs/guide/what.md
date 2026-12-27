@@ -84,7 +84,18 @@ export function Orders({ save }: { save: (order: Order) => void }) {
 
 :::
 
-The form shows an amount in euros, a select with three values and a date input, and accepts only an order that follows the rules of the type. The table shows the same fields as columns, with sorting and filters that fit each of them.
+::: picture
+![At the left a form with Total, Status, Due and a button. At the right a table with the same three fields as columns.](/pictures/what.webp)
+
+What this gives, with orders on the server.
+
+1. **An amount in euros**, from `@db.amount.currency`.
+2. **A select** with the three values of the type.
+3. **The same field as a column.** Its menu sorts and filters, with what fits this type.
+
+:::
+
+The form accepts only an order that follows the rules of the type.
 
 To try it, follow the [Quick Start](./quick-start).
 

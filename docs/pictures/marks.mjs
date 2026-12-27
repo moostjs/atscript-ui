@@ -35,7 +35,7 @@ export function marginsOf(marks, form) {
 export function layOut({ marks, box, covered, frames, form }) {
   const { r, gap } = SIZES[form];
   const placed = marks.map((mark, index) => {
-    const { from, distance, inside, area, bracket, arrow, shift = 0 } = mark;
+    const { from, distance, inside, area, bracket, arrow, shift = 0, away = AWAY } = mark;
     const isAcross = from === "left" || from === "right";
     const sign = from === "left" || from === "top" ? -1 : 1;
     const rect = area ? grown(mark.rect, AROUND) : mark.rect;
@@ -43,7 +43,7 @@ export function layOut({ marks, box, covered, frames, form }) {
       ? ["x", "width", rect.y + rect.height / 2]
       : ["y", "height", rect.x + rect.width / 2];
     const edge = (of) => of[start] + (sign < 0 ? 0 : of[size]);
-    const end = edge(rect) + sign * (area ? 0 : bracket ? AWAY + 5 : AWAY);
+    const end = edge(rect) + sign * (area ? 0 : bracket ? away + 5 : away);
     const center = inside
       ? edge(inside) - sign * (gap + r)
       : distance === undefined
@@ -196,7 +196,7 @@ export function readPage(targets) {
     const { x, y, width, height } = each.getBoundingClientRect();
     if (width <= 1 || !isSeen(x + width / 2, y + height / 2, each)) continue;
     if (parseFloat(getComputedStyle(each).borderTopWidth) > 0) frames.push({ x, y, width, height });
-    if (each.value && each.matches("input:not([type=checkbox], [type=radio]), textarea"))
+    if (each.value && !each.matches("button, [type=checkbox], [type=radio]"))
       covered.push({
         what: `"${each.value}"`,
         rect: { x: x + 8, y: y + 8, width: 7 * each.value.length, height: 14 },

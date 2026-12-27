@@ -10,6 +10,7 @@ import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 import { layOut, marginsOf, readPage, SHADOW, svgOf } from "./marks.mjs";
 import { pictures } from "./pictures.mjs";
+import { writeTypes } from "./write-types.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const out = join(here, "../public/pictures");
@@ -38,6 +39,7 @@ const TOLERANCE = 100;
 
 process.env.TZ = "UTC";
 process.env.LOG_LEVEL ??= "error";
+writeTypes();
 const server = await createServer({
   configFile: join(here, "vite.config.ts"),
   logLevel: "error",
@@ -55,8 +57,9 @@ const failed = [];
 let bytes = 0;
 try {
   // Vite finds the styles of a page as it opens: the second time they are all there.
-  for (const page of new Set(Object.values(pictures).map((picture) => picture.page)))
-    await warmUp({ page });
+  const all = Object.values(pictures);
+  for (const page of new Set(all.map((picture) => picture.page)))
+    await warmUp(all.find((picture) => picture.page === page));
   const encoder = await (await browser.newContext()).newPage();
   for (const name of asked.length ? asked : names) {
     const size = {};
@@ -130,27 +133,31 @@ async function open({ page, props = {} }, window, { width, room }, mode) {
   tab.on("response", (response) => {
     if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
   });
-  tab.setDefaultTimeout(10_000);
+  tab.setDefaultTimeout(20_000);
+  tab.setDefaultNavigationTimeout(90_000);
   await tab.clock.setFixedTime(new Date(`${TODAY}T10:00:00Z`));
-  await tab.goto(
-    `${origin}?page=${page}&props=${encodeURIComponent(JSON.stringify(props))}${mode && "&dark"}`,
-  );
-  await tab.addStyleTag({
-    content: `:root { --picture-width: ${width + 2 * room}px; --picture-room: ${room}px }`,
+  const query = new URLSearchParams({
+    page,
+    props: JSON.stringify(props),
+    width: width + 2 * room,
+    room,
+    ...(mode && { dark: "" }),
   });
+  await tab.goto(`${origin}?${query}`);
   await settled(tab);
   return { tab, failures, close: () => context.close() };
 }
 
-async function warmUp(page) {
-  const { tab, close } = await open(page, { width: 1000, height: 1000 }, FORMS[0], "");
+async function warmUp(picture) {
+  const { tab, close } = await open(picture, { width: 1000, height: 1000 }, FORMS[0], "");
   await tab.waitForTimeout(1500);
   await close();
 }
 
 /** Nothing loads any more, the fonts are there, and what was drawn stays as it is. */
 async function settled(tab) {
-  await tab.waitForLoadState("networkidle");
+  // The first page after a change of the shop is built anew.
+  await tab.waitForLoadState("networkidle", { timeout: 90_000 });
   await tab.waitForFunction(() => !document.querySelector("[aria-busy=true]"));
   await tab.evaluate(async () => {
     await document.fonts.ready;
@@ -175,14 +182,21 @@ async function take(name, form, mode) {
   const width = Math.floor(form.width / columns) - margins.left - margins.right;
   // The components take their form for a desktop or for a phone by the width of the window.
   const least = isPhone && !picture.desktop ? 0 : 640;
-  const window = {
-    width: Math.max(picture.dialog ? width : width + 2 * form.room, least),
-    height: picture.height ?? form.height,
-  };
-  const { tab, failures, close } = await open(picture, window, { width, room: form.room }, mode);
+  const pages = [];
   try {
     const shots = [];
     for (const step of steps) {
+      // A step with a page or props of its own begins anew.
+      if (!pages.length || step.page || step.props) {
+        const content = { ...picture, ...step };
+        const window = {
+          width: Math.max(content.dialog ? width : width + 2 * form.room, least),
+          height: content.height ?? form.height,
+        };
+        const place = { width, room: form.room };
+        pages.push({ ...(await open(content, window, place, mode)), window });
+      }
+      const { tab, window } = pages.at(-1);
       await step.before?.(tab, { isPhone });
       // The table waits half a second for the next change of a filter.
       if (step.before) await tab.waitForTimeout(600);
@@ -191,15 +205,17 @@ async function take(name, form, mode) {
       if (!step.focus) await tab.evaluate(() => document.activeElement?.blur());
       shots.push(await shoot(tab, step, window));
     }
+    const failures = pages.flatMap((page) => page.failures);
     if (failures.length) throw new Error(failures.join("; "));
-    return await onSheet(tab, shots, { picture, form, columns, margins, mode });
+    return await onSheet(pages.at(-1).tab, shots, { picture, form, columns, margins, mode });
   } catch (error) {
     const path = join(tmpdir(), `${name}${form.form}${mode}.png`);
-    await tab.screenshot({ path });
-    const all = [error.message, ...failures].join("\n");
+    const last = pages.at(-1);
+    await last?.tab.screenshot({ path });
+    const all = [error.message, ...(last?.failures ?? [])].join("\n");
     throw new Error(`${all}\nWhat the page showed: ${path}`, { cause: error });
   } finally {
-    await close();
+    for (const { close } of pages) await close();
   }
 }
 
@@ -273,7 +289,7 @@ async function onSheet(tab, shots, { picture, form, columns, margins, mode }) {
           `src="data:image/png;base64,${png.toString("base64")}" />`,
       );
       // The screen of a phone has no frame of its own.
-      if (picture.dialog && form.key === "phone")
+      if (picture.dialog && picture.frame !== false && form.key === "phone")
         images.push(
           `<i style="left:${to.x}px;top:${to.y}px;width:${box.width}px;height:${box.height}px"></i>`,
         );
@@ -302,7 +318,7 @@ async function onSheet(tab, shots, { picture, form, columns, margins, mode }) {
       }
     }
     y += Math.max(...inRow.map(({ box }) => box.height)) + margins.bottom;
-    if (row + columns < shots.length) y += margins.top / 2;
+    if (row + columns < shots.length) y += margins.top;
   }
   const size = { width: form.width, height: Math.ceil(y) };
   await tab.setViewportSize(size);
@@ -345,8 +361,11 @@ async function sameDates(tab) {
 /** Runs in the browser, on the inner element of a date input. */
 function writeDate() {
   const wrapper = this;
-  const [year, month, day, hours, minutes] = wrapper.getRootNode().host.value.split(/[-T:]/);
-  if (!year) return;
+  const input = wrapper.getRootNode().host;
+  const isEmpty = !input.value;
+  const text = isEmpty ? "yyyy-mm-ddT--:--" : input.value;
+  const [year, month, day] = text.split(/[-T]/);
+  const [hours, minutes] = input.type === "date" ? [] : text.split("T")[1].split(":");
   const part = (name, text) => {
     const field = [...wrapper.children].find(
       (each) => each.getAttribute("pseudo") === `-webkit-datetime-edit-${name}-field`,
@@ -356,8 +375,8 @@ function writeDate() {
   };
   const parts = [part("month", month), "/", part("day", day), "/", part("year", year)];
   if (hours) {
-    const hour = String(hours % 12 || 12).padStart(2, "0");
-    const half = hours < 12 ? "AM" : "PM";
+    const hour = isEmpty ? hours : String(hours % 12 || 12).padStart(2, "0");
+    const half = isEmpty ? "--" : hours < 12 ? "AM" : "PM";
     parts.push(",\u00a0", part("hour", hour), ":", part("minute", minutes), `\u00a0${half}`);
   }
   wrapper.replaceChildren(...parts);

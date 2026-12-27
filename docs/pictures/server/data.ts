@@ -24,18 +24,38 @@ function numbers(seed: number) {
 const day = (back: number) =>
   new Date(Date.parse(TODAY) - back * 86_400_000).toISOString().slice(0, 10);
 
+const contacts = [
+  "Mila Verhoeven",
+  "Jonas Aker",
+  "Ines Morel",
+  "Theo Brandt",
+  "Nora Lindqvist",
+  "Emil Kaya",
+  "Ada Solheim",
+  "Luca Ferrand",
+  "Sofie Maes",
+  "Pavel Novy",
+];
+
 export const customers: Row<Customer>[] = [
-  ["Harbour Teas", "Hamburg"],
+  ["Harbour Teas", "Kiel"],
   ["Blue Door Books", "Utrecht"],
-  ["Lindgren & Daughters", "Malmö"],
+  ["Lindgren & Co", "Malmö"],
   ["Corner Bakery", "Vienna"],
   ["Oak Street Bikes", "Lyon"],
-  ["Mill Lane Flowers", "Zurich"],
+  ["Mill Flowers", "Zurich"],
   ["Northlight Studio", "Bergen"],
   ["Paper & Ink", "Ghent"],
   ["Riverside Café", "Basel"],
   ["Copper Kettle", "Berlin"],
-].map(([name, city], index) => ({ id: 101 + index, name: name!, city: city! }));
+].map(([name, city], index) => ({
+  id: 101 + index,
+  name: name!,
+  city: city!,
+  contact: contacts[index]!,
+  since: `20${19 + (index % 5)}-0${1 + (index % 9)}-1${index % 10}`,
+  openAmount: (((index + 3) % 10) * 173.45).toFixed(2),
+}));
 
 export const orders: Row<Order>[] = (() => {
   const next = numbers(7);
@@ -81,3 +101,18 @@ export const sales: Row<Sale>[] = (() => {
   }
   return all;
 })();
+
+/** A view that the user has saved. */
+export const savedView = {
+  id: "due-this-week",
+  type: "preset" as const,
+  app: "shop",
+  tableKey: "orders",
+  user: "mila",
+  label: "Due this week",
+  aspects: ["sorters" as const],
+  data: {
+    label: "Due this week",
+    content: { sorters: [{ field: "due", direction: "asc" as const }] },
+  },
+};

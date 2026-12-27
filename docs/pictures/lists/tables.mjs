@@ -1,7 +1,23 @@
-import { button, css, dialog, first } from "./helpers.mjs";
+import { button, css, dialog, first, main, several, words } from "./helpers.mjs";
 
 const label = (name) => (tab) =>
   tab.locator(".as-export-dialog-label").getByText(name, { exact: true });
+
+const popup = css("[data-reka-popper-content-wrapper]");
+const entry = (name) => (tab) => tab.locator(".as-preset-picker-action").filter({ hasText: name });
+const quickView = css(".as-quick-view");
+const rowMenu = (index) => (tab) => tab.locator("tbody tr").nth(index).locator("button").last();
+const content = several(
+  css(".shop-actions"),
+  css(".as-selection-banner"),
+  css(".as-table-scroll-container"),
+);
+const plain = {
+  fields: [],
+  filters: {},
+  tools: "none",
+  sorters: [{ field: "due", direction: "desc" }],
+};
 
 export const tables = {
   "export-dialog": {
@@ -18,5 +34,206 @@ export const tables = {
       { at: first(".as-export-dialog-file"), from: "left", shift: 40 },
     ],
     phone: { height: 700 },
+  },
+  "tables-calendar": {
+    page: "orders",
+    props: {
+      fields: ["due"],
+      filters: {
+        due: [
+          { type: "bw", value: ["today-6", "today"] },
+          { type: "gte", value: ["2026-08-28"] },
+        ],
+      },
+    },
+    height: 600,
+    before: (tab) => first(".as-filter-field-f4")(tab).click(),
+    crop: dialog,
+    dialog: true,
+    marks: [
+      { at: (tab) => dialog(tab).locator("select").first(), from: "left" },
+      { at: words("Quick:"), text: true, from: "left" },
+    ],
+  },
+  "tables-picker": {
+    page: "orders",
+    props: {
+      fields: ["customerId"],
+      filters: {
+        customerId: [{ type: "eq", value: [104] }],
+      },
+    },
+    before: (tab) => first(".as-filter-field-search")(tab).click(),
+    focus: true,
+    crop: several(css(".shop-filters"), popup),
+    phone: { dialog: true, frame: false },
+  },
+  "tables-settings": {
+    page: "orders",
+    props: { tools: "settings", columns: ["id", "customerId", "due", "total"] },
+    height: 720,
+    before: (tab) => button("Settings")(tab).click(),
+    crop: dialog,
+    dialog: true,
+    marks: [
+      { at: (tab) => tab.getByRole("tab", { name: /^Columns/ }), from: "left" },
+      { at: first(".as-orderable-list-grip"), from: "left" },
+      {
+        at: (tab) => dialog(tab).locator(".as-orderable-list-checkbox").last(),
+        from: "left",
+        arrow: true,
+      },
+      { at: button("Apply"), from: "bottom", arrow: true },
+    ],
+  },
+  "tables-quick-view": {
+    page: "orders",
+    props: { ...plain, quick: true, columns: ["customerId", "status", "due", "total"], limit: 9 },
+    before: (tab) => tab.locator("tbody").getByText("Northlight Studio").first().click(),
+    focus: true,
+    crop: several(css(".as-table-scroll-container"), quickView),
+    // There it comes from below.
+    phone: { dialog: true, height: 600, crop: (tab) => tab.locator("body") },
+    marks: [
+      {
+        at: (tab) => tab.locator("tbody").getByText("Northlight Studio").first(),
+        text: true,
+        from: "left",
+      },
+      { at: css(".as-quick-view-title"), text: true, from: "left" },
+      { at: css(".as-quick-view-body"), text: true, from: "left", bracket: true },
+      { at: css(".as-quick-view-link"), text: true, from: "left" },
+    ],
+  },
+  "tables-actions": {
+    page: "orders",
+    props: {
+      ...plain,
+      columns: ["customerId", "status", "total"],
+      actions: true,
+      selected: [1131, 1129],
+      limit: 7,
+    },
+    before: (tab) => rowMenu(2)(tab).click(),
+    focus: true,
+    crop: several(main, popup),
+    marks: [
+      { at: css(".shop-actions button"), from: "left" },
+      { at: rowMenu(2), from: "right", arrow: true },
+      { at: popup, from: "right" },
+    ],
+    phone: {
+      props: {
+        ...plain,
+        columns: ["customerId"],
+        actions: true,
+        selected: [1131, 1129],
+        limit: 7,
+      },
+    },
+  },
+  "tables-reason": {
+    page: "orders",
+    props: {
+      ...plain,
+      columns: ["customerId", "status", "total"],
+      actions: true,
+      limit: 5,
+      filters: { status: [{ type: "eq", value: ["shipped"] }] },
+    },
+    before: (tab) => rowMenu(1)(tab).click(),
+    focus: true,
+    crop: several(css(".as-table-scroll-container"), popup),
+    phone: {
+      props: {
+        ...plain,
+        columns: ["customerId", "status"],
+        actions: true,
+        limit: 5,
+        filters: { status: [{ type: "eq", value: ["shipped"] }] },
+      },
+    },
+  },
+  "tables-all-matching": {
+    page: "orders",
+    props: {
+      ...plain,
+      columns: ["customerId", "status", "total"],
+      actions: true,
+      matching: true,
+      selected: [],
+      limit: 4,
+    },
+    steps: [
+      { before: (tab) => tab.locator("thead").getByRole("checkbox").click(), crop: content },
+      { before: (tab) => tab.getByText("Select all 132 matching").click(), crop: content },
+    ],
+    phone: {
+      props: {
+        ...plain,
+        columns: ["customerId"],
+        actions: true,
+        matching: true,
+        selected: [],
+        limit: 4,
+      },
+    },
+  },
+  "tables-views": {
+    page: "orders",
+    props: { ...plain, fields: ["status"], views: true, limit: 8 },
+    before: async (tab) => {
+      await tab.locator("thead").getByText("Total").click();
+      await tab.getByText("Descending").click();
+      await css(".as-preset-picker-trigger")(tab).click();
+    },
+    focus: true,
+    crop: several(css(".as-preset-picker-trigger"), popup),
+    marks: [
+      { at: css(".as-preset-picker-trigger"), from: "right", arrow: true },
+      {
+        at: (tab) => tab.locator(".as-preset-picker-section").first(),
+        from: "right",
+        bracket: true,
+      },
+      {
+        at: (tab) => tab.locator(".as-preset-picker-section").nth(1),
+        from: "right",
+        bracket: true,
+      },
+      { at: several(entry("Save as…"), entry("Reset changes")), from: "right", bracket: true },
+      { at: entry("Manage presets…"), from: "right" },
+    ],
+  },
+  "tables-status": {
+    page: "orders",
+    props: {
+      ...plain,
+      status: true,
+      limit: 8,
+      filters: {
+        status: [
+          { type: "eq", value: ["open"] },
+          { type: "eq", value: ["paid"] },
+        ],
+      },
+      sorters: [{ field: "due", direction: "asc" }],
+    },
+    crop: css(".as-table-scroll-container"),
+    phone: {
+      props: {
+        ...plain,
+        status: true,
+        limit: 8,
+        filters: {
+          status: [
+            { type: "eq", value: ["open"] },
+            { type: "eq", value: ["paid"] },
+          ],
+        },
+        sorters: [{ field: "due", direction: "asc" }],
+        columns: ["status", "due"],
+      },
+    },
   },
 };

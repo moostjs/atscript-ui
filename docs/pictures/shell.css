@@ -16,6 +16,7 @@
 }
 
 body {
+  min-height: 100vh;
   margin: 0;
   font-family: "Inter", sans-serif;
   font-size: 14px;
@@ -26,6 +27,7 @@ body {
 /* As wide as a picture. The window is wider, so that the components take their form for a desktop. */
 #app {
   width: var(--picture-width, 688px);
+  max-width: 100vw;
   margin: 0 auto;
   padding: 20px var(--picture-room, 20px);
 }
@@ -49,7 +51,7 @@ body {
 }
 .shop-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 8px;
 }
 
@@ -57,6 +59,90 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 16px;
+}
+
+.shop-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, currentcolor 18%, transparent);
+  border-radius: 4px;
+}
+.shop-btn:disabled {
+  opacity: 0.45;
+}
+.shop-actions:not(:has(*)) {
+  display: none;
+}
+.shop-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shop-notice {
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+}
+.shop-extra {
+  opacity: 0.65;
+}
+.shop-list {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+}
+/* A place that is free for the reader's own markup. */
+.shop-place {
+  padding: 8px 12px;
+  border: 1px dashed currentcolor;
+  border-radius: 4px;
+  color: #471aec;
+}
+.dark .shop-place {
+  color: #ae99fc;
+}
+.shop-parts {
+  display: grid;
+  gap: 20px;
+}
+.shop-parts > .as-page-header {
+  padding: 0;
+}
+.shop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* The three changes of "Change the Style of a Part", and nothing else. */
+.shop-restyled .as-form-title {
+  font-weight: 400;
+}
+.shop-restyled .as-field-label {
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+.shop-restyled .as-default-field .as-field-label::after {
+  content: none !important;
+}
+/* The rule of "Touch Screens". */
+.shop-touch {
+  --v-fingertip: 44px;
+  --v-fingertip-half: 22px;
+  --v-fingertip-xs: 44px;
+  --v-fingertip-s: 44px;
+  --v-fingertip-m: 44px;
+}
+.shop-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+@media (min-width: 640px) {
+  .shop-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
 }
 
 /* Nothing that moves or blinks. */
@@ -68,4 +154,9 @@ body {
   animation-delay: 0s !important;
   transition-duration: 0s !important;
   transition-delay: 0s !important;
+}
+/* A button that fills up stands still, at two fifths of its time. */
+.as-wf-finish-skip-fill {
+  animation: none !important;
+  width: 40% !important;
 }

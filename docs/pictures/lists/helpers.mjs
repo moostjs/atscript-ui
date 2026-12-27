@@ -13,3 +13,12 @@ export const several =
   (...finders) =>
   (tab) =>
     finders.map((find) => find(tab));
+/** An input by its whole label. */
+export const input = (name) => (tab) => tab.getByLabel(name, { exact: true });
+/** The header of a section. */
+export const section = (name) => (tab) =>
+  tab
+    .locator("details")
+    .filter({ has: tab.getByRole("heading", { name }) })
+    .locator("> summary")
+    .first();

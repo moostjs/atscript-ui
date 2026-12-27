@@ -88,12 +88,18 @@ function Settings() {
 
 `TablePages` is a component of yours with the buttons "Back" and "Next". The table has none of its own: copy the one from [Pages](./pagination#build-your-own-pagination). Without it, only the first 25 rows can be reached.
 
-A user can now:
+::: picture
+![The page: the title Orders with the button Settings, two filters, a table with six orders, and below it Back, Page 1 of 22, and Next.](/pictures/tables-first.webp)
 
-- open the menu in the head of a column to sort by it, filter it, or hide it,
-- drag a head to move the column, and its edge to change the width,
-- type into the filter bar, or open the dialog behind each field for more conditions,
-- open the settings, bring a hidden column back, choose other filters, and sort by several columns.
+What a user can do on this page.
+
+1. **Filter:** [type](./filtering#what-a-user-can-type) into the bar.
+2. **Set more conditions** in the [dialog](./filtering#dialog) of a field.
+3. **Open the [settings](./config-dialog#the-settings):** show and hide columns, choose other filters, sort by several columns.
+4. **Click on the head of a column** to sort by it, filter it or hide it. Dragging the head moves the column, dragging its edge changes the width.
+5. **Turn the pages** with your buttons.
+
+:::
 
 ## The parts
 

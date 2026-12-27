@@ -84,7 +84,7 @@ what happens next. Pages about code need none. One script makes them all, so tha
 made again when the look changes:
 
 ```bash
-pnpm docs:pictures                   # all, after `pnpm build`. About a minute
+pnpm docs:pictures                   # all, after `pnpm build`. Some minutes
 pnpm docs:pictures totals-bar        # one
 pnpm docs:pictures --sheet all.png   # and all of them side by side, to compare them
 pnpm docs:pictures --check           # writes nothing, and says which picture is out of date
@@ -115,7 +115,10 @@ The site takes the picture for light or dark, and on a phone the narrow one, by 
 picture: the page, what the user has done, the part to show, and the marks. All words for that are explained in
 `pictures.mjs`.
 
-- **One shop.** Take its types (`shop/`), its rows (`server/data.ts`) and its pages (`pages/`, all in
+- **The type of the page.** A form is made of the type that stands on the page: `type: "forms/arrays#Order"` is the
+  `Order` of `forms/arrays.md`, and a change of the example changes the picture. `write-types.mjs` copies it to
+  `from-docs/`, which is not in git.
+- **One shop** for all else. Take its types (`shop/`), its rows (`server/data.ts`) and its pages (`pages/`, all in
   `ShopPage.vue`), so that the same names and numbers come back on every page. No real people or companies.
 - **The default look.** `shell.css` styles the page around the components, never a component. What looks bad in
   one is to be corrected in its package.
@@ -130,6 +133,28 @@ picture: the page, what the user has done, the part to show, and the marks. All 
 - Only what is released.
 
 To look at a page of the shop, start `node docs/pictures/serve.mjs` and open the address that it prints.
+
+### A diagram
+
+For who does what in which order, write a block of the language `sequence` in place of the image. The site draws it
+as SVG with real text (`.vitepress/sequence.ts`), and `llms.txt` has the block as it is:
+
+````md
+::: picture
+
+```sequence
+User | Form | Server
+Form: 1. copies its data
+Form -> Server: the changes
+~ hours or days
+```
+
+1. **The copy** is what this request sends.
+
+:::
+````
+
+The first line names the lanes. Below it stand notes in a lane, arrows between two, and pauses.
 
 A second run gives the same files: the day, the language and the data are fixed, and date inputs are written as in the
 United States. Only the numbers in tables have the font of the system, so make the pictures on a Mac.
