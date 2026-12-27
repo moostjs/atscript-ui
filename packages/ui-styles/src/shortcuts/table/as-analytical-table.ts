@@ -1,4 +1,4 @@
-import { defineShortcuts, whenHover } from "vunor/theme";
+import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
 import { focusRing, holdable } from "./_shared";
 
@@ -63,7 +63,10 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     "min-w-[4em] max-w-[24em] max-sm:max-w-[9.5em] whitespace-normal break-words",
   "as-analytical-table-group-empty": "italic text-current/70",
   // The name of a group that leads to another page.
-  "as-analytical-table-group-link": { "": "text-current-hl", "[a:hover_&]:": "underline" },
+  "as-analytical-table-group-link": {
+    "": "text-current-hl",
+    [`${whenCanHover}[a:hover_&]:`]: "underline",
+  },
   // As high as a line, so it stands beside the first line of a long name.
   "as-analytical-table-toggle":
     "inline-flex shrink-0 items-center justify-center w-[1.25em] h-[1lh] text-current/65",
@@ -119,7 +122,7 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
   "as-group-row-name": {
     "[:is(a,button)&]:":
       "scope-primary justify-self-start m-0 p-0 border-0 bg-transparent [font:inherit] font-500 text-left text-current-hl decoration-none cursor-pointer outline-none",
-    "[:is(a,button)&]:hover:": "underline",
+    [`${whenCanHover}[:is(a,button)&]:hover:`]: "underline",
     [`${whenCoarse}[:is(a,button)&]:`]: "py-$xs",
   },
 
