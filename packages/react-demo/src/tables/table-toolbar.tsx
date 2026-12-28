@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { formatLocaleOf } from "@atscript/ui";
+import { useAsLocale } from "@atscript/react-form/locale";
 import {
   AsExportButton,
   AsFilterField,
@@ -131,6 +133,8 @@ function Counts() {
   const selected = useTableState((state) => state.selectedCount);
   const loaded = useTableState((state) => state.loadedCount);
   const total = useTableState((state) => state.totalCount);
+  const { locale } = useAsLocale();
+  const numbers = new Intl.NumberFormat(formatLocaleOf(locale));
   return (
     <>
       {selected > 0 && (
@@ -143,9 +147,9 @@ function Counts() {
         </span>
       )}
       <span className="as-page-pill">
-        <strong className="as-page-pill-strong">{loaded}</strong>
+        <strong className="as-page-pill-strong">{numbers.format(loaded)}</strong>
         {" of "}
-        <strong className="as-page-pill-strong">{total}</strong>
+        <strong className="as-page-pill-strong">{numbers.format(total)}</strong>
       </span>
     </>
   );

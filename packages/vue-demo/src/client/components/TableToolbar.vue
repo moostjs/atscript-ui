@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import type { TableDef } from "@atscript/ui";
+import { computed, ref, watch } from "vue";
+import { formatLocaleOf, type TableDef } from "@atscript/ui";
+import { useAsLocale } from "@atscript/vue-form/locale";
 import {
   useTableContext,
   useTableNavBridge,
@@ -29,6 +30,8 @@ const props = defineProps<{
 defineEmits<{ (e: "toggle-select-mode"): void }>();
 
 const { state } = useTableContext();
+const { locale } = useAsLocale();
+const numbers = computed(() => new Intl.NumberFormat(formatLocaleOf(locale.value)));
 // Bridge needs the renderer's selection mode so Enter dispatches with the
 // right semantics (main-action vs toggle-select fallback). Reactive getter
 // re-reads on every dispatch.
@@ -175,9 +178,9 @@ watch(
         </button>
       </span>
       <span class="as-page-pill">
-        <strong class="as-page-pill-strong">{{ state.loadedCount.value }}</strong>
+        <strong class="as-page-pill-strong">{{ numbers.format(state.loadedCount.value) }}</strong>
         of
-        <strong class="as-page-pill-strong">{{ state.totalCount.value }}</strong>
+        <strong class="as-page-pill-strong">{{ numbers.format(state.totalCount.value) }}</strong>
       </span>
     </div>
 

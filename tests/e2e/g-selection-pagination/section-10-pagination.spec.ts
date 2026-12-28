@@ -25,7 +25,7 @@
 // `virtual-row-height="36"`, so `<AsTableVirtualizer>` only renders the
 // viewport-visible slice (~24 rows at the default 720 px viewport for a
 // 25-row page). We assert against the `<span class="as-page-pill">`
-// summary text ("25 of 2000") which reflects loaded vs total — the wire
+// summary text ("25 of 2,000") which reflects loaded vs total — the wire
 // shape is the load-bearing assertion anyway.
 //
 // Selection-trim-on-page-nav (10.1 step 3): we select 2 rows on page 1,
@@ -89,7 +89,7 @@ test.describe("Section 10 — Pagination", () => {
     // pages). Sanity: the active button reads `1`.
     await expect(page.locator(".table-pagination")).toHaveCount(1);
     await expect(page.locator(".table-pagination-btn-active")).toHaveText("1");
-    await expect(page.locator(".as-page-pill")).toContainText("25 of 2000");
+    await expect(page.locator(".as-page-pill")).toContainText("25 of 2,000");
 
     // Capture the page-1 ids visible in the (virtualized) viewport so
     // we can verify page 2 is disjoint. Read-once without pinning a
@@ -186,7 +186,7 @@ test.describe("Section 10 — Pagination", () => {
 
     // Default size 25 — framework default (`DEFAULT_ITEMS_PER_PAGE`).
     // Pagination summary reflects "loaded of total".
-    await expect(page.locator(".as-page-pill")).toContainText("25 of 2000");
+    await expect(page.locator(".as-page-pill")).toContainText("25 of 2,000");
 
     // Drain the URL-bridge echo before measuring the size change — same
     // post-`gotoTable` settle pattern as 10.1b above.
@@ -204,10 +204,10 @@ test.describe("Section 10 — Pagination", () => {
 
     expectPageWire(captured.url, 1, 100);
 
-    // Pagination summary updates to "100 of 2000". Tbody is virtualized
+    // Pagination summary updates to "100 of 2,000". Tbody is virtualized
     // (only viewport-visible rows render), so we don't pin tr count
     // here — the wire size is the load-bearing assertion.
-    await expect(page.locator(".as-page-pill")).toContainText("100 of 2000");
+    await expect(page.locator(".as-page-pill")).toContainText("100 of 2,000");
     await expect(page.locator(".table-pagination-btn-active")).toHaveText("1");
   });
 
