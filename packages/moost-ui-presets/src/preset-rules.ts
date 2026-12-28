@@ -401,15 +401,15 @@ async function processUpdateRow(ctx: WriteCtx, row: PresetRowLike): Promise<Pres
   next.userLabel = userLabel;
   // `aspects` only changes when `data.content` changes — togglePublic /
   // renamePreset never touch content, so leave the column untouched on those
-  // paths and skip a redundant index write.
+  // paths and skip a redundant index write. A sent value is never stored.
   const patchHasContent =
     next.data !== undefined &&
     typeof next.data === "object" &&
     next.data !== null &&
     "content" in (next.data as Record<string, unknown>);
-  if (patchHasContent) {
-    next.aspects = derivePresetAspects((mergedData as { content?: unknown } | null)?.content);
-  }
+  next.aspects = patchHasContent
+    ? derivePresetAspects((mergedData as { content?: unknown } | null)?.content)
+    : undefined;
   return next;
 }
 

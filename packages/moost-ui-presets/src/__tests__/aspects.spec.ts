@@ -137,6 +137,25 @@ describe("aspects column", () => {
     expect(renamed.aspects).toEqual(["columns", "sorters"]);
   });
 
+  // WHY: `{ id, public: false, aspects: ["filters"] }` was stored as sent, and the menu showed the
+  // icons of parts the preset does not have.
+  it("ignores aspects that come with an update without content", async () => {
+    const { table, ctrl } = await setup();
+    const { id, ...rest } = (await ctrl.callOnWrite("insert", {
+      type: "preset",
+      app: "demo",
+      tableKey: "products",
+      data: { label: "P", content: { columns: { columnNames: ["a"] } } },
+    })) as { id: string };
+    await table.insertOne({ id, ...rest } as never);
+    for (const patch of [{ public: false }, { data: { label: "Renamed" } }, {}]) {
+      const next = await ctrl.callOnWrite("update", { id, aspects: ["filters"], ...patch });
+      await table.updateOne(next as never);
+      const row = (await table.findOne({ filter: { id } })) as { aspects?: string[] };
+      expect(row.aspects, JSON.stringify(patch)).toEqual(["columns"]);
+    }
+  });
+
   it("userConf rows never carry aspects", async () => {
     const { ctrl } = await setup();
     const out = (await ctrl.callOnWrite("insert", {
