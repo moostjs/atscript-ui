@@ -1,6 +1,6 @@
 // Section 56: a tap on an option of a list does what a click does. Playwright's WebKit makes no
 // click from a tap whose `pointerdown` was cancelled, Chromium and an iPhone do: run it with
-// `E2E_BROWSER=webkit` as well.
+// `E2E_BROWSER=webkit` as well. And what else only Safari's engine shows (56.7).
 
 import { expect, test, type Locator } from "../fixtures";
 import { APP } from "../global-setup";
@@ -170,3 +170,47 @@ test("56.6 a tap on a column and on a bar of a chart filters, a second one takes
     await isSelected(point, false);
   }
 });
+
+for (const viewport of [MOBILE_VIEWPORT, { width: 1280, height: 900 }]) {
+  test.describe(`${viewport.width} px`, () => {
+    test.use({ viewport });
+
+    // WebKit rounds the height of a header another way once there are rows: the box of the dialog
+    // got another height while it was measured, which the page reports as an error.
+    test("56.7 the dialog with the rows of a group has its size at once, for few rows and many", async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      const dialog = page.locator(".as-group-rows-dialog-content");
+      const openAndClose = async (open: Locator, name: string) => {
+        await open.tap();
+        await expect(dialog.locator("tbody tr.as-window-data-row").first()).toBeVisible();
+        await painted(dialog);
+        expect(errors, name).toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+      };
+      await page.goto("/sales?$group=country,channel&$totals=count(*)&id<=120&$snapshot");
+      await page
+        .getByRole("group", { name: "Rows of a group" })
+        .getByRole("button", { name: "Dialog", exact: true })
+        .tap();
+      const groups = page.getByTestId("sales-groups").locator("tbody");
+      const closed = groups.locator("button[aria-expanded=false]");
+      while ((await closed.count()) > 0) {
+        const left = await closed.count();
+        await closed.first().tap();
+        await expect(closed).toHaveCount(left - 1);
+      }
+      const leaves = groups.locator("button.as-analytical-table-group-label:not([aria-expanded])");
+      await expect(leaves.nth(5)).toBeAttached();
+      const counts = await leaves.evaluateAll((all) =>
+        all.map((el) => el.closest("tr")!.querySelector("td")!.textContent!.trim()),
+      );
+      for (const [index, count] of counts.entries()) {
+        await openAndClose(leaves.nth(index), `${count} rows`);
+      }
+    });
+  });
+}

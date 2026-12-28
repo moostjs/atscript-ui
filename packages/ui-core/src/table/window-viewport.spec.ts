@@ -87,6 +87,32 @@ describe("createWindowViewport", () => {
     measured.mockRestore();
   });
 
+  // WHY: Safari draws the border between the header and the first row in the header. The box of a
+  // dialog got a pixel more with the rows, a frame after it was measured.
+  it("without rows the header counts as it will be above them", () => {
+    const { table, pool, viewport, onMetrics } = setup();
+    const rows = () => pool.children.length;
+    const height = (el: HTMLElement, get: () => number) =>
+      Object.defineProperty(el, "offsetHeight", { configurable: true, get });
+    height(pool, () => rows() * ROW);
+    height(table, () => (rows() > 0 ? HEAD + 1 : HEAD) + rows() * ROW);
+    viewport.start();
+    expect(onMetrics).toHaveBeenLastCalledWith(expect.objectContaining({ chromePx: HEAD + 1 }));
+  });
+
+  // WHY: with the rows that fitted into the box of before, its scrollbar came and went in one frame:
+  // Safari says "ResizeObserver loop completed with undelivered notifications".
+  it("takes the rows that fit into the height its measurement gives the box", () => {
+    const { wrapper, state, viewport, onMetrics } = setup(HEAD);
+    onMetrics.mockImplementation(({ fits }) => {
+      state.viewportRowCount.value = fits;
+      sized(wrapper, { clientHeight: HEAD + 10 * ROW, offsetHeight: HEAD + 10 * ROW });
+    });
+    viewport.start();
+    expect(state.viewportRowCount.value).toBe(10);
+    expect(onMetrics).toHaveBeenCalledTimes(2);
+  });
+
   // WHY: the heights of the table and of its rows are rounded; the box shrank by a pixel with the rows.
   it("a header a pixel less is the same one, another one counts", async () => {
     const { wrapper, table, viewport, onMetrics } = setup();

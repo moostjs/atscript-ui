@@ -141,7 +141,18 @@ export function createWindowViewport(
   /** The height of the header that counts. */
   let headHeight = 0;
 
+  /**
+   * The box can get its height from what is measured (see `createWindowSize`). Then the rows that fit
+   * are those of the new height, at once: with the ones of before the scrollbar would come and go, and
+   * the box would be another one twice in the same frame.
+   */
   function measure() {
+    const before = opts.wrapper.value?.clientHeight;
+    measureOnce();
+    if (opts.wrapper.value?.clientHeight !== before) measureOnce();
+  }
+
+  function measureOnce() {
     const wrapper = opts.wrapper.value;
     const pool = opts.pool.value;
     if (!wrapper) return;
@@ -150,9 +161,17 @@ export function createWindowViewport(
     // The header is what the table has beside its rows: its own `offsetHeight` can disagree with
     // the layout.
     const poolHeight = pool?.offsetHeight ?? 0;
+    const asked = opts.rowHeight();
+    const rowCount = pool?.children.length ?? 0;
+    // Once, before the first rows: the box may get its height by it. A height that the app gives is
+    // taken as it is.
+    const row =
+      pool && rowCount === 0 && known.asked !== asked && asked === DEFAULT_ROW_HEIGHT_PX
+        ? measureTextRow(pool, asked)
+        : undefined;
     const table = pool?.parentElement;
     const head = table
-      ? Math.max(0, table.offsetHeight - poolHeight)
+      ? (row?.head ?? Math.max(0, table.offsetHeight - poolHeight))
       : (wrapper.querySelector("thead")?.offsetHeight ?? 0);
     // Both are rounded: a pixel less is no other header, and the box must not shrink by it.
     if (head > headHeight || head < headHeight - 1) headHeight = head;
@@ -160,16 +179,9 @@ export function createWindowViewport(
 
     // The height of a `<tr>` is a minimum: padding and borders can grow a row past the one asked
     // for. So the rendered average counts, rounded up: a row too many would be cut off.
-    const rowCount = pool?.children.length ?? 0;
     const measured = rowCount > 0 && poolHeight > 0 ? Math.ceil(poolHeight / rowCount) : 0;
-    const asked = opts.rowHeight();
     if (measured) known = { asked, px: measured };
-    else if (pool && known.asked !== asked && asked === DEFAULT_ROW_HEIGHT_PX) {
-      // Once, before the first rows: the box may get its height by it. A height that the app gives
-      // is taken as it is.
-      const px = textRowHeight(pool, asked);
-      if (px) known = { asked, px };
-    }
+    else if (row?.px) known = { asked, px: row.px };
     const rowHeightPx = known.asked === asked ? known.px : asked;
     const fits = Math.max(0, Math.floor(usable / rowHeightPx));
     // A band of a pixel or so is rounding, not room.
@@ -269,17 +281,19 @@ export function createWindowViewport(
 
 /**
  * How high a row of text will be: the styles of the table decide, by their padding and line height.
- * A row is put into the body, measured and taken out again, all before the browser paints.
+ * And the header, which has a pixel more with rows below it in Safari: their shared border. A row is
+ * put into the body, measured and taken out again, all before the browser paints.
  */
-function textRowHeight(pool: HTMLElement, asked: number): number {
+function measureTextRow(pool: HTMLElement, asked: number): { px: number; head: number } {
   const row = document.createElement("tr");
   row.style.height = `${asked}px`;
   // A line without a width.
   row.insertCell().textContent = "\u200b";
   pool.append(row);
   const { height } = row.getBoundingClientRect();
+  const head = Math.max(0, pool.parentElement!.offsetHeight - pool.offsetHeight);
   row.remove();
-  return Math.ceil(height);
+  return { px: Math.ceil(height), head };
 }
 
 /** The height of all elements in `box`, however tall it is itself. */
