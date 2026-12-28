@@ -1,5 +1,5 @@
 import type { TDbActionInfo } from "@atscript/db-client";
-import { getNumberFormat, getUiTexts, setByPath, type TableDef, type UiT } from "@atscript/ui";
+import { getUiTexts, setByPath, type TableDef, type UiT } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import { getCellValue } from "../cells/cell-text";
 import { REMOVE_PROCESSOR, type ConfirmScope, type TTableActionInfo } from "./action-types";
@@ -228,17 +228,17 @@ export const QUERY_TARGET_UNSUPPORTED_REASON = AS_UI_MESSAGES.UI_ACTION_QUERY_UN
  * reason ({@link QUERY_TARGET_UNSUPPORTED_REASON}, or "At most {max} rows").
  * The loaded rows' `$actions` are deliberately not consulted — a sample of
  * the matching rows cannot speak for the rest; the server gates every row
- * when the action runs.
+ * when the action runs. `_locale` has no effect: `t` writes the number.
  */
 export function queryTargetGate(
   count: number,
   t: UiT = getUiTexts().t,
-  locale?: string,
+  _locale?: string,
 ): ActionGate {
   return (a) => {
     if (!a.queryTarget) return t("UI_ACTION_QUERY_UNSUPPORTED");
     const max = a.queryTarget.maxRows;
-    return count > max ? t("UI_ACTION_AT_MOST", { rows: rowsLabel(max, t, locale) }) : true;
+    return count > max ? t("UI_ACTION_AT_MOST", { rows: rowsLabel(max, t) }) : true;
   };
 }
 
@@ -463,14 +463,13 @@ export function isModClick(e: MouseEvent): boolean {
 }
 
 /** Substitute `$1` (the first row's text) and `$N` (the row count) into a prompt-text template. */
-export function substitute(template: string, first: string, count: number): string {
+export function substitute(template: string, first: string, count: number | string): string {
   return template.replace(/\$1/g, () => first).replace(/\$N/g, () => String(count));
 }
 
-/** `1,082 rows`, with the number as `locale` writes it: that of the app where it is left out. */
-export function rowsLabel(count: number, t: UiT = getUiTexts().t, locale?: string): string {
-  const number = getNumberFormat(locale ?? getUiTexts().locale(), {}).format(count);
-  return t(count === 1 ? "UI_TABLE_ROWS_ONE" : "UI_TABLE_ROWS", { count: number });
+/** `1,082 rows`. `_locale` has no effect: `t` writes the number. */
+export function rowsLabel(count: number, t: UiT = getUiTexts().t, _locale?: string): string {
+  return t(count === 1 ? "UI_TABLE_ROWS_ONE" : "UI_TABLE_ROWS", { count });
 }
 
 /**

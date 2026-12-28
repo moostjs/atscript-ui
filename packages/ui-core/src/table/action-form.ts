@@ -138,10 +138,7 @@ export function createActionForm(opts: {
       busy: run?.busy ?? false,
       errors: run?.errors,
       // A query-targeted run has no ids to list: the title carries its count.
-      title:
-        request.count === undefined
-          ? label
-          : `${label} · ${rowsLabel(request.count, t, opts.texts.locale())}`,
+      title: request.count === undefined ? label : `${label} · ${rowsLabel(request.count, t)}`,
       // The default verb avoids colliding with "Cancel" on a negative-intent
       // action ("Cancel" vs "Cancel orders"); the scope carries the semantic.
       submitText: formText(UI_FORM_SUBMIT_TEXT) || t("UI_ACTION_PROCEED"),

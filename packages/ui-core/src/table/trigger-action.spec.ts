@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { setUiLocale } from "@atscript/ui";
 import { confirmAction, triggerAction } from "./trigger-action";
 import type { TTableActionInfo } from "@atscript/ui-table";
 import type { ReactiveTableState } from "./types";
@@ -63,6 +64,32 @@ describe("confirmAction", () => {
       },
     );
     expect(state.prompt).toHaveBeenCalledWith("Delete 3 orders?", expect.any(Object));
+  });
+
+  // WHY: the app's own question is its text, and only the app knows how a number stands in it.
+  it("writes the number with separators in our question before a delete, never in one of the app", async () => {
+    const state = makeState(async () => true);
+    const asked = async (promptText: [string, string], processor: "__remove" | "backend") => {
+      await confirmAction(state, makeAction({ processor, promptText }), {
+        identifiers: [],
+        preferredId: ["id"],
+        count: 1082,
+      });
+      return vi.mocked(state.prompt).mock.lastCall![0];
+    };
+    setUiLocale("en-US");
+    expect(await asked(["Delete item $1?", "Delete $N items?"], "__remove")).toBe(
+      "Delete 1,082 items?",
+    );
+    expect(await asked(["Delete order $1?", "Delete $N orders?"], "__remove")).toBe(
+      "Delete 1082 orders?",
+    );
+    expect(await asked(["Archive one?", "Archive $N items?"], "backend")).toBe(
+      "Archive 1082 items?",
+    );
+    setUiLocale("de-DE", (id) => (id === "UI_ACTION_DELETE_MANY" ? "$N löschen?" : undefined));
+    expect(await asked(["$1 löschen?", "$N löschen?"], "__remove")).toBe("1.082 löschen?");
+    setUiLocale(undefined);
   });
 
   it("falls back to singular when there are no identifiers (table-level)", async () => {

@@ -33,8 +33,8 @@ export interface UseAsDualInputOptions {
   /** The locale's decimal separator. A typed `.` or `,` starts the decimals too. */
   decimalSeparator: () => string;
   /**
-   * The locale's grouping separator: a whole text inserted at once (`1,234`) is read with
-   * it. Left out: the other one of `.` and `,`.
+   * The locale's grouping separator, or all signs that group digits (`groupSigns`): a whole text
+   * inserted at once (`1,234`) is read with it. Left out: the other one of `.` and `,`.
    */
   thousandsSeparator?: () => string;
   /** The field's own prefix and suffix (`$`, `kg`): a pasted text may carry them. */

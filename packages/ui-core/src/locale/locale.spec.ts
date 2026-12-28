@@ -1,7 +1,8 @@
 import { getUiTexts, setUiLocale, type UiT } from "@atscript/ui";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import { createAppTexts, createUiLocaleKey, getAsServedTexts } from "../locale";
+import { weekStartOf } from "@atscript/ui-table";
+import { cellLocaleOf, createAppTexts, createUiLocaleKey, getAsServedTexts } from "../locale";
 
 afterEach(() => setUiLocale(undefined));
 
@@ -81,5 +82,58 @@ describe("createUiLocaleKey", () => {
 
     for (const stop of stops) stop();
     expect(await switchTo("ja")).toEqual(["fr", "fr"]);
+  });
+});
+
+const read = (source: Parameters<typeof cellLocaleOf>[0]) => {
+  const { locale, timezone } = cellLocaleOf(source);
+  return [locale.value, timezone.value];
+};
+
+describe("cellLocaleOf", () => {
+  const app = (locale: string | undefined) => createAppTexts({ locale: () => locale }).texts;
+
+  it("the setting for cells, then the app, then the browser", () => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("fr-FR");
+    const of = (...args: Parameters<typeof cellLocaleOf>) => cellLocaleOf(...args).locale.value;
+    expect(of({ locale: "de" }, app("ru"))).toBe("de");
+    expect(of({ timeZone: "UTC" }, app("ru"))).toBe("ru");
+    expect(of(undefined, app("ru"))).toBe("ru");
+    expect(of({ language: "", locale: " " }, app("ru"))).toBe("ru");
+    expect(of(undefined, app(undefined))).toBe("fr-FR");
+    // What `Intl` refuses would break each cell, where forms and texts work with it.
+    expect(of(undefined, app("de_DE"))).toBe("fr-FR");
+    // `setUiLocale` is for pages without a provider, and says nothing about cells.
+    setUiLocale("ja");
+    expect([of(undefined), of(undefined, null)]).toEqual(["fr-FR", "fr-FR"]);
+    vi.restoreAllMocks();
+  });
+
+  it("of an app that names only a language, the country is that of the browser", () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["nl-NL", "en-GB"]);
+    const of = (...args: Parameters<typeof cellLocaleOf>) => cellLocaleOf(...args).locale.value;
+    expect(of(undefined, app("en"))).toBe("en-GB");
+    expect(of({ timeZone: "UTC" }, app("en"))).toBe("en-GB");
+    expect(weekStartOf(of(undefined, app("en")))).toBe(1);
+    expect(weekStartOf(of(undefined, app("en-US")))).toBe(7);
+    // What the app says about its cells is taken as it is.
+    expect(of({ locale: "en" }, app("en"))).toBe("en");
+    vi.restoreAllMocks();
+  });
+
+  it("each name does it, and the one it is documented by goes first", () => {
+    expect(read({ language: "de", timezone: "UTC" })).toEqual(["de", "UTC"]);
+    expect(read({ locale: "de", timeZone: "UTC" })).toEqual(["de", "UTC"]);
+    const both = { locale: "de", language: "fr", timeZone: "UTC", timezone: "Asia/Tokyo" };
+    expect(read(both)).toEqual(["de", "UTC"]);
+    expect(read({ locale: "de", timeZone: "system" })).toEqual(["de", undefined]);
+  });
+
+  it("one source in two apps is not shared: a server renders for many users", () => {
+    const source = { timeZone: "Europe/Berlin" };
+    const [de, ru] = [app("de"), app("ru")];
+    expect(cellLocaleOf(source, de).locale.value).toBe("de");
+    expect(cellLocaleOf(source, ru).locale.value).toBe("ru");
+    expect(cellLocaleOf(source, de)).toBe(cellLocaleOf(source, de));
   });
 });

@@ -101,7 +101,7 @@ export interface Invoice {
 - Stored digits are not cut. Only a switch to a currency with fewer digits cuts the amount.
 - The number of digits in all is up to the database.
 - `@db.amount.currency` is for a `decimal` (`"19.99"`), `@db.amount.minor` for cents (`1999`). Take cents when the database or the payment service counts them, `decimal` when people read the stored data or the server computes parts of a cent.
-- Separators follow the browser, or the locale of the app ([getting-started.md](../../atscript-ui/references/getting-started.md#language-numbers-dates)). Date inputs always follow the browser. Name the locale when pages render on a server.
+- Separators follow the browser, or the language of the app with the country of the user ([getting-started.md](../../atscript-ui/references/getting-started.md#language-numbers-dates)). Date inputs always follow the browser. Name the locale when pages render on a server.
 
 ## Amounts in cents
 

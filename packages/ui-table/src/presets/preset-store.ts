@@ -139,7 +139,11 @@ export class PresetStoreClient implements PresetsAccess {
     const entries = await this.store.list(this.scope);
     const own = entries.filter((e) => e.type === "preset" && (e.user ?? userId) === userId);
     if (own.length >= presetLimit) {
-      throw new Error(this.t("UI_PRESET_LIMIT_REACHED", { limit: presetLimit }));
+      throw new Error(
+        this.t(presetLimit === 1 ? "UI_PRESET_LIMIT_REACHED_ONE" : "UI_PRESET_LIMIT_REACHED", {
+          limit: presetLimit,
+        }),
+      );
     }
     const id = newId();
     // They are listed in this order, also those of the same millisecond.

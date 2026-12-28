@@ -99,7 +99,7 @@ export function useAsField<V = unknown>(
         clientFactory,
         id: `as-field-${id}`,
         level: position.level,
-        locale: () => texts.locale(),
+        locale: () => texts.formatLocale(),
         hideRootTitle,
       },
       before && isSamePlace(before.at, at) ? before.state() : undefined,

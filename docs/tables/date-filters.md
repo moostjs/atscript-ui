@@ -116,7 +116,7 @@ The table turns a day into two moments, its start and its end, in this time zone
 
 Cells, chips and filters always use the same one. When it changes, the table asks for the rows again if a date is filtered. A day on which the clocks change has 23 or 25 hours, and the filter takes all of them.
 
-The first day of the week follows the [language of the cells](./cells#cell-locale), and without one, that of the browser: Sunday for `en-US`, Monday for `de`. A browser that does not know it takes Monday. `weekStart` of `<AsTableRoot>` says it for sure: `1` is Monday, `7` is Sunday.
+The first day of the week follows the [locale of the cells](./cells#cell-locale), with the country of the user: Sunday for `en-US`, Monday for `en-GB` and `de`. A browser that does not know it takes Monday. `weekStart` of `<AsTableRoot>` says it for sure: `1` is Monday, `7` is Sunday.
 
 ::: vue
 

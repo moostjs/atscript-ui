@@ -297,7 +297,7 @@ describe("many values", () => {
     expect(filter()).toBeUndefined();
     expect(field.search.value.split("; ")).toHaveLength(5_001);
     expect(field.pasteResult.value).toMatchObject({ refused: true, added: 0, canUndo: false });
-    expect(message()).toContain("5001");
+    expect(message()).toContain("5,001");
     // Fewer of them are taken.
     field.setSearch("1; 2");
     field.commitTyped();
@@ -311,6 +311,10 @@ describe("many values", () => {
     field.paste(uuids(400, 1).join("\n"));
     expect(filter()).toBeUndefined();
     expect(field.pasteResult.value).toMatchObject({ refused: true });
+    const long = "x".repeat(20_000);
+    const words = setup(name).field;
+    words.paste(`${long}\n${long}`);
+    expect(words.pasteResult.value!.message).toBe("1 value is too long for one request.");
     field.setSearch("");
     field.paste(uuids(200, 1).join("\n"));
     expect(filter()).toHaveLength(200);

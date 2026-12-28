@@ -1,4 +1,4 @@
-import { getNumberFormat, type ColumnDef } from "@atscript/ui";
+import type { ColumnDef } from "@atscript/ui";
 import {
   DEV,
   exportValuesOf,
@@ -91,13 +91,11 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
 
   // As it all is now, also when the user changes the table meanwhile.
   const textOptions = state.textOptions.value;
-  const { locale } = textOptions;
   const scope = grouped.scope();
   const clock = grouped.clock.value;
   const t = (id: string, params?: Record<string, unknown>) => textOptions.t!(id, params);
   const filterLines = opts.filters ? createFilterLines(state) : undefined;
   const now = new Date();
-  const count = (value: number) => getNumberFormat(locale, {}).format(value);
 
   const share = requestShareOf(state);
   /** Never answered by a request that another part of the page has sent before. */
@@ -255,7 +253,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
     await visit(tree.top);
     if (tree.line) await sheet.add(part.total(tree.line), { bold: true });
     if (tree.hasMore) {
-      await sheet.add([[], [t("UI_EXPORT_GROUPS_CUT", { count: count(tree.count) })]]);
+      await sheet.add([[], [t("UI_EXPORT_GROUPS_CUT", { count: tree.count })]]);
     }
     return part.header.map(({ label }) => label);
   }
@@ -276,7 +274,7 @@ export function startExcel(state: ReactiveTableState, opts: ExcelOptions): Excel
       const { rowCount = 0, total } = rows ?? {};
       // Fewer than there were is no cut: some may have been deleted meanwhile.
       const isCut = rowCount === opts.maxRows && (total === undefined || total > rowCount);
-      const cut = t("UI_EXPORT_ROWS_CUT", { count: count(rowCount) });
+      const cut = t("UI_EXPORT_ROWS_CUT", { count: rowCount });
       if (rowsSheet) {
         rowsSheet.endData();
         await writeRowTotals(rowsSheet);

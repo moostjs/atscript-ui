@@ -963,7 +963,7 @@ interface UseAsLocaleReturn {
 }
 ```
 
-`provideAsLocale()` sets the language of the app, for texts and numbers. Call it once, in the setup of the root component: `provideAsLocale(() => language.value)`. `translate` is your translator, `(id, params, locale) => string | undefined`, and is asked first. `undefined` takes the built-in text.
+`provideAsLocale()` sets the language of the app, for texts and numbers. Numbers and dates take the [country of the user](/guide/i18n#country), unless it names one. Call it once, in the setup of the root component: `provideAsLocale(() => language.value)`. `translate` is your translator, `(id, params, locale) => string | undefined`, and is asked first. `undefined` takes the built-in text.
 
 `useAsLocale()` is for your own components. The codes are in [`AS_UI_MESSAGES`](/api/ui-values#as-ui-messages).
 

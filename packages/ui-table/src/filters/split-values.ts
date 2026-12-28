@@ -118,7 +118,9 @@ export function readFilterValue(
   if (text === "") return undefined;
   if (!isNumericColumn(column)) return spec.coerce(text, "eq");
   const number =
-    isGroupedBySpaces(text) || !/\s/.test(text) ? parseDecimalInput(text, locale) : null;
+    isGroupedBySpaces(text) || !/\s/.test(text)
+      ? parseDecimalInput(text, locale, currencyOf(column))
+      : null;
   return (number === null ? undefined : spec.coerce(number, "eq")) ?? spec.coerce(text, "eq");
 }
 
@@ -141,6 +143,10 @@ const isOpenReference = (column: FilterColumnInput) =>
   !column.format &&
   !column.options?.length;
 
+/** Whose separators the cells of an amount have. One in a field of the row is not known here. */
+const currencyOf = ({ currencyCode, currencyRefField }: FilterColumnInput): string | undefined =>
+  currencyCode ?? (currencyRefField ? "EUR" : undefined);
+
 const isGroupedBySpaces = (text: string) => /^[-+]?\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(text);
 
 /**
@@ -153,14 +159,15 @@ function isOneNumber(
   locale: string | undefined,
   isCell = false,
 ): boolean {
-  if (/\s/.test(text) && !(isGroupedBySpaces(text) && /\s/.test(getThousandsSeparator(locale))))
+  if (
+    /\s/.test(text) &&
+    !(isGroupedBySpaces(text) && /\s/.test(getThousandsSeparator(locale, currencyOf(column))))
+  )
     return false;
-  const number = parseDecimalInput(text, locale);
+  const number = parseDecimalInput(text, locale, currencyOf(column));
   if (number === null) return false;
   const isAmount =
-    !!column.minor ||
-    column.valueKind === "decimal" ||
-    !!(column.currencyCode ?? column.currencyRefField);
+    !!column.minor || column.valueKind === "decimal" || currencyOf(column) !== undefined;
   return number.includes(".") || isCell || (isAmount && !/\s/.test(text));
 }
 

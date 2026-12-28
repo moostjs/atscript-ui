@@ -114,10 +114,12 @@ Language, time zone and the like, one record for each user and app, at the same 
 <!-- src/UserSettings.vue: put the tables into its slot -->
 <script setup lang="ts">
 import { ref } from "vue";
+import { provideAsLocale } from "@atscript/vue-form";
 import { provideCellLocale, useAppPrefs } from "@atscript/vue-table";
 
 const { prefs, save } = useAppPrefs({ url: "/api/presets" });
-provideCellLocale(() => ({ language: prefs.value.language, timezone: prefs.value.timezone }));
+provideAsLocale(() => prefs.value.language);
+provideCellLocale(() => ({ timeZone: prefs.value.timezone }));
 
 const failed = ref(false);
 async function setLanguage(event: Event) {
@@ -140,7 +142,7 @@ async function setLanguage(event: Event) {
 </template>
 ```
 
-React: the same hook, `prefs` and `available` are plain values; `<AsCellLocaleProvider locale={prefs.language} timeZone={prefs.timezone}>` around the tables.
+React: the same hook, `prefs` and `available` are plain values; `<AsLocaleProvider locale={prefs.language}>` and `<AsCellLocaleProvider timeZone={prefs.timezone}>` around the app.
 
 - Settings: `language` (at most 5 characters: `de-CH`), `timezone`, `appearance` (`system` `light` `dark`), `density` (`compact` `cozy` `comfortable`), `dateFormat` (`iso` `us` `eu`), `firstDayOfWeek` (`0` Sunday, `1`, `6`), `customJson` (1024 characters).
 - For `weekStart` of a table Sunday is `7`: `prefs.firstDayOfWeek === 0 ? 7 : prefs.firstDayOfWeek`.

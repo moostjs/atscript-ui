@@ -37,6 +37,7 @@ import { isServerComputed, resolveOriginalProp } from "./create-form-def";
 import { emptiedValue, takesEmpty, type TOptionalMode } from "./optional-mode";
 import type { FormDef, FormFieldDef } from "./types";
 import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
+import { formatLocaleOf } from "../i18n/format-locale";
 import { getUiTexts, type UiT } from "../i18n/ui-texts";
 
 /** Per-call options for the form validator function. */
@@ -53,8 +54,8 @@ export interface TFormValidatorCallOptions {
    */
   t?: UiT;
   /**
-   * The language the numbers in the message of an amount in the smallest unit
-   * (`@db.amount.minor`) are written in. The runtime's when omitted.
+   * The app's locale, for the numbers in the message of an amount in the smallest unit
+   * (`@db.amount.minor`), written as `formatLocaleOf` says. The runtime's when omitted.
    */
   locale?: string;
 }
@@ -351,10 +352,11 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
     if (isValid) return {};
 
     const t = callOpts.t ?? getUiTexts().t;
+    const locale = formatLocaleOf(callOpts.locale);
     return validatorErrorsToMap(
       validator.errors.map((e) => ({
         path: e.path,
-        message: messageIn(amountErrorIn(e, def.type, callOpts.data, callOpts.locale), t, served),
+        message: messageIn(amountErrorIn(e, def.type, callOpts.data, locale), t, served),
       })),
     );
   };

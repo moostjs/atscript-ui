@@ -1,4 +1,4 @@
-import { getUiTexts, stableValueKey } from "@atscript/ui";
+import { getNumberFormat, getUiTexts, stableValueKey } from "@atscript/ui";
 import {
   actionIdentifiers,
   excludeIdentifiers,
@@ -10,6 +10,7 @@ import {
   isModClick,
   isPlainLeftClick,
   pkForLevel,
+  REMOVE_PROCESSOR,
   rowsLabel,
   substitute,
   type TTableActionInfo,
@@ -157,7 +158,8 @@ function countOf(ctx: PromptCtx): number {
  * Substitutions:
  * - `$1` → the first row as the action dialog names it
  *   (`state.identifierText`: its key, arranged with its label)
- * - `$N` → the row count (`ctx.count`, else `ctx.identifiers.length`)
+ * - `$N` → the row count (`ctx.count`, else `ctx.identifiers.length`), as digits; with the
+ *   separators of the user in our own question before a delete
  *
  * A query-targeted run (`ctx.target`) is always confirmed: an action without
  * a `promptText` asks "Run “{label}” on {N} rows?".
@@ -175,7 +177,10 @@ export async function confirmAction(
   }
   const template = Array.isArray(raw) ? (count <= 1 ? raw[0]! : raw[1]!) : raw;
   const first = ctx.identifiers[0];
-  const message = substitute(template, first ? state.identifierText(first) : "", count);
+  const { t, formatLocale } = getUiTexts();
+  const isOurs = action.processor === REMOVE_PROCESSOR && template === t("UI_ACTION_DELETE_MANY");
+  const shown = isOurs ? getNumberFormat(formatLocale(), {}).format(count) : count;
+  const message = substitute(template, first ? state.identifierText(first) : "", shown);
   return state.prompt(message, { scope: intentToScope(action.intent) });
 }
 

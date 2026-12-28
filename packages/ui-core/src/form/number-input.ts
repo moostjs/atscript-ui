@@ -109,7 +109,7 @@ function createNumberText(
   /** Leaves out the digits that the value has no place for. */
   fit: (typed: TypedNumber) => TypedNumber = (typed) => typed,
 ): NumberText {
-  const { decimalSeparator, thousandsSeparator, displayValue, rawValue, setFromInput } = number;
+  const { decimalSeparator, groupSigns, displayValue, rawValue, setFromInput } = number;
 
   // The text as typed, while focused: the number it commits cannot hold it all (`10.` on the
   // way to `10.7`, `1.0`, `1,234`, `-`). Shown while the value still is the one it committed, so an
@@ -143,7 +143,7 @@ function createNumberText(
     const decimal = decimalSeparator.value;
     const format = {
       decimal,
-      group: thousandsSeparator.value,
+      group: groupSigns.value,
       prefix: opts.prefix?.(),
       suffix: opts.suffix?.(),
     };

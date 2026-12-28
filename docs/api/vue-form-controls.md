@@ -46,8 +46,10 @@ function useAsNumber(opts: UseAsNumberOptions): UseAsNumberReturn;
 
 interface UseAsNumberOptions {
   modelValue: () => string | number | null | undefined;
-  /** Default: that of the app. */
+  /** Default: that of the app, with the country of the user. */
   locale?: () => string | undefined;
+  /** For an amount: some countries write other separators in amounts. */
+  currency?: () => string | undefined;
   /** A number, `null` for an empty input. */
   onCommit: (value: number | null) => void;
 }
@@ -61,6 +63,8 @@ interface UseAsNumberReturn {
   setFromInput: (raw: string) => void;
   decimalSeparator: ComputedRef<string>;
   thousandsSeparator: ComputedRef<string>;
+  /** All signs that may group the thousands in a typed text: `"’'"` in Switzerland. */
+  groupSigns: ComputedRef<string>;
 }
 ```
 
@@ -109,6 +113,8 @@ interface UseAsDecimalReturn {
   storageScale: ComputedRef<number>;
   decimalSeparator: ComputedRef<string>;
   thousandsSeparator: ComputedRef<string>;
+  /** All signs that may group the thousands in a typed text: `"’'"` in Switzerland. */
+  groupSigns: ComputedRef<string>;
   /** `1,234.50` */
   displayValue: ComputedRef<string>;
   /** `1234.50` */
@@ -125,13 +131,14 @@ The value of a decimal, for an input of your own.
 
 #### `UseAsDecimalOptions`
 
-| Option         | Default                | Meaning                                                                                                                              |
-| -------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `modelValue`   | required               | `() => props.model.value`                                                                                                            |
-| `onCommit`     | required               | Gets the new value, a text if it was one, `null` for an empty input                                                                  |
-| `scale`        | `storageScale`, else 2 | `() => props.scale`. When it becomes smaller, for a currency with fewer decimals, the value is cut, not rounded, and committed again |
-| `storageScale` | —                      | `() => props.precisionScale`: decimals that the database stores                                                                      |
-| `locale`       | that of the app        | A function                                                                                                                           |
+| Option         | Default                                                              | Meaning                                                                                                                              |
+| -------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `modelValue`   | required                                                             | `() => props.model.value`                                                                                                            |
+| `onCommit`     | required                                                             | Gets the new value, a text if it was one, `null` for an empty input                                                                  |
+| `scale`        | `storageScale`, else 2                                               | `() => props.scale`. When it becomes smaller, for a currency with fewer decimals, the value is cut, not rounded, and committed again |
+| `storageScale` | —                                                                    | `() => props.precisionScale`: decimals that the database stores                                                                      |
+| `locale`       | that of the app, with the [country of the user](/guide/i18n#country) | A function                                                                                                                           |
+| `currency`     | —                                                                    | `() => props.currencyCode`. Some countries write other separators in amounts                                                         |
 
 ### `useAsDualInput()` {#useasdualinput}
 
@@ -164,14 +171,14 @@ A decimal in two inputs that behave like one, as in `<AsDecimal>`: arrow keys an
 
 #### `UseAsDualInputOptions`
 
-| Option                                           | Default  | Meaning                                                       |
-| ------------------------------------------------ | -------- | ------------------------------------------------------------- |
-| `scale`, `decimalSeparator`, `parts`, `rawValue` | required | Functions that return what `useAsDecimal()` has               |
-| `setFromParts`, `setFromInput`                   | required | Those of `useAsDecimal()`                                     |
-| `thousandsSeparator`                             | —        | A function. It is needed to read a pasted `1,234`             |
-| `prefix`, `suffix`                               | —        | Functions: a pasted text may have them                        |
-| `readonly`                                       | —        | A function: while it returns `true`, no key changes the value |
-| `onBlur`                                         | —        | The focus has left both inputs                                |
+| Option                                           | Default  | Meaning                                                                             |
+| ------------------------------------------------ | -------- | ----------------------------------------------------------------------------------- |
+| `scale`, `decimalSeparator`, `parts`, `rawValue` | required | Functions that return what `useAsDecimal()` has                                     |
+| `setFromParts`, `setFromInput`                   | required | Those of `useAsDecimal()`                                                           |
+| `thousandsSeparator`                             | —        | A function: `groupSigns` of `useAsDecimal()`. It is needed to read a pasted `1,234` |
+| `prefix`, `suffix`                               | —        | Functions: a pasted text may have them                                              |
+| `readonly`                                       | —        | A function: while it returns `true`, no key changes the value                       |
+| `onBlur`                                         | —        | The focus has left both inputs                                                      |
 
 ### `useAsDate()` {#useasdate-options}
 

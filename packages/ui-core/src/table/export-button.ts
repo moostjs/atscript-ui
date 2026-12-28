@@ -1,4 +1,3 @@
-import { getNumberFormat } from "@atscript/ui";
 import { computed, ref, shallowRef, type ComputedRef, type Ref, type Unit } from "../reactivity";
 import {
   createTableExport,
@@ -103,8 +102,6 @@ export function createExportButton(
 
   const t = (id: string, params?: Record<string, unknown>) =>
     state.textOptions.value.t!(id, params);
-  const count = (value: number) =>
-    getNumberFormat(state.textOptions.value.locale, {}).format(value);
 
   const labelOf = (path: string) =>
     state.allColumns.value.find((column) => column.path === path)?.label ?? path;
@@ -166,11 +163,15 @@ export function createExportButton(
       const { done, total } = progress.value ?? { done: 0 };
       if (done === 0) return "";
       if (current.value.content === "groups") {
-        return t("UI_EXPORT_PROGRESS_GROUPS", { count: count(done) });
+        const id = done === 1 ? "UI_EXPORT_PROGRESS_GROUPS_ONE" : "UI_EXPORT_PROGRESS_GROUPS";
+        return t(id, { count: done });
       }
-      return total === undefined
-        ? t("UI_EXPORT_PROGRESS_OPEN", { count: count(done) })
-        : t("UI_EXPORT_PROGRESS", { count: count(done), total: count(total) });
+      if (total === undefined) {
+        const id = done === 1 ? "UI_EXPORT_PROGRESS_OPEN_ONE" : "UI_EXPORT_PROGRESS_OPEN";
+        return t(id, { count: done });
+      }
+      const id = total === 1 ? "UI_EXPORT_PROGRESS_ONE" : "UI_EXPORT_PROGRESS";
+      return t(id, { count: done, total });
     }),
     part: computed(() => {
       const { done, total } = progress.value ?? { done: 0 };
@@ -182,7 +183,7 @@ export function createExportButton(
       const { value } = outcome;
       return value && value in ERRORS
         ? t(ERRORS[value as keyof typeof ERRORS], {
-            max: count(MAX_SHEET_ROWS),
+            max: MAX_SHEET_ROWS,
             columns: missing.value.map(labelOf),
           })
         : "";

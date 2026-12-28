@@ -176,13 +176,13 @@ test.describe("Section 67.3 — Many values", () => {
     const { input, chips, said } = await field(page, "SKU");
     const { method, url } = await pagesOf(page, () => pasteText(input, skus(5000).join("\n")));
     expect([method, new URL(url).search]).toEqual(["POST", ""]);
-    await expect(said).toHaveText("5000 values added");
-    await expect(chips).toContainText(["5000 values"]);
+    await expect(said).toHaveText("5,000 values added");
+    await expect(chips).toContainText(["5,000 values"]);
     await expect(page.locator(".as-table-error")).toHaveCount(0);
     await expect(rows(page).first()).toBeVisible();
     // The page's own column has at most 5,000.
     await expectNoPages(page, () => pasteText(input, "x-1\nx-2"), { table: "products" });
-    await expect(said).toHaveText("2 values are too many. A filter takes 5000.");
+    await expect(said).toHaveText("2 values are too many. A filter takes 5,000.");
   });
 
   test("A server that reads by address alone: refused, and the text stays", async ({ page }) => {
@@ -196,7 +196,7 @@ test.describe("Section 67.3 — Many values", () => {
     await expectNoPages(page, () => pasteText(input, skus(2000).join("\n")), {
       table: "products",
     });
-    await expect(said).toHaveText("2000 values are too long for one request. Paste fewer.");
+    await expect(said).toHaveText("2,000 values are too long for one request. Paste fewer.");
     await expect(chips).toHaveCount(0);
     await expect(input).toHaveValue(new RegExp(`^${sku(1)}; ${sku(2)}; `));
   });

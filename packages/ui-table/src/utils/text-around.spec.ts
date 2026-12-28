@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { UiT } from "@atscript/ui";
+import { createUiTexts, type UiT } from "@atscript/ui";
 import { textAround } from "./text-around";
 
 const plural: UiT = (_id, p) =>
@@ -28,5 +28,22 @@ describe("textAround", () => {
       "",
       "",
     ]);
+  });
+
+  it("finds a number as the text writes it, and gives the translator nothing but numbers", () => {
+    const code = "UI_TABLE_COLUMNS_VISIBLE";
+    const inLocale = (locale: string) => createUiTexts({ locale: () => locale }).t;
+    const of = (t: UiT, count: number, total: number) =>
+      textAround(t, code, "count", { count, total });
+    expect(of(inLocale("en"), 1082, 1082)).toEqual(["", "1,082", " of 1,082 columns visible"]);
+    expect(of(inLocale("de"), 1082, 5)).toEqual(["", "1.082", " of 5 columns visible"]);
+    expect(of(inLocale("hi-IN"), 1_082_000, 5)[1]).toBe("10,82,000");
+    const seen = new Set<string>();
+    const app: UiT = (_id, params) => {
+      seen.add(typeof params!.count);
+      return `Von ${String(params!.total)} sind ${(params!.count as number).toLocaleString("fr")} da`;
+    };
+    expect(of(app, 1082, 5)).toEqual(["Von 5 sind ", "1\u202F082", " da"]);
+    expect([...seen]).toEqual(["number"]);
   });
 });

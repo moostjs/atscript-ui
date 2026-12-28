@@ -43,7 +43,11 @@ const { t } = useAsTexts();
         <button
           type="button"
           class="as-cell-json-trigger"
-          :aria-label="t('UI_TABLE_VIEW_ITEMS', { count: view.items.length })"
+          :aria-label="
+            t(view.items.length === 1 ? 'UI_TABLE_VIEW_ITEMS_ONE' : 'UI_TABLE_VIEW_ITEMS', {
+              count: view.items.length,
+            })
+          "
         >
           <span class="as-cell-json-trigger-glyph">{}</span>
           <span class="as-cell-json-trigger-count">[{{ view.items.length }}]</span>

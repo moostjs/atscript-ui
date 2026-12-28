@@ -146,7 +146,11 @@ function addPasted(
   }
   const next = fresh.length > 0 ? [...filled, ...fresh.map(equals(type))] : filled;
   if (fresh.length > 0 && !state.fitsRequest(column.path, whole(next))) {
-    return { refused: t("UI_FILTER_PASTE_TOO_LONG", { count }) };
+    return {
+      refused: t(count === 1 ? "UI_FILTER_PASTE_TOO_LONG_ONE" : "UI_FILTER_PASTE_TOO_LONG", {
+        count,
+      }),
+    };
   }
   const duplicates = pasted.duplicates + count - fresh.length;
   return { next, count: { ...pasted, duplicates, added: fresh.length } };

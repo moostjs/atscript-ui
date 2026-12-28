@@ -1,4 +1,4 @@
-import { getUiTexts } from "@atscript/ui";
+import { createUiTexts, getUiTexts } from "@atscript/ui";
 import type { TableGroupingInput } from "@atscript/ui-table";
 import type { FilterExpr } from "@uniqu/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -560,9 +560,11 @@ describe("how they are shown", () => {
     const said = (shown: number, count: number | undefined, isWay: boolean) =>
       allRowsText({ shown, count } as AllRowsRow, isWay, t);
     expect(said(5, 1320, true)).toBe("All 1,320 rows");
-    expect(allRowsText({ shown: 5, count: 1320 } as AllRowsRow, true, t, "de")).toBe(
+    const german = createUiTexts({ locale: () => "de" });
+    expect(allRowsText({ shown: 5, count: 1320 } as AllRowsRow, true, german.t)).toBe(
       "All 1.320 rows",
     );
+    expect(said(1, undefined, false)).toBe("The first row");
     expect(said(5, undefined, true)).toBe("All rows");
     expect(said(5, 132, false)).toBe("The first 5 of 132 rows");
     expect(said(5, undefined, false)).toBe("The first 5 rows");

@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [vue() as never, atscript() as never],
   test: {
     environment: "happy-dom",
-    setupFiles: "../vue-form/test-setup.ts",
+    setupFiles: ["../vue-form/test-setup.ts", "../ui-core/test-counts.ts"],
     globalSetup: "src/__tests__/global-setup.ts",
   },
   pack: {

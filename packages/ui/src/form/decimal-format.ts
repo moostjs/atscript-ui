@@ -34,6 +34,8 @@ export interface FormatDecimalOptions {
   currency?: string;
   /** When set (and no currency) → "<formatted> <unit>". */
   unit?: string;
+  /** Without a `currency`: the one whose separators to write, not its sign, as an input beside it does. */
+  separatorsOf?: string;
   /**
    * Whether to group thousands. Grouping is reserved for measured values, so
    * the default is derived: true when `currency`, `unit`, or `scale` is set,
@@ -76,46 +78,74 @@ export function getNumberFormat(
 
 // ── Locale-derived separators ─────────────────────────────────
 
-const decimalSeparatorCache = new Map<string, string>();
-const thousandsSeparatorCache = new Map<string, string>();
 const currencyDisplayCache = new Map<string, CurrencyDisplay>();
 const currencyDecimalsCache = new Map<string, number | undefined>();
 
-/** "." in en-US, "," in fr-FR. Without a locale, that of the runtime. */
-export function getDecimalSeparator(locale?: string): string {
-  const key = locale ?? "";
-  const cached = decimalSeparatorCache.get(key);
-  if (cached !== undefined) return cached;
-  let out = ".";
-  try {
-    const parts = getNumberFormat(locale, { useGrouping: false }).formatToParts(1.1);
-    const dec = parts.find((p) => p.type === "decimal");
-    out = dec?.value ?? ".";
-  } catch {
-    /* fall through with "." default */
+interface Separators {
+  decimal: string;
+  group: string;
+}
+
+const separatorCache = new Map<string, Separators>();
+
+/**
+ * What stands between the digits in `locale`: of an amount in `currency`, else of any other number.
+ * They differ in some countries: Austria writes `1 234,5 kg` and `€ 1.234,50`.
+ */
+function separatorsOf(locale: string | undefined, currency: string | undefined): Separators {
+  const key = `${locale ?? ""}|${currency ?? ""}`;
+  let out = separatorCache.get(key);
+  if (!out) {
+    out = { decimal: ".", group: "" };
+    try {
+      const parts = getNumberFormat(locale, {
+        ...(currency && { style: "currency", currency }),
+        useGrouping: true,
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).formatToParts(1000000.1);
+      const of = (type: string) => parts.find((part) => part.type === type)?.value;
+      out = { decimal: of("decimal") ?? ".", group: of("group") ?? "" };
+    } catch {
+      // Intl does not know the currency, or the locale.
+      if (currency) out = separatorsOf(locale, undefined);
+    }
+    separatorCache.set(key, out);
   }
-  decimalSeparatorCache.set(key, out);
   return out;
+}
+
+/** "." in en-US, "," in fr-FR. Without a locale, that of the runtime. `currency`: in an amount. */
+export function getDecimalSeparator(locale?: string, currency?: string): string {
+  return separatorsOf(locale, currency).decimal;
 }
 
 /**
  * "," in en-US, NNBSP (U+202F) in fr-FR. Returns "" when no grouping is
- * applied (or when Intl rejects the locale).
+ * applied (or when Intl rejects the locale). `currency`: in an amount.
  */
-export function getThousandsSeparator(locale?: string): string {
-  const key = locale ?? "";
-  const cached = thousandsSeparatorCache.get(key);
-  if (cached !== undefined) return cached;
-  let out = "";
-  try {
-    const parts = getNumberFormat(locale, { useGrouping: true }).formatToParts(1000000);
-    const grp = parts.find((p) => p.type === "group");
-    out = grp?.value ?? "";
-  } catch {
-    /* fall through with "" default */
-  }
-  thousandsSeparatorCache.set(key, out);
-  return out;
+export function getThousandsSeparator(locale?: string, currency?: string): string {
+  return separatorsOf(locale, currency).group;
+}
+
+/** What else may stand between the digits of a pasted number: as in another number, or an amount. */
+function otherSeparatorsOf(locale: string | undefined, own: Separators): Separators[] {
+  // Any currency: nearly all have the same.
+  const others = [separatorsOf(locale, undefined), separatorsOf(locale, "EUR")];
+  return others.filter(({ decimal, group }) => decimal !== own.decimal || group !== own.group);
+}
+
+/**
+ * All signs that group digits in what a user types: the locale's own, and that of its amounts in
+ * another number (or the other way round), unless it is the decimal sign here. So `1.234` is one
+ * thousand and more in every field of an Austrian.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function groupSignsOf(locale?: string, currency?: string): string {
+  const own = separatorsOf(locale, currency);
+  const others = otherSeparatorsOf(locale, own).map(({ group }) => group);
+  return [...new Set([own.group, ...others])].filter((sign) => sign !== own.decimal).join("");
 }
 
 const secondaryGroupCache = new Map<string, number>();
@@ -191,6 +221,7 @@ export function getCurrencyDecimals(code: string, locale?: string): number | und
 
 /** Bidi marks `Intl` puts around a minus sign in right-to-left locales. */
 const BIDI_MARK_RE = /[\u200e\u200f\u061c]/g;
+const isApostrophe = (sign: string) => sign === "'" || sign === "\u2019";
 const NON_ASCII_DIGIT_RE = /(?![0-9])\p{Nd}/gu;
 
 /**
@@ -217,15 +248,45 @@ function toAsciiNumber(text: string, locale?: string): string {
  * Strips the locale thousands separator, in the locale's grouping
  * (`12,34,567.5` in en-IN) or in thousands. Reads what `Intl.NumberFormat`
  * writes for the locale, its digits and minus sign included. Preserves sign.
- * Does NOT enforce scale.
+ * Does NOT enforce scale. `currency`: the number is an amount in it, whose separators
+ * may be others ({@link getDecimalSeparator}); text with those of the other kind is read, too.
  */
-export function parseDecimalInput(raw: string, locale?: string): string | null {
+export function parseDecimalInput(raw: string, locale?: string, currency?: string): string | null {
   if (typeof raw !== "string") return null;
-  const trimmed = toAsciiNumber(raw, locale).trim();
-  if (trimmed === "") return null;
+  const text = toAsciiNumber(raw, locale).trim();
+  if (text === "") return null;
+  const own = separatorsOf(locale, currency);
+  const others = otherSeparatorsOf(locale, own);
+  // `1.234` from an Austrian is no decimal, also where a space would group it.
+  const grouped = others.find((one) => one.group !== own.decimal && isGroupedBy(text, one));
+  if (grouped) return readDecimal(text, locale, grouped);
+  for (const separators of [own, ...others]) {
+    const out = readDecimal(text, locale, separators);
+    if (out !== null) return out;
+  }
+  return null;
+}
 
-  const decSep = getDecimalSeparator(locale);
-  const thouSep = getThousandsSeparator(locale);
+/** Whether `text` is a number in thousands, grouped by the sign of `separators`. */
+function isGroupedBy(text: string, { group, decimal }: Separators): boolean {
+  const [head = "", ...tail] = text.replace(/^[+-]/, "").split(decimal);
+  const [first = "", ...groups] = head.split(group);
+  return (
+    group !== "" &&
+    tail.length <= 1 &&
+    /^\d{1,3}$/.test(first) &&
+    groups.length > 0 &&
+    groups.every((digits) => /^\d{3}$/.test(digits))
+  );
+}
+
+function readDecimal(
+  text: string,
+  locale: string | undefined,
+  { decimal: decSep, group: thouSep }: Separators,
+): string | null {
+  // Swiss keyboards have the straight one.
+  const trimmed = isApostrophe(thouSep) ? text.replace(/['\u2019]/g, thouSep) : text;
 
   // Sign: only at the very start, optional. Reject any other "-".
   let sign: "" | "-" = "";
@@ -254,7 +315,7 @@ export function parseDecimalInput(raw: string, locale?: string): string | null {
     const thousands = groups.every((g, i) =>
       i === 0 ? g.length >= 1 && g.length <= 3 : g.length === 3,
     );
-    if (!/^\d+$/.test(digits) || (!thousands && groupInteger(digits, locale) !== headRaw))
+    if (!/^\d+$/.test(digits) || (!thousands && groupBy(thouSep, digits, locale) !== headRaw))
       return null;
     body = `${digits}${tail}`;
   }
@@ -489,6 +550,7 @@ export function formatDecimalForDisplay(opts: FormatDecimalOptions): string {
     scale,
     locale,
     useGrouping,
+    opts.separatorsOf,
   );
   return unit ? `${base} ${unit}` : base;
 }
@@ -498,24 +560,28 @@ function formatPlain(
   scale: number | undefined,
   locale: string | undefined,
   useGrouping: boolean,
+  currency?: string,
 ): string {
-  const intStr = useGrouping ? groupInteger(parts.integer, locale) : parts.integer;
+  const intStr = useGrouping ? groupInteger(parts.integer, locale, currency) : parts.integer;
   const decStr =
     scale !== undefined && scale >= 0
       ? parts.decimal.padEnd(scale, "0").slice(0, scale)
       : parts.decimal;
-  const decSep = getDecimalSeparator(locale);
+  const decSep = getDecimalSeparator(locale, currency);
   const body = decStr.length > 0 ? `${intStr}${decSep}${decStr}` : intStr;
   return `${parts.sign}${body}`;
 }
 
 /**
  * Insert the locale's thousands separator into a plain integer string, in the
- * locale's groups (`1,234,567`; `12,34,567` in en-IN).
+ * locale's groups (`1,234,567`; `12,34,567` in en-IN). `currency`: in an amount.
  * Pure string-based — no float math, handles arbitrary length.
  */
-export function groupInteger(integer: string, locale?: string): string {
-  const sep = getThousandsSeparator(locale);
+export function groupInteger(integer: string, locale?: string, currency?: string): string {
+  return groupBy(getThousandsSeparator(locale, currency), integer, locale);
+}
+
+function groupBy(sep: string, integer: string, locale: string | undefined): string {
   if (!sep) return integer;
   if (integer.length <= 3) return integer;
   const out: string[] = [];

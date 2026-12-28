@@ -654,14 +654,18 @@ The name of your app, for saved views and [settings of the user](/tables/app-pre
 function provideCellLocale(source: MaybeRefOrGetter<CellLocale | undefined>): void;
 
 interface CellLocale {
-  /** `"de-DE"`. Default: that of the browser. */
-  language?: string;
+  /** `"de-DE"`. Default: that of the app (`provideAsLocale()`) with the country of the user, else of the browser. */
+  locale?: string;
   /** `"Europe/Berlin"`. Default: that of the browser. */
+  timeZone?: string;
+  /** Another name of `locale`, which goes first. */
+  language?: string;
+  /** Another name of `timeZone`, which goes first. */
   timezone?: string;
 }
 ```
 
-The language and the time zone of the cells below the component that calls it. It does not translate our texts, see [Languages](/guide/i18n). Guide: [The language and time zone of cells](/tables/cells#cell-locale).
+The language and the time zone of the cells below the component that calls it, where they are not those of the app and the browser. It does not translate our texts, see [Languages](/guide/i18n). Guide: [The language and time zone of cells](/tables/cells#cell-locale).
 
 ### `setDefaultClientFactory()` {#setdefaultclientfactory}
 

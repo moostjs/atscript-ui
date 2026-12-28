@@ -24,6 +24,8 @@ export interface UseAsNumberInputOptions<V> extends ValueProps<V> {
   /** The field's own prefix and suffix (`$`, `kg`): a pasted text may carry them. */
   prefix?: string | undefined;
   suffix?: string | undefined;
+  /** The currency of an amount: some countries write other separators in amounts. */
+  currencyCode?: string | undefined;
   readonly?: boolean | undefined;
   /** Called when focus leaves the input. */
   onBlur?: (() => void) | undefined;
@@ -83,7 +85,8 @@ const numberTextOf = <V>(live: LiveDecimal<V>, texts: ReturnType<typeof useAsUni
   onCommit: commitTo(live),
   scale: () => live.scale,
   storageScale: () => live.precisionScale,
-  locale: () => texts.locale(),
+  locale: () => texts.formatLocale(),
+  currency: () => live.currencyCode,
   prefix: () => live.prefix,
   suffix: () => live.suffix,
   readonly: () => live.readonly,
@@ -140,11 +143,11 @@ export function useAsDecimal<V = number | string | null>(
   const texts = useAsUnitTexts();
   const unit = useFieldUnit((live) => {
     const decimal = createDecimal(numberTextOf(live, texts));
-    const { scale, decimalSeparator, thousandsSeparator, parts, rawValue, displayValue } = decimal;
+    const { scale, decimalSeparator, groupSigns, parts, rawValue, displayValue } = decimal;
     const dual = createDualInput({
       scale: () => scale.value,
       decimalSeparator: () => decimalSeparator.value,
-      thousandsSeparator: () => thousandsSeparator.value,
+      thousandsSeparator: () => groupSigns.value,
       prefix: () => live.prefix,
       suffix: () => live.suffix,
       readonly: () => live.readonly,

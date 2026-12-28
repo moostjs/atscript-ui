@@ -110,14 +110,14 @@ A decimal as people of a language write it. It works on the text, so no digit is
 ### `parseDecimalInput()` {#parsedecimalinput}
 
 ```typescript
-function parseDecimalInput(raw: string, locale?: string): string | null;
+function parseDecimalInput(raw: string, locale?: string, currency?: string): string | null;
 ```
 
-What a user has typed, as a decimal for storing: `"1.234,56"` in German gives `"1234.56"`. `null` when it is no number of this language: `"12,5"` in `en-US` has a wrong group of thousands. It does not limit the digits: use `enforceScale()`.
+What a user has typed, as a decimal for storing: `"1.234,56"` in German gives `"1234.56"`. `null` when it is no number of this language: `"12,5"` in `en-US` has a wrong group of thousands. It does not limit the digits: use `enforceScale()`. With `currency` it is an amount, and some countries write other separators in amounts.
 
 ### Parts of a number {#decimal-parts}
 
-For an input that shows the parts of a number on their own. Without a `locale`, that of the browser counts.
+For an input that shows the parts of a number on their own. Without a `locale`, that of the browser counts. With `currency`, the separators are those of an amount.
 
 ```typescript
 /** Exactly so many digits: fills with zeros, or cuts. `roundHalfUp` rounds. */
@@ -137,11 +137,11 @@ interface DecimalParts {
 }
 
 /** `"."` or `","`. */
-function getDecimalSeparator(locale?: string): string;
+function getDecimalSeparator(locale?: string, currency?: string): string;
 /** `","`, `"."`, a space, or `""`. */
-function getThousandsSeparator(locale?: string): string;
+function getThousandsSeparator(locale?: string, currency?: string): string;
 /** `"1234567"` → `"1,234,567"`, or `"12,34,567"` in India. */
-function groupInteger(integer: string, locale?: string): string;
+function groupInteger(integer: string, locale?: string, currency?: string): string;
 
 /** The digits of a currency: 2 for EUR, 0 for JPY. `undefined` for an unknown code. */
 function getCurrencyDecimals(code: string, locale?: string): number | undefined;
@@ -283,6 +283,17 @@ It sets the language of the whole process, and a server works for many users.
 :::
 
 The language and the translations of a page without our Vue or React components. An app with them uses `provideAsLocale()` or `<AsLocaleProvider>` instead, which take the same `translate`. Guide: [Language & Translations](/guide/i18n).
+
+### `formatLocaleOf()` {#formatlocaleof}
+
+```typescript
+function formatLocaleOf(
+  locale: string | undefined,
+  languages?: readonly string[],
+): string | undefined;
+```
+
+The locale for `Intl` in an app that speaks `locale`: `"de-CH"` for `"de"` in a browser of a Swiss user. Forms and tables write their numbers and dates with it. `languages` are those of the user, by default `navigator.languages`; on a server there are none, and `locale` comes back. `undefined` when there is no locale, or none that `Intl` knows. Guide: [Numbers and dates](/guide/i18n#country).
 
 ### `userText()`, `fieldText()` {#usertext}
 

@@ -9,6 +9,7 @@ export default defineConfig({
     // `--localstorage-file`), which shadows happy-dom's — turn it off.
     execArgv: ["--no-experimental-webstorage"],
     globalSetup: "src/__tests__/global-setup.ts",
+    setupFiles: "./test-counts.ts",
   },
   pack: {
     // One entry per subpath: there is no root export.

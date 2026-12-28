@@ -227,7 +227,7 @@ provideAsLocale(() => language.value);
 </template>
 ```
 
-The cells of a table have a setting of their own, with a time zone: [Language and time zone](/tables/cells#cell-locale). Translated texts: [Language & Translations](./i18n).
+Forms and tables follow it, and write numbers and dates as in the [country of the user](./i18n#country). The time zone of a table: [Language and time zone](/tables/cells#cell-locale). Translated texts: [Language & Translations](./i18n).
 
 ## Next steps
 

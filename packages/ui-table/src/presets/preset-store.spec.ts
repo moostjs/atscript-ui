@@ -105,7 +105,7 @@ describe("PresetStoreClient", () => {
     ]);
     expect(capabilities!.canPublish).toBe(true);
     await expect(client.savePresetAs("Too many", {})).rejects.toThrow(
-      "There are 1 presets already. Delete one first.",
+      "There is 1 preset already. Delete it first.",
     );
   });
 

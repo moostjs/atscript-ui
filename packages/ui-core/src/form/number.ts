@@ -1,11 +1,18 @@
-import { getDecimalSeparator, getThousandsSeparator, parseDecimalInput } from "@atscript/ui";
+import {
+  getDecimalSeparator,
+  getThousandsSeparator,
+  groupSignsOf,
+  parseDecimalInput,
+} from "@atscript/ui";
 import { computed, type ComputedRef } from "../reactivity";
 
 export interface UseAsNumberOptions {
   /** Read the current value. May be a string when authored externally; commit is always a `number` or `null`. */
   modelValue: () => string | number | null | undefined;
-  /** The locale to write it in; default: the app's (`useAsLocale()`), else the browser's. */
+  /** The locale to write it in; default: that of the app's numbers (`formatLocaleOf`), else the browser's. */
   locale?: () => string | undefined;
+  /** The currency of an amount: some countries write other separators in amounts. */
+  currency?: () => string | undefined;
   /** Commit handler — receives a parsed `number`, or `null` for empty input. */
   onCommit: (value: number | null) => void;
 }
@@ -13,6 +20,8 @@ export interface UseAsNumberOptions {
 export interface UseAsNumberReturn {
   decimalSeparator: ComputedRef<string>;
   thousandsSeparator: ComputedRef<string>;
+  /** Every sign that groups digits in what is typed: `thousandsSeparator`, in Austria `.` too. */
+  groupSigns: ComputedRef<string>;
   /**
    * Single-input renderers: raw model value with the locale decimal
    * separator swap. No Intl grouping, no padding, no truncation — numbers
@@ -32,9 +41,11 @@ export interface UseAsNumberReturn {
  */
 export function createNumber(opts: UseAsNumberOptions): UseAsNumberReturn {
   const locale = computed(() => opts.locale?.());
+  const currency = computed(() => opts.currency?.());
 
-  const decimalSeparator = computed(() => getDecimalSeparator(locale.value));
-  const thousandsSeparator = computed(() => getThousandsSeparator(locale.value));
+  const decimalSeparator = computed(() => getDecimalSeparator(locale.value, currency.value));
+  const thousandsSeparator = computed(() => getThousandsSeparator(locale.value, currency.value));
+  const groupSigns = computed(() => groupSignsOf(locale.value, currency.value));
 
   const rawValue = computed<string>(() => {
     const v = opts.modelValue();
@@ -54,7 +65,7 @@ export function createNumber(opts: UseAsNumberOptions): UseAsNumberReturn {
       opts.onCommit(null);
       return;
     }
-    const parsed = parseDecimalInput(raw, locale.value);
+    const parsed = parseDecimalInput(raw, locale.value, currency.value);
     if (parsed === null) return;
     // `parsed` is a canonical decimal string with `.` separator —
     // `Number()` of it is always a finite number.
@@ -64,6 +75,7 @@ export function createNumber(opts: UseAsNumberOptions): UseAsNumberReturn {
   return {
     decimalSeparator,
     thousandsSeparator,
+    groupSigns,
     displayValue,
     rawValue,
     setFromInput,

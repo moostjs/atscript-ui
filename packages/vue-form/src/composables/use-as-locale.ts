@@ -1,4 +1,11 @@
-import { getUiTexts, type UiT, type UiTexts, type UiTranslate } from "@atscript/ui";
+import {
+  formatLocaleOf,
+  getUiTexts,
+  NO_LANGUAGES,
+  type UiT,
+  type UiTexts,
+  type UiTranslate,
+} from "@atscript/ui";
 import { createAppTexts, createUiLocaleKey, type AsServedTexts } from "@atscript/ui-core/locale";
 import {
   type App,
@@ -6,23 +13,25 @@ import {
   type InjectionKey,
   type ShallowRef,
   computed,
+  getCurrentInstance,
   getCurrentScope,
   hasInjectionContext,
   inject,
+  onMounted,
   onScopeDispose,
   provide,
+  shallowRef,
   ssrContextKey,
 } from "vue";
 
 export { getAsServedTexts, type AsServedTexts } from "@atscript/ui-core/locale";
 
 /**
- * The app's locale and UI texts: the BCP-47 locale for form-side `Intl`
- * formatting (decimal separator, thousands, currency symbol) and the
- * language of the built-in texts (buttons, labels, messages) of every
- * `@atscript/vue-*` component. Parallels `provideCellLocale` in
- * `@atscript/vue-table`, which owns the table's `Intl` locale and time zone —
- * the host wires both from a single source (e.g. `useAppPrefs`).
+ * The app's locale and UI texts: the BCP-47 locale for `Intl` formatting
+ * (decimal separator, thousands, currency symbol, dates) in forms and tables,
+ * and the language of the built-in texts (buttons, labels, messages) of every
+ * `@atscript/vue-*` component. `provideCellLocale` in `@atscript/vue-table`
+ * names another locale for the cells of tables, and their time zone.
  *
  * One per app, never module-global: a server rendering for many users keeps
  * each app's locale. Interned (`Symbol.for`): one key across module copies.
@@ -47,8 +56,12 @@ const AS_SERVED_TEXTS_KEY: InjectionKey<AsServedTexts> = Symbol.for("atscript.ui
  * and {@link provideAsServedTexts}.
  */
 export function provideAsLocale(getter: () => string | undefined, translate?: UiTranslate): void {
+  // The server did not know the country of the user: over its HTML the first render has the same.
+  const isHydrating = shallowRef(!!getCurrentInstance()?.vnode.el);
+  if (isHydrating.value) onMounted(() => (isHydrating.value = false));
   const appTexts = createAppTexts({
     locale: getter,
+    formatLocale: () => formatLocaleOf(getter(), isHydrating.value ? NO_LANGUAGES : undefined),
     translate,
     served: inject(AS_SERVED_TEXTS_KEY, null),
     ssrContext: typeof window === "undefined" ? inject(ssrContextKey, null) : null,
@@ -111,10 +124,10 @@ export function useAsLocale(): UseAsLocaleReturn {
   return { locale: computed(() => provided?.locale()), t: texts.t };
 }
 
-/** The locale `explicit` returns, else the app's: what the number composables format with. */
+/** The locale `explicit` returns, else that of the app's numbers: what the number composables format with. */
 export function useLocaleOr(explicit?: () => string | undefined): () => string | undefined {
-  const { locale } = useAsLocale();
-  return () => explicit?.() || locale.value;
+  const provided = injectAsTexts();
+  return () => explicit?.() || provided?.formatLocale();
 }
 
 /**

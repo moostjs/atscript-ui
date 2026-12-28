@@ -112,7 +112,7 @@ export interface FieldModelEnvironment extends ValueHelpEnvironment {
   id: string;
   /** The nesting level around it; `-1` for the form's root field. */
   level: number;
-  /** The locale of currency symbols; `undefined` for the runtime's. */
+  /** The locale numbers are written in; `undefined` for the runtime's. */
   locale: () => string | undefined;
   /** Leaves out the title of the root field. */
   hideRootTitle?: boolean;
