@@ -160,7 +160,7 @@ export function App() {
 :::
 
 - What you leave out comes from your app, then from the browser. The locale of an app has no time zone.
-- **Name the region if it matters.** `en` alone writes American dates and starts the week on Sunday: "Oct 5, 2026, 1:30 PM". `en-GB` writes "5 Oct 2026, 13:30".
+- **Name the region if it matters.** `en` alone writes American dates, "Oct 05, 2026", and starts the week on Sunday. `en-GB` writes "05 Oct 2026" and starts it on Monday.
 - `timeZone` of `<AsTableRoot>` sets the zone for one table. Cells and [date filters](./date-filters#time-zone) use the same one.
 - The words "Yes" and "No" and the texts of menus follow the [language of your app](/guide/i18n), not this setting.
 - To store the choice for each user, see [Settings of the User](./app-prefs).
