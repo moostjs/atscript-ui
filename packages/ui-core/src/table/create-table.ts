@@ -10,7 +10,7 @@ import {
   type TableDef,
 } from "@atscript/ui";
 import type { ClientLike } from "@atscript/db-client";
-import { isByLoss, isWithoutAnswer, learn, shownError } from "../network";
+import { isByLoss, isUnsure, learn, shownError } from "../network";
 import { toValue, type MaybeRefOrGetter, type Ref, type Unit } from "../reactivity";
 import type { FilterExpr } from "@uniqu/core";
 import type {
@@ -396,14 +396,14 @@ export function createTable(
         })
         .catch((err) => {
           // The server answers others: once more at once, such as after a change of the network.
-          if (isWithoutAnswer(err) && !isByLoss(err) && !isRepeated && release) {
+          if (isUnsure(err) && !isByLoss(err) && !isRepeated && release) {
             isOver = false;
             again(true);
             return;
           }
           const error = err instanceof Error ? err : new Error(String(err));
           state.metadataError.value = shownError(error, texts.t);
-          if (isWithoutAnswer(err)) load = again;
+          if (isUnsure(err) || isByLoss(err)) load = again;
         })
         .finally(() => {
           if (isOver) state.loadingMetadata.value = false;

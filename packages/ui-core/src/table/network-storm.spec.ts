@@ -5,7 +5,7 @@ import { getUiTexts, type ClientLike } from "@atscript/ui";
 import { parseUrl } from "@uniqu/url";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { openSales, saleRows, type Sales } from "../__tests__/sales-helpers";
-import { isCut } from "../network";
+import { isCut, retryNow } from "../network";
 import { shallowRef, watch } from "../reactivity";
 import { createTable, type Table } from "./create-table";
 import { createTableChart } from "./grouping/chart";
@@ -219,9 +219,10 @@ const isOrders = ({ what }: Asked) => what.startsWith("orders");
 const inTurns = ({ at }: Asked) => at % 6000 < 3000;
 const after = { status: 503, retryAfter: "1" };
 const all = () => true;
+const allButMeta = ({ what }: Asked) => !what.endsWith("meta");
 
 /** Which requests fail and how, and whether the page is offline after a minute. */
-const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a store")?][] = [
+const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "online")?][] = [
   ["one part has no answer, for good", isPaid, "lost"],
   ["one part says 502, for good", isPaid, 502],
   ["one part says 503 and when to come again", isPaid, after],
@@ -235,7 +236,10 @@ const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a sto
   ["the same with 502", inTurns, 502],
   ["only the question has no answer", ({ what }) => what.endsWith("meta"), "lost"],
   ["everything is gone", all, "lost", "offline"],
-  ["a proxy says 502 to everything", all, 502, "with a store"],
+  ["a proxy says 502 to everything", all, 502, "offline"],
+  ["a proxy says 504 to everything", all, 504, "offline"],
+  ["a proxy says 502 to all but the question", allButMeta, 502, "online"],
+  ["a proxy says 503 to all but the question, and when to come again", allButMeta, after, "online"],
   ["one part gives up, for good", isPaid, "gives up"],
   ["each second request gives up", ({ nth }) => nth % 2 === 0, "gives up"],
   ["everything gives up", all, "gives up", "offline"],
@@ -243,10 +247,10 @@ const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a sto
   ["the same with 502", ({ at }) => at < 20_000, 502],
 ];
 /**
- * Loading the page takes 14 requests at most, with the question. It may do so five times in the first
+ * Loading the page takes 15 requests at most, with the question. It may do so five times in the first
  * minute, and then once in a minute.
  */
-const MOST = 70;
+const MOST = 5 * 15 + 1;
 
 describe.each([
   ["totals", 1],
@@ -266,7 +270,7 @@ describe.each([
       page.refresh();
       await pass(60_000);
       expect(sent.length).toBeLessThan(MOST);
-      if (end) expect(isCut()).toBe(end === "offline" || hasStore);
+      if (end) expect(isCut()).toBe(end === "offline");
       if (isWrong === isPaid) {
         expect(losses).toBe(0);
         expect(Object.keys(page.errors()).filter((part) => part !== "paid")).toEqual([]);
@@ -274,7 +278,7 @@ describe.each([
 
       // Offline, it heals by itself, and so do data from the device; an error of its own waits for the
       // user, as ever.
-      const hasFailed = Object.keys(page.errors()).length > 0;
+      const hasFailed = !isCut() && Object.keys(page.errors()).length > 0;
       goWrong(() => undefined);
       if (hasFailed) page.refresh();
       await pass(61_000);
@@ -324,6 +328,77 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
       const before = sent.length;
       await pass(60_000);
       expect(sent.length - before).toBeLessThan(MOST);
+    }
+  },
+);
+
+// WHY: a page that was opened, or refreshed, while a proxy had nobody behind it kept its errors until
+// the user asked each part again.
+describe.each([
+  ["no answer", "lost"],
+  ["502", 502],
+  ["503", 503],
+  ["504", 504],
+] as const)("the service is gone for 20 seconds, with %s to everything", (_, fault) => {
+  it.each(["totals", "rows", "two tables"] as const)(
+    "%s: a note, no error, and all is back by itself",
+    async (kind) => {
+      const page = await openPage(kind, false);
+      goWrong(() => fault);
+      page.refresh();
+      await pass(20_000);
+      // One for each table.
+      const count = kind === "two tables" ? 2 : 1;
+      expect([isCut(), page.errors(), page.notes().length]).toEqual([true, {}, count]);
+      goWrong(() => undefined);
+      // The longest pause that has begun by then.
+      await pass(21_000);
+      expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
+      expect(sent.length).toBeLessThan(20);
+    },
+  );
+
+  it("from the start of the page: back by itself, too", async () => {
+    goWrong(() => fault);
+    const page = await openPage("two tables", false);
+    await pass(18_000);
+    expect(new Set(Object.values(page.errors()))).toEqual(new Set(["OfflineError"]));
+    goWrong(() => undefined);
+    await pass(21_000);
+    expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
+  });
+
+  it("the user asks at once: all is back at once", async () => {
+    const page = await openPage("two tables", false);
+    goWrong(() => fault);
+    page.refresh();
+    await pass(20_000);
+    goWrong(() => undefined);
+    void retryNow();
+    await pass(1000);
+    expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
+    expect(sent.length).toBeLessThan(20);
+  });
+});
+
+it.each([
+  ["everything is gone", () => "lost"],
+  ["a proxy says 502 to everything", () => 502],
+  ["a proxy says 200 and 502 in turns", ({ nth }) => (nth % 2 === 0 ? 502 : undefined)],
+  ["three seconds there, three seconds gone", (asked) => (inTurns(asked) ? 502 : undefined)],
+] as [string, Wrong][])(
+  "a user who presses the button again and again: %s, a minute",
+  async (_, how) => {
+    for (const hasStore of [false, true]) {
+      const page = await openPage("two tables", hasStore);
+      goWrong(how);
+      page.refresh();
+      for (let i = 0; i < 120; i++) {
+        void retryNow();
+        await pass(500);
+      }
+      // Beside those of the page: a question each 5 seconds, and what loads after an answer.
+      expect(sent.length).toBeLessThan(MOST);
     }
   },
 );

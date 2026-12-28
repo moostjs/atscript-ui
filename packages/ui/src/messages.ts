@@ -166,6 +166,12 @@ export const AS_UI_MESSAGES = Object.freeze({
   // ── Without a connection ──────────────────────────────────
   /** On the page, while its data cannot be read again; `{time}`: "14:05", with the date for another day. */
   UI_OFFLINE_DATA: "Offline, data from {time}",
+  /** The button beside it, which asks the server at once. */
+  UI_OFFLINE_RETRY: "Try now",
+  /** The same while the server is asked. */
+  UI_OFFLINE_RETRYING: "Trying…",
+  /** The same for some seconds after nothing has answered. */
+  UI_OFFLINE_NO_ANSWER: "No answer yet",
   /** In place of data that were not loaded before. */
   UI_OFFLINE_NOT_AVAILABLE: "Not available offline",
   /** Why an action, the delete or the export is off. */

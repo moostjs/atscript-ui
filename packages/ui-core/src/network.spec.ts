@@ -7,7 +7,9 @@ import {
   isOffline,
   isWithoutAnswer,
   learn,
+  offlineRetry,
   renewals,
+  retryNow,
 } from "./network";
 import { startUnits } from "./units";
 
@@ -67,6 +69,7 @@ describe("what a request says", () => {
     ["the time of `AbortSignal.timeout()` is over", new DOMException("no", "TimeoutError"), true],
     ["500", Object.assign(new Error("x"), { status: 500 }), false],
     ["429", Object.assign(new Error("x"), { status: 429 }), false],
+    ["502, and nobody can be asked", Object.assign(new Error("x"), { status: 502 }), false],
     ["no error", undefined, false],
   ])("%s", async (_, error, isLost) => {
     follow();
@@ -217,17 +220,173 @@ describe("one request without an answer", () => {
     expect(isOffline()).toBe(true);
   });
 
-  it.each([502, 503, 504])("%i is no sign of the server, and none of a loss", async (status) => {
+  // WHY: a proxy says 502 to everything while nobody is behind it. Four charts said "could not be
+  // loaded", and did so when the server was there again.
+  describe.each([502, 503, 504])("a proxy says %i", (status) => {
     const error = Object.assign(new Error("x"), { status });
-    const ask = there();
+    const params = { retryAfter: 1 };
+    const asksToWait = Object.assign(new Error("x"), {
+      status,
+      errors: [{ path: "", message: "", params }],
+    });
+
+    it("to this one alone: its own error", async () => {
+      const ask = there();
+      follow(ask);
+      await fails(error);
+      expect([isOffline(), ask.mock.calls.length, isByLoss(error)]).toEqual([false, 1, false]);
+    });
+
+    it.each([
+      ["to the question too", error],
+      ["and the question has no answer", noAnswer()],
+    ])("%s: offline until the server answers", async (_, answer) => {
+      const ask = vi.fn(async (): Promise<unknown> => Promise.reject(answer));
+      follow(ask);
+      await fails(error);
+      expect([isOffline(), isCut(), isByLoss(error)]).toEqual([true, true, true]);
+      await later(2000);
+      expect([isOffline(), ask.mock.calls.length]).toEqual([true, 2]);
+      ask.mockImplementation(there());
+      await later(5000);
+      expect([isOffline(), ask.mock.calls.length]).toEqual([false, 3]);
+    });
+
+    it("and when to come again: it knows of a server, so nobody is asked", async () => {
+      const ask = gone();
+      follow(ask);
+      await fails(asksToWait);
+      expect([isOffline(), ask.mock.calls.length]).toEqual([false, 0]);
+      // It is no sign that the server is there either.
+      await fails(noAnswer());
+      await fails(asksToWait);
+      expect([isOffline(), isByLoss(asksToWait)]).toEqual([true, true]);
+    });
+  });
+});
+
+describe("the user asks at once", () => {
+  it("the server is there: back without waiting for the pause", async () => {
+    const ask = gone();
     follow(ask);
-    await fails(error);
-    expect([isOffline(), ask.mock.calls.length, isByLoss(error)]).toEqual([false, 0, false]);
-    ask.mockImplementation(async () => Promise.reject(error));
     await fails(noAnswer());
-    await fails(error);
+    ask.mockImplementation(there() as never);
+    expect(offlineRetry()).toBe("ready");
+    const asked = retryNow();
+    expect(offlineRetry()).toBe("asking");
+    await asked;
+    expect([isOffline(), ask.mock.calls.length]).toEqual([false, 2]);
+    await later(600_000);
+    expect([ask.mock.calls.length, offlineRetry(), vi.getTimerCount()]).toEqual([2, "ready", 0]);
+  });
+
+  it("without an answer it can ask again after 5 seconds, and the page keeps its own pauses", async () => {
+    const ask = gone();
+    follow(ask);
+    await fails(noAnswer());
+    ask.mockClear();
+    for (let i = 0; i < 100; i++) void retryNow();
+    await later(0);
+    expect([ask.mock.calls.length, offlineRetry()]).toEqual([1, "unanswered"]);
+    // The first pause begins again: 2 seconds.
+    await later(1999);
+    expect(ask).toHaveBeenCalledTimes(1);
+    await later(1);
+    expect(ask).toHaveBeenCalledTimes(2);
+    await retryNow();
+    await later(2999);
+    expect([ask.mock.calls.length, offlineRetry()]).toEqual([2, "unanswered"]);
+    await later(1);
+    expect(offlineRetry()).toBe("ready");
+    await retryNow();
+    expect(ask).toHaveBeenCalledTimes(3);
+  });
+
+  it("however often it is pressed, the server is asked no more than each 5 seconds beside the page", async () => {
+    const ask = gone();
+    follow(ask);
+    await fails(noAnswer());
+    ask.mockClear();
+    for (let i = 0; i < 600; i++) {
+      void retryNow();
+      await later(100);
+    }
+    expect(ask.mock.calls.length).toBeLessThanOrEqual(12 + 6);
+  });
+
+  it("a question on its way is the one", async () => {
+    const answer = held();
+    const ask = gone();
+    follow(ask);
+    await fails(noAnswer());
+    ask.mockClear();
+    ask.mockImplementation(() => answer.promise as never);
     await later(2000);
-    expect([isOffline(), ask.mock.calls.length, isByLoss(error)]).toEqual([true, 2, true]);
+    const asked = retryNow();
+    answer.resolve({});
+    await asked;
+    expect([isOffline(), ask.mock.calls.length]).toEqual([false, 1]);
+  });
+
+  it("an answer soon after the last loss counts at once for the user, and the next loss waits longer", async () => {
+    let isThere = false;
+    follow(async () => {
+      if (!isThere) throw noAnswer();
+    });
+    await fails(noAnswer());
+    await answers();
+    await fails(noAnswer());
+    isThere = true;
+    await retryNow();
+    expect([isOffline(), isCut()]).toEqual([false, false]);
+    isThere = false;
+    await fails(noAnswer());
+    isThere = true;
+    await later(9999);
+    expect(isCut()).toBe(true);
+    await later(1);
+    expect(isCut()).toBe(false);
+  });
+
+  it("nobody can be asked: everything is loaded again", async () => {
+    follow();
+    await fails(noAnswer());
+    await retryNow();
+    expect([isOffline(), offlineRetry()]).toEqual([false, "asking"]);
+    await fails(noAnswer());
+    expect(isOffline()).toBe(true);
+    await retryNow();
+    expect(isOffline()).toBe(true);
+  });
+
+  it("the browser says that there is no network: the server is asked all the same", async () => {
+    const ask = gone();
+    follow(ask);
+    setBrowserOnline(false);
+    await later(0);
+    ask.mockImplementation(there() as never);
+    await retryNow();
+    expect(isOffline()).toBe(false);
+  });
+
+  it("data from the device while the server is there are asked for again", async () => {
+    follow(there());
+    await learn(Promise.resolve(await fromDevice({})));
+    const before = renewals();
+    await retryNow();
+    await retryNow();
+    expect(renewals()).toBe(before + 1);
+    await later(4999);
+    expect(renewals()).toBe(before + 1);
+  });
+
+  it("does nothing on a page without a table, nor in a server render", async () => {
+    await retryNow();
+    expect(offlineRetry()).toBe("ready");
+    vi.stubGlobal("window", undefined);
+    await retryNow();
+    expect(offlineRetry()).toBe("ready");
+    vi.unstubAllGlobals();
   });
 });
 

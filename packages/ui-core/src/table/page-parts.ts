@@ -1,5 +1,5 @@
 import { formatMoment } from "../locale/moment";
-import { isCut, oldestOf, type DataAge } from "../network";
+import { isCut, oldestOf, type DataAge, type OfflineRetry } from "../network";
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type Unit } from "../reactivity";
 import type { ReactiveTableState } from "./types";
 
@@ -47,6 +47,13 @@ export interface OfflineNotePart {
    */
   offlineNote: ComputedRef<string>;
 }
+
+/** What the button beside the note says. */
+export const OFFLINE_RETRY_TEXTS: Readonly<Record<OfflineRetry, string>> = {
+  ready: "UI_OFFLINE_RETRY",
+  asking: "UI_OFFLINE_RETRYING",
+  unanswered: "UI_OFFLINE_NO_ANSWER",
+};
 
 /** Makes `mine` a part of the page of `state` while started. */
 export function createPagePart(state: ReactiveTableState, mine: PagePart): OfflineNotePart & Unit {
