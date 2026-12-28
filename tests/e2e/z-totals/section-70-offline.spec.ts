@@ -4,6 +4,7 @@
 
 import { expect, type Locator, type Page, test } from "../fixtures";
 import {
+  authFileFor,
   commitPillInput,
   gotoTable,
   misfits,
@@ -301,6 +302,139 @@ for (const [part, gone] of [
     await settled(page);
   });
 }
+
+const retry = (page: Page) => notes(page).getByRole("button");
+const failed = (page: Page) => page.getByText(/could not be loaded/iu);
+
+/** The service is gone: a proxy says so to all that `isIt` takes. */
+async function badGateway(page: Page, isIt: (url: string) => boolean) {
+  const route = routeOf(isIt);
+  await page.route(route, (one) => one.fulfill({ status: 502, body: "Bad gateway" }));
+  return () => page.unroute(route);
+}
+
+test("70.14 a proxy says 502 to everything: the numbers stay with one note, and all is back by itself", async ({
+  page,
+}) => {
+  await dismissServerErrors(page);
+  await gotoSales(page);
+  const tiles = await kpis(page).locator(".as-kpi").allInnerTexts();
+  const mend = await badGateway(page, () => true);
+  await refresh(page);
+  await expect(notes(page)).toHaveCount(1);
+  await expect(noteText(page)).toHaveText(NOTE);
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  expect(await kpis(page).locator(".as-kpi").allInnerTexts()).toEqual(tiles);
+  await expect(failed(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await mend();
+  await expect(notes(page)).toHaveCount(0, { timeout: 12_000 });
+  await settled(page);
+});
+
+test("70.15 a page that is opened while a proxy says 502: not available offline, and all comes by itself", async ({
+  page,
+}) => {
+  await dismissServerErrors(page);
+  await gotoSales(page);
+  // Who is signed in is known to the proxy.
+  const mend = await badGateway(page, (url) => url.includes("/api/db/"));
+  await page.reload();
+  await expect(page.getByText("Not available offline", { exact: true }).first()).toBeVisible();
+  await expect(failed(page)).toHaveCount(0);
+  await mend();
+  await expect(page.getByText("Not available offline")).toHaveCount(0, { timeout: 12_000 });
+  await settled(page);
+  expect((await groupsAt(page, 0)).length).toBeGreaterThan(3);
+});
+
+test("70.16 the server answers who asks for it, and the service behind it is gone: errors, and no note", async ({
+  page,
+}) => {
+  await dismissServerErrors(page);
+  await gotoSales(page);
+  const mend = await badGateway(
+    page,
+    (url) => url.includes("/api/db/") && !url.split("?")[0]!.endsWith("/meta"),
+  );
+  await refresh(page);
+  await expect(page.getByRole("button", { name: "Try again" }).first()).toBeVisible();
+  const asked = requestsOf(page);
+  await page.waitForTimeout(8000);
+  expect(asked).toEqual([]);
+  await expect(notes(page)).toHaveCount(0);
+  await mend();
+  await refresh(page);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+});
+
+test("70.17 `Try now` asks at once, has a pause of its own, and is used with the keyboard", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await gotoTable(page, "orders");
+  const mend = await cut(page);
+  await refresh(page);
+  await expect(retry(page)).toHaveText("Try now");
+  // The page itself has asked a few times: its next question is 20 seconds away, or more.
+  await page.waitForTimeout(18_000);
+  const asked = requestsOf(page);
+  await retry(page).focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Enter");
+  await expect(retry(page)).toHaveText("No answer yet");
+  await expect(retry(page)).toHaveAttribute("aria-disabled", "true");
+  await expect(retry(page)).toBeFocused();
+  await expect(notes(page).getByRole("status")).toHaveText("No answer yet");
+  // One question: that of each table and picker on the page, while none has an answer.
+  expect(asked.filter((url) => !url.endsWith("/meta"))).toEqual([]);
+  expect(asked.length).toBeLessThan(5);
+  await expect(retry(page)).toHaveText("Try now", { timeout: 6000 });
+  await mend();
+  await page.keyboard.press("Space");
+  await expect(notes(page)).toHaveCount(0, { timeout: 2000 });
+  await expect(rows(page)).not.toHaveCount(0);
+  // The focus does not fall to the page.
+  expect(await page.evaluate(() => !!document.activeElement?.closest(".as-table-outer-wrap"))).toBe(
+    true,
+  );
+});
+
+test("70.18 the button in the note is large enough for a finger, and can be read", async ({
+  browser,
+}) => {
+  for (const hasTouch of [true, false]) {
+    const context = await browser.newContext({
+      storageState: authFileFor("admin"),
+      viewport: { width: hasTouch ? 390 : 1280, height: 800 },
+      hasTouch,
+      isMobile: hasTouch,
+    });
+    const page = await context.newPage();
+    await gotoTable(page, "orders");
+    await context.setOffline(true);
+    await expect(retry(page)).toBeVisible();
+    for (const size of [13, 16, 20]) {
+      await setTextSize(page, size);
+      const box = (await retry(page).boundingBox())!;
+      test.info().annotations.push({
+        type: `button at ${size} px, touch ${hasTouch}`,
+        description: `${box.width} x ${box.height}`,
+      });
+      const least = hasTouch ? 24 : 20;
+      expect(Math.min(box.width, box.height), `${size} px`).toBeGreaterThanOrEqual(least);
+    }
+    for (const isDark of [false, true]) {
+      await page.evaluate((on) => document.documentElement.classList.toggle("dark", on), isDark);
+      expect(await textContrast(retry(page))).toBeGreaterThan(4.5);
+      if (process.env.SHOTS) {
+        await setTextSize(page, 13);
+        const name = `${process.env.E2E_APP}-${hasTouch ? "phone" : "desktop"}-${isDark ? "dark" : "light"}`;
+        await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+      }
+    }
+    await context.close();
+  }
+});
 
 test("70.8 a workflow that gets no answer keeps what was typed, and says so", async ({
   browser,
