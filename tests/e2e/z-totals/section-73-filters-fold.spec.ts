@@ -29,6 +29,19 @@ const start = (page: Page, filters = "") => startSales(page, `?${filters}$snapsh
 /** What the charts and the table cut at 320 px is not asked here. */
 const misfitsOfBar = async (page: Page) =>
   (await misfits(page)).filter((one) => /as-filter|sideways/u.test(one));
+/** The values in the fields: which part of the text is seen, and which part of the field its name has. */
+const valuesOf = (page: Page) =>
+  page.locator(".as-filters-fields .as-filter-field-chip-text").evaluateAll((all) =>
+    all.map((el) => {
+      const field = el.closest(".as-filter-field")!;
+      const name = field.querySelector(".as-filter-field-label")!;
+      return {
+        text: el.textContent,
+        seen: el.clientWidth / el.scrollWidth,
+        name: name.getBoundingClientRect().width / field.getBoundingClientRect().width,
+      };
+    }),
+  );
 const topOf = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!.y;
 
 test.describe("on a phone", () => {
@@ -108,28 +121,29 @@ test.describe("on a phone", () => {
       .locator(".as-filter-field-label")
       .filter({ hasText: "Country" })
       .evaluate((el) => (el.textContent = "Country the goods were sent to"));
-    for (const width of [320, 390]) {
-      await page.setViewportSize({ width, height: 720 });
-      for (const size of [13, 20]) {
-        await setTextSize(page, size);
-        const { x, width: wide, height } = (await line(page).boundingBox())!;
-        for (const part of [...(await fields(page).all()), more]) {
-          const box = (await part.boundingBox())!;
-          expect([box.x, box.width, box.height], `${width} px, text ${size} px`).toEqual([
-            x,
-            wide,
-            height,
-          ]);
+    // Each computer has other fonts: not in all of them a value fits whole at 320 px with large text.
+    for (const font of ["", "Verdana, sans-serif", "Georgia, serif", "monospace"]) {
+      await page.evaluate((one) => (document.body.style.fontFamily = one), font);
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 720 });
+        for (const size of [13, 20]) {
+          await setTextSize(page, size);
+          const at = `${font || "own font"}, ${width} px, text ${size} px`;
+          const { x, width: wide, height } = (await line(page).boundingBox())!;
+          for (const part of [...(await fields(page).all()), more]) {
+            const box = (await part.boundingBox())!;
+            expect([box.x, box.width, box.height], at).toEqual([x, wide, height]);
+          }
+          expect(await misfitsOfBar(page), at).toEqual([]);
+          // Of "This year" the most is there, and the name has given way before.
+          for (const { text, seen, name } of await valuesOf(page)) {
+            expect(seen, `${text}, ${at}`).toBeGreaterThan(0.75);
+            if (seen < 1) expect(name, `${text}, ${at}`).toBeLessThan(0.21);
+          }
         }
-        expect(await misfitsOfBar(page), `${width} px, text ${size} px`).toEqual([]);
-        const cut = await page
-          .locator(".as-filters-fields .as-filter-field-chip-text")
-          .evaluateAll((all) =>
-            all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
-          );
-        expect(cut, `${width} px, text ${size} px`).toEqual([]);
       }
     }
+    await page.evaluate(() => (document.body.style.fontFamily = ""));
     // A press on the name goes to the input, which then has room to type.
     const country = fields(page).filter({ hasText: "Country" });
     await country.locator(".as-filter-field-label").click();
