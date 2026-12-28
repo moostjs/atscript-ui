@@ -463,7 +463,7 @@ export function isModClick(e: MouseEvent): boolean {
 }
 
 /** Substitute `$1` (the first row's text) and `$N` (the row count) into a prompt-text template. */
-export function substitute(template: string, first: string, count: number): string {
+export function substitute(template: string, first: string, count: number | string): string {
   return template.replace(/\$1/g, () => first).replace(/\$N/g, () => String(count));
 }
 
