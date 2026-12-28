@@ -52,11 +52,13 @@ export interface UiTexts {
 
 /**
  * The code whose text stands in for `id` where the app has none of its own for it: for one row
- * (`…_ONE`) that for many, which the app may have translated alone.
+ * (`…_ONE`) that for many, which the app may have translated alone; for a missing answer the one that
+ * workflows had for it first.
  *
  * @internal Shared with `@atscript/ui-core`.
  */
 export function olderCodeOf(id: string): string | undefined {
+  if (id === "UI_OFFLINE_NOT_SENT") return "UI_WF_NETWORK_ERROR";
   if (!id.endsWith("_ONE") || !Object.hasOwn(AS_UI_MESSAGES, id)) return undefined;
   const base = id.slice(0, -"_ONE".length);
   const many = `${base}_MANY`;

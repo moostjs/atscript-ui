@@ -10,7 +10,7 @@ import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import type { TSerializedAnnotatedType } from "@atscript/typescript/utils";
 import { createAsFormDef } from "../form/create-as-form-def";
 import { isSameForm } from "../form/same-form";
-import { isWithoutAnswer } from "../network";
+import { isUnsure, isWithoutAnswer } from "../network";
 import { ref, shallowRef, toRaw, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import type { WfFinished } from "./finish-types";
 import { sessionRunEntry, type SessionRun } from "./session-run";
@@ -27,6 +27,23 @@ function friendlyMessageForStatus(status: number, t: UiT): string {
   if (status >= 500) return t("UI_WF_STATUS_500");
   if (status >= 400) return t("UI_WF_REQUEST_FAILED");
   return t("UI_WF_UNEXPECTED_RESPONSE");
+}
+
+/**
+ * A 502, 503 or 504 without a word is of a proxy that has nobody behind it: to the user that is no
+ * answer. One that says when to come again knows of a server. An app that has words of its own for the
+ * status, and none for a missing answer, keeps them.
+ */
+function messageForStatus(res: Response, errors: unknown, t: UiT): string {
+  const { status } = res;
+  const friendly = friendlyMessageForStatus(status, t);
+  // `fetch` of an app may give no headers.
+  if (!isUnsure({ status, errors }) || res.headers?.get("Retry-After")) return friendly;
+  const noAnswer = t("UI_OFFLINE_NOT_SENT");
+  const english: Readonly<Record<string, string>> = AS_UI_MESSAGES;
+  return noAnswer === english.UI_OFFLINE_NOT_SENT && friendly !== english[`UI_WF_STATUS_${status}`]
+    ? friendly
+    : noAnswer;
 }
 
 /** The `$i18n` texts a form schema in an answer carries (`inputRequired.payload.$i18n`). */
@@ -803,8 +820,13 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         dropForm();
       }
       if (!res.ok) {
-        const errData = data as { error?: string; message?: string; code?: unknown } | null;
-        const msg = errData?.message ?? errData?.error ?? friendlyMessageForStatus(res.status, t);
+        const errData = data as {
+          error?: string;
+          message?: string;
+          code?: unknown;
+          errors?: unknown;
+        } | null;
+        const msg = errData?.message || errData?.error || messageForStatus(res, errData?.errors, t);
         const failed: WfFormError = { message: msg, status: res.status };
         if (typeof errData?.code === "string") failed.code = errData.code;
         if (data !== null) failed.body = data;
@@ -823,7 +845,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       // other: the `fetch` of the app may give up after some time.
       if (sentIn !== runId || signal.aborted) return;
       settleAuto();
-      let message = err instanceof Error ? err.message : t("UI_WF_NETWORK_ERROR");
+      let message = (err instanceof Error && err.message) || t("UI_WF_NETWORK_ERROR");
       // The words of the browser are for developers: "Failed to fetch".
       if (isWithoutAnswer(err)) message = t("UI_OFFLINE_NOT_SENT");
       error.value = { message };

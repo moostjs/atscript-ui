@@ -94,6 +94,17 @@ describe("UI texts — lookup order", () => {
     expect(t("SHOP_ONE")).toBe("SHOP_ONE");
   });
 
+  // WHY: an app had translated the text for a missing answer that workflows had first, and then read English.
+  it("a missing answer takes the older text of workflows where the app has only that one", () => {
+    const { t, merge } = texts("de");
+    expect(t("UI_OFFLINE_NOT_SENT")).toBe(AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT);
+    merge("de", { UI_WF_NETWORK_ERROR: "Netzwerkfehler" });
+    expect(t("UI_OFFLINE_NOT_SENT")).toBe("Netzwerkfehler");
+    merge("de", { UI_OFFLINE_NOT_SENT: "Der Server hat nicht geantwortet." });
+    expect(t("UI_OFFLINE_NOT_SENT")).toBe("Der Server hat nicht geantwortet.");
+    expect(t("UI_WF_NETWORK_ERROR")).toBe("Netzwerkfehler");
+  });
+
   it("a throwing translator falls back (logged once)", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { t } = texts("de", () => {
