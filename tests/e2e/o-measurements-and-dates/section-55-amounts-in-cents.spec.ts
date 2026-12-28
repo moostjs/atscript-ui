@@ -3,7 +3,7 @@
 
 import type { Request } from "@playwright/test";
 import { expect, test, type Page } from "../fixtures";
-import { commitPillInput, gotoTable, pillByLabel, resetSeed } from "../helpers";
+import { commitPillInput, gotoTable, MOBILE_VIEWPORT, pillByLabel, resetSeed } from "../helpers";
 
 const amount = (page: Page, label: string) => {
   const field = page.locator(".as-default-field", { hasText: label });
@@ -60,6 +60,61 @@ test.describe("Section 55 — amounts in cents, in a form", () => {
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("-0.05");
     await expect(preview).toContainText('"balanceInCents": "-5"');
+  });
+});
+
+test.describe("Section 55 — amounts in cents, with a finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: MOBILE_VIEWPORT });
+
+  test("the wider decimals leave the border to be seen", async ({ page }) => {
+    await page.goto("/forms-demo/measurements");
+    await page.waitForLoadState("networkidle");
+    const total = amount(page, "Sum in cents");
+    const box = total.field.locator(".as-decimal");
+    /** The darkest of the pixels at the left and at the right edge, at half height. */
+    const edges = async () => {
+      await box.scrollIntoViewIfNeeded();
+      const png = (await box.screenshot()).toString("base64");
+      return page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const darkest = (x: number) => {
+          const { data: rgba } = context.getImageData(x, Math.round(image.height / 2), 3, 1);
+          return Math.min(...[0, 4, 8].map((at) => rgba[at]! + rgba[at + 1]! + rgba[at + 2]!));
+        };
+        return { left: darkest(0), right: darkest(image.width - 3) };
+      }, png);
+    };
+    for (const [currency, scale] of [
+      ["JPY", 0],
+      ["EUR", 2],
+      ["BHD", 3],
+    ] as const) {
+      await page.getByLabel("Currency", { exact: true }).selectOption(currency);
+      await expect(total.decimals).toHaveCount(scale ? 1 : 0);
+      for (const px of [13, 16]) {
+        // Phones zoom into an input with a smaller text: apps give only the inputs 16 px.
+        await page.addStyleTag({ content: `input { font-size: ${px}px !important }` });
+        // The digits of some fonts are half as wide.
+        for (const width of scale ? [scale, scale / 2] : [0]) {
+          if (scale) {
+            await total.decimals.evaluate(
+              (el, value) => el.style.setProperty("--as-decimal-scale", String(value)),
+              width,
+            );
+          }
+          const { left, right } = await edges();
+          expect(left, "a border at the left").toBeLessThan(740);
+          expect(right, `${currency}, ${px} px, ${width} ch`).toBe(left);
+        }
+      }
+    }
   });
 });
 

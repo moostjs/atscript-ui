@@ -80,6 +80,9 @@ export const asDecimalNumberShortcuts = defineShortcuts({
   // ── AsDecimal shell ───────────────────────────────────────
   "as-decimal": {
     "": shellBase,
+    // A finger gets wider decimals, which stand in the padding (see `as-decimal-decimal`). An input can
+    // have a larger text than the shell, as phones zoom into a small one: it must not cover the border.
+    [whenCoarse]: "overflow-clip",
     [whenHover]: "border-current/30",
     "focus-within:": "current-border-hl outline i8-apply-outline",
     "[&.error]:": errorBorder,
