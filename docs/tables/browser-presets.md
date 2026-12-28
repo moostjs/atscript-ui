@@ -102,7 +102,7 @@ The menu follows another user. While there is none, it is not there.
 ```tsx
 import { AsPresetPicker, AsTable, AsTableRoot, browserPresets } from "@atscript/react-table";
 
-/** Render it with the id of the user as `key` too: `preset` is read once. */
+/** Render it with the id of the user as `key` too: the `store` is not read again. */
 export function Orders({ userId }: { userId?: string }) {
   return (
     <AsTableRoot
@@ -124,13 +124,15 @@ This keeps the views apart. It does not protect them: whoever can use the browse
 
 ## Move them to a server {#move}
 
-Your app gets a [server for views](/tables/server-presets) later? Give `preset` the `url`, and call this once after the
-sign-in, before the first table:
+Your app gets a [server for views](/tables/server-presets) later? Give each `preset` the `url` in place of the `store`, and
+call this once after the sign-in, before the first table:
 
 ::: vue
 
 ```ts
 import { moveBrowserPresets } from "@atscript/vue-table";
+
+export const ordersPreset = { url: "/api/presets", tableKey: "orders" }; // [!code highlight]
 
 export async function takeViewsAlong() {
   const { moved, left } = await moveBrowserPresets({ to: "/api/presets", app: "shop" });
@@ -146,6 +148,8 @@ export async function takeViewsAlong() {
 ```tsx
 import { moveBrowserPresets } from "@atscript/react-table";
 
+export const ordersPreset = { url: "/api/presets", tableKey: "orders" }; // [!code highlight]
+
 export async function takeViewsAlong() {
   const { moved, left } = await moveBrowserPresets({ to: "/api/presets", app: "shop" });
   console.info(`${moved} views moved`);
@@ -155,11 +159,93 @@ export async function takeViewsAlong() {
 
 :::
 
-It copies the views of all tables with the default view of each, and takes them out of the browser. What the server refuses
-stays, and is in `left`. You can call it at every start: it asks the server only when there is something to move. It rejects when
-the server gives no answer or knows no user; then everything is still in the browser.
+::: warning Keep the `tableKey` and the name of your app
+A view belongs to both. With another `tableKey` in the new `preset` the views are on the server, but no table shows them.
+:::
+
+It copies the views of all tables with the default view of each. A view leaves the browser once the server has confirmed it.
+What the server refuses stays, and is in `left`. You can call it at every start: it asks the server only when there is something
+to move. It rejects when the server gives no answer or knows no user; then what is not moved yet is still in the browser.
 
 Did `browserPresets` have a `user`? Then pass the same id as `user`.
+
+### While a table is on the page {#move-live}
+
+To move them later, for example with a button, change `preset` once `moveBrowserPresets()` is through. The table shows the moved
+views at once, and the chosen one stays chosen:
+
+::: vue
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import {
+  AsPresetPicker,
+  AsTable,
+  AsTableRoot,
+  browserPresets,
+  moveBrowserPresets,
+  type AsPresetConfig,
+} from "@atscript/vue-table";
+
+const preset = ref<AsPresetConfig>({ store: browserPresets(), tableKey: "orders" });
+
+async function move() {
+  await moveBrowserPresets({ to: "/api/presets", app: "shop" });
+  preset.value = { url: "/api/presets", tableKey: "orders" }; // [!code highlight]
+}
+</script>
+
+<template>
+  <button type="button" @click="move">Use my views on all devices</button>
+  <AsTableRoot url="/api/orders" :preset="preset">
+    <AsPresetPicker />
+    <AsTable />
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+import { useState } from "react";
+import {
+  AsPresetPicker,
+  AsTable,
+  AsTableRoot,
+  browserPresets,
+  moveBrowserPresets,
+  type AsPresetConfig,
+} from "@atscript/react-table";
+
+export function OrdersPage() {
+  const [preset, setPreset] = useState<AsPresetConfig>(() => ({
+    store: browserPresets(),
+    tableKey: "orders",
+  }));
+  async function move() {
+    await moveBrowserPresets({ to: "/api/presets", app: "shop" });
+    setPreset({ url: "/api/presets", tableKey: "orders" }); // [!code highlight]
+  }
+  return (
+    <>
+      <button type="button" onClick={() => void move()}>
+        Use my views on all devices
+      </button>
+      <AsTableRoot url="/api/orders" preset={preset}>
+        <AsPresetPicker />
+        <AsTable />
+      </AsTableRoot>
+    </>
+  );
+}
+```
+
+:::
+
+Of `preset` only the place of the views may change so, the `url` or the `store`. All else is read once.
 
 ## A place of your own {#own-store}
 

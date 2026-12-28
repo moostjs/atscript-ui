@@ -48,13 +48,15 @@ import { browserPresets, moveBrowserPresets } from "@atscript/vue-table"; // or 
 
 export const preset = { store: browserPresets(), tableKey: "orders" };
 
-// The app has a server later: `url` in `preset`, and this once after the sign-in, before the first table.
+// The app has a server later: `{ url: "/api/presets", tableKey: "orders" }`, and this once after the
+// sign-in, before the first table. The same `tableKey` and app name, or no table shows the moved views.
 // Without anything to move it asks nothing; it rejects when the server gives no answer.
 export const takeViewsAlong = () => moveBrowserPresets({ to: "/api/presets", app: "shop" }); // { moved, left }
 ```
 
 - **On this device only**, and Safari deletes them after 7 days of use without a visit. The menu does not say so: tell the developer, or the users.
 - Several people on one device: `browserPresets({ user: () => userId })`; in React the text `user: userId`, and the id as `key` of the table. The same `user` for `moveBrowserPresets`. It keeps them apart, it does not protect them.
+- A table that is on the page can move too: `await moveBrowserPresets(…)`, then give its `preset` the `url` in place of the `store`. It shows the moved views, and the chosen one stays. All else in `preset` is read once.
 - `limit` is 50 views for a table.
 - Another place: an object of the type `PresetStore` with `list({ app, tableKey })`, `put(entry)` (always the whole entry) and `remove(id)`; `watch(changed)` if it can tell of changes elsewhere; `capabilities: { canPublish, presetLimit, userId }`. The message of an error is shown.
 

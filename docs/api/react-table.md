@@ -362,7 +362,7 @@ interface LocalRowAction<TRow extends Record<string, any> = Record<string, unkno
 
 ### `AsPresetConfig` {#aspresetconfig}
 
-The option `preset`. It is read once. The view of the user replaces the filters, the sorting and the columns that your page starts with.
+The option `preset`. It is read once, but for the place of the views: another `url`, or a `url` in place of a `store`, [is followed](/tables/browser-presets#move-live). The view of the user replaces the filters, the sorting and the columns that your page starts with.
 
 | Option          | Default                                       | Meaning                                                                                                                               |
 | --------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |

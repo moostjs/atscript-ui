@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { act, StrictMode, useEffect, useState, type ReactNode } from "react";
 import type { ClientFactory } from "@atscript/ui";
 import type { AsPresetEntryRow } from "@atscript/ui-table";
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/react-form";
@@ -11,10 +11,12 @@ import {
   AsTableRoot,
   browserPresets,
   createDefaultCellTypes,
+  moveBrowserPresets,
   useAsPresetManager,
   usePresets,
   useTable,
   useTableState,
+  type AsPresetConfig,
   type AsTableHandle,
   type PresetManagerRow,
 } from "../index";
@@ -316,6 +318,72 @@ it("presets in the browser are saved from the menu and there again, without a re
   expect(names(document, ".as-preset-picker-item-label")).toEqual(["Standard", "Mine"]);
   expect(asked.mock.calls.every(([url]) => url === api.url)).toBe(true);
   expect(fetch).not.toHaveBeenCalled();
+});
+
+/** An endpoint for presets that keeps what it gets. */
+function presetsEndpoint() {
+  const rows: Record<string, unknown>[] = [];
+  const client = {
+    query: vi.fn(async () =>
+      rows.map((row) => ({ ...row, label: (row.data as { label?: string }).label })),
+    ),
+    insert: async (row: object) => {
+      const id = `s${rows.length + 1}`;
+      rows.push({ user: "ann", ...row, id });
+      return { insertedId: id };
+    },
+    _request: async () => ({ canPublish: false, presetLimit: 50, userId: "ann" }),
+  };
+  return { rows, client };
+}
+
+it("a table on the page follows its `preset` from the browser to an endpoint, with the preset it shows", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const api = server();
+  const { client: presets, rows } = presetsEndpoint();
+  const clientFactory = ((url: string) =>
+    url === "/presets" ? presets : api.clientFactory(url)) as unknown as ClientFactory;
+  const page = {} as { table: AsTableHandle; setPreset: (preset: AsPresetConfig) => void };
+  function Page() {
+    const [preset, setPreset] = useState<AsPresetConfig>();
+    const table = useTable({
+      url: api.url,
+      clientFactory,
+      // Another object at every render.
+      preset: preset ?? { store: browserPresets(), tableKey: "products" },
+    });
+    useEffect(() => void Object.assign(page, { table, setPreset }), [table]);
+    return (
+      <AsTableRoot table={table} types={types}>
+        <AsPresetPicker />
+      </AsTableRoot>
+    );
+  }
+  const { container } = await render(
+    <StrictMode>
+      <AsPresetsAppProvider app="shop">
+        <Page />
+      </AsPresetsAppProvider>
+    </StrictMode>,
+  );
+  await settle();
+  const label = () => container.querySelector(".as-preset-picker-trigger")!.textContent;
+  await act(() => page.table.preset.saveAs("Mine"));
+  expect(label()).toBe("Mine");
+  expect(presets.query).not.toHaveBeenCalled();
+
+  await act(() => moveBrowserPresets({ to: "/presets", app: "shop", clientFactory }));
+  await act(async () => page.setPreset({ url: "/presets", tableKey: "products" }));
+  await settle();
+  expect(label()).toBe("Mine");
+  await act(() => page.table.preset.saveAs("More"));
+  expect(rows).toHaveLength(2);
+  expect(localStorage).toHaveLength(0);
+  expect(warn).not.toHaveBeenCalled();
+  // The rest is read once.
+  await act(async () => page.setPreset({ url: "/presets", tableKey: "others" }));
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining("`preset` changed"));
+  warn.mockRestore();
 });
 
 describe("AsRefPicker", () => {

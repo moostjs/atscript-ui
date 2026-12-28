@@ -164,7 +164,7 @@ type CoreOptions = Pick<
   | "displayColumns"
 >;
 
-/** Turns on the presets of a table: `preset` of `useTable` or `<AsTableRoot>`. Read once. */
+/** Turns on the presets of a table: `preset` of `useTable` or `<AsTableRoot>`. */
 export type AsPresetConfig = AsPresetOptions & PresetSource;
 
 /** What `preset` says beside the place of the presets. */
@@ -219,7 +219,10 @@ export interface UseTableOptions<TRow extends Record<string, any> = AsRow>
   refreshOnAction?: boolean | undefined;
   /** Which actions the rows of this screen offer: left out, renamed, or added. */
   rowActions?: RowActionsConfig<TRow> | undefined;
-  /** The table's presets: at an endpoint, or in a store. Read once. */
+  /**
+   * The table's presets: at an endpoint, or in a store. Another `url`, or a `url` in the place of a
+   * `store`, is followed; the rest is read once.
+   */
   preset?: AsPresetConfig | undefined;
   /** Offers to select every row that matches the query, not only the loaded ones. */
   selectAllMatching?: boolean | undefined;
@@ -424,7 +427,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
           blockSize: options.blockSize,
           dragReleaseDebounceMs: options.dragReleaseDebounceMs,
           metaKey: options.metaKey,
-          preset: options.preset,
+          preset: () => live.preset,
           urlQuerySync: options.urlQuerySync,
           forceFilters: () => live.forceFilters,
           forceSorters: () => live.forceSorters,
@@ -642,7 +645,7 @@ function createSetupOnlyCheck(first: UseTableOptions) {
     }
     for (const name of READ_ONCE) {
       if (now[name] === first[name] || warned.has(name)) continue;
-      if (contentKey(now[name]) === contentKey(first[name])) continue;
+      if (contentKey(readOnceOf(now, name)) === contentKey(readOnceOf(first, name))) continue;
       warned.add(name);
       const what = !FOLLOWED.has(name)
         ? "changed after the table was made; it is read once."
@@ -656,6 +659,12 @@ function createSetupOnlyCheck(first: UseTableOptions) {
     }
   };
 }
+
+/** The place of the presets is followed. */
+const readOnceOf = (options: UseTableOptions, name: keyof UseTableOptions): unknown =>
+  name === "preset" && options.preset
+    ? { ...options.preset, store: undefined, url: undefined }
+    : options[name];
 
 /** Functions and columns with render functions are other objects at every render: only their being there counts. */
 function contentKey(value: unknown): string {
