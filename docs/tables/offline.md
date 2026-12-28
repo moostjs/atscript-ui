@@ -55,7 +55,8 @@ export async function setUser(id: string | null) {
 }
 ```
 
-- **Without a user nothing is kept.** Call `setUser()` before the first table shows. Another user starts with an empty store, and `null` deletes everything.
+- **Without a user nothing is kept.** Call `setUser()` before the first table shows, for example with `await` in `src/main.ts` before the app is mounted. Another user starts with an empty store, and `null` deletes everything.
+- **An app without a sign-in** gives a fixed name, such as `await setUser("everyone")`.
 - **Do not call `setUser(null)` because a request got no answer.** Without a network nobody can say who is signed in, and the rows would be gone. An app that starts without a network has those of the last user who did not sign out.
 - **With a sign-in**, let the server name the user of each answer too, so that nobody ever gets the rows of the user before. Aooth does it, and its [example for the app](https://aooth.moost.org/auth/client#offline) shows the start, a session that ends and a refresh that fails. Without Aooth: [`offlineOwner()`](https://db.atscript.dev/http/offline#owner).
 - The rows are **not encrypted**, so leave the annotation out where they must not lie on a shared computer. What is kept, for how long, and what the server can delete: [Work offline](https://db.atscript.dev/http/offline) of Atscript DB.

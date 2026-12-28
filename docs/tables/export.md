@@ -39,6 +39,7 @@ export const OrdersPage = () => (
 :::
 
 - The props are what [the dialog](./export-dialog) starts with. The user can change the kind of file, how names are written, the totals and single columns. `format="xlsx"` is a real [Excel file](#excel). Without `format` it is [CSV](#csv).
+- **[`totals`](#totals) needs a field to add up**, marked with `@db.column.measure` in the type. Without one there is no line "Total", the dialog does not offer it, and during development the console says why.
 - For one fixed file set [`direct`](#direct): the button then exports at once.
 - The filter, the search, the sorting and `forceFilters` of that moment count, [selected rows](./selection) do not.
 - Rows and columns that a user may not see are not in the file, as the server does not send them.
