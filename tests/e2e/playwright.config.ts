@@ -45,7 +45,7 @@ export default defineConfig({
     browserName: (process.env.E2E_BROWSER as "webkit" | undefined) ?? "chromium",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
-    // Each frame of a video would come from WindowServer there: see `helpers/webkit-limit.ts`.
+    // There a video can use up what WindowServer has: see `helpers/webkit-limit.ts`.
     video: IS_WEBKIT_ON_MAC ? "off" : "retain-on-failure",
     actionTimeout: 10_000,
     navigationTimeout: 20_000,

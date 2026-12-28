@@ -3,35 +3,24 @@ import { expect, test } from "@playwright/test";
 
 import { LIMITS, reasonToStop } from "../helpers/webkit-limit";
 
-const { toStart, inRun, growth } = LIMITS;
-const on = (surfaces?: number) => ({ surfaces, isDisplayOff: false });
+const { toStart, inRun } = LIMITS;
 
-test("WebKit begins up to the limit, with the display on", () => {
-  expect(reasonToStop(on(900))).toBeUndefined();
-  expect(reasonToStop(on(toStart))).toBeUndefined();
-  expect(reasonToStop(on(toStart + 1))).toContain(
+test("WebKit begins and goes on up to the limit of each", () => {
+  expect(reasonToStop(toStart, "toStart")).toBeUndefined();
+  expect(reasonToStop(toStart + 1, "toStart")).toContain(
     `not started: macOS has ${toStart + 1} IOSurfaces, more than ${toStart}.`,
   );
-  expect(reasonToStop({ surfaces: 900, isDisplayOff: true })).toContain(
-    "not started: the display is off",
+  expect(reasonToStop(inRun, "inRun")).toBeUndefined();
+  expect(reasonToStop(inRun + 1, "inRun")).toContain(
+    `run was ended: macOS has ${inRun + 1} IOSurfaces, more than ${inRun}.`,
   );
 });
 
-test("it goes on until the number, its growth or the display says no", () => {
-  expect(reasonToStop(on(900 + growth), 900)).toBeUndefined();
-  expect(reasonToStop(on(901 + growth), 900)).toContain(
-    `run was ended: the IOSurfaces of macOS grew from 900 to ${901 + growth}`,
-  );
-  expect(reasonToStop(on(inRun), toStart)).toBeUndefined();
-  expect(reasonToStop(on(inRun + 1), toStart)).toContain(`has ${inRun + 1} IOSurfaces`);
-  expect(reasonToStop({ surfaces: 900, isDisplayOff: true }, 900)).toContain(
-    "run was ended: the display is off",
-  );
+test("a healthy run has room, also if each of four workers needs the most that was measured", () => {
+  expect(toStart + 4 * 2_113).toBeLessThan(inRun);
 });
 
-test("without the number it stops; with an unknown display it goes by the number", () => {
-  expect(reasonToStop(on(undefined))).toContain("gives no number");
-  expect(reasonToStop(on(undefined), 900)).toContain("gives no number");
-  expect(reasonToStop({ surfaces: 900, isDisplayOff: undefined })).toBeUndefined();
-  expect(reasonToStop({ surfaces: toStart + 1, isDisplayOff: undefined })).toBeDefined();
+test("without the number it stops", () => {
+  expect(reasonToStop(undefined, "toStart")).toContain("not started");
+  expect(reasonToStop(undefined, "inRun")).toContain("run was ended");
 });

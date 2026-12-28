@@ -3,82 +3,62 @@ import { writeSync } from "node:fs";
 import { promisify } from "node:util";
 
 /**
- * WebKit on a Mac gets each picture of a page (screenshot, frame of a video) from WindowServer, as an
- * "IOSurface". All programs together can have 65,535 of them; at the limit WindowServer ends the
- * whole login, with everything that is open. That happened on 28 December 2026, in runs with the
- * display off. Usual are 900 to 4,000. So a run begins only with much room, and ends long before the
- * limit, or as soon as it takes more than any run should.
+ * WebKit on a Mac gets each picture of a page from WindowServer, as an "IOSurface". All programs
+ * together can have 65,535 of them; at the limit WindowServer ends the whole login, with everything
+ * that is open. That happened on 28 December 2026: with a display that is off, the pictures of a
+ * video are never given back until the next login. So there are no videos (`playwright.config.ts`).
+ *
+ * Without them all come back, but a run needs some for a while: with the display off 2,100 were
+ * measured, for one worker as for three, with it on 340. So a run from `toStart` stays far below
+ * `inRun`, also if each of four workers needed that many, and at `inRun` there is time to end it.
+ * Usual are 900 to 4,000.
  */
-export const LIMITS = { toStart: 8_000, inRun: 10_000, growth: 3_000 };
-
-/** `undefined`: it could not be read. */
-export interface MacGraphics {
-  surfaces: number | undefined;
-  isDisplayOff: boolean | undefined;
-}
+export const LIMITS = { toStart: 8_000, inRun: 20_000 };
 
 export const IS_WEBKIT_ON_MAC =
   process.platform === "darwin" && process.env.E2E_BROWSER === "webkit";
 
-const ON_GITHUB = "run WebKit on GitHub, with a branch `ci/<name>`";
-const FREE = `To free them, sign out of macOS and in again. Or ${ON_GITHUB}.`;
+const INSTEAD =
+  "To free them, sign out of macOS and in again. Or run WebKit on GitHub, with a branch `ci/<name>`.";
 
-/** Why WebKit may not begin; with `before`, the number at the start: why it may not go on. */
-export function reasonToStop(now: MacGraphics, before?: number): string | undefined {
-  const { surfaces, isDisplayOff } = now;
-  const isRunning = before !== undefined;
-  const said = isRunning ? "The WebKit run was ended" : "WebKit was not started";
-  if (isDisplayOff)
-    return `${said}: the display is off, and WebKit has crashed the login of macOS that way. Wake the display, or ${ON_GITHUB}.`;
-  if (surfaces === undefined)
-    return `${said}: \`ioclasscount IOSurface\` gives no number, so the limit of macOS cannot be watched. Instead, ${ON_GITHUB}.`;
-  const limit = isRunning ? LIMITS.inRun : LIMITS.toStart;
-  if (surfaces > limit)
-    return `${said}: macOS has ${surfaces} IOSurfaces, more than ${limit}. At 65535 the login crashes. ${FREE}`;
-  if (isRunning && surfaces - before > LIMITS.growth)
-    return `${said}: the IOSurfaces of macOS grew from ${before} to ${surfaces}, by more than ${LIMITS.growth}. At 65535 the login crashes. ${FREE}`;
-  return undefined;
+/** Why WebKit may not begin, or go on. `surfaces` is `undefined` if the number could not be read. */
+export function reasonToStop(
+  surfaces: number | undefined,
+  limit: keyof typeof LIMITS,
+): string | undefined {
+  if (surfaces !== undefined && surfaces <= LIMITS[limit]) return undefined;
+  const said = limit === "inRun" ? "The WebKit run was ended" : "WebKit was not started";
+  return surfaces === undefined
+    ? `${said}: \`ioclasscount IOSurface\` gives no number, so the limit of macOS cannot be watched.`
+    : `${said}: macOS has ${surfaces} IOSurfaces, more than ${LIMITS[limit]}. At 65535 the login crashes. ${INSTEAD}`;
 }
 
 const run = promisify(execFile);
-const DISPLAY = `ObjC.import("CoreGraphics"); $.CGDisplayIsAsleep($.CGMainDisplayID())`;
 
-async function answer(command: string, args: string[]): Promise<string> {
+async function countSurfaces(): Promise<number | undefined> {
   try {
-    return (await run(command, args, { timeout: 3_000, killSignal: "SIGKILL" })).stdout;
+    const { stdout } = await run("/usr/sbin/ioclasscount", ["IOSurface"], {
+      timeout: 3_000,
+      killSignal: "SIGKILL",
+    });
+    const count = /IOSurface = (\d+)/.exec(stdout)?.[1];
+    return count === undefined ? undefined : Number(count);
   } catch {
-    return "";
+    return undefined;
   }
-}
-
-async function lookAtMac(): Promise<MacGraphics> {
-  const [surfaces, display] = await Promise.all([
-    answer("/usr/sbin/ioclasscount", ["IOSurface"]),
-    answer("/usr/bin/osascript", ["-l", "JavaScript", "-e", DISPLAY]),
-  ]);
-  const count = /IOSurface = (\d+)/.exec(surfaces)?.[1];
-  const asleep = /^[01]$/.exec(display.trim())?.[0];
-  return {
-    surfaces: count === undefined ? undefined : Number(count),
-    isDisplayOff: asleep === undefined ? undefined : asleep === "1",
-  };
 }
 
 /**
  * Throws if WebKit may not begin. Else it gives a function to call before the first test: from then
  * on it looks every second, in the process of the runner, whatever the tests do.
  */
-export async function limitWebkit(look = lookAtMac): Promise<() => void> {
-  const start = await look();
-  const reason = reasonToStop(start);
+export async function limitWebkit(count = countSurfaces): Promise<() => void> {
+  const reason = reasonToStop(await count(), "toStart");
   // Without the stack: the reason is all there is to read.
   if (reason) throw Object.assign(new Error(reason), { stack: reason });
-  if (start.isDisplayOff === undefined)
-    console.warn("Whether the display is on is unknown: only the number of IOSurfaces is watched.");
-  const before = start.surfaces!;
 
   return async function watch() {
-    const stop = reasonToStop(await look(), before);
+    const stop = reasonToStop(await count(), "inRun");
     if (stop) endRun(stop);
     else setTimeout(watch, 1_000).unref();
   };
