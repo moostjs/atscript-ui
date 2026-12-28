@@ -166,7 +166,7 @@ Changes made together are one request. Order and width of columns and the select
 | `"refresh"`                  | a silent refresh, also the one after an action. The rows stay. For a timer that fails again and again only the first is told, until rows load or a request that is not silent goes out; after an action each one |
 | `"dialog"`                   | the code of a dialog did not load (no network, or a new version of the app without the old files). With Vite only loading the page anew helps: say so                                                            |
 
-- `/meta` failed: **no call**. `metadataError` has it, and only a new table (`key`) asks again.
+- `/meta` failed: **no call**. `metadataError` has it; rows, groups, key figures and charts show it with a button that asks again, and so does `query()`. A 429 is waited for first (`params.retryAfter`, else 1, 2, 4 s).
 - An error of the server is a `ClientError` of `@atscript/db-client` with `status` and, often, `body.code`.
 - "The table is an error at once": open `/api/orders/meta` in the browser. HTML in place of JSON means that the request did not reach the server.
 
