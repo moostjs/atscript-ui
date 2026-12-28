@@ -253,7 +253,25 @@ When the server cannot be reached, the user reads "The server did not answer. Ch
 - **At a later one** it stands above the form. What was typed stays, and the user submits again.
 - **A proxy that answers 502, 503 or 504** because nobody is behind it counts as no answer. When the answer has a
   `message` of its own, that is shown.
-- **An error that your own `fetch` throws** keeps its text, such as "No access token".
+- **An error that your own `fetch` throws** keeps its text, such as "No access token", unless it says that no answer
+  came.
+
+What says that no answer came, in a `fetch` of your own:
+
+- the `TypeError` that `fetch` itself throws. Pass it on as it is: in an error with a text of your own it does not count
+- an `AbortError` or a `TimeoutError`, when your function gives up
+- any error with the `name` `"TransportError"` and without a `status`, such as the
+  [`TransportError`](https://db.atscript.dev/http/client#errors) of `@atscript/db-client`
+
+```ts
+const appFetch: typeof fetch = async (url, init) => {
+  if (navigator.onLine) return fetch(url, init);
+  throw Object.assign(new Error("Not sent"), { name: "TransportError" });
+};
+```
+
+The user reads the text of `UI_OFFLINE_NOT_SENT`, not that of the error. For words of your own,
+[translate that code](/guide/i18n).
 
 ## Buttons around the form {#host-fired-actions}
 

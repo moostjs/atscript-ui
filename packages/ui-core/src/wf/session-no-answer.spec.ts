@@ -89,6 +89,10 @@ describe("createWfSession without an answer", () => {
     const fails = (error: unknown) => said(() => Promise.reject(error));
     expect(await fails(new Error("No access token"))).toBe("No access token");
     expect(await fails(new TypeError("x is not a function"))).toBe("x is not a function");
+    // Unless it says by its name that no answer came.
+    const named = Object.assign(new Error("Not sent"), { name: "TransportError" });
+    expect(await fails(named)).toBe(NO_ANSWER);
+    expect(await fails(Object.assign(named, { status: 418 }))).toBe("Not sent");
     // Nothing to read in it.
     expect(await fails(new Error(""))).toBe(AS_UI_MESSAGES.UI_WF_NETWORK_ERROR);
     expect(await fails("no")).toBe(AS_UI_MESSAGES.UI_WF_NETWORK_ERROR);

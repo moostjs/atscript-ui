@@ -124,7 +124,7 @@ A run without any markup. It starts when the component is on the page, and its o
 | `persistTokenKey` | `wf:<path>:<name>` | The key of that entry. `<path>` is `location.pathname`: set a key when the token stands in the path                                                                                                                                     |
 | `onLinkUsed`      | —                  | Called once for each link, when it is no longer needed: [take it out of the address](/workflows/reloads#the-address-of-the-page)                                                                                                        |
 | `fetchOptions`    | —                  | Headers and other options of `fetch`, read at each request. The language of the app goes out as `Accept-Language`, unless these headers have one                                                                                        |
-| `fetch`           | `globalThis.fetch` | Your own function                                                                                                                                                                                                                       |
+| `fetch`           | `globalThis.fetch` | Your own function. [When it says that no answer came](/workflows/client#no-answer)                                                                                                                                                      |
 | `onFinished`      | —                  | `(response) => void`: the run is over for this page: a finish, or a pause that goes on elsewhere, such as in an email                                                                                                                   |
 | `onError`         | —                  | `(error) => void`: a request failed or was refused: a [`WfFormError`](#wfformerror)                                                                                                                                                     |
 | `onForm`          | —                  | `(def, context) => void`: a step is shown, and each time it comes back, with errors for example                                                                                                                                         |
@@ -267,7 +267,7 @@ interface WfFormError {
 
 `message` is the first of these: the `message` of the answer, its `error`, or a text for the status, such as `UI_WF_STATUS_401` ("You need to sign in to continue."). Decide by `code` or `status`, never by the text: it changes with the language. The codes are in [Messages & Error Codes](/api/errors#workflows).
 
-Without an answer it is `UI_OFFLINE_NOT_SENT` ("The server did not answer. Check your connection, then try again."), also when a proxy answers 502, 503 or 504 without a text and without `Retry-After`. An error that your own `fetch` throws keeps its text.
+Without an answer it is `UI_OFFLINE_NOT_SENT` ("The server did not answer. Check your connection, then try again."), also when a proxy answers 502, 503 or 504 without a text and without `Retry-After`. An error that your own `fetch` throws keeps its text, unless it [says that no answer came](/workflows/client#no-answer).
 
 ### `WfFinished` {#wffinished}
 

@@ -118,7 +118,8 @@ For a button of your own, `network.retryNow()` asks the server at once, and `net
 - It is online again when the server answers something that was asked since, or when the browser says that the network is back.
 - Wi-Fi without a way to the server is not seen by the browser. The table then repeats its question after 2, 5, 10, 20 and 40 seconds, then each minute. "Try now" does not change these pauses. In a tab that is hidden it does not ask.
 - **A connection that comes and goes** does not load the page again and again: after each loss that follows within two minutes, the page waits longer before it takes the server for back, up to a minute.
-- With a [`queryFn`](./query-function) of your own, an error counts when it is a `TypeError` of `fetch` or has the `name` `"TransportError"`. The export stays on, as your rows may come from anywhere.
+- With a `fetch` of your own in the `Client` of Atscript DB, each error that it throws counts as no answer. In a [client of your own](/api/ui-clients#clientfactory) or a [`queryFn`](./query-function), an error counts when it is the `TypeError` of `fetch` as it is, or has the `name` `"TransportError"` and no `status`: [an example](/workflows/client#no-answer).
+- With a `queryFn` the export stays on, as your rows may come from anywhere.
 
 While all requests are answered, none of this sends one.
 
