@@ -152,6 +152,7 @@ export {
 export { useAsChartShown } from "./composables/use-as-chart-shown";
 // Without a network
 export { useNetworkStatus, type NetworkStatus } from "./composables/use-network-status";
+export { type OfflineRetry } from "@atscript/ui-core/table";
 export { useTableOfflineNote } from "./composables/use-table-offline-note";
 // Key figures: the numbers, what they are compared with, and the month below the pointer
 export { useTableKpis, type UseTableKpisReturn } from "./composables/use-table-kpis";

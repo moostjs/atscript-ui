@@ -197,6 +197,7 @@ export type {
   TotalLine,
   TotalNumber,
   TotalsRow,
+  OfflineRetry,
   UiStatus,
   UiStatusAnswer,
   UiStatusInfo,
