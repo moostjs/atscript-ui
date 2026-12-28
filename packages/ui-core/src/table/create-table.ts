@@ -382,7 +382,7 @@ export function createTable(
       client = entry.client;
       // Its labels in the app's UI locale (one TableDef per locale).
       // It may be there already: that says nothing about the network.
-      definition = learn(getMetaTableDef(entry, texts), true);
+      definition = learn(getMetaTableDef(entry, texts), { isOther: true });
       const prepared = internals.prepare();
       if (prepared) definition = Promise.all([definition, prepared]).then(([def]) => def);
     }

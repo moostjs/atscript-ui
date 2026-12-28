@@ -113,6 +113,24 @@ describe("AsWfForm", () => {
     expect(wrapper.find("input").element.value).toBe("ann");
   });
 
+  it("a `fetch` of the app that gives up after a time is told, and the form can be sent again", async () => {
+    const { LoginForm } = await import("./fixtures/login-form.as");
+    const { fetchMock } = mockFetch([mockInputRequired(LoginForm), mockFinished()]);
+    const wrapper = mountAsWfForm();
+    await flushPromises();
+    await wrapper.find("input").setValue("ann");
+    fetchMock.mockRejectedValueOnce(new DOMException("aborted", "AbortError"));
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.text()).toContain(AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT);
+    expect(wrapper.emitted("error")).toEqual([[{ message: AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT }]]);
+    expect(wrapper.emitted("loading")!.at(-1)).toEqual([false]);
+    expect(wrapper.find("input").element.value).toBe("ann");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.emitted("finished")).toHaveLength(1);
+  });
+
   it("emits the error code and body of a refused request", async () => {
     const body = { statusCode: 409, message: "Limit reached", code: "limit" };
     vi.stubGlobal(

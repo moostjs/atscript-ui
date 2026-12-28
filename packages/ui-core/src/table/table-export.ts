@@ -19,7 +19,7 @@ import {
 import { askedColumns, columnsWithRefs, formatterOf } from "./export-columns";
 import { createExportTexts, type ExportTexts } from "./export-texts";
 import { loadExcel } from "./load-excel";
-import { ofServer } from "../network";
+import { notCancelled, ofServer } from "../network";
 import { serverWaitOf } from "./server-wait";
 import type { ReactiveTableState } from "./types";
 
@@ -390,6 +390,8 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     progress.value = { done: 0 };
     try {
       return await (opts.format === "xlsx" ? exportExcel(opts) : exportPlain(opts));
+    } catch (error) {
+      throw opts.signal?.aborted ? error : notCancelled(error);
     } finally {
       progress.value = null;
     }

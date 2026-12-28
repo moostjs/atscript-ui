@@ -62,8 +62,9 @@ describe("what a request says", () => {
       false,
     ],
     ["a mistake of the app", new TypeError("x is not a function"), false],
-    ["cancelled", Object.assign(noAnswer(), { aborted: true }), false],
-    ["cancelled by its signal", new DOMException("no", "AbortError"), false],
+    ["the `fetch` of the app gave up", new DOMException("no", "AbortError"), true],
+    ["the same, as the client says it", Object.assign(noAnswer(), { aborted: true }), true],
+    ["the time of `AbortSignal.timeout()` is over", new DOMException("no", "TimeoutError"), true],
     ["500", Object.assign(new Error("x"), { status: 500 }), false],
     ["429", Object.assign(new Error("x"), { status: 429 }), false],
     ["no error", undefined, false],
@@ -117,10 +118,26 @@ describe("what a request says", () => {
     expect(isOffline()).toBe(false);
   });
 
+  it("one that was cancelled here says nothing, and nobody is asked", async () => {
+    const ask = there();
+    follow(ask);
+    const abort = new AbortController();
+    const request = held();
+    const failed = learn(request.promise, { signal: abort.signal });
+    abort.abort();
+    request.reject(abort.signal.reason);
+    await expect(failed).rejects.toBe(abort.signal.reason);
+    expect([isOffline(), ask.mock.calls.length]).toEqual([false, 0]);
+    // Its signal is there, but somebody else has given up.
+    const { signal } = new AbortController();
+    await learn(Promise.reject(new DOMException("no", "AbortError")), { signal }).catch(() => {});
+    expect([isOffline(), ask.mock.calls.length]).toEqual([false, 1]);
+  });
+
   it("the success of a query of the app says nothing: its rows may come from anywhere", async () => {
     follow();
     await fails(noAnswer());
-    await learn(Promise.resolve({}), true);
+    await learn(Promise.resolve({}), { isOther: true });
     expect(isOffline()).toBe(true);
   });
 });

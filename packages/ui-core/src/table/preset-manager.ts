@@ -8,6 +8,7 @@ import {
   setsEqual,
   type PresetAspect,
 } from "@atscript/ui-table";
+import { isWithoutAnswer } from "../network";
 import { createWatcher, startUnits } from "../units";
 import { createSeedOnOpen } from "./seed-on-open";
 import type { ReactiveTableState } from "./types";
@@ -244,7 +245,11 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
         await write();
       } catch (err) {
         onFail?.();
-        failed.reasons.push(errorMessage(err, t("UI_PRESET_CHANGE_FAILED")));
+        failed.reasons.push(
+          isWithoutAnswer(err)
+            ? t("UI_OFFLINE_NOT_SENT")
+            : errorMessage(err, t("UI_PRESET_CHANGE_FAILED")),
+        );
       }
     }
 

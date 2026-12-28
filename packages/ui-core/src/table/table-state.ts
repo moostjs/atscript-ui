@@ -1140,7 +1140,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   ): Promise<LoadedPage> {
     // It may read from anywhere.
     if (queryOpts?.fn) {
-      return learn(Promise.resolve(queryOpts.fn(query, page, size, ...options)), true);
+      return learn(Promise.resolve(queryOpts.fn(query, page, size, ...options)), {
+        isOther: true,
+        signal: options[0]?.signal,
+      });
     }
     const crud = tableDef.value?.crud;
     if (crud && "query" in crud && !("pages" in crud)) {
@@ -1148,6 +1151,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     }
     return learn(
       client().pages(query as Parameters<ClientLike["pages"]>[0], page, size, ...options),
+      options[0],
     );
   }
 
@@ -1166,7 +1170,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       ...query,
       controls: { ...query.controls, $skip: skip, $limit: size + 1 },
     } as Parameters<ClientLike["query"]>[0];
-    const rows = (await learn(client().query(part, ...options))) as Row[];
+    const rows = (await learn(client().query(part, ...options), options[0])) as Row[];
     const more = rows.length > size;
     const count = skip + rows.length;
     const data = more ? rows.slice(0, size) : rows;
@@ -1687,7 +1691,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       );
     },
     async aggregate(query, options) {
-      return (await learn(client().aggregate(query as never, options))) as Row[];
+      return (await learn(client().aggregate(query as never, options), options)) as Row[];
     },
     reportError,
   };

@@ -135,7 +135,7 @@ export function createValueHelpTable(
         filter: scope().filter,
       });
       // One that is shared with another picker, or kept for a moment, asks for nothing.
-      ({ items } = await learn(search, true));
+      ({ items } = await learn(search, { isOther: true }));
       shownFor = text;
     } catch (err) {
       // Without a connection the list stays for the text it is for.

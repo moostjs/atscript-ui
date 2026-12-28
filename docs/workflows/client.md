@@ -231,6 +231,19 @@ export function Checkout() {
 
 Use the function that the rest of your app uses, and errors are handled in one place.
 
+A time limit of your own goes beside the signal of the form, which ends a request that is no longer wanted. When the
+time is over, the form says that the server did not answer, and the user can send it again:
+
+```ts
+const appFetch: typeof fetch = (url, init) => {
+  const limit = AbortSignal.timeout(20_000);
+  return fetch(url, {
+    ...init,
+    signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit,
+  });
+};
+```
+
 ## Buttons around the form {#host-fired-actions}
 
 A dialog that has its own "Cancel" or "Back" button can run an action of the step from there, with `supportsAction()`

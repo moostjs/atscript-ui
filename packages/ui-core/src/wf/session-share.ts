@@ -1,7 +1,9 @@
+import { isWithoutAnswer } from "../network";
+
 /** An answer, whose body is read once whoever asks for it. */
 export interface WfAnswer {
   res: Response;
-  /** Its body; `null` when it has no JSON. */
+  /** Its body; `null` when it has no JSON. Fails when it breaks off. */
   read: () => Promise<unknown>;
   /** Of a request another form sent: its token had been sent before, with no answer. */
   unsure?: boolean;
@@ -19,7 +21,12 @@ interface Ask {
 export async function askServer(send: Ask["send"], signal: AbortSignal): Promise<WfAnswer> {
   const res = await send(signal);
   let body: Promise<unknown> | undefined;
-  return { res, read: () => (body ??= res.json().catch(() => null)) };
+  const read = () =>
+    (body ??= res.json().catch((error: unknown) => {
+      if (!signal.aborted && isWithoutAnswer(error)) throw error;
+      return null;
+    }));
+  return { res, read };
 }
 
 interface Running {

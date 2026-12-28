@@ -57,7 +57,9 @@ export function createDistinctPicker(
     let page: PageResult<Row> | undefined;
     let error: Error | null = null;
     try {
-      page = await learn(state.valuePickers.distinctPager(column)(text, 1, limit), true);
+      page = await learn(state.valuePickers.distinctPager(column)(text, 1, limit), {
+        isOther: true,
+      });
     } catch (err) {
       if (mine === searches && isByLoss(err) && text === shownFor) {
         // Without a connection the list stays for the text it is for.
