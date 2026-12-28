@@ -116,7 +116,7 @@ const { t } = useAsTexts();
 const singleRows = computed(() => singleRowsOf(props.groupRows));
 const groups = useTableGroups(() => ({ pageSize: props.pageSize, singleRows: singleRows.value }));
 const { rows, total, totals, depth, groupDirection, loading, outdated, message } = groups;
-const { isEmpty, hasNothing, searchNote, offlineNote } = groups;
+const { error, isEmpty, hasNothing, searchNote, offlineNote } = groups;
 const lists = useAsGroupingBar();
 const { levels } = lists;
 /** Not while it is unknown yet: then there may be some. */
@@ -124,7 +124,6 @@ const isUngrouped = computed(() => state.grouping.value?.by.length === 0);
 useAsFullNames();
 const { onClearFilters } = createColumnHandlers(state);
 
-const error = computed(() => groups.error.value ?? state.metadataError.value);
 const hasActiveFilters = computed(() => filledFilterCount(state.filters.value) > 0);
 
 const ariaSort = (direction: "asc" | "desc" | undefined) =>
@@ -458,7 +457,7 @@ const lineProps = (
           :search-term="state.searchTerm.value"
           :has-active-filters="hasActiveFilters"
           :on-clear-filters="onClearFilters"
-          :on-retry="state.metadataError.value ? undefined : retry"
+          :on-retry="retry"
         >
           <template v-if="$slots.empty" #empty="scope"
             ><slot name="empty" v-bind="scope"

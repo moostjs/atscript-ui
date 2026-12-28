@@ -157,10 +157,12 @@ async function openPage(kind: Page, hasStore: boolean) {
     );
     stops.push(table.start());
     states.push(table.state);
+    tables.push(table);
     return table;
   }
   const notes: (() => string)[] = [];
   const states: Table["state"][] = [];
+  const tables: Table[] = [];
   const errors: Record<string, () => Error | null | undefined> = {};
   let groups: ReturnType<typeof createTableGroups> | undefined;
   let paid: ReturnType<typeof createTableChart> | undefined;
@@ -198,6 +200,7 @@ async function openPage(kind: Page, hasStore: boolean) {
   await pass(1000);
   return {
     states,
+    tables,
     groups,
     paid,
     branch,
@@ -468,6 +471,99 @@ it("back again, only what was read before the loss is asked for", async () => {
   await pass(10_000);
   expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
   expect(sent.map(({ what }) => what)).toEqual(["orders meta"]);
+});
+
+// WHY: a page with totals whose definition was refused stayed empty, without a word and a way on.
+describe("the definition of the table is refused", () => {
+  const isMeta = ({ what }: Asked) => what.endsWith("meta");
+  const metas = () => sent.filter(isMeta).length;
+
+  it.each([
+    ["429", 429, [0, 1000, 3000]],
+    ["503 and when to come again", { status: 503, retryAfter: "2" }, [0, 2000, 4000]],
+  ] as [string, Fault, number[]][])(
+    "with %s: it is waited for, and all is there without a word",
+    async (_, fault, times) => {
+      for (const kind of ["totals", "rows"] as const) {
+        goWrong((asked) => (isMeta(asked) && metas() <= 2 ? fault : undefined));
+        const page = await openPage(kind, false);
+        await pass(8000);
+        expect(page.errors()).toEqual({});
+        expect(losses).toBe(0);
+        const at = sent.filter(isMeta).map((asked) => asked.at);
+        expect(at).toHaveLength(3);
+        for (const [i, time] of times.entries()) expect(at[i]! - time).toBeLessThan(200);
+        expect(sent.length).toBeGreaterThan(3);
+      }
+    },
+  );
+
+  it.each([
+    ["429", 429, 4],
+    ["500", 500, 1],
+    ["403", 403, 1],
+  ])("with %s for good: each part says so, and asks for it again", async (_, fault, count) => {
+    goWrong((asked) => (isMeta(asked) ? fault : undefined));
+    const page = await openPage("totals", false);
+    await pass(10_000);
+    const [state] = page.states;
+    const parts = ["paid", "tiles", "branch", "groups"];
+    expect(Object.keys(page.errors())).toEqual(parts);
+    expect(new Set(Object.values(page.errors())).size).toBe(1);
+    expect([state!.loading.value, sent.length]).toEqual([false, count]);
+
+    // Again refused: the same words, and one more round for all parts.
+    const again = [
+      () => page.groups!.refresh(),
+      () => page.paid!.refresh(),
+      () => page.refresh(),
+      () => void state!.queryImmediate(),
+    ];
+    for (const ask of again) {
+      sent = [];
+      void ask();
+      expect(page.errors()).toEqual({});
+      await pass(20_000);
+      expect(Object.keys(page.errors())).toEqual(parts);
+      // One that has just been refused three times is not waited for again.
+      expect(sent.length).toBeGreaterThan(0);
+      expect(sent.length).toBeLessThanOrEqual(count);
+    }
+    goWrong(() => undefined);
+    void page.paid!.refresh();
+    await pass(1000);
+    expect([page.errors(), metas()]).toEqual([{}, 1]);
+    expect(page.groups!.rows.value.length).toBeGreaterThan(0);
+    expect(page.paid!.points.value.length).toBeGreaterThan(0);
+    // The definition, and each part once.
+    expect(sent.length).toBeLessThan(10);
+  });
+
+  it("the rows load once when the user asks again", async () => {
+    goWrong(() => 500);
+    const page = await openPage("rows", false);
+    expect(Object.keys(page.errors())).toEqual(["rows"]);
+    goWrong(() => undefined);
+    page.refresh();
+    await pass(1000);
+    expect([page.errors(), sent.map(({ what }) => what)]).toEqual([
+      {},
+      ["orders meta", "orders rows"],
+    ]);
+  });
+
+  it("a page that is left while it waits asks no more; one that comes back asks anew", async () => {
+    goWrong((asked) => (isMeta(asked) ? 429 : undefined));
+    const page = await openPage("rows", false);
+    const count = sent.length;
+    for (const stop of stops.splice(1)) stop();
+    await pass(20_000);
+    expect(sent).toHaveLength(count);
+    goWrong(() => undefined);
+    stops.push(page.tables[0]!.start());
+    await pass(1000);
+    expect([page.errors(), page.states[0]!.results.value.length > 0]).toEqual([{}, true]);
+  });
 });
 
 describe("another question for a chart", () => {

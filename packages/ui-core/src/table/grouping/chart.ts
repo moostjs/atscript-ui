@@ -49,7 +49,6 @@ import {
   shallowRef,
   watch,
   type ComputedRef,
-  type ShallowRef,
   type Unit,
 } from "../../reactivity";
 import { startUnits } from "../../units";
@@ -61,7 +60,7 @@ import {
   type ChartChoicesPart,
 } from "./chart-choices";
 import { choicesOf, filterOn, NO_CONDITIONS, type Choice } from "./choices";
-import { createLoader, createLoads, type Asked } from "./loader";
+import { createLoader, createLoads, orUnknown, type Asked } from "./loader";
 import {
   loadRefChoices,
   pickRef,
@@ -227,7 +226,7 @@ export interface TableChart extends Unit, SearchNotePart, ChartChoicesPart {
   /** The points there are will be replaced: newer ones are on their way. */
   outdated: ComputedRef<boolean>;
   /** Why there are no points; `refresh` asks again. */
-  error: ShallowRef<Error | null>;
+  error: ComputedRef<Error | null>;
   /** It has loaded, and no row matches. */
   isEmpty: ComputedRef<boolean>;
   /** There is nothing to draw: this user may not see `by` or `total`, or no total is chosen. */
@@ -529,7 +528,8 @@ export function createTableChart(
       most.value = { key, count: pointCount.value };
     },
   });
-  const { page, loading, outdated, error } = loader;
+  const { page, loading, outdated } = loader;
+  const error = orUnknown(state, () => loader.error.value);
 
   /** The one of the tiles, which the chart has as well: it leaves out no row that they count. */
   async function followedRef(choice: TableRef, { epoch }: Round, ask: Ask): Promise<ChartRefs> {

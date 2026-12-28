@@ -963,14 +963,13 @@ export interface UseAsTableStatusReturn {
 export function useAsTableStatus(grid: AsGrid): UseAsTableStatusReturn {
   const { state, rows, columns } = gridOf(grid);
   const error = useTracked(() => state.queryError.value ?? state.metadataError.value);
-  const canRetry = useTracked(() => !state.metadataError.value);
   const isEmpty = useTracked(
     () => rows.value.length === 0 && !state.loading.value && columns.value.length > 0,
   );
   return useStatusOf(state, {
     error,
     isEmpty,
-    retry: canRetry ? () => void state.query() : undefined,
+    retry: () => void state.query(),
   });
 }
 

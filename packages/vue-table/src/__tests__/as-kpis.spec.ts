@@ -314,14 +314,18 @@ describe("<AsKpis>", () => {
   });
 });
 
-it("without the definition of the table an error, and no button that could not help", async () => {
+it("without the definition of the table an error, and a button that asks for it", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  const read = sales.meta.getMockImplementation()!;
   sales.meta.mockRejectedValue(new Error("no such table"));
   const { wrapper } = await open();
   const alert = wrapper.get(".as-kpis-error[role=alert]");
   expect(alert.get(".as-analytical-table-note-text").attributes("title")).toBe("no such table");
-  expect(alert.find("button").exists()).toBe(false);
   expect(wrapper.findAll(".as-kpis-tiles > .as-kpi")).toHaveLength(4);
+  sales.meta.mockImplementation(read);
+  await alert.get("button").trigger("click");
+  await vi.waitFor(() => expect(wrapper.find("[role=alert]").exists()).toBe(false));
+  await vi.waitFor(() => expect(wrapper.get(".as-kpi").text()).toMatch(/\d/u));
 });
 
 describe("the change of a tile", () => {

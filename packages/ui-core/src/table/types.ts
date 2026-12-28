@@ -617,6 +617,11 @@ export interface GroupedSource {
   hasServer: boolean;
   /** Tells a developer, once, why a table without groups has none. */
   explain: () => void;
+  /**
+   * Asks for the definition of the table again, if that could not be loaded: `true`. What is shown
+   * then loads by itself.
+   */
+  reload: () => boolean;
   offered: ComputedRef<OfferedTotals>;
   /** There is a grouping, and nothing the first query of the rows waits for is missing. */
   ready: ComputedRef<boolean>;

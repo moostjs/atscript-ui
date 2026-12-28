@@ -451,14 +451,18 @@ describe("what could not be loaded", () => {
     },
   );
 
-  it("says why there is no table at all, which no button helps", async () => {
+  it("says why there is no table at all, and asks for it again", async () => {
     const api = await salesServer();
+    const read = api.meta.getMockImplementation()!;
     api.meta.mockRejectedValue(new Error("No such table"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { container } = await page(api);
     expect(container.querySelector(".as-table-error")!.textContent).toContain("No such table");
-    expect(container.querySelector(".as-table-error button")).toBeNull();
     expect(container.querySelector(".as-window-skeleton-row")).toBeNull();
+    api.meta.mockImplementation(read);
+    await click(container.querySelector<HTMLElement>(".as-table-error button")!);
+    await vi.waitFor(() => expect(container.querySelector(".as-table-error")).toBeNull());
+    await vi.waitFor(() => expect(rowsOf(container).length).toBeGreaterThan(1));
   });
 });
 

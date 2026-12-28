@@ -30,6 +30,7 @@ import type {
   ReactiveTableState,
   SelectionResetEvent,
 } from "./types";
+import { isAskedToWait, serverWaitOf } from "./server-wait";
 import { createTableCore, type QueryFn, type TableEnv } from "./table-state";
 import { createTableSelection, type SelectionPersistence } from "./selection-persistence";
 import { createLocalDraft } from "./local-draft";
@@ -288,6 +289,8 @@ export function createTable(
 
   /** A definition could not be loaded without a connection. */
   let load: (() => void) | undefined;
+  /** Asks for the definition anew, while started. */
+  let reload: (() => void) | undefined;
 
   const table = createTableCore(
     {
@@ -300,6 +303,7 @@ export function createTable(
         return own.meta();
       },
       onNetworkBack: () => load?.(),
+      reload: () => reload?.(),
       locale,
       clientFactory: opts?.clientFactory,
       limit: opts?.limit,
@@ -378,23 +382,47 @@ export function createTable(
 
   function start(): () => void {
     let definition: Promise<TableDef> | undefined;
+    const wait = serverWaitOf(state);
+    let pending: AbortController | undefined;
 
-    function open(): void {
-      entry = getMetaEntry(url, opts?.clientFactory, { metaKey: opts?.metaKey, texts });
-      client = entry.client;
+    function ask(): Promise<TableDef> {
+      // One that has failed is not in the cache any more.
+      const next = getMetaEntry(url, opts?.clientFactory, { metaKey: opts?.metaKey, texts });
+      if (next !== entry && release) {
+        release();
+        release = retainMetaEntry(next);
+      }
+      entry = next;
+      client = next.client;
       // Its labels in the app's UI locale (one TableDef per locale).
       // It may be there already: that says nothing about the network.
-      definition = learn(getMetaTableDef(entry, texts), { isOther: true });
+      return learn(getMetaTableDef(next, texts), { isOther: true });
+    }
+    function open(): void {
+      const { signal } = (pending = new AbortController());
+      let first: Promise<TableDef> | undefined = ask();
+      // Not a tick later than it is there: only one that is refused waits, as the other reads do.
+      definition = first.catch((error: unknown) => {
+        if (!isAskedToWait(error)) throw error;
+        const next = () => {
+          const asked = first ?? ask();
+          first = undefined;
+          return asked;
+        };
+        return wait.read(next, signal);
+      });
       const prepared = internals.prepare();
       if (prepared) definition = Promise.all([definition, prepared]).then(([def]) => def);
     }
     function follow(isRepeated = false): void {
       let isOver = true;
+      const pendingOf = pending;
       definition
         ?.then((def) => {
           internals.init(def);
         })
         .catch((err) => {
+          if (pendingOf?.signal.aborted) return;
           // The server answers others: once more at once, such as after a change of the network.
           if (isUnsure(err) && !isByLoss(err) && !isRepeated && release) {
             isOver = false;
@@ -411,9 +439,7 @@ export function createTable(
     }
     function again(isRepeated = false): void {
       load = undefined;
-      release?.();
       open();
-      release = retainMetaEntry(entry!);
       state.metadataError.value = null;
       state.loadingMetadata.value = true;
       follow(isRepeated);
@@ -431,8 +457,15 @@ export function createTable(
     }
     const stop = startUnits(units);
     follow();
+    reload = again;
     return () => {
       stop();
+      reload = undefined;
+      if (pending && state.loadingMetadata.value && wait.isWaiting()) {
+        // Nobody waits for it any more; a new start asks anew.
+        pending.abort();
+        entry = undefined;
+      }
       release?.();
       release = undefined;
     };

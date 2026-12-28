@@ -219,6 +219,16 @@ export function createLoader<A extends Asked, T>(
   };
 }
 
+/**
+ * `error` of a part that shows totals, or why the table does not even know its fields: `refresh` then
+ * asks for those.
+ */
+export const orUnknown = (
+  { grouped, grouping, metadataError }: ReactiveTableState,
+  error: () => Error | null,
+): ComputedRef<Error | null> =>
+  computed(() => error() ?? (grouped.isOn.value && !grouping.value ? metadataError.value : null));
+
 /** Loads a part with each change of its rows and of what it asks for, and by `refresh`. */
 export function createLoads(
   state: ReactiveTableState,
@@ -229,6 +239,7 @@ export function createLoads(
   const rounds = createRounds(state, { ...opts, isAwaited: () => loading.value, run, drop });
   return {
     refresh() {
+      if (state.grouped.reload()) return;
       share.refreshes++;
       rounds.now();
     },

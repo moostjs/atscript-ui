@@ -253,11 +253,10 @@ export function useAsGroupsStatus(
   table?: AsTableHandle,
 ): UseAsTableStatusReturn {
   const state = useCoreState("useAsGroupsStatus", table);
-  const metadataError = useTracked(state.metadataError);
   return useStatusOf(state, {
-    error: metadataError ?? groups.error,
+    error: groups.error,
     isEmpty: groups.isEmpty,
-    retry: metadataError ? undefined : () => void groups.refresh(),
+    retry: () => void groups.refresh(),
   });
 }
 

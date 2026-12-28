@@ -37,6 +37,7 @@ import { serverWaitOf } from "../server-wait";
 import type { ReactiveTableState } from "../types";
 import { createGroupLinks, type LinkOfGroup } from "./group-links";
 import { groupingListsOf } from "./lists";
+import { orUnknown } from "./loader";
 import { requestShareOf, toError } from "./request-share";
 import { createRounds, pageSizeOf, type Round } from "./rounds";
 import { createSearchNote, type SearchNotePart } from "./search-note";
@@ -734,7 +735,7 @@ export function createTableGroups(
     if (!level) return all.outdated.value;
     return level.groups.length > 0 && (all.outdated.value || isOutdated(level));
   });
-  const error = computed(() => {
+  const error = orUnknown(state, () => {
     const level = top();
     return all.error.value ?? (level && level.groups.length === 0 ? level.error : null);
   });
@@ -982,6 +983,7 @@ export function createTableGroups(
       return level.groups.find(({ key }) => !known.has(key))?.key;
     },
     async refresh() {
+      if (grouped.reload()) return undefined;
       share.refreshes++;
       rounds.now();
       while (rounds.isRunning() && loading.value) await nextChange();

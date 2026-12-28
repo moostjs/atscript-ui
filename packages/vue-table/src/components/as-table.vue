@@ -213,7 +213,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
       :row-value-fn="state.rowValueFn"
       :querying="state.loading.value"
       :query-error="state.queryError.value ?? state.metadataError.value"
-      :on-retry="state.metadataError.value ? undefined : state.query"
+      :on-retry="state.query"
       :sticky-header="stickyHeader"
       :headless="headless"
       :virtual-row-height="virtualRowHeight"
