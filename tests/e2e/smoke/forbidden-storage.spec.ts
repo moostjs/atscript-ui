@@ -38,6 +38,8 @@ test("each page comes up, without an error", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+    // WebKit reports a request that the next page cuts off as an error of this one.
+    await page.waitForLoadState("networkidle");
   }
   expect(errors).toEqual([]);
 });

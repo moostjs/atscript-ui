@@ -236,7 +236,12 @@ test("73.6 on a wide screen it is open, in the row of the fields; Enter and Spac
   await expect(fields(page).first().locator(":focus")).toHaveCount(1);
 });
 
-test("73.7 the line can be read in the dark, and has a ring in the focus", async ({ page }) => {
+test("73.7 the line can be read in the dark, and has a ring in the focus", async ({
+  page,
+  browserName,
+}) => {
+  // Safari on a Mac goes to buttons with Alt alone.
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await page.emulateMedia({ colorScheme: "dark" });
   await start(page, "country=DE&");
   await page.evaluate(() => document.documentElement.classList.add("dark"));
@@ -244,8 +249,8 @@ test("73.7 the line can be read in the dark, and has a ring in the focus", async
   expect(await textContrast(page.locator(".as-filters-fold-words"))).toBeGreaterThan(4.5);
   await page.mouse.move(0, 0);
   await line(page).focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(`Shift+${tab}`);
+  await page.keyboard.press(tab);
   await expect(line(page)).toBeFocused();
   expect(await line(page).evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
 });
