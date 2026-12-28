@@ -43,8 +43,6 @@ export const asPresetPickerShortcuts = defineShortcuts({
   "as-preset-picker-menu": `scope-primary popup-card whitespace-nowrap py-$xs ${popupMinWidth(16)} max-w-[min(28em,calc(100vw_-_1.6em))] ${popperCapped}`,
 
   "as-preset-picker-section": "flex flex-col",
-  "as-preset-picker-section-header":
-    "px-$m pt-$s pb-$xs text-callout uppercase tracking-wider text-current/65 select-none",
   // Quiet one-liner above the action row: applying the active preset left out
   // fields this user cannot see. Informational, not an error.
   "as-preset-picker-note": "m-0 px-$m py-$xs text-callout text-current/65 select-none",

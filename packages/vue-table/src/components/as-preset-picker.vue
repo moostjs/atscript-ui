@@ -128,7 +128,7 @@ function toggleAspect(a: PresetAspect, ev: Event) {
             class="as-preset-picker-separator"
           />
           <div v-if="section.items.length > 0" class="as-preset-picker-section">
-            <div v-if="section.showHeader" class="as-preset-picker-section-header">
+            <div v-if="section.showHeader" class="as-column-menu-label">
               {{ section.label }}
             </div>
             <DropdownMenuItem
