@@ -11,7 +11,7 @@
   "totals-list": { "wide": [688, 457], "phone": [342, 345] },
   "totals-menu": { "wide": [688, 522], "phone": [342, 555] },
   "totals-rows": { "wide": [688, 526], "phone": [342, 553] },
-  "totals-inside": { "wide": [688, 665], "phone": [342, 679] },
+  "totals-inside": { "wide": [688, 665], "phone": [342, 777] },
   "kpis": { "wide": [688, 254], "phone": [342, 307] },
   "kpis-page": { "wide": [688, 972], "phone": [342, 1069] },
   "charts": { "wide": [688, 375], "phone": [342, 648] },
