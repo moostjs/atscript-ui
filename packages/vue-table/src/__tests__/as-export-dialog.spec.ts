@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { DOMWrapper, enableAutoUnmount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import { readSheets } from "../../../ui-table/src/__tests__/xlsx-reader";
 import AsExportButton from "../components/as-export-button.vue";
@@ -10,6 +10,8 @@ import { cleanUp, mountSales, openSalesClient, settle, type SalesClient } from "
 afterEach(cleanUp);
 enableAutoUnmount(afterEach);
 let sales: SalesClient;
+// The first press loads the code of the dialog: on a busy computer longer than a test waits.
+beforeAll(async () => void (await import("../components/defaults/as-export-dialog.vue")), 60_000);
 const saved: { name: string; file: Blob }[] = [];
 beforeEach(async () => {
   sessionStorage.clear();

@@ -161,6 +161,24 @@ test.describe("on a phone", () => {
     expect((await fields(page).first().boundingBox())!.width).toBeLessThan(500);
   });
 
+  // WHY: of many values the last ones are cut anyway, so the name is not cut for them.
+  test("73.10 beside four values the names stay whole at 390 px", async ({ page }) => {
+    await startSales(page, "?country{DE,FR,NL,CH}&soldAt{year,month,week,today}&$snapshot#fold-2");
+    await line(page).click();
+    const names = page.locator(".as-filters-fields .as-filter-field-label");
+    await expect(names).toHaveText(["Sold at", "Country"]);
+    for (const field of await fields(page).all()) {
+      await expect(field.locator(".as-filter-field-chip")).toHaveCount(4);
+    }
+    for (const size of [13, 16]) {
+      await setTextSize(page, size);
+      for (const name of await names.all()) {
+        const missing = await name.evaluate((el) => el.scrollWidth - el.clientWidth);
+        expect(missing, `${await name.innerText()}, text ${size} px`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
   test("73.4 turned to a wide screen it is open, turned back folded", async ({ page }) => {
     await start(page);
     await page.setViewportSize({ width: 844, height: 390 });

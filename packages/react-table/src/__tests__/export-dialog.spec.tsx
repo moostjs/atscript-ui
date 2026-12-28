@@ -1,5 +1,5 @@
 import { StrictMode, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readSheets } from "../../../ui-table/src/__tests__/xlsx-reader";
 import {
   AsExportButton,
@@ -12,6 +12,8 @@ import { button, click, press as pressKey, render, settle } from "./helpers";
 import { salesServer } from "./sales";
 
 type Api = Awaited<ReturnType<typeof salesServer>>;
+// The first press loads the code of the dialog: on a busy computer longer than a test waits.
+beforeAll(async () => void (await import("../components/defaults/as-export-dialog")), 60_000);
 const saved: { name: string; file: Blob }[] = [];
 beforeEach(() => {
   sessionStorage.clear();
