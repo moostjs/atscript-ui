@@ -23,6 +23,7 @@ const PAGES = [
   "/tasks-window",
   "/chart-order",
   "/sales",
+  "/sales-browser",
   "/sales-list",
   "/forms-demo",
   "/wf-demo",
@@ -44,7 +45,7 @@ test("each page comes up, without an error", async ({ page }) => {
 test("views in the browser: no menu for them; the chart, the filters and the export go on", async ({
   page,
 }) => {
-  await startSales(page, "?$snapshot#fold-browser");
+  await startSales(page, "?$snapshot", "sales-browser");
   await expect(page.locator(".as-preset-picker-trigger")).toHaveCount(0);
   const chart = chartOf(page, "month");
   await chart.locator(".as-chart-title button").click();

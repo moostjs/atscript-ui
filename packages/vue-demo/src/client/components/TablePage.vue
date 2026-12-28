@@ -13,11 +13,12 @@ import {
   type SelectOn,
   type TVueTableActionInfo,
 } from "@atscript/vue-table";
-import MovePresets from "./MovePresets.vue";
+import ViewsPlace from "./ViewsPlace.vue";
 import TableToolbar from "./TableToolbar.vue";
 import TablePagination from "./TablePagination.vue";
 import InfiniteScroll from "./InfiniteScroll.vue";
 import { getDemoTable, type ActionsColumn, type TableKind, type TableMode } from "../domain/tables";
+import { areViewsMoved } from "../domain/views-place";
 import { useMe } from "../api/use-me";
 import { onActionToast } from "../api/error-bus";
 import { clientForTable } from "../api/client-factory";
@@ -82,10 +83,11 @@ const forceFilters = computed(() =>
       : undefined
     : tableMeta.value?.forceFilters,
 );
+const areMoved = ref(areViewsMoved());
 const preset = computed<AsPresetConfig>(() => {
-  const { systemPresets, presetsInBrowser } = tableMeta.value ?? {};
-  const own = { tableKey: props.path, systemPresets };
-  return presetsInBrowser
+  const { systemPresets, presetsInBrowser, tableKey = props.path } = tableMeta.value ?? {};
+  const own = { tableKey, systemPresets };
+  return presetsInBrowser && !areMoved.value
     ? { ...own, store: browserPresets({ user: () => me.value?.username }) }
     : { ...own, url: "/api/db/_presets" };
 });
@@ -335,7 +337,11 @@ watch(
           @toggle-select-mode="toggleSelectMode"
         />
 
-        <MovePresets v-if="tableMeta?.presetsInBrowser && me" :user="me.username" />
+        <ViewsPlace
+          v-if="tableMeta?.presetsInBrowser && me"
+          v-model:moved="areMoved"
+          :user="me.username"
+        />
 
         <div
           v-if="hostScope"

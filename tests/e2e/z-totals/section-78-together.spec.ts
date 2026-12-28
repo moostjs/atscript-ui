@@ -1,5 +1,5 @@
 // Section 78: what is chosen at the title of a chart, together with the folded filter bar, saved views
-// in the browser (`/sales#fold-browser`), the address, no network, a busy server and large text.
+// in the browser (`/sales-browser`), the address, no network, a busy server and large text.
 // Read-only. The same file for Vue and React.
 
 import { type Locator, type Page, expect, test } from "../fixtures";
@@ -21,7 +21,7 @@ const title = (page: Page) => main(page).locator(".as-chart-title button");
 const line = (page: Page) => page.locator(".as-filters-fold");
 const view = (page: Page) => page.locator(".as-preset-picker-trigger-label");
 const AS_READ = { useInnerText: true };
-const start = (page: Page, query = "?$snapshot") => startSales(page, `${query}#fold-browser`);
+const start = (page: Page, query = "?$snapshot") => startSales(page, query, "sales-browser");
 /** On a wide page the bar is open at the start. */
 async function fold(page: Page) {
   await line(page).click();

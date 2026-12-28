@@ -22,7 +22,7 @@ describe("filterNavByPermissions", () => {
     const perms = Object.fromEntries(
       DEMO_TABLES.map((t) => [t.resource, { read: true, write: true }]),
     );
-    expect(filterNavByPermissions(DEMO_TABLES, perms)).toHaveLength(24);
+    expect(filterNavByPermissions(DEMO_TABLES, perms)).toHaveLength(26);
   });
 
   it("no perms → empty", () => {

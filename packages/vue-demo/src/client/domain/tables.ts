@@ -69,6 +69,8 @@ export interface DemoTable {
    * this fall back to the empty Standard (no pills, no sorters).
    */
   systemPresets?: SystemPresetInput[];
+  /** Whose saved views it shows. Default: its own. */
+  tableKey?: string;
   /** Saved views stay in the browser (`browserPresets()`), with a button that moves them to the server. */
   presetsInBrowser?: boolean;
   /**
@@ -274,11 +276,13 @@ export const DEMO_TABLES: DemoTable[] = [
     actionsColumn: "last",
     columnMenu: { sort: true, filters: true, hide: false, resetWidth: false },
   },
-  // The same table without an endpoint for saved views, as over a foreign service.
+  // The same table without an endpoint for saved views, as over a foreign service. They are those of
+  // `/orders` after the move: the `tableKey` is the same.
   {
     path: "orders-browser",
     apiPath: "orders",
-    label: "Orders (views in the browser)",
+    tableKey: "orders",
+    label: "Orders, views in the browser",
     resource: "orders",
     icon: "i-ph:browser",
     presetsInBrowser: true,
@@ -385,6 +389,19 @@ export const DEMO_TABLES: DemoTable[] = [
   },
   // A page of its own (`pages/sales.vue`): a table with totals.
   { path: "sales", label: "Sales", resource: "sales", icon: "i-ph:chart-bar" },
+  {
+    path: "sales-browser",
+    label: "Sales, views in the browser",
+    resource: "sales",
+    icon: "i-ph:browser",
+    presetsInBrowser: true,
+  },
+  {
+    path: "sales-fold",
+    label: "Sales, folded filters",
+    resource: "sales",
+    icon: "i-ph:funnel",
+  },
   // Its rows as a list: a group of the page above can lead here.
   {
     path: "sales-list",

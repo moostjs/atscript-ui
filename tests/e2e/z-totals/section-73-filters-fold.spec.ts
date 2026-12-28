@@ -1,4 +1,4 @@
-// Section 73: the filter bar as one line (`<AsFilters fold>`, here `/sales#fold`): it says what
+// Section 73: the filter bar as one line (`<AsFilters fold>`, here `/sales-fold`): it says what
 // filters the table, opens and folds by its button, and nothing below it moves by itself.
 // Read-only. The same file for Vue and React.
 
@@ -25,7 +25,7 @@ const AS_READ = { useInnerText: true };
 const line = (page: Page) => page.locator(".as-filters-fold");
 const fields = (page: Page) => page.getByTestId("sales-filters").locator(".as-filter-field");
 /** Opens the page with these filters, and without the year it starts with. */
-const start = (page: Page, filters = "") => startSales(page, `?${filters}$snapshot#fold`);
+const start = (page: Page, filters = "") => startSales(page, `?${filters}$snapshot`, "sales-fold");
 /** What the charts and the table cut at 320 px is not asked here. */
 const misfitsOfBar = async (page: Page) =>
   (await misfits(page)).filter((one) => /as-filter|sideways/u.test(one));
@@ -111,7 +111,7 @@ test.describe("on a phone", () => {
   test('73.9 open, each field and "More filters" is as wide as the button, at 320 px and with large text too', async ({
     page,
   }) => {
-    await startSales(page, "?country=DE&soldAt=year&revenue>100&$snapshot#fold-2");
+    await startSales(page, "?country=DE&soldAt=year&revenue>100&$snapshot", "sales-fold/2");
     await line(page).click();
     const more = page.getByRole("button", { name: "More filters" });
     await expect(more).toContainText("More filters");
@@ -163,7 +163,11 @@ test.describe("on a phone", () => {
 
   // WHY: of many values the last ones are cut anyway, so the name is not cut for them.
   test("73.10 beside four values the names stay whole at 390 px", async ({ page }) => {
-    await startSales(page, "?country{DE,FR,NL,CH}&soldAt{year,month,week,today}&$snapshot#fold-2");
+    await startSales(
+      page,
+      "?country{DE,FR,NL,CH}&soldAt{year,month,week,today}&$snapshot",
+      "sales-fold/2",
+    );
     await line(page).click();
     const names = page.locator(".as-filters-fields .as-filter-field-label");
     await expect(names).toHaveText(["Sold at", "Country"]);

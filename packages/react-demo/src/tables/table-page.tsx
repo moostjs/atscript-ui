@@ -17,7 +17,8 @@ import { getDemoTable, type DemoTable } from "@atscript/vue-demo/src/client/doma
 import { onAction } from "./actions";
 import { components, types } from "./cell-types";
 import { InfiniteScroll } from "./infinite-scroll";
-import { MovePresets } from "./move-presets";
+import { areViewsMoved } from "@atscript/vue-demo/src/client/domain/views-place";
+import { ViewsPlace } from "./views-place";
 import { TablePagination } from "./table-pagination";
 import { TableToolbar } from "./table-toolbar";
 import { useMe } from "../api/me";
@@ -54,6 +55,7 @@ function Loaded({ path, label }: TablePageProps) {
   const { apiPath = path, hostScope, selection, rowKey = "id" } = demo;
   const me = useMe();
   const canWrite = !!me?.permissions[path]?.write;
+  const [isMoved, setIsMoved] = useState(areViewsMoved);
   const [selects, setSelects] = useState(false);
   const [holds, setHolds] = useState(false);
   const isMulti = selection ? true : canWrite && selects;
@@ -88,9 +90,9 @@ function Loaded({ path, label }: TablePageProps) {
     forceFilters: (hostScope ? scope && { [hostScope.key]: scope } : demo.forceFilters) as never,
     blockQuery: holds,
     preset: {
-      tableKey: path,
+      tableKey: demo.tableKey ?? path,
       systemPresets: demo.systemPresets,
-      ...(demo.presetsInBrowser
+      ...(demo.presetsInBrowser && !isMoved
         ? { store: browserPresets({ user: me?.username }) }
         : { url: "/api/db/_presets" }),
     },
@@ -106,7 +108,9 @@ function Loaded({ path, label }: TablePageProps) {
         filtersOverflow={demo.filtersOverflow}
         exportFile={demo.exportFile}
       />
-      {demo.presetsInBrowser && me && <MovePresets user={me.username} />}
+      {demo.presetsInBrowser && me && (
+        <ViewsPlace user={me.username} isMoved={isMoved} onChange={setIsMoved} />
+      )}
       {hostScope && (
         <div
           className="demo-host-scope flex items-center gap-$m mx-$l mb-$s text-callout"

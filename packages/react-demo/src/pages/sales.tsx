@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import {
   AsAnalyticalTable,
   AsChart,
@@ -18,8 +18,11 @@ import {
   type SystemPresetInput,
   type TableGroupingInput,
 } from "@atscript/react-table";
+import { getDemoTable } from "@atscript/vue-demo/src/client/domain/tables";
+import { areViewsMoved } from "@atscript/vue-demo/src/client/domain/views-place";
 import { ChartKinds } from "../components/chart-kinds";
 import { components, types } from "../tables/cell-types";
+import { ViewsPlace } from "../tables/views-place";
 import { useMe } from "../api/me";
 
 const GROUPING: TableGroupingInput = {
@@ -42,12 +45,8 @@ const SYSTEM_PRESETS: SystemPresetInput[] = [
     },
   },
 ];
-const PRESET = { url: "/api/db/_presets", tableKey: "sales", systemPresets: SYSTEM_PRESETS };
-const IN_BROWSER = {
-  store: browserPresets(),
-  tableKey: "sales",
-  systemPresets: SYSTEM_PRESETS,
-};
+/** All three pages have the same views, for the same `tableKey`, wherever they are. */
+const VIEWS = { tableKey: "sales", systemPresets: SYSTEM_PRESETS };
 const TABS: [ConfigTab, string, string][] = [
   ["groups", "Groups", "i-as-grouping"],
   ["filters", "Filters", "i-as-filter"],
@@ -63,16 +62,21 @@ const TILES: KpiTile[] = [
 /** Where a click on a group of the last level leads. */
 const ROWS_IN = { inside: "Inside", dialog: "Dialog", page: "Page" };
 
-/** A table with totals: key figures on top, then charts, then groups, all over the filters of one table. */
+/**
+ * A table with totals: key figures on top, then charts, then groups, all over the filters of one table.
+ * Three pages: `/sales`, `/sales-browser` (saved views in the browser) and `/sales-fold` (the filter
+ * bar as one line; `/sales-fold/2`: two fields in it, the others behind a button).
+ */
 export default function Page() {
   const loaded = useMe() !== undefined;
+  const page = useLocation().pathname.split("/")[1]!;
   return (
     <div
       className="flex flex-col flex-1 min-h-0 min-w-0 overflow-y-auto layer-0"
       data-testid="sales-page"
     >
       {loaded ? (
-        <Sales />
+        <Sales key={page} page={page} />
       ) : (
         <div className="flex-1 grid place-items-center text-current/60" aria-busy="true">
           Loading…
@@ -82,10 +86,13 @@ export default function Page() {
   );
 }
 
-function Sales() {
+function Sales({ page }: { page: string }) {
+  const { label = "Sales", presetsInBrowser = false } = getDemoTable(page) ?? {};
   const { search, hash } = useLocation();
-  const isFolding = hash.startsWith("#fold");
-  const maxVisible = Number(hash.slice(6)) || undefined;
+  const isFolding = page !== "sales";
+  const maxVisible = Number(useParams().visible) || undefined;
+  const me = useMe();
+  const [isMoved, setIsMoved] = useState(areViewsMoved);
   const navigate = useNavigate();
   // Back undoes a step: another level, another order.
   const urlQuery = useTableUrlQuery(
@@ -100,7 +107,10 @@ function Sales() {
     ...urlQuery,
     url: "/api/db/tables/sales",
     defaultGrouping: GROUPING,
-    preset: hash.endsWith("browser") ? IN_BROWSER : PRESET,
+    preset:
+      presetsInBrowser && !isMoved
+        ? { ...VIEWS, store: browserPresets({ user: me?.username }) }
+        : { ...VIEWS, url: "/api/db/_presets" },
     // Only a group shows single rows, in a table of their own.
     queryRows: false,
     onMainAction: (row) => void navigate(`/sales/${String(row.id)}/edit`),
@@ -113,7 +123,7 @@ function Sales() {
       <header className="as-page-header flex-wrap">
         <div className="as-page-header-titles">
           <div className="as-page-header-eyebrow">atscript-ui demo · Totals</div>
-          <h1 className="as-page-header-title">Sales</h1>
+          <h1 className="as-page-header-title">{label}</h1>
         </div>
         <div className="as-page-header-actions flex-wrap max-w-full">
           <AsPresetPicker />
@@ -159,9 +169,11 @@ function Sales() {
           </div>
         </div>
       </header>
+      {presetsInBrowser && me && (
+        <ViewsPlace user={me.username} isMoved={isMoved} onChange={setIsMoved} />
+      )}
       <div className="flex flex-col flex-1 gap-$m px-$l pb-$l min-w-0">
         <div className="flex flex-wrap items-start gap-$s" data-testid="sales-filters">
-          {/* `/sales#fold`: the bar as one line; `#fold-2`: two fields in it, the others behind a button. */}
           <AsFilters fold={isFolding} maxVisible={isFolding ? maxVisible : undefined} />
         </div>
         <AsKpis
