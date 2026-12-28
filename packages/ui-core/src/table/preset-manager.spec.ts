@@ -104,6 +104,23 @@ describe("createPresetManager", () => {
     expect(writes.setDefault).not.toHaveBeenCalled();
   });
 
+  // WHY: a tab that only deleted a preset took back the default that another tab had just chosen.
+  it("what another tab changes meanwhile stays, beside what is staged here", async () => {
+    const { manager, open, defaultId, favorites, writes } = setup();
+    manager.start();
+    await open();
+    manager.toggleDeleted("a");
+    manager.toggleFavorite("c");
+    defaultId.value = "b";
+    favorites.value = ["d"];
+    await nextTick();
+    expect(manager.defaultId.value).toBe("b");
+    expect([...manager.favoriteIds.value]).toEqual(["d", "c"]);
+    await manager.save();
+    expect(writes.setDefault).not.toHaveBeenCalled();
+    expect(writes.remove.mock.calls).toEqual([["a"]]);
+  });
+
   it("keeps the changes that failed, with the reason, and drops the written ones", async () => {
     const { manager, open, rename, row, writes, dialogOpen } = setup();
     manager.start();
