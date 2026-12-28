@@ -368,6 +368,38 @@ test("70.16 the server answers who asks for it, and the service behind it is gon
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
 
+test("70.19 the definition of the table is refused: a 429 is waited for, a 403 says so with a way on", async ({
+  page,
+}) => {
+  await dismissServerErrors(page);
+  let count = 0;
+  let status = 429;
+  const isMeta = routeOf((url) => url.endsWith("/tables/sales/meta"));
+  await page.route(isMeta, (route) =>
+    status === 403 || ++count <= 2
+      ? route.fulfill({ status, json: { statusCode: status, message: "Refused" } })
+      : route.fallback(),
+  );
+  await gotoSales(page);
+  expect(count).toBe(3);
+  await expect(failed(page)).toHaveCount(0);
+
+  status = 403;
+  await page.reload();
+  const area = page.getByTestId("sales-page");
+  const again = area.getByRole("button", { name: /^(Try again|Retry)$/u });
+  const charts = await area.locator("figure.as-chart").count();
+  // The key figures, each chart, the groups.
+  await expect(again).toHaveCount(2 + charts);
+  await expect(area.locator(".as-table-error")).toContainText("Refused");
+  await page.unroute(isMeta);
+  await again.last().focus();
+  await page.keyboard.press("Enter");
+  await expect(again).toHaveCount(0);
+  await settled(page);
+  expect((await groupsAt(page, 0)).length).toBeGreaterThan(3);
+});
+
 test("70.17 `Try now` asks at once, has a pause of its own, and is used with the keyboard", async ({
   page,
 }) => {
