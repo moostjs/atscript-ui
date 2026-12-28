@@ -48,7 +48,7 @@ const NO_MENU: Omit<AsTableHeaderCellProps, "column"> = {
  */
 export function FilterDropdown({ column, field, list }: FilterDropdownProps) {
   const { t } = useAsLocale();
-  const { columns, shown, querying, queryError, chips, count, countLabel } = field;
+  const { columns, shown, querying, queryError, chips, count, seeAllText } = field;
   const components = useAsCellComponents(columns);
   const { headerCell: Header } = useAsControls({ headerCell: AsTableHeaderCell });
   const { ref, ...listProps } = list.listProps;
@@ -129,7 +129,7 @@ export function FilterDropdown({ column, field, list }: FilterDropdownProps) {
           )}
           {count > 10 && (
             <button type="button" tabIndex={-1} onClick={field.openDialog}>
-              <span>{t("UI_FILTER_SEE_ALL", { count: countLabel })}</span>
+              <span>{seeAllText}</span>
               <span className="as-kbd">F4</span>
             </button>
           )}

@@ -160,8 +160,8 @@ export function createExportDialog(
   const share = requestShareOf(state);
   const t = (id: string, params?: Record<string, unknown>) =>
     state.textOptions.value.t!(id, params);
-  const count = (value: number) =>
-    getNumberFormat(state.textOptions.value.locale, {}).format(value);
+  /** `count` rows in the text `id`, or in its own for one. */
+  const rowsText = (id: string, count: number) => t(count === 1 ? `${id}_ONE` : id, { count });
 
   const previewRows = globalThis.matchMedia?.("(max-width: 639px)").matches
     ? PREVIEW_ROWS_PHONE
@@ -448,9 +448,9 @@ export function createExportDialog(
   const moreRows = computed(() => {
     const start = Math.min(previewRows, rows.value.length);
     if (wanted.value === undefined) return t("UI_EXPORT_MORE_ROWS_OPEN");
-    if (start === 0) return t("UI_EXPORT_ROWS", { count: count(wanted.value) });
+    if (start === 0) return rowsText("UI_EXPORT_ROWS", wanted.value);
     const rest = wanted.value - start;
-    return rest > 0 ? t("UI_EXPORT_MORE_ROWS", { count: count(rest) }) : "";
+    return rest > 0 ? rowsText("UI_EXPORT_MORE_ROWS", rest) : "";
   });
   const name = computed(() => exportFileName(options.value.filename));
 
@@ -551,10 +551,10 @@ export function createExportDialog(
       if (total.value === undefined) {
         return t(isGroups ? "UI_EXPORT_GROUPS_ALL" : "UI_EXPORT_ROWS_ALL");
       }
-      if (isGroups) return t("UI_EXPORT_GROUPS_OF", { count: count(total.value) });
+      if (isGroups) return rowsText("UI_EXPORT_GROUPS_OF", total.value);
       return wanted.value === total.value
-        ? t("UI_EXPORT_ROWS", { count: count(total.value) })
-        : t("UI_EXPORT_PROGRESS", { count: count(wanted.value!), total: count(total.value) });
+        ? rowsText("UI_EXPORT_ROWS", total.value)
+        : t("UI_EXPORT_PROGRESS", { count: wanted.value, total: total.value });
     }),
     scope: computed(() => {
       const out = new Map<string, string[]>();
@@ -564,7 +564,7 @@ export function createExportDialog(
       return [...out].map(([label, words]) => `${label}: ${words.join(", ")}`);
     }),
     warning: computed(() =>
-      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: count(MAX_SHEET_ROWS) }) : whyNot.value,
+      isTooLong.value ? t("UI_EXPORT_TOO_LONG", { max: MAX_SHEET_ROWS }) : whyNot.value,
     ),
     hint: computed(() =>
       !isTooLong.value && hasRows.value && (wanted.value ?? 0) > LONG ? t("UI_EXPORT_LONG") : "",
@@ -605,7 +605,7 @@ export function createExportDialog(
     columns,
     columnsText: computed(() => {
       const isOfTable = !Array.isArray(options.value.columns);
-      const params = { count: count(kept.value.length), total: count(asked.value.length) };
+      const params = { count: kept.value.length, total: asked.value.length };
       return off.value.size === 0 && isOfTable
         ? t("UI_EXPORT_COLUMNS_ALL", params)
         : t("UI_EXPORT_COLUMNS_SOME", params);

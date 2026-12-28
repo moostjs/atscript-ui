@@ -86,10 +86,10 @@ function pinUnserved(
   const fallback = createUiTexts({ locale: texts.locale, translate });
   return {
     ...texts,
-    t: (id, params) => {
+    t: (id, params, numberLocale) => {
       const key = texts.locale() ?? "";
       let pinned = render.unserved.get(key);
-      if (pinned?.has(id)) return fallback.t(id, params);
+      if (pinned?.has(id)) return fallback.t(id, params, numberLocale);
       const dict = render.dicts.value[key];
       const older = olderCodeOf(id);
       const isServed = (code: string) => !!dict && Object.hasOwn(dict, code);
@@ -99,7 +99,7 @@ function pinUnserved(
         // The browser would take its text for this one.
         if (older) pinned.add(older);
       }
-      return texts.t(id, params);
+      return texts.t(id, params, numberLocale);
     },
   };
 }

@@ -3,6 +3,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   test: {
     globalSetup: "src/__tests__/global-setup.ts",
+    setupFiles: "../ui-core/test-counts.ts",
   },
   pack: {
     // `csv` is its own entry: the CSV writer imports nothing, so a server can

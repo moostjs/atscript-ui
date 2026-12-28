@@ -53,7 +53,7 @@ const {
   querying,
   queryError,
   count,
-  countLabel,
+  seeAllText,
   paste,
   pasteResult,
   undoPaste,
@@ -299,7 +299,7 @@ function onBackspace(event: KeyboardEvent) {
                 <span>{{ t("UI_RESET") }}</span>
               </button>
               <button v-if="count > 10" type="button" tabindex="-1" @click="openDialog">
-                <span>{{ t("UI_FILTER_SEE_ALL", { count: countLabel }) }}</span>
+                <span>{{ seeAllText }}</span>
                 <span class="as-kbd">F4</span>
               </button>
             </div>

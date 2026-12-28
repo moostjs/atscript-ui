@@ -1,3 +1,4 @@
+import { getNumberFormat } from "../form/decimal-format";
 import { AS_UI_MESSAGES } from "../messages";
 
 /** Message params: the values a text's `{name}` placeholders are filled with. */
@@ -38,9 +39,10 @@ export interface UiTexts {
    * A text in the current locale — reactive when the locale and the dict
    * are: your translator's text, else the text the server served for the
    * locale, else English (`AS_UI_MESSAGES`), else `id` — with `{name}`
-   * placeholders filled.
+   * placeholders filled. `numberLocale`: writes the counts in it as another locale does, that of
+   * the cells of a table (default: the current one).
    */
-  t: UiT;
+  t: (id: string, params?: UiTextParams, numberLocale?: string) => string;
   /**
    * Merges texts the server served for `locale` (an `$i18n` dict: codes and
    * literal texts) into that locale's dict. Pass the locale the request was
@@ -66,19 +68,45 @@ export function olderCodeOf(id: string): string | undefined {
 const PLACEHOLDER = /\{(\w+)\}/g;
 
 /**
+ * The placeholders of our texts that say how many. Callers give them the number itself, for the
+ * word forms of an app's translator, and `fill` writes it with the separators of the locale. A
+ * number in any other placeholder stays plain: a year, an id, a value of a filter, a place in a
+ * list. `ui-texts.spec.ts` wants every placeholder of `AS_UI_MESSAGES` in one of the two lists.
+ */
+export const COUNTS: ReadonlySet<string> = new Set(["count", "total", "shown", "max", "limit"]);
+
+function countText(count: number, locale: string | undefined): string {
+  try {
+    return getNumberFormat(locale, {}).format(count);
+  } catch {
+    // An app may call its locale `de_DE`, which `Intl` does not know.
+    return getNumberFormat(undefined, {}).format(count);
+  }
+}
+
+/**
  * Fills `{name}` placeholders in one pass (arrays joined with `, `); a
  * placeholder without a param stays, filled-in values are never filled again.
+ * `hasCounts`: a text of `AS_UI_MESSAGES`, whose counts are written as `locale` does.
  */
-function fill(template: string, params: UiTextParams | undefined): string {
+function fill(
+  template: string,
+  params: UiTextParams | undefined,
+  hasCounts: boolean,
+  locale: string | undefined,
+): string {
   if (!params || !template.includes("{")) return template;
   return template.replace(PLACEHOLDER, (match, name: string) => {
     const value = Object.hasOwn(params, name) ? params[name] : undefined;
     if (value === undefined) return match;
+    if (hasCounts && typeof value === "number" && COUNTS.has(name)) return countText(value, locale);
     return Array.isArray(value)
       ? value.map(String).join(", ")
       : String(value as string | number | boolean | bigint | null);
   });
 }
+
+const isOurs = (id: string): id is keyof typeof AS_UI_MESSAGES => Object.hasOwn(AS_UI_MESSAGES, id);
 
 let failureLogged = false;
 
@@ -125,7 +153,11 @@ export function createUiTexts(opts: {
   const { locale, translate } = opts;
   const dicts = opts.dicts ?? { value: {} };
   /** The translator's text for `id`, else the served one. */
-  const ownText = (id: string, params: UiTextParams | undefined): string | undefined => {
+  const ownText = (
+    id: string,
+    params: UiTextParams | undefined,
+    numberLocale: string | undefined,
+  ): string | undefined => {
     const loc = locale();
     const translator = translate?.();
     if (translator) {
@@ -134,14 +166,18 @@ export function createUiTexts(opts: {
       if (own !== undefined && own !== id) return own;
     }
     const dict = dicts.value[loc ?? ""];
-    return dict && Object.hasOwn(dict, id) ? fill(dict[id]!, params) : undefined;
+    return dict && Object.hasOwn(dict, id)
+      ? fill(dict[id]!, params, isOurs(id), numberLocale ?? loc)
+      : undefined;
   };
-  const t: UiT = (id, params) => {
+  const t: UiTexts["t"] = (id, params, numberLocale) => {
     const older = olderCodeOf(id);
-    const own = ownText(id, params) ?? (older && ownText(older, params));
+    const own =
+      ownText(id, params, numberLocale) ?? (older && ownText(older, params, numberLocale));
     if (own !== undefined) return own;
-    const isCode = Object.hasOwn(AS_UI_MESSAGES, id);
-    return fill(isCode ? AS_UI_MESSAGES[id as keyof typeof AS_UI_MESSAGES] : id, params);
+    return isOurs(id)
+      ? fill(AS_UI_MESSAGES[id], params, true, numberLocale ?? locale())
+      : fill(id, params, false, undefined);
   };
   const merge = (loc: string | undefined, served: unknown) => {
     const entries = servedEntries(served);

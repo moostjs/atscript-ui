@@ -1205,7 +1205,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const textOptions = computed<CellTextOptions>(() => ({
     locale: cellLocale?.locale.value,
     timeZone: timeZone.value,
-    t,
+    // "1,082 rows" beside the numbers of the cells.
+    t: (id, params) => texts.t(id, params, cellLocale?.locale.value),
     valueText: readText,
   }));
   const cellTextOptions = computed<CellTextOptions>(() => ({ ...textOptions.value, valueText }));

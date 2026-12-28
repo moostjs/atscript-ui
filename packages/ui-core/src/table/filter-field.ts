@@ -106,6 +106,8 @@ export interface FilterField
   count: ComputedRef<number>;
   /** The same in words: `100+` when there are more. */
   countLabel: ComputedRef<string>;
+  /** "See All (1,082)": the button to all of them. */
+  seeAllText: ComputedRef<string>;
 }
 
 // One array: a new one at each read would look like a change of the filter.
@@ -272,6 +274,11 @@ export function createFilterField(
     if (inner) return inner.totalCount.value;
     return (distinct?.results ?? options)?.value.length ?? 0;
   });
+  const known = computed(() => {
+    if (distinct?.more.value) return `${count.value}+`;
+    // One more than is known to be there.
+    return inner && !inner.totalCountKnown.value ? `${count.value - 1}+` : count.value;
+  });
 
   return {
     hasPicker: !!mode,
@@ -348,12 +355,8 @@ export function createFilterField(
     querying: computed(() => (inner ?? distinct)?.querying.value ?? false),
     queryError: computed(() => (inner ?? distinct)?.queryError.value ?? null),
     count,
-    countLabel: computed(() => {
-      if (distinct?.more.value) return `${count.value}+`;
-      // One more than is known to be there.
-      if (inner && !inner.totalCountKnown.value) return `${count.value - 1}+`;
-      return String(count.value);
-    }),
+    countLabel: computed(() => String(known.value)),
+    seeAllText: computed(() => t("UI_FILTER_SEE_ALL", { count: known.value })),
     start() {
       const stop = startUnits(units);
       return () => {

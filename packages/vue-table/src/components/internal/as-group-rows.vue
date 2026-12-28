@@ -24,7 +24,7 @@ const props = defineProps<{
   rowActionsColumn?: RowActionsColumnPlacement;
 }>();
 
-const { t, locale } = useAsTexts();
+const { t } = useAsTexts();
 const { controls } = useTableContext();
 const table = useAsGroupRowsTable(() => props.filter);
 const inner = useTemplateRef("inner");
@@ -32,7 +32,7 @@ const inner = useTemplateRef("inner");
 const count = computed(() => {
   const rows = inner.value?.state;
   return rows && !rows.loading.value && rows.totalCountKnown.value && !rows.queryError.value
-    ? rowsLabel(rows.totalCount.value, t, locale())
+    ? rowsLabel(rows.totalCount.value, t)
     : "\u00A0";
 });
 const maxRows = computed(() => {

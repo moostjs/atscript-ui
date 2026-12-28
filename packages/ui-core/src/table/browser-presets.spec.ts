@@ -199,7 +199,7 @@ describe("browserPresets", () => {
   it("has a limit", async () => {
     const orders = await table({ limit: 1 });
     await orders.savePresetAs("Open", open);
-    await expect(orders.savePresetAs("More", open)).rejects.toThrow("There are 1 presets already");
+    await expect(orders.savePresetAs("More", open)).rejects.toThrow("There is 1 preset already");
   });
 
   it("puts a text it cannot read aside, with a warning", async () => {

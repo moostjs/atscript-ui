@@ -37,6 +37,8 @@ describe("AsCellJson", () => {
     const wrapper = mountCell({ address: [{ street: "x" }, { street: "y" }] });
     expect(wrapper.find(".as-cell-json-trigger").text()).toBe("{}[2]");
     expect(wrapper.find(".as-cell-json-trigger").attributes("aria-label")).toBe("View 2 items");
+    const one = mountCell({ address: [{ street: "x" }] }).find(".as-cell-json-trigger");
+    expect(one.attributes("aria-label")).toBe("View 1 item");
   });
 
   it("renders empty cell for null/undefined", () => {

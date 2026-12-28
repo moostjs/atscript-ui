@@ -240,6 +240,8 @@ export interface UseAsFilterFieldReturn {
   count: number;
   /** The same in words: `100+` when there are more. */
   countLabel: string;
+  /** "See All (1,082)": for a button to all of them. */
+  seeAllText: string;
   set: (values: { search?: string | undefined; selected?: unknown[] | undefined }) => void;
 }
 

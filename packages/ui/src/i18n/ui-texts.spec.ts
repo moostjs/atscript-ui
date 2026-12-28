@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AS_UI_MESSAGES } from "../messages";
 import {
   activateUiTexts,
+  COUNTS,
   createUiTexts,
   getUiTexts,
   olderCodeOf,
@@ -103,6 +104,82 @@ describe("UI texts — lookup order", () => {
     expect(t("UI_SAVE")).toBe("Save");
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
+  });
+});
+
+describe("UI texts — numbers", () => {
+  const placeholders = Object.entries(AS_UI_MESSAGES).flatMap(([code, text]) =>
+    [...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({ code, name: name! })),
+  );
+  /** What `{total}` is in a chart and a tile: a sum with its currency, or the name of one. */
+  const isSum = (code: string) => /^UI_(CHART|KPI)_/.test(code);
+  const counts = placeholders.filter(
+    ({ code, name }) => COUNTS.has(name) && !(name === "total" && isSum(code)),
+  );
+
+  it("a new placeholder is in COUNTS if it says how many, else here", () => {
+    const texts = `action change columns condition currency date field fields filter from group item
+      label name period query question reason record rows term time to type value values`;
+    // Plain, should a caller give a number: a year, a place in a list, a countdown.
+    const plainNumbers = "n quarter seconds year";
+    const known = new Set([...COUNTS, ...texts.split(/\s+/), ...plainNumbers.split(" ")]);
+    expect(placeholders.filter(({ name }) => !known.has(name))).toEqual([]);
+  });
+
+  it.each(counts)("$code: the app gets {$name} as a number, our text writes it", (one) => {
+    const { code, name } = one;
+    const names = placeholders.filter((other) => other.code === code).map((other) => other.name);
+    const params = Object.fromEntries(names.map((other) => [other, "?"]));
+    const seen: unknown[] = [];
+    const app = texts("de", (id, given) => {
+      if (id === code) seen.push(given?.[name]);
+      return undefined;
+    });
+    expect(app.t(code, { ...params, [name]: 1082 })).toContain("1.082");
+    expect(seen).toEqual([1082]);
+    expect(app.t(code, { ...params, [name]: "100+" })).toContain("100+");
+    app.merge("de", { [code]: `<{${name}}>` });
+    expect(app.t(code, { [name]: 1082 })).toBe("<1.082>");
+    expect(app.t(code, { [name]: 1082 }, "en-IN")).toBe("<1,082>");
+    expect(app.t(code, { [name]: 1_082_000 }, "en-IN")).toBe("<10,82,000>");
+  });
+
+  it("a year, an id and a place stay plain, and so do the numbers of an app's own text", () => {
+    const { t } = texts("en");
+    expect(t("UI_GROUP_QUARTER", { quarter: 1, year: 2026 })).toBe("Q1 2026");
+    expect(t("UI_FILTER_CHIP", { field: "ID", condition: "is", value: 48210 })).toBe("ID is 48210");
+    expect(t("UI_FILTER_CHIP_BETWEEN", { field: "Year", from: 1999, to: 2026 })).toBe(
+      "Year: 1999 – 2026",
+    );
+    expect(t("Not before {max}", { max: 2030 })).toBe("Not before 2030");
+    const served = texts("en");
+    served.merge("en", { MAX: "At most {max}" });
+    expect(served.t("MAX", { max: 2030 })).toBe("At most 2030");
+  });
+
+  it("a locale that Intl does not know breaks no text", () => {
+    expect(texts("de_DE").t("UI_TABLE_ROWS", { count: 5 })).toBe("5 rows");
+  });
+
+  it("no English text says rows of one", () => {
+    const withOne = new Set(Object.keys(AS_UI_MESSAGES).flatMap((code) => olderCodeOf(code) ?? []));
+    const nouns = /\{(count|shown|limit)\}( more| of \{total\})? \w+s\b/;
+    const alone = Object.entries(AS_UI_MESSAGES)
+      .filter(([code, text]) => nouns.test(text) && !withOne.has(code) && !olderCodeOf(code))
+      .map(([code]) => code);
+    // One of eight columns; the others are never one.
+    expect(alone).toEqual([
+      "UI_TABLE_COLUMNS_VISIBLE",
+      "UI_GROUP_OPEN_ALL_STOPPED",
+      "UI_FILTER_VALUES_COUNT",
+      "UI_FILTER_PASTE_TOO_MANY",
+      "UI_FILTER_CHIP_COUNT",
+      "UI_FILTER_DAYS_AGO",
+      "UI_FILTER_WEEKS_AGO",
+      "UI_FILTER_MONTHS_AGO",
+      "UI_FILTER_YEARS_AGO",
+      "UI_PRESET_CHANGES_FAILED",
+    ]);
   });
 });
 

@@ -123,7 +123,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_TABLE_NO_MATCH_FILTERS`      | `No entries match the current filters.`                                                                     |
 | `UI_TABLE_NO_ENTRIES`            | `No entries available`                                                                                      |
 | `UI_TABLE_CLEAR_FILTERS`         | `Clear filters`                                                                                             |
+| `UI_TABLE_RECORDS_ONE`           | `{count} record`                                                                                            |
 | `UI_TABLE_RECORDS`               | `{count} records`                                                                                           |
+| `UI_TABLE_VIEW_ITEMS_ONE`        | `View {count} item`                                                                                         |
 | `UI_TABLE_VIEW_ITEMS`            | `View {count} items`                                                                                        |
 | `UI_TABLE_VIEW_OBJECT`           | `View object`                                                                                               |
 | `UI_TABLE_ROWS_ONE`              | `{count} row`                                                                                               |
@@ -220,6 +222,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_GROUP_ROWS_ALL`                | `All {rows}`                                                                            |
 | `UI_GROUP_ROWS_ALL_UNKNOWN`        | `All rows`                                                                              |
 | `UI_GROUP_ROWS_FIRST`              | `The first {shown} of {rows}`                                                           |
+| `UI_GROUP_ROWS_FIRST_UNKNOWN_ONE`  | `The first row`                                                                         |
 | `UI_GROUP_ROWS_FIRST_UNKNOWN`      | `The first {shown} rows`                                                                |
 | `UI_GROUP_ROWS_FAILED`             | `These rows could not be loaded.`                                                       |
 | `UI_GROUP_ROWS_NONE`               | `No rows any more.`                                                                     |
@@ -309,169 +312,176 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 ## Export
 
-| Code                          | English text                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `UI_EXPORT`                   | `Export`                                                                                    |
-| `UI_EXPORT_RUNNING`           | `Export is running`                                                                         |
-| `UI_EXPORT_PROGRESS`          | `{count} of {total} rows`                                                                   |
-| `UI_EXPORT_PROGRESS_OPEN`     | `{count} rows`                                                                              |
-| `UI_EXPORT_PROGRESS_GROUPS`   | `{count} groups`                                                                            |
-| `UI_EXPORT_CANCEL`            | `Cancel the export`                                                                         |
-| `UI_EXPORT_CANCELLED`         | `Export cancelled`                                                                          |
-| `UI_EXPORT_DONE`              | `Export finished`                                                                           |
-| `UI_EXPORT_FAILED`            | `The export did not work, and nothing was saved. Try again.`                                |
-| `UI_EXPORT_OFFLINE`           | `The connection was lost, and nothing was saved. Try again when it is back.`                |
-| `UI_EXPORT_TOO_MANY_ROWS`     | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`          |
-| `UI_EXPORT_WRITER_NOT_LOADED` | `The part that writes Excel files could not be loaded. Try again, or load the page anew.`   |
-| `UI_EXPORT_NO_NAMES`          | `The file is saved, but the names in {columns} could not be read. It has their codes only.` |
-| `UI_EXPORT_DESCRIPTION`       | `What the file has, and how it starts.`                                                     |
-| `UI_EXPORT_ROWS`              | `{count} rows`                                                                              |
-| `UI_EXPORT_ROWS_ALL`          | `All rows`                                                                                  |
-| `UI_EXPORT_GROUPS_OF`         | `The groups of {count} rows`                                                                |
-| `UI_EXPORT_GROUPS_ALL`        | `All groups`                                                                                |
-| `UI_EXPORT_LONG`              | `So many rows can take a minute. You can go on working here meanwhile.`                     |
-| `UI_EXPORT_TOO_LONG`          | `An Excel sheet holds {max} rows. Set more filters, or take CSV.`                           |
-| `UI_EXPORT_LAST_TIME`         | `These are your settings from last time.`                                                   |
-| `UI_EXPORT_USUAL`             | `Back to the usual ones`                                                                    |
-| `UI_EXPORT_FILE`              | `File`                                                                                      |
-| `UI_EXPORT_CONTENT`           | `Contents`                                                                                  |
-| `UI_EXPORT_CONTENT_ROWS`      | `Rows`                                                                                      |
-| `UI_EXPORT_CONTENT_GROUPS`    | `Groups`                                                                                    |
-| `UI_EXPORT_CONTENT_BOTH`      | `Both`                                                                                      |
-| `UI_EXPORT_NAMES`             | `Names`                                                                                     |
-| `UI_EXPORT_AS_SHOWN`          | `As in the table`                                                                           |
-| `UI_EXPORT_NAME`              | `Name`                                                                                      |
-| `UI_EXPORT_KEY`               | `ID`                                                                                        |
-| `UI_EXPORT_NAME_AND_KEY`      | `Name and ID`                                                                               |
-| `UI_EXPORT_DIFFERS`           | `differs, see Columns`                                                                      |
-| `UI_EXPORT_CHOICE_TEXT`       | `Text`                                                                                      |
-| `UI_EXPORT_CHOICE_CODE`       | `Code`                                                                                      |
-| `UI_EXPORT_CHOICE_BOTH`       | `Text and code`                                                                             |
-| `UI_EXPORT_ALSO`              | `Also`                                                                                      |
-| `UI_EXPORT_TOTALS`            | `Totals below`                                                                              |
-| `UI_EXPORT_FILTERS`           | `A sheet with the filters`                                                                  |
-| `UI_EXPORT_ONLY_EXCEL`        | `only in Excel`                                                                             |
-| `UI_EXPORT_COLUMNS_ALL`       | `all {count} of the table`                                                                  |
-| `UI_EXPORT_COLUMNS_SOME`      | `{count} of {total}`                                                                        |
-| `UI_EXPORT_COLUMN_AS`         | `{label} in the file`                                                                       |
-| `UI_EXPORT_PREVIEW`           | `How the file starts`                                                                       |
-| `UI_EXPORT_SHEETS`            | `Sheets`                                                                                    |
-| `UI_EXPORT_MORE_ROWS`         | `and {count} more rows`                                                                     |
-| `UI_EXPORT_MORE_ROWS_OPEN`    | `and all other rows`                                                                        |
-| `UI_EXPORT_MORE_GROUPS`       | `and all other groups`                                                                      |
-| `UI_EXPORT_HIDE`              | `Hide`                                                                                      |
-| `UI_EXPORT_HIDE_HINT`         | `You can hide this and go on working. The button on the page shows how far it is.`          |
-| `UI_EXPORT_CURRENCY`          | `Currency`                                                                                  |
-| `UI_EXPORT_UNIT`              | `Unit`                                                                                      |
-| `UI_EXPORT_ID`                | `{label} ID`                                                                                |
-| `UI_EXPORT_CODE`              | `{label} code`                                                                              |
-| `UI_EXPORT_RAW`               | `{label} (stored value)`                                                                    |
-| `UI_EXPORT_TEXT`              | `{label} (text)`                                                                            |
-| `UI_EXPORT_DATE`              | `Exported on`                                                                               |
-| `UI_EXPORT_SEARCH`            | `Search`                                                                                    |
-| `UI_EXPORT_ROWS_CUT`          | `There are more rows. Only the first {count} are in this file.`                             |
-| `UI_EXPORT_GROUPS_CUT`        | `There are more groups. Only {count} are in this file.`                                     |
+| Code                            | English text                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `UI_EXPORT`                     | `Export`                                                                                    |
+| `UI_EXPORT_RUNNING`             | `Export is running`                                                                         |
+| `UI_EXPORT_PROGRESS_ONE`        | `{count} of {total} row`                                                                    |
+| `UI_EXPORT_PROGRESS`            | `{count} of {total} rows`                                                                   |
+| `UI_EXPORT_PROGRESS_OPEN_ONE`   | `{count} row`                                                                               |
+| `UI_EXPORT_PROGRESS_OPEN`       | `{count} rows`                                                                              |
+| `UI_EXPORT_PROGRESS_GROUPS_ONE` | `{count} group`                                                                             |
+| `UI_EXPORT_PROGRESS_GROUPS`     | `{count} groups`                                                                            |
+| `UI_EXPORT_CANCEL`              | `Cancel the export`                                                                         |
+| `UI_EXPORT_CANCELLED`           | `Export cancelled`                                                                          |
+| `UI_EXPORT_DONE`                | `Export finished`                                                                           |
+| `UI_EXPORT_FAILED`              | `The export did not work, and nothing was saved. Try again.`                                |
+| `UI_EXPORT_OFFLINE`             | `The connection was lost, and nothing was saved. Try again when it is back.`                |
+| `UI_EXPORT_TOO_MANY_ROWS`       | `Excel holds {max} rows in a sheet at most. Filter the table to fewer rows first.`          |
+| `UI_EXPORT_WRITER_NOT_LOADED`   | `The part that writes Excel files could not be loaded. Try again, or load the page anew.`   |
+| `UI_EXPORT_NO_NAMES`            | `The file is saved, but the names in {columns} could not be read. It has their codes only.` |
+| `UI_EXPORT_DESCRIPTION`         | `What the file has, and how it starts.`                                                     |
+| `UI_EXPORT_ROWS_ONE`            | `{count} row`                                                                               |
+| `UI_EXPORT_ROWS`                | `{count} rows`                                                                              |
+| `UI_EXPORT_ROWS_ALL`            | `All rows`                                                                                  |
+| `UI_EXPORT_GROUPS_OF_ONE`       | `The groups of {count} row`                                                                 |
+| `UI_EXPORT_GROUPS_OF`           | `The groups of {count} rows`                                                                |
+| `UI_EXPORT_GROUPS_ALL`          | `All groups`                                                                                |
+| `UI_EXPORT_LONG`                | `So many rows can take a minute. You can go on working here meanwhile.`                     |
+| `UI_EXPORT_TOO_LONG`            | `An Excel sheet holds {max} rows. Set more filters, or take CSV.`                           |
+| `UI_EXPORT_LAST_TIME`           | `These are your settings from last time.`                                                   |
+| `UI_EXPORT_USUAL`               | `Back to the usual ones`                                                                    |
+| `UI_EXPORT_FILE`                | `File`                                                                                      |
+| `UI_EXPORT_CONTENT`             | `Contents`                                                                                  |
+| `UI_EXPORT_CONTENT_ROWS`        | `Rows`                                                                                      |
+| `UI_EXPORT_CONTENT_GROUPS`      | `Groups`                                                                                    |
+| `UI_EXPORT_CONTENT_BOTH`        | `Both`                                                                                      |
+| `UI_EXPORT_NAMES`               | `Names`                                                                                     |
+| `UI_EXPORT_AS_SHOWN`            | `As in the table`                                                                           |
+| `UI_EXPORT_NAME`                | `Name`                                                                                      |
+| `UI_EXPORT_KEY`                 | `ID`                                                                                        |
+| `UI_EXPORT_NAME_AND_KEY`        | `Name and ID`                                                                               |
+| `UI_EXPORT_DIFFERS`             | `differs, see Columns`                                                                      |
+| `UI_EXPORT_CHOICE_TEXT`         | `Text`                                                                                      |
+| `UI_EXPORT_CHOICE_CODE`         | `Code`                                                                                      |
+| `UI_EXPORT_CHOICE_BOTH`         | `Text and code`                                                                             |
+| `UI_EXPORT_ALSO`                | `Also`                                                                                      |
+| `UI_EXPORT_TOTALS`              | `Totals below`                                                                              |
+| `UI_EXPORT_FILTERS`             | `A sheet with the filters`                                                                  |
+| `UI_EXPORT_ONLY_EXCEL`          | `only in Excel`                                                                             |
+| `UI_EXPORT_COLUMNS_ALL`         | `all {count} of the table`                                                                  |
+| `UI_EXPORT_COLUMNS_SOME`        | `{count} of {total}`                                                                        |
+| `UI_EXPORT_COLUMN_AS`           | `{label} in the file`                                                                       |
+| `UI_EXPORT_PREVIEW`             | `How the file starts`                                                                       |
+| `UI_EXPORT_SHEETS`              | `Sheets`                                                                                    |
+| `UI_EXPORT_MORE_ROWS_ONE`       | `and {count} more row`                                                                      |
+| `UI_EXPORT_MORE_ROWS`           | `and {count} more rows`                                                                     |
+| `UI_EXPORT_MORE_ROWS_OPEN`      | `and all other rows`                                                                        |
+| `UI_EXPORT_MORE_GROUPS`         | `and all other groups`                                                                      |
+| `UI_EXPORT_HIDE`                | `Hide`                                                                                      |
+| `UI_EXPORT_HIDE_HINT`           | `You can hide this and go on working. The button on the page shows how far it is.`          |
+| `UI_EXPORT_CURRENCY`            | `Currency`                                                                                  |
+| `UI_EXPORT_UNIT`                | `Unit`                                                                                      |
+| `UI_EXPORT_ID`                  | `{label} ID`                                                                                |
+| `UI_EXPORT_CODE`                | `{label} code`                                                                              |
+| `UI_EXPORT_RAW`                 | `{label} (stored value)`                                                                    |
+| `UI_EXPORT_TEXT`                | `{label} (text)`                                                                            |
+| `UI_EXPORT_DATE`                | `Exported on`                                                                               |
+| `UI_EXPORT_SEARCH`              | `Search`                                                                                    |
+| `UI_EXPORT_ROWS_CUT`            | `There are more rows. Only the first {count} are in this file.`                             |
+| `UI_EXPORT_GROUPS_CUT`          | `There are more groups. Only {count} are in this file.`                                     |
 
 ## Filters
 
-| Code                          | English text                                                    |
-| ----------------------------- | --------------------------------------------------------------- |
-| `UI_FILTER_TITLE`             | `Filter`                                                        |
-| `UI_FILTER_DESCRIPTION`       | `Build the filter conditions applied to this column.`           |
-| `UI_FILTER_VALUES`            | `Values`                                                        |
-| `UI_FILTER_CONDITIONS`        | `Conditions`                                                    |
-| `UI_FILTER_APPLIED_ONE`       | `{count} condition applied`                                     |
-| `UI_FILTER_APPLIED`           | `{count} conditions applied`                                    |
-| `UI_FILTER_SEE_ALL`           | `See All ({count})`                                             |
-| `UI_FILTER_OPEN_DIALOG`       | `Open filter dialog (F4)`                                       |
-| `UI_FILTER_DATE_PLACEHOLDER`  | `YYYY-MM-DD`                                                    |
-| `UI_FILTER_VALUE_PLACEHOLDER` | `Value...`                                                      |
-| `UI_FILTER_FROM`              | `From`                                                          |
-| `UI_FILTER_TO`                | `To`                                                            |
-| `UI_FILTER_PICK_TIME`         | `Pick a time`                                                   |
-| `UI_FILTER_CLEAR_VALUE`       | `Clear value`                                                   |
-| `UI_FILTER_ADD_CONDITION`     | `+ Add condition`                                               |
-| `UI_FILTER_REMOVE_CONDITION`  | `Remove condition`                                              |
-| `UI_FILTER_QUICK`             | `Quick:`                                                        |
-| `UI_FILTER_SHOW_FILTERS`      | `Show filters`                                                  |
-| `UI_FILTER_HIDE_FILTERS`      | `Hide filters`                                                  |
-| `UI_FILTER_CUSTOM`            | `Custom filter`                                                 |
-| `UI_FILTER_COUNT_NONE`        | `No filters`                                                    |
-| `UI_FILTER_COUNT_ONE`         | `{count} filter`                                                |
-| `UI_FILTER_COUNT`             | `{count} filters`                                               |
-| `UI_FILTER_REMOVE_CUSTOM`     | `Remove custom filter`                                          |
-| `UI_FILTER_ONE_CURRENCY`      | `Filter by one currency first`                                  |
-| `UI_FILTER_VALUES_COUNT`      | `{count} values`                                                |
-| `UI_FILTER_NOT_IN_LINK`       | `Too long for the link.`                                        |
-| `UI_FILTER_NOT_IN_LINK_SAVE`  | `Too long for the link. Save it as a view to keep or share it.` |
-| `UI_FILTER_PASTE_ADDED_ONE`   | `{count} value added`                                           |
-| `UI_FILTER_PASTE_ADDED`       | `{count} values added`                                          |
-| `UI_FILTER_PASTE_REST_ONE`    | `{count} does not fit: {values}`                                |
-| `UI_FILTER_PASTE_REST`        | `{count} do not fit: {values}`                                  |
-| `UI_FILTER_PASTE_UNKNOWN_ONE` | `{count} is not in the list: {values}`                          |
-| `UI_FILTER_PASTE_UNKNOWN`     | `{count} are not in the list: {values}`                         |
-| `UI_FILTER_PASTE_KNOWN_ONE`   | `{count} was there already`                                     |
-| `UI_FILTER_PASTE_KNOWN`       | `{count} were there already`                                    |
-| `UI_FILTER_PASTE_UNCHECKED`   | `Not compared with the list`                                    |
-| `UI_FILTER_PASTE_CHECKING`    | `Looking the values up…`                                        |
-| `UI_FILTER_PASTE_TOO_MANY`    | `{count} values are too many. A filter takes {max}.`            |
-| `UI_FILTER_PASTE_TOO_LONG`    | `{count} values are too long for one request. Paste fewer.`     |
-| `UI_FILTER_PASTE_UNDO`        | `Undo`                                                          |
-| `UI_FILTER_PASTE_WHOLE`       | `Use as one value`                                              |
-| `UI_FILTER_SHOW_MORE`         | `Show {count} more`                                             |
-| `UI_FILTER_COND_EQ`           | `equals`                                                        |
-| `UI_FILTER_COND_NE`           | `not equals`                                                    |
-| `UI_FILTER_COND_GT`           | `greater than`                                                  |
-| `UI_FILTER_COND_GTE`          | `greater or equal`                                              |
-| `UI_FILTER_COND_LT`           | `less than`                                                     |
-| `UI_FILTER_COND_LTE`          | `less or equal`                                                 |
-| `UI_FILTER_COND_CONTAINS`     | `contains`                                                      |
-| `UI_FILTER_COND_STARTS`       | `starts with`                                                   |
-| `UI_FILTER_COND_ENDS`         | `ends with`                                                     |
-| `UI_FILTER_COND_BW`           | `between`                                                       |
-| `UI_FILTER_COND_NULL`         | `is empty`                                                      |
-| `UI_FILTER_COND_NOT_NULL`     | `is not empty`                                                  |
-| `UI_FILTER_COND_REGEX`        | `matches pattern`                                               |
-| `UI_FILTER_DATE_EQ`           | `on`                                                            |
-| `UI_FILTER_DATE_NE`           | `not on`                                                        |
-| `UI_FILTER_DATE_LT`           | `before`                                                        |
-| `UI_FILTER_DATE_LTE`          | `on or before`                                                  |
-| `UI_FILTER_DATE_GT`           | `after`                                                         |
-| `UI_FILTER_DATE_GTE`          | `on or after`                                                   |
-| `UI_FILTER_CHIP`              | `{field} {condition} {value}`                                   |
-| `UI_FILTER_CHIP_EMPTY`        | `{field}: empty`                                                |
-| `UI_FILTER_CHIP_NOT_EMPTY`    | `{field}: not empty`                                            |
-| `UI_FILTER_CHIP_BETWEEN`      | `{field}: {from} – {to}`                                        |
-| `UI_FILTER_CHIP_COUNT`        | `{field}: {count} conditions`                                   |
-| `UI_FILTER_CHIP_IN`           | `{field} is one of {values}`                                    |
-| `UI_FILTER_CHIP_NOT_IN`       | `{field} is none of {values}`                                   |
-| `UI_FILTER_CHIP_SOME`         | `{field} has some ({filter})`                                   |
-| `UI_FILTER_CHIP_NONE`         | `{field} has none ({filter})`                                   |
-| `UI_FILTER_CHIP_ANY`          | `any`                                                           |
-| `UI_FILTER_CHIP_NOT`          | `not ({filter})`                                                |
-| `UI_FILTER_AND`               | `and`                                                           |
-| `UI_FILTER_OR`                | `or`                                                            |
-| `UI_FILTER_EMPTY`             | `empty`                                                         |
-| `UI_FILTER_NOT_EMPTY`         | `not empty`                                                     |
-| `UI_FILTER_ON_DATE`           | `on {date}`                                                     |
-| `UI_FILTER_IN_MONTH`          | `in {date}`                                                     |
-| `UI_FILTER_NOT_ON_DATE`       | `not on {date}`                                                 |
-| `UI_FILTER_BEFORE_DATE`       | `before {date}`                                                 |
-| `UI_FILTER_ON_OR_BEFORE_DATE` | `on or before {date}`                                           |
-| `UI_FILTER_AFTER_DATE`        | `after {date}`                                                  |
-| `UI_FILTER_ON_OR_AFTER_DATE`  | `on or after {date}`                                            |
-| `UI_FILTER_TODAY`             | `today`                                                         |
-| `UI_FILTER_YESTERDAY`         | `yesterday`                                                     |
-| `UI_FILTER_DAYS_AGO`          | `{count} days ago`                                              |
-| `UI_FILTER_THIS_WEEK`         | `this week`                                                     |
-| `UI_FILTER_LAST_WEEK`         | `last week`                                                     |
-| `UI_FILTER_WEEKS_AGO`         | `{count} weeks ago`                                             |
-| `UI_FILTER_THIS_MONTH`        | `this month`                                                    |
-| `UI_FILTER_LAST_MONTH`        | `last month`                                                    |
-| `UI_FILTER_MONTHS_AGO`        | `{count} months ago`                                            |
-| `UI_FILTER_THIS_YEAR`         | `this year`                                                     |
-| `UI_FILTER_LAST_YEAR`         | `last year`                                                     |
-| `UI_FILTER_YEARS_AGO`         | `{count} years ago`                                             |
+| Code                           | English text                                                    |
+| ------------------------------ | --------------------------------------------------------------- |
+| `UI_FILTER_TITLE`              | `Filter`                                                        |
+| `UI_FILTER_DESCRIPTION`        | `Build the filter conditions applied to this column.`           |
+| `UI_FILTER_VALUES`             | `Values`                                                        |
+| `UI_FILTER_CONDITIONS`         | `Conditions`                                                    |
+| `UI_FILTER_APPLIED_ONE`        | `{count} condition applied`                                     |
+| `UI_FILTER_APPLIED`            | `{count} conditions applied`                                    |
+| `UI_FILTER_SEE_ALL`            | `See All ({count})`                                             |
+| `UI_FILTER_OPEN_DIALOG`        | `Open filter dialog (F4)`                                       |
+| `UI_FILTER_DATE_PLACEHOLDER`   | `YYYY-MM-DD`                                                    |
+| `UI_FILTER_VALUE_PLACEHOLDER`  | `Value...`                                                      |
+| `UI_FILTER_FROM`               | `From`                                                          |
+| `UI_FILTER_TO`                 | `To`                                                            |
+| `UI_FILTER_PICK_TIME`          | `Pick a time`                                                   |
+| `UI_FILTER_CLEAR_VALUE`        | `Clear value`                                                   |
+| `UI_FILTER_ADD_CONDITION`      | `+ Add condition`                                               |
+| `UI_FILTER_REMOVE_CONDITION`   | `Remove condition`                                              |
+| `UI_FILTER_QUICK`              | `Quick:`                                                        |
+| `UI_FILTER_SHOW_FILTERS`       | `Show filters`                                                  |
+| `UI_FILTER_HIDE_FILTERS`       | `Hide filters`                                                  |
+| `UI_FILTER_CUSTOM`             | `Custom filter`                                                 |
+| `UI_FILTER_COUNT_NONE`         | `No filters`                                                    |
+| `UI_FILTER_COUNT_ONE`          | `{count} filter`                                                |
+| `UI_FILTER_COUNT`              | `{count} filters`                                               |
+| `UI_FILTER_REMOVE_CUSTOM`      | `Remove custom filter`                                          |
+| `UI_FILTER_ONE_CURRENCY`       | `Filter by one currency first`                                  |
+| `UI_FILTER_VALUES_COUNT`       | `{count} values`                                                |
+| `UI_FILTER_NOT_IN_LINK`        | `Too long for the link.`                                        |
+| `UI_FILTER_NOT_IN_LINK_SAVE`   | `Too long for the link. Save it as a view to keep or share it.` |
+| `UI_FILTER_PASTE_ADDED_ONE`    | `{count} value added`                                           |
+| `UI_FILTER_PASTE_ADDED`        | `{count} values added`                                          |
+| `UI_FILTER_PASTE_REST_ONE`     | `{count} does not fit: {values}`                                |
+| `UI_FILTER_PASTE_REST`         | `{count} do not fit: {values}`                                  |
+| `UI_FILTER_PASTE_UNKNOWN_ONE`  | `{count} is not in the list: {values}`                          |
+| `UI_FILTER_PASTE_UNKNOWN`      | `{count} are not in the list: {values}`                         |
+| `UI_FILTER_PASTE_KNOWN_ONE`    | `{count} was there already`                                     |
+| `UI_FILTER_PASTE_KNOWN`        | `{count} were there already`                                    |
+| `UI_FILTER_PASTE_UNCHECKED`    | `Not compared with the list`                                    |
+| `UI_FILTER_PASTE_CHECKING`     | `Looking the values up…`                                        |
+| `UI_FILTER_PASTE_TOO_MANY`     | `{count} values are too many. A filter takes {max}.`            |
+| `UI_FILTER_PASTE_TOO_LONG_ONE` | `{count} value is too long for one request.`                    |
+| `UI_FILTER_PASTE_TOO_LONG`     | `{count} values are too long for one request. Paste fewer.`     |
+| `UI_FILTER_PASTE_UNDO`         | `Undo`                                                          |
+| `UI_FILTER_PASTE_WHOLE`        | `Use as one value`                                              |
+| `UI_FILTER_SHOW_MORE`          | `Show {count} more`                                             |
+| `UI_FILTER_COND_EQ`            | `equals`                                                        |
+| `UI_FILTER_COND_NE`            | `not equals`                                                    |
+| `UI_FILTER_COND_GT`            | `greater than`                                                  |
+| `UI_FILTER_COND_GTE`           | `greater or equal`                                              |
+| `UI_FILTER_COND_LT`            | `less than`                                                     |
+| `UI_FILTER_COND_LTE`           | `less or equal`                                                 |
+| `UI_FILTER_COND_CONTAINS`      | `contains`                                                      |
+| `UI_FILTER_COND_STARTS`        | `starts with`                                                   |
+| `UI_FILTER_COND_ENDS`          | `ends with`                                                     |
+| `UI_FILTER_COND_BW`            | `between`                                                       |
+| `UI_FILTER_COND_NULL`          | `is empty`                                                      |
+| `UI_FILTER_COND_NOT_NULL`      | `is not empty`                                                  |
+| `UI_FILTER_COND_REGEX`         | `matches pattern`                                               |
+| `UI_FILTER_DATE_EQ`            | `on`                                                            |
+| `UI_FILTER_DATE_NE`            | `not on`                                                        |
+| `UI_FILTER_DATE_LT`            | `before`                                                        |
+| `UI_FILTER_DATE_LTE`           | `on or before`                                                  |
+| `UI_FILTER_DATE_GT`            | `after`                                                         |
+| `UI_FILTER_DATE_GTE`           | `on or after`                                                   |
+| `UI_FILTER_CHIP`               | `{field} {condition} {value}`                                   |
+| `UI_FILTER_CHIP_EMPTY`         | `{field}: empty`                                                |
+| `UI_FILTER_CHIP_NOT_EMPTY`     | `{field}: not empty`                                            |
+| `UI_FILTER_CHIP_BETWEEN`       | `{field}: {from} – {to}`                                        |
+| `UI_FILTER_CHIP_COUNT`         | `{field}: {count} conditions`                                   |
+| `UI_FILTER_CHIP_IN`            | `{field} is one of {values}`                                    |
+| `UI_FILTER_CHIP_NOT_IN`        | `{field} is none of {values}`                                   |
+| `UI_FILTER_CHIP_SOME`          | `{field} has some ({filter})`                                   |
+| `UI_FILTER_CHIP_NONE`          | `{field} has none ({filter})`                                   |
+| `UI_FILTER_CHIP_ANY`           | `any`                                                           |
+| `UI_FILTER_CHIP_NOT`           | `not ({filter})`                                                |
+| `UI_FILTER_AND`                | `and`                                                           |
+| `UI_FILTER_OR`                 | `or`                                                            |
+| `UI_FILTER_EMPTY`              | `empty`                                                         |
+| `UI_FILTER_NOT_EMPTY`          | `not empty`                                                     |
+| `UI_FILTER_ON_DATE`            | `on {date}`                                                     |
+| `UI_FILTER_IN_MONTH`           | `in {date}`                                                     |
+| `UI_FILTER_NOT_ON_DATE`        | `not on {date}`                                                 |
+| `UI_FILTER_BEFORE_DATE`        | `before {date}`                                                 |
+| `UI_FILTER_ON_OR_BEFORE_DATE`  | `on or before {date}`                                           |
+| `UI_FILTER_AFTER_DATE`         | `after {date}`                                                  |
+| `UI_FILTER_ON_OR_AFTER_DATE`   | `on or after {date}`                                            |
+| `UI_FILTER_TODAY`              | `today`                                                         |
+| `UI_FILTER_YESTERDAY`          | `yesterday`                                                     |
+| `UI_FILTER_DAYS_AGO`           | `{count} days ago`                                              |
+| `UI_FILTER_THIS_WEEK`          | `this week`                                                     |
+| `UI_FILTER_LAST_WEEK`          | `last week`                                                     |
+| `UI_FILTER_WEEKS_AGO`          | `{count} weeks ago`                                             |
+| `UI_FILTER_THIS_MONTH`         | `this month`                                                    |
+| `UI_FILTER_LAST_MONTH`         | `last month`                                                    |
+| `UI_FILTER_MONTHS_AGO`         | `{count} months ago`                                            |
+| `UI_FILTER_THIS_YEAR`          | `this year`                                                     |
+| `UI_FILTER_LAST_YEAR`          | `last year`                                                     |
+| `UI_FILTER_YEARS_AGO`          | `{count} years ago`                                             |
 
 ## Date shortcuts
 
@@ -525,6 +535,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_PRESET_SHARED`                 | `Shared by others`                                                          |
 | `UI_PRESET_COPY_OF`                | `Copy of {name}`                                                            |
 | `UI_PRESET_SAVE_FAILED`            | `Could not save the preset.`                                                |
+| `UI_PRESET_LIMIT_REACHED_ONE`      | `There is {limit} preset already. Delete it first.`                         |
 | `UI_PRESET_LIMIT_REACHED`          | `There are {limit} presets already. Delete one first.`                      |
 | `UI_PRESET_STORE_FULL`             | `This browser has no more room for presets.`                                |
 | `UI_PRESET_CHANGE_FAILED`          | `The change could not be saved.`                                            |

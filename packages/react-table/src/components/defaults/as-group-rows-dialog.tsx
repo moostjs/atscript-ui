@@ -102,11 +102,11 @@ function Rows({ row, filter, link, rowActionsColumn, rowCount }: RowsProps) {
 
 /** How many rows there are; the line stays as high until that is known. */
 function Count({ table }: { table: AsTableHandle }) {
-  const { t, locale } = useAsLocale();
+  const { t } = useAsLocale();
   const count = useTableState(
     (state) =>
       state.loading || state.queryError || !state.totalCountKnown ? undefined : state.totalCount,
     table,
   );
-  return count === undefined ? "\u00A0" : rowsLabel(count, t, locale);
+  return count === undefined ? "\u00A0" : rowsLabel(count, t);
 }

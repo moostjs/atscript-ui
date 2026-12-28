@@ -21,7 +21,12 @@ export function AsCellUnion({ row, value, column, cellProps }: AsCellComponentPr
             ))}
           </span>
         ) : (
-          <AsJsonPopover value={value} label={t("UI_TABLE_VIEW_ITEMS", { count: value.length })}>
+          <AsJsonPopover
+            value={value}
+            label={t(value.length === 1 ? "UI_TABLE_VIEW_ITEMS_ONE" : "UI_TABLE_VIEW_ITEMS", {
+              count: value.length,
+            })}
+          >
             <span className="as-cell-json-trigger-glyph">{"{}"}</span>
             <span className="as-cell-json-trigger-count">[{value.length}]</span>
           </AsJsonPopover>

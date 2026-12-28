@@ -45,6 +45,8 @@ describe("formatColumnCondition", () => {
     expect(formatColumnCondition(ts, c("gt", "today-1"), o)).toBe("after yesterday");
     expect(formatColumnCondition(ts, c("lt", "week"), o)).toBe("before this week");
     expect(formatColumnCondition(ts, c("eq", "year-2"), o)).toBe("2 years ago");
+    expect(formatColumnCondition(ts, c("eq", "week-2"), o)).toBe("2 weeks ago");
+    expect(formatColumnCondition(ts, c("eq", "today-1082"), o)).toBe("1,082 days ago");
   });
 
   it("an epoch number reads as a date-time in the zone", () => {

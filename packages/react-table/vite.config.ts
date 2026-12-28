@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     environment: "happy-dom",
     globalSetup: "src/__tests__/global-setup.ts",
+    setupFiles: "../ui-core/test-counts.ts",
     projects: [
       { extends: true, test: { name: "plain" } },
       { extends: true, plugins: [reactCompiler], test: { name: "compiled" } },

@@ -27,7 +27,7 @@ it("the selection banner offers all matching rows, then says they are selected",
   expect(text.value).toBe(t("UI_TABLE_SELECTED_PAGE", { count: 2 }));
   scope.value = "loaded";
   pks.value = [1];
-  expect(text.value).toBe(t("UI_TABLE_SELECTED_LOADED_ONE"));
+  expect(text.value).toBe(t("UI_TABLE_SELECTED_LOADED_ONE", { count: 1 }));
   query.value = {};
   expect(kind.value).toBe("query");
   expect(text.value).toBe(t("UI_TABLE_SELECTED_MATCHING", { count: 40 }));
