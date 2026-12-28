@@ -1,6 +1,8 @@
 import { createContext, use, useMemo, useState, type ReactNode } from "react";
 import {
+  formatLocaleOf,
   getUiTexts,
+  NO_LANGUAGES,
   type ClientFactory,
   type UiT,
   type UiTexts,
@@ -14,7 +16,7 @@ import {
 } from "@atscript/ui-core/locale";
 import { ref, type Ref } from "@atscript/ui-core/reactivity";
 import { useSaysWhenNew } from "./dev-checks";
-import { Start, useHandedDown, useTracked } from "./use-tracked";
+import { Start, useHandedDown, useHydrating, useTracked } from "./use-tracked";
 
 export { getAsServedTexts, type AsServedTexts } from "@atscript/ui-core/locale";
 
@@ -53,7 +55,10 @@ export interface AsLocaleProviderProps {
 /** The locale and the texts of the app: one, around everything. */
 export function AsLocaleProvider(props: AsLocaleProviderProps) {
   const { locale, translate, served, ssrContext, children } = props;
-  const now = useHandedDown({ locale, translate });
+  // The server did not know the country of the user: over its HTML the first render has the same.
+  const languages = useHydrating() ? NO_LANGUAGES : undefined;
+  const formatLocale = formatLocaleOf(locale, languages);
+  const now = useHandedDown({ locale, formatLocale, translate });
   useSaysWhenNew(
     translate,
     "`translate` of <AsLocaleProvider> is another function at every render, so every text is " +
@@ -74,8 +79,11 @@ export function AsLocaleProvider(props: AsLocaleProviderProps) {
   );
 }
 
-const sourceOf = (now: Pick<AsLocaleProviderProps, "locale" | "translate">) => ({
+const sourceOf = (
+  now: Pick<AsLocaleProviderProps, "locale" | "translate"> & { formatLocale: string | undefined },
+) => ({
   locale: () => now.locale,
+  formatLocale: () => now.formatLocale,
   translate: ((id, params, at) => now.translate?.(id, params, at)) as UiTranslate,
 });
 
@@ -108,7 +116,11 @@ export function useAsLocale(): UseAsLocaleReturn {
   }, [provided, texts, served]);
 }
 
-/** The texts of the `<AsLocaleProvider>` around the caller, those of this render, if there is one. */
+/**
+ * The texts of the `<AsLocaleProvider>` around the caller, those of this render, if there is one.
+ *
+ * @internal Shared with `@atscript/react-table`.
+ */
 export const useProvidedTexts = (): UiTexts | undefined => use(LocaleContext)?.texts;
 
 /**

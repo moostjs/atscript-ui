@@ -20,6 +20,8 @@ const SSR_TEXTS = Symbol.for("atscript.ui.ssr-texts");
 export interface AppTextsOptions {
   /** The app's locale (BCP-47), `undefined` for the runtime's. A reactive source works as it is. */
   locale: () => string | undefined;
+  /** The locale of its numbers and dates, in place of `formatLocaleOf`: a hydrating page has that of the server at first. */
+  formatLocale?: () => string | undefined;
   /** The app's own translator, asked first. */
   translate?: UiTranslate;
   /** The texts the app's server render used ({@link getAsServedTexts}): a hydrating app starts with them. */
@@ -44,7 +46,7 @@ export interface AppTexts extends Unit {
 
 /** The UI texts of one app: what `provideAsLocale` provides. */
 export function createAppTexts(opts: AppTextsOptions): AppTexts {
-  const { locale, translate, served } = opts;
+  const { locale, formatLocale, translate, served } = opts;
   const ownTranslate = translate && (() => translate);
   // A server render keeps this request's texts on its SSR context, for
   // `getAsServedTexts` — never in module state.
@@ -55,7 +57,7 @@ export function createAppTexts(opts: AppTextsOptions): AppTexts {
   // The providers of one server render share its served texts, as the
   // hydrating browser's providers all start with the same snapshot.
   const dicts = render?.dicts ?? opts.sharedWith?.dicts ?? shallowRef<AsServedTexts>({});
-  let texts = createUiTexts({ locale, translate: ownTranslate, dicts });
+  let texts = createUiTexts({ locale, formatLocale, translate: ownTranslate, dicts });
   if (served) {
     for (const [loc, dict] of Object.entries(served)) texts.merge(loc || undefined, dict);
   }
@@ -83,7 +85,7 @@ function pinUnserved(
   translate: (() => UiTranslate | undefined) | undefined,
 ): UiTexts {
   // The same texts without any served dict: the fallback a pinned id shows.
-  const fallback = createUiTexts({ locale: texts.locale, translate });
+  const fallback = createUiTexts({ ...texts, translate });
   return {
     ...texts,
     t: (id, params, numberLocale) => {

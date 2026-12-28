@@ -26,11 +26,12 @@ const props = defineProps<
   TAsComponentProps<string | number | null | undefined> & TAsInputmodeProps
 >();
 
-const { scale, decimalSeparator, thousandsSeparator, rawValue, parts, setFromInput, setFromParts } =
+const { scale, decimalSeparator, groupSigns, rawValue, parts, setFromInput, setFromParts } =
   useAsDecimal({
     modelValue: () => props.model.value,
     scale: () => props.scale,
     storageScale: () => props.precisionScale,
+    currency: () => props.currencyCode,
     onCommit: (v) => {
       props.model.value = v === null ? (props.emptiedValue as null | undefined) : v;
     },
@@ -40,7 +41,7 @@ const { scale, decimalSeparator, thousandsSeparator, rawValue, parts, setFromInp
 const dualInput = useAsDualInput({
   scale: () => scale.value,
   decimalSeparator: () => decimalSeparator.value,
-  thousandsSeparator: () => thousandsSeparator.value,
+  thousandsSeparator: () => groupSigns.value,
   prefix: () => props.prefix,
   suffix: () => props.suffix,
   readonly: () => props.readonly,

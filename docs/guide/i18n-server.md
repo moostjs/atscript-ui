@@ -181,6 +181,8 @@ A text may contain `</script>`. The `replace` above keeps it from ending the scr
 
 Texts that came while the server was rendering show translated at once. Those that came later show in English first, on both sides, and change after the first request of the browser. Tables and pickers ask for nothing during a server render.
 
+A server does not know the [country of the user](./i18n#country). When your locale is only a language, such as `de`, the page has the numbers and dates of that language at first, and those of the country right after it has loaded. A locale with a country, such as `de-CH`, is the same on both sides.
+
 Each render has its own texts, so users with different languages do not get each other's. Never call [`setUiLocale`](./i18n#in-your-own-components) on a server.
 
 ## Next steps

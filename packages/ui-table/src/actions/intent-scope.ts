@@ -228,9 +228,13 @@ export const QUERY_TARGET_UNSUPPORTED_REASON = AS_UI_MESSAGES.UI_ACTION_QUERY_UN
  * reason ({@link QUERY_TARGET_UNSUPPORTED_REASON}, or "At most {max} rows").
  * The loaded rows' `$actions` are deliberately not consulted — a sample of
  * the matching rows cannot speak for the rest; the server gates every row
- * when the action runs.
+ * when the action runs. `_locale` has no effect: `t` writes the number.
  */
-export function queryTargetGate(count: number, t: UiT = getUiTexts().t): ActionGate {
+export function queryTargetGate(
+  count: number,
+  t: UiT = getUiTexts().t,
+  _locale?: string,
+): ActionGate {
   return (a) => {
     if (!a.queryTarget) return t("UI_ACTION_QUERY_UNSUPPORTED");
     const max = a.queryTarget.maxRows;
@@ -463,8 +467,8 @@ export function substitute(template: string, first: string, count: number): stri
   return template.replace(/\$1/g, () => first).replace(/\$N/g, () => String(count));
 }
 
-/** `1,082 rows`. */
-export function rowsLabel(count: number, t: UiT = getUiTexts().t): string {
+/** `1,082 rows`. `_locale` has no effect: `t` writes the number. */
+export function rowsLabel(count: number, t: UiT = getUiTexts().t, _locale?: string): string {
   return t(count === 1 ? "UI_TABLE_ROWS_ONE" : "UI_TABLE_ROWS", { count });
 }
 

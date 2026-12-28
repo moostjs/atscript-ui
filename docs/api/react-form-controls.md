@@ -86,6 +86,7 @@ A number in one `<input type="text">`, as the language of the user writes it. Th
 | `field`             | —           | Whether it stores a number or the text of a decimal, `"12.50"`. Without it a number. A `value` that is a text needs it |
 | `emptiedValue`      | `undefined` | What an emptied input writes                                                                                           |
 | `prefix`, `suffix`  | —           | A pasted text may have them                                                                                            |
+| `currencyCode`      | —           | For an amount: some countries write other separators in amounts                                                        |
 | `readonly`          | `false`     | No key and no paste changes the value                                                                                  |
 | `onBlur`            | —           | The focus has left                                                                                                     |
 

@@ -11,6 +11,7 @@ import {
 } from "@atscript/typescript/utils";
 import { META_READONLY, UI_FORM_FN_OPTIONS, UI_FORM_OPTIONS } from "../shared/annotation-keys";
 import { hasFieldMeta } from "../shared/field-resolver";
+import { formatLocaleOf } from "../i18n/format-locale";
 import { getUiTexts, type UiT } from "../i18n/ui-texts";
 import { AS_UI_MESSAGES } from "../messages";
 import { soleValueMember } from "./db-column";
@@ -354,7 +355,7 @@ export interface TErrorsOf {
   data: unknown;
   /** The app's texts. The active UI texts when omitted. */
   t?: UiT;
-  /** The language numbers are written in. That of the active UI texts when omitted. */
+  /** The app's locale. Numbers are written as `formatLocaleOf` says for it. That of the active UI texts when omitted. */
   locale?: string;
 }
 
@@ -368,7 +369,7 @@ export function amountErrors<E extends AmountFailure>(errors: readonly E[], of: 
   const texts = getUiTexts();
   const { type, data, t = texts.t, locale = texts.locale() } = of;
   return errors.map((error) => {
-    const said = amountErrorIn(error, type, data, locale);
+    const said = amountErrorIn(error, type, data, formatLocaleOf(locale));
     if (said === error) return error;
     const text = t(said.code!, said.params);
     return { ...said, message: text === said.code ? said.message : text };

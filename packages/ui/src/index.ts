@@ -314,8 +314,8 @@ export {
   splitDecimalString,
 } from "./form/decimal-format";
 export type { CurrencyDisplay, DecimalParts, FormatDecimalOptions } from "./form/decimal-format";
-/** @internal Shared with `@atscript/ui-table`. */
-export { getNumberFormat } from "./form/decimal-format";
+/** @internal Shared with `@atscript/ui-table` and `@atscript/ui-core`. */
+export { getNumberFormat, groupSignsOf } from "./form/decimal-format";
 
 // ── Table types ─────────────────────────────────────────────
 export type {
@@ -473,6 +473,9 @@ export type { TModelRoute } from "./nav/model-routes";
 
 // ── UI texts (i18n) ─────────────────────────────────────────
 // The catalog itself is `AS_UI_MESSAGES` from `@atscript/ui/messages`.
+export { formatLocaleOf } from "./i18n/format-locale";
+/** @internal Shared with the framework packages. */
+export { NO_LANGUAGES } from "./i18n/format-locale";
 export { setUiLocale } from "./i18n/ui-texts";
 export type { UiTranslate, UiT, UiTextParams } from "./i18n/ui-texts";
 /** @internal Shared with `@atscript/ui-table` and the `@atscript/vue-*` packages. */

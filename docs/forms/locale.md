@@ -165,7 +165,7 @@ The form does not check the number of digits in all. That is up to [your databas
 
 ## The language of the user {#language}
 
-Without a setting the separators follow the language of the browser. Name another one around your app:
+Without a setting the separators follow the language of the browser. Name the language of your app around it:
 
 ::: vue
 
@@ -176,7 +176,7 @@ import { provideAsLocale } from "@atscript/vue-form";
 import { ref } from "vue";
 import OrderForm from "./OrderForm.vue";
 
-const language = ref("de-DE");
+const language = ref("de");
 provideAsLocale(() => language.value);
 </script>
 
@@ -201,9 +201,11 @@ export function Localized({ language, children }: { language: string; children: 
 
 :::
 
+- **Numbers are written as in the [country of the user](/guide/i18n#country).** In an app in `de`, a user from Switzerland sees and types `1’234.50`, one from Germany `1.234,50`. `de-DE` is German for everybody.
+- An amount and another number can differ in one country: Austria writes `€ 1.234,50` and `1 234,5 kg`. Each input takes both.
 - Tables follow the same call. A [setting for the cells](/tables/cells#cell-locale) names a time zone, or another language for the tables alone.
 - The same call translates the built-in texts: [Language & Translations](/guide/i18n).
-- **Always name the language when you render on the server.** The server has another one than the browser, and the page would change after it has loaded.
+- **Always name the language when you render on the server.** The server has another one than the browser. To have the same numbers before and after the page has loaded, [name the country too](/guide/i18n-server#server-rendering).
 
 In a component of your own, `useAsLocale()` has the language and the texts. See [Your Own Field Component](./custom-components).
 

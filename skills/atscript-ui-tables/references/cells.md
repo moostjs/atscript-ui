@@ -26,7 +26,7 @@
 
 ## Language and time zone
 
-Numbers and dates of a table (cells, chips, filters, charts, totals, tiles, exports) follow the locale of the app (`provideAsLocale`, `<AsLocaleProvider>`), else the browser. The time zone is the browser's. Say another choice once around the tables, and leave out the rest. `en` alone writes American dates and weeks from Sunday: name `en-GB` where that is wrong.
+Numbers and dates of a table (cells, chips, filters, charts, totals, tiles, exports) follow the language of the app (`provideAsLocale`, `<AsLocaleProvider>`) and the country of the browser, else the browser alone. The time zone is the browser's. Say another choice once around the tables, and leave out the rest. A `locale` named here is taken as it is: `en` writes American dates for everybody.
 
 ```ts fragment
 // Vue, in the setup of a component above the tables; also a ref or a function

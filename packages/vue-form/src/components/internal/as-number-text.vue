@@ -31,6 +31,7 @@ const {
     props.model.value = v === null ? props.emptiedValue : v;
   },
   locale: useLocaleOr(),
+  currency: () => props.currencyCode,
   prefix: () => props.prefix,
   suffix: () => props.suffix,
   readonly: () => props.readonly,

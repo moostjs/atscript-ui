@@ -654,7 +654,7 @@ The name of your app, for saved views and [settings of the user](/tables/app-pre
 function provideCellLocale(source: MaybeRefOrGetter<CellLocale | undefined>): void;
 
 interface CellLocale {
-  /** `"de-DE"`. Default: that of the app (`provideAsLocale()`), else of the browser. */
+  /** `"de-DE"`. Default: that of the app (`provideAsLocale()`) with the country of the user, else of the browser. */
   locale?: string;
   /** `"Europe/Berlin"`. Default: that of the browser. */
   timeZone?: string;

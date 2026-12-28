@@ -395,12 +395,12 @@ if (Object.keys(errors).length === 0) await orders.insert(formPayload(def, order
 
 #### `TFormValidatorCallOptions`
 
-| Option    | Default                 | Meaning                                                                                |
-| --------- | ----------------------- | -------------------------------------------------------------------------------------- |
-| `data`    | required                | The record itself, not the container                                                   |
-| `context` | `{}`                    | What the rules in `@ui.form.validate` get as their `context`                           |
-| `t`       | the language of the app | The [texts](/api/ui-values#setuilocale) for the messages and for these rules           |
-| `locale`  | that of the browser     | How the amounts in the messages of [amounts in cents](/forms/locale#cents) are written |
+| Option    | Default                 | Meaning                                                                                                                                                                  |
+| --------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data`    | required                | The record itself, not the container                                                                                                                                     |
+| `context` | `{}`                    | What the rules in `@ui.form.validate` get as their `context`                                                                                                             |
+| `t`       | the language of the app | The [texts](/api/ui-values#setuilocale) for the messages and for these rules                                                                                             |
+| `locale`  | that of the browser     | The locale of the app, for the amounts in the messages of [amounts in cents](/forms/locale#cents). They are written as in the [country of the user](/guide/i18n#country) |
 
 The `opts` of `getFormValidator()` are those of the [validator of Atscript](https://atscript.dev/packages/typescript/validation-reference#options). Unlike there, unknown properties are ignored unless you set `unknownProps`, also where the type has `@expect.unknownProps`, and your data is never changed.
 
@@ -526,12 +526,12 @@ The errors that a server sends, with the numbers of [amounts in cents](/forms/lo
 
 #### `TErrorsOf` {#terrorsof}
 
-| Option   | Default                 | Meaning                                                                           |
-| -------- | ----------------------- | --------------------------------------------------------------------------------- |
-| `type`   | required                | The type of the record, or `def.type`                                             |
-| `data`   | required                | The record that was refused, not the container. Its currency says how many digits |
-| `t`      | the language of the app | The [texts](/api/ui-values#setuilocale)                                           |
-| `locale` | the language of the app | How numbers are written: `"de-DE"`                                                |
+| Option   | Default                 | Meaning                                                                                                     |
+| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `type`   | required                | The type of the record, or `def.type`                                                                       |
+| `data`   | required                | The record that was refused, not the container. Its currency says how many digits                           |
+| `t`      | the language of the app | The [texts](/api/ui-values#setuilocale)                                                                     |
+| `locale` | the language of the app | For the numbers: `"de"`. In a browser they are written as in the [country of the user](/guide/i18n#country) |
 
 Guide: [Errors from the Server](/forms/errors#amounts-in-cents).
 

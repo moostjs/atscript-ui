@@ -201,6 +201,15 @@ describe("messages say the main unit", () => {
     );
   });
 
+  it("in the country of the user, as in the input beside it", () => {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", { languages: ["de-CH"] });
+    const said = validate({ data: { ...good, fee: 50 }, locale: "de" }).fee;
+    vi.unstubAllGlobals();
+    expect(said).toBe("Expected minimum EUR\u00a01.00, got EUR\u00a00.50");
+    expect(validate({ data: { ...good, fee: 50 }, locale: "de" }).fee).toContain("1,00\u00a0€");
+  });
+
   it("the translator gets the numbers as the user sees them; the app's own text stays", () => {
     const t = (id: string, params?: Record<string, unknown>) =>
       id === "MIN" ? `Mindestens ${String(params!.min)}` : id;

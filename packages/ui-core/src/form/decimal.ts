@@ -4,6 +4,7 @@ import {
   getDecimalSeparator,
   getThousandsSeparator,
   groupInteger,
+  groupSignsOf,
   joinDecimalString,
   parseDecimalInput,
   splitDecimalString,
@@ -28,8 +29,10 @@ export interface UseAsDecimalOptions {
    * absent, nothing caps the value's digits.
    */
   storageScale?: () => number | undefined;
-  /** The locale to write it in; default: the app's (`useAsLocale()`), else the browser's. */
+  /** The locale to write it in; default: that of the app's numbers (`formatLocaleOf`), else the browser's. */
   locale?: () => string | undefined;
+  /** The currency of an amount: some countries write other separators in amounts. */
+  currency?: () => string | undefined;
   /** Commit handler — receives the new value in the same shape as `modelValue()`. */
   onCommit: (value: string | number | null) => void;
 }
@@ -45,6 +48,8 @@ export interface UseAsDecimalReturn {
   storageScale: ComputedRef<number>;
   decimalSeparator: ComputedRef<string>;
   thousandsSeparator: ComputedRef<string>;
+  /** Every sign that groups digits in what is typed: `thousandsSeparator`, in Austria `.` too. */
+  groupSigns: ComputedRef<string>;
 
   // Value views — pick one for your render strategy:
   //   • `displayValue` for SINGLE-input renderers (customer swap with one
@@ -88,6 +93,7 @@ function heldDigits(v: string | number | null | undefined): number {
  */
 export function createDecimal(opts: UseAsDecimalOptions): Decimal {
   const locale = computed(() => opts.locale?.());
+  const currency = computed(() => opts.currency?.());
 
   // The declared scale (no metadata → 2, the most common money case), and the
   // effective display + edit one: the declared one, widened to the digits the
@@ -102,8 +108,9 @@ export function createDecimal(opts: UseAsDecimalOptions): Decimal {
   );
   const storageScale = computed<number>(() => opts.storageScale?.() ?? scale.value);
 
-  const decimalSeparator = computed(() => getDecimalSeparator(locale.value));
-  const thousandsSeparator = computed(() => getThousandsSeparator(locale.value));
+  const decimalSeparator = computed(() => getDecimalSeparator(locale.value, currency.value));
+  const thousandsSeparator = computed(() => getThousandsSeparator(locale.value, currency.value));
+  const groupSigns = computed(() => groupSignsOf(locale.value, currency.value));
 
   // rawValue — canonical "." decimal at the effective scale. No auto-re-commit
   // during read; initial loads stay as-is in the model.
@@ -123,6 +130,7 @@ export function createDecimal(opts: UseAsDecimalOptions): Decimal {
       locale: locale.value,
       // Form inputs always group for readability, even without scale/unit.
       useGrouping: true,
+      separatorsOf: currency.value,
     });
   });
 
@@ -132,7 +140,7 @@ export function createDecimal(opts: UseAsDecimalOptions): Decimal {
     const split = splitDecimalString(raw);
     return {
       sign: split.sign,
-      integer: groupInteger(split.integer, locale.value),
+      integer: groupInteger(split.integer, locale.value, currency.value),
       decimal: split.decimal,
     };
   });
@@ -148,7 +156,7 @@ export function createDecimal(opts: UseAsDecimalOptions): Decimal {
       opts.onCommit(null);
       return;
     }
-    const parsed = parseDecimalInput(raw, locale.value);
+    const parsed = parseDecimalInput(raw, locale.value, currency.value);
     if (parsed === null) return;
     // Editing-precision: cut to the effective scale.
     const truncated = enforceScale(parsed, scale.value);
@@ -196,6 +204,7 @@ export function createDecimal(opts: UseAsDecimalOptions): Decimal {
     storageScale,
     decimalSeparator,
     thousandsSeparator,
+    groupSigns,
     displayValue,
     rawValue,
     parts,

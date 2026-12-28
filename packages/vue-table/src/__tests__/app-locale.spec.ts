@@ -22,11 +22,14 @@ interface Given {
   app?: Ref<string>;
   cells?: CellLocale;
   browser?: string;
+  /** Those of the browser, in the order of the user. */
+  languages?: string[];
 }
 
 /** All that shows numbers and dates of a table, with the export dialog open. */
-async function open({ app, cells, browser = "en-US" }: Given) {
+async function open({ app, cells, browser = "en-US", languages = [browser] }: Given) {
   vi.spyOn(navigator, "language", "get").mockReturnValue(browser);
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(languages);
   const { client } = await openSalesClient();
   const Page = defineComponent({
     setup() {
@@ -105,6 +108,16 @@ describe("the locale of the app is that of its tables, too", () => {
     // Only a zone: the language is still that of the app.
     const zone = { timezone: "Europe/Berlin" };
     expect((await seen({ app: ref("de"), cells: zone })).seen).toEqual(once.seen);
+  });
+
+  it("with the country of the user, when the app names only a language", async () => {
+    const languages = ["nl-NL", "en-GB"];
+    const british = await seen({ app: ref("en-GB") });
+    expect(british.text).toContain("31 Jan 2026");
+    expect((await seen({ app: ref("en"), languages })).seen).toEqual(british.seen);
+    expect((await seen({ app: ref("en-US"), languages })).text).toContain("Jan 31, 2026");
+    const cells = { locale: "en-US" };
+    expect((await seen({ app: ref("en"), cells, languages })).text).toContain("Jan 31, 2026");
   });
 
   it("all of it follows a switch on the open page", async () => {

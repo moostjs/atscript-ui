@@ -605,6 +605,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`formatFilterCondition`](/api/ui-table#parsecolumnfilterinput) ·
 [`formatFilterExpr`](/api/ui-table#formatfilterexpr) ·
 [`formatIndexedLabelParts`](/api/ui-forms#formatindexedlabelparts) ·
+[`formatLocaleOf`](/api/ui-values#formatlocaleof) ·
 [`FormDef`](/api/ui-forms#formdef) ·
 [`FormDiffOptions`](/api/ui-forms) ·
 [`FormDiffResult`](/api/ui-forms#buildformdiff) ·

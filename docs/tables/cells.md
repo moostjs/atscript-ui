@@ -113,9 +113,9 @@ To give long texts a tooltip, let the type say it: [`@ui.table.fn.attr 'title', 
 
 ## The language and time zone of cells {#cell-locale}
 
-Numbers and dates of a table follow the [locale of your app](/guide/i18n#provideaslocale-getter-translate), and without one, the browser of the user. That goes for cells, filters, chips, charts, totals, KPI tiles, the quick view and exports.
+Numbers and dates of a table follow the [language of your app and the country of the user](/guide/i18n#country): in an app in `en`, a British user sees "05 Oct 2026", and the week starts on Monday. Without a locale of the app they follow the browser. That goes for cells, filters, chips, charts, totals, KPI tiles, the quick view and exports.
 
-The time zone is that of the browser. To name another one, or another language than that of the app, say it once around your tables: a language tag, and a time zone by its [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
+The time zone is that of the browser. To name another one, or another locale for the tables alone, say it once around your tables: a language tag, and a time zone by its [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
 
 ::: vue
 
@@ -160,7 +160,7 @@ export function App() {
 :::
 
 - What you leave out comes from your app, then from the browser. The locale of an app has no time zone.
-- **Name the region if it matters.** `en` alone writes American dates, "Oct 05, 2026", and starts the week on Sunday. `en-GB` writes "05 Oct 2026" and starts it on Monday.
+- **`locale` is taken as it is**, without the country of the user: `en` writes "Oct 05, 2026" for everybody. If you only need a time zone, leave it out.
 - `timeZone` of `<AsTableRoot>` sets the zone for one table. Cells and [date filters](./date-filters#time-zone) use the same one.
 - The words "Yes" and "No" and the texts of menus follow the [language of your app](/guide/i18n), not this setting.
 - To store the choice for each user, see [Settings of the User](./app-prefs).

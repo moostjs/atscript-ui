@@ -1,6 +1,7 @@
 import { getUiTexts, setUiLocale, type UiT } from "@atscript/ui";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
+import { weekStartOf } from "@atscript/ui-table";
 import { cellLocaleOf, createAppTexts, createUiLocaleKey, getAsServedTexts } from "../locale";
 
 afterEach(() => setUiLocale(undefined));
@@ -105,6 +106,18 @@ describe("cellLocaleOf", () => {
     // `setUiLocale` is for pages without a provider, and says nothing about cells.
     setUiLocale("ja");
     expect([of(undefined), of(undefined, null)]).toEqual(["fr-FR", "fr-FR"]);
+    vi.restoreAllMocks();
+  });
+
+  it("of an app that names only a language, the country is that of the browser", () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["nl-NL", "en-GB"]);
+    const of = (...args: Parameters<typeof cellLocaleOf>) => cellLocaleOf(...args).locale.value;
+    expect(of(undefined, app("en"))).toBe("en-GB");
+    expect(of({ timeZone: "UTC" }, app("en"))).toBe("en-GB");
+    expect(weekStartOf(of(undefined, app("en")))).toBe(1);
+    expect(weekStartOf(of(undefined, app("en-US")))).toBe(7);
+    // What the app says about its cells is taken as it is.
+    expect(of({ locale: "en" }, app("en"))).toBe("en");
     vi.restoreAllMocks();
   });
 

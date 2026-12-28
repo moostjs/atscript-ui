@@ -1,5 +1,6 @@
 import { getNumberFormat } from "../form/decimal-format";
 import { AS_UI_MESSAGES } from "../messages";
+import { formatLocaleOf } from "./format-locale";
 
 /** Message params: the values a text's `{name}` placeholders are filled with. */
 export type UiTextParams = Record<string, unknown>;
@@ -33,14 +34,16 @@ type UiDicts = Readonly<Record<string, Readonly<Record<string, string>>>>;
  * @internal Shared with the framework packages.
  */
 export interface UiTexts {
-  /** The current locale. */
+  /** The current locale: that of the words. */
   locale: () => string | undefined;
+  /** The locale numbers and dates are written in for it ({@link formatLocaleOf}). */
+  formatLocale: () => string | undefined;
   /**
    * A text in the current locale — reactive when the locale and the dict
    * are: your translator's text, else the text the server served for the
    * locale, else English (`AS_UI_MESSAGES`), else `id` — with `{name}`
    * placeholders filled. `numberLocale`: writes the counts in it as another locale does, that of
-   * the cells of a table (default: the current one).
+   * the cells of a table (default: {@link formatLocale}).
    */
   t: (id: string, params?: UiTextParams, numberLocale?: string) => string;
   /**
@@ -75,15 +78,6 @@ const PLACEHOLDER = /\{(\w+)\}/g;
  */
 export const COUNTS: ReadonlySet<string> = new Set(["count", "total", "shown", "max", "limit"]);
 
-function countText(count: number, locale: string | undefined): string {
-  try {
-    return getNumberFormat(locale, {}).format(count);
-  } catch {
-    // An app may call its locale `de_DE`, which `Intl` does not know.
-    return getNumberFormat(undefined, {}).format(count);
-  }
-}
-
 /**
  * Fills `{name}` placeholders in one pass (arrays joined with `, `); a
  * placeholder without a param stays, filled-in values are never filled again.
@@ -99,7 +93,9 @@ function fill(
   return template.replace(PLACEHOLDER, (match, name: string) => {
     const value = Object.hasOwn(params, name) ? params[name] : undefined;
     if (value === undefined) return match;
-    if (hasCounts && typeof value === "number" && COUNTS.has(name)) return countText(value, locale);
+    if (hasCounts && typeof value === "number" && COUNTS.has(name)) {
+      return getNumberFormat(locale, {}).format(value);
+    }
     return Array.isArray(value)
       ? value.map(String).join(", ")
       : String(value as string | number | boolean | bigint | null);
@@ -147,10 +143,12 @@ function servedEntries(served: unknown): Record<string, string> | undefined {
  */
 export function createUiTexts(opts: {
   locale: () => string | undefined;
+  /** Default: {@link formatLocaleOf} the locale. */
+  formatLocale?: () => string | undefined;
   translate?: () => UiTranslate | undefined;
   dicts?: { value: UiDicts };
 }): UiTexts {
-  const { locale, translate } = opts;
+  const { locale, translate, formatLocale = () => formatLocaleOf(locale()) } = opts;
   const dicts = opts.dicts ?? { value: {} };
   /** The translator's text for `id`, else the served one. */
   const ownText = (
@@ -167,7 +165,7 @@ export function createUiTexts(opts: {
     }
     const dict = dicts.value[loc ?? ""];
     return dict && Object.hasOwn(dict, id)
-      ? fill(dict[id]!, params, isOurs(id), numberLocale ?? loc)
+      ? fill(dict[id]!, params, isOurs(id), numberLocale ?? formatLocale())
       : undefined;
   };
   const t: UiTexts["t"] = (id, params, numberLocale) => {
@@ -176,7 +174,7 @@ export function createUiTexts(opts: {
       ownText(id, params, numberLocale) ?? (older && ownText(older, params, numberLocale));
     if (own !== undefined) return own;
     return isOurs(id)
-      ? fill(AS_UI_MESSAGES[id], params, true, numberLocale ?? locale())
+      ? fill(AS_UI_MESSAGES[id], params, true, numberLocale ?? formatLocale())
       : fill(id, params, false, undefined);
   };
   const merge = (loc: string | undefined, served: unknown) => {
@@ -187,7 +185,7 @@ export function createUiTexts(opts: {
     if (prev && Object.keys(entries).every((id) => prev[id] === entries[id])) return;
     dicts.value = { ...dicts.value, [key]: Object.freeze({ ...prev, ...entries }) };
   };
-  return { locale, t, merge };
+  return { locale, formatLocale, t, merge };
 }
 
 // ── The browser-global source ────────────────────────────────

@@ -22,12 +22,15 @@ interface Given {
   /** Of `<AsLocaleProvider>`; left out: the app has none. */
   app?: string;
   cells?: Pick<AsCellLocaleProviderProps, "locale" | "timeZone">;
+  /** Those of the browser, in the order of the user. */
+  languages?: string[];
 }
 
 const MONTH = { field: "soldAt", period: "month" } as const;
 
 /** All that shows numbers and dates of a table, with the export dialog open. */
-async function open({ app, cells }: Given) {
+async function open({ app, cells, languages = ["en-US"] }: Given) {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(languages);
   const { url, clientFactory } = await salesServer();
   const table = (
     <AsTableRoot
@@ -110,6 +113,16 @@ describe("the locale of the app is that of its tables, too", () => {
     // Only a zone: the language is still that of the app.
     const zone = { timeZone: "Europe/Berlin" };
     expect((await seen({ app: "de", cells: zone })).seen).toEqual(once.seen);
+  });
+
+  it("with the country of the user, when the app names only a language", async () => {
+    const languages = ["nl-NL", "en-GB"];
+    const british = await seen({ app: "en-GB" });
+    expect(british.text).toContain("31 Jan 2026");
+    expect((await seen({ app: "en", languages })).seen).toEqual(british.seen);
+    expect((await seen({ app: "en-US", languages })).text).toContain("Jan 31, 2026");
+    const cells = { locale: "en-US" };
+    expect((await seen({ app: "en", cells, languages })).text).toContain("Jan 31, 2026");
   });
 
   it("all of it follows a switch on the open page", async () => {

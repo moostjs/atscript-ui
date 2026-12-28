@@ -302,3 +302,77 @@ describe("parseDecimalInput — text Intl writes for the locale", () => {
     expect(parseDecimalInput("१२", "en-US")).toBeNull();
   });
 });
+
+describe("amounts and other numbers of one country", () => {
+  const COUNTRIES = (
+    "de-DE de-AT de-CH de-LI fr-FR fr-CH fr-CA it-IT it-CH en-US en-GB en-IN en-CH en-AT en-DE en-NL " +
+    "en-SE en-ZA es-ES es-MX es-AR pt-BR pt-PT nl-NL nl-BE pl-PL sv-SE nb-NO fi-FI ru-RU uk-UA cs-CZ " +
+    "hi-IN ar-EG ar-AE fa-IR he-IL tr-TR ja-JP zh-Hant-TW"
+  ).split(" ");
+  const values = ["0.5", "-7.25", "999.99", "1234.5", "12345", "-1234567.89"];
+
+  it.each(COUNTRIES)(
+    "%s: what a field shows is read back, and so is an amount of a table",
+    (locale) => {
+      for (const currency of [undefined, "EUR", "CHF"]) {
+        for (const value of values) {
+          const number = Number(value);
+          const shown = { value, scale: 2, locale, useGrouping: true, separatorsOf: currency };
+          expect(Number(parseDecimalInput(formatDecimalForDisplay(shown), locale, currency))).toBe(
+            number,
+          );
+          // Without its sign, as the inputs take it away.
+          for (const style of [undefined, "EUR"]) {
+            const text = new Intl.NumberFormat(locale, {
+              ...(style && { style: "currency", currency: style }),
+              minimumFractionDigits: 2,
+            })
+              .formatToParts(number)
+              .filter(({ type }) => !/currency|literal/.test(type))
+              .map((part) => part.value)
+              .join("");
+            expect([text, Number(parseDecimalInput(text, locale, currency))]).toEqual([
+              text,
+              number,
+            ]);
+          }
+        }
+      }
+    },
+  );
+
+  it("an input of an amount has the separators of the cell with it", () => {
+    const of = (locale: string, currency?: string) =>
+      formatDecimalForDisplay({
+        value: "1234.5",
+        scale: 2,
+        locale,
+        useGrouping: true,
+        separatorsOf: currency,
+      });
+    expect([of("de-AT"), of("de-AT", "EUR")]).toEqual(["1\u00A0234,50", "1.234,50"]);
+    expect([of("fr-CH"), of("fr-CH", "CHF")]).toEqual([
+      expect.stringContaining(",50"),
+      expect.stringContaining(".50"),
+    ]);
+    expect(getDecimalSeparator("fr-CH", "CHF")).toBe(".");
+    // Intl knows no such currency.
+    expect(of("de-DE", "??")).toBe("1.234,50");
+  });
+
+  it.each([
+    ["de-AT", undefined, "1.234", "1234"],
+    ["de-AT", "EUR", "1.234", "1234"],
+    ["de-AT", undefined, "12.5", "12.5"],
+    ["de-AT", undefined, "1.234,56", "1234.56"],
+    ["de-CH", "CHF", "1'234.56", "1234.56"],
+    ["de-CH", undefined, "1’234.56", "1234.56"],
+    ["de-CH", undefined, "1'2.5", null],
+    ["en-NL", "EUR", "1,234", "1234"],
+    ["en-NL", "EUR", "1.234,56", "1234.56"],
+    ["en-NL", undefined, "1,234", "1.234"],
+    ["en-US", undefined, "1.234,56", null],
+  ])("%s %s: %s is %s", (locale, currency, text, value) => {
+    expect(parseDecimalInput(text, locale, currency)).toBe(value);
+  });
+});

@@ -14,14 +14,13 @@ are there on every device.
 <!-- src/UserSettings.vue -->
 <script setup lang="ts">
 import { ref } from "vue";
+import { provideAsLocale } from "@atscript/vue-form";
 import { provideCellLocale, useAppPrefs } from "@atscript/vue-table";
 
 const { prefs, save } = useAppPrefs({ url: "/api/presets" });
 
-provideCellLocale(() => ({
-  locale: prefs.value.language,
-  timeZone: prefs.value.timezone,
-}));
+provideAsLocale(() => prefs.value.language);
+provideCellLocale(() => ({ timeZone: prefs.value.timezone }));
 
 const failed = ref(false);
 async function setLanguage(event: Event) {
@@ -47,7 +46,7 @@ async function setLanguage(event: Event) {
 </template>
 ```
 
-Put your tables into the slot of this component. The name of the app comes from
+Put your forms and tables into the slot of this component. The name of the app comes from
 [`AS_PRESETS_APP`](/tables/presets#turn-them-on), or from the option `app`.
 
 :::
@@ -57,6 +56,7 @@ Put your tables into the slot of this component. The name of the app comes from
 ```tsx
 // src/UserSettings.tsx
 import { useState, type ReactNode } from "react";
+import { AsLocaleProvider } from "@atscript/react-form";
 import { AsCellLocaleProvider, useAppPrefs } from "@atscript/react-table";
 
 export function UserSettings({ children }: { children: ReactNode }) {
@@ -72,31 +72,33 @@ export function UserSettings({ children }: { children: ReactNode }) {
     }
   }
   return (
-    <AsCellLocaleProvider locale={prefs.language} timeZone={prefs.timezone}>
-      <label>
-        Language{" "}
-        <select
-          value={prefs.language ?? "en"}
-          onChange={(event) => void setLanguage(event.target.value)}
-        >
-          <option value="en">English</option>
-          <option value="de">Deutsch</option>
-        </select>
-      </label>
-      {failed && <p role="alert">The language is not saved.</p>}
-      {children}
-    </AsCellLocaleProvider>
+    <AsLocaleProvider locale={prefs.language}>
+      <AsCellLocaleProvider timeZone={prefs.timezone}>
+        <label>
+          Language{" "}
+          <select
+            value={prefs.language ?? "en"}
+            onChange={(event) => void setLanguage(event.target.value)}
+          >
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+          </select>
+        </label>
+        {failed && <p role="alert">The language is not saved.</p>}
+        {children}
+      </AsCellLocaleProvider>
+    </AsLocaleProvider>
   );
 }
 ```
 
-Put it around your tables. The name of the app comes from
+Put it around your forms and tables. The name of the app comes from
 [`AsPresetsAppProvider`](/tables/presets#turn-them-on), or from the option `app`.
 
 :::
 
-Now numbers and dates in all cells follow the choice. This does not translate the words of the interface: see
-[Languages](/guide/i18n).
+Now numbers and dates follow the choice, [as they are written in the country of the user](/guide/i18n#country). To
+translate the words of the interface too, see [Languages](/guide/i18n).
 
 ## The settings
 
@@ -110,7 +112,7 @@ Now numbers and dates in all cells follow the choice. This does not translate th
 | `firstDayOfWeek` | `0` Sunday, `1` Monday, `6` Saturday                  |
 | `customJson`     | a text of yours, at most 1024 characters              |
 
-**Nothing happens by itself.** The package stores them, and your app uses them: `language` and `timezone` for the cells as
+**Nothing happens by itself.** The package stores them, and your app uses them: `language` and `timezone` as
 above, `appearance` for your theme ([dark mode](https://vunor.atscript.dev/guide/dark-mode#follow-the-system-or-a-switch)), `firstDayOfWeek` for [filters like "this week"](/tables/date-filters#time-zone). There,
 `weekStart` counts Sunday as `7`: pass `prefs.firstDayOfWeek === 0 ? 7 : prefs.firstDayOfWeek`.
 

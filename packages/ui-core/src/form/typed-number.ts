@@ -7,7 +7,7 @@
 /** How the input's locale and field write a number. */
 export interface NumberFormat {
   decimal: string;
-  /** Left out: the other one of `.` and `,`. */
+  /** The sign that groups digits, or several of them. Left out: the other one of `.` and `,`. */
   group?: string;
   /** The field's own prefix and suffix (`$`, `kg`, `%`): a pasted text may carry them. */
   prefix?: string;
@@ -76,7 +76,7 @@ export function readTypedText(
   const known =
     /\d/.test(data) ||
     isSeparator(data, decimal) ||
-    data === group ||
+    !!group?.includes(data) ||
     (IGNORED_RE.test(data) && IGNORED_RE.test(group ?? ""));
   return known ? text : rest;
 }
@@ -113,7 +113,7 @@ export function readNumberText(raw: string, format: NumberFormat): TypedNumber |
   const [, sign, body] = /^([+-]?)([^+-]*)$/.exec(text) ?? [];
   if (body === undefined || (text === "" && raw.trim() !== "")) return null;
   const marks = body.match(/\D/g) ?? [];
-  if (marks.some((c) => !isSeparator(c, decimal) && c !== group)) return null;
+  if (marks.some((c) => !isSeparator(c, decimal) && !group.includes(c))) return null;
   const result = (integer: string, fraction?: string): TypedNumber => ({
     sign: sign === "-" ? "-" : "",
     integer,
@@ -135,7 +135,7 @@ export function readNumberText(raw: string, format: NumberFormat): TypedNumber |
   };
   if (marks.every((c) => c === last)) {
     const digits =
-      marks.length > 1 || (last === group && last !== decimal) ? grouped(body, last) : null;
+      marks.length > 1 || (group.includes(last) && last !== decimal) ? grouped(body, last) : null;
     if (digits !== null) return result(digits);
     if (marks.length > 1) return null;
   }

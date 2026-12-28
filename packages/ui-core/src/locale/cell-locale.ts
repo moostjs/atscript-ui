@@ -31,10 +31,13 @@ const NO_APP = {};
 const NO_SOURCE = {};
 
 /**
- * The locale of cells: what `source` says, else the locale of the app (`app`: the texts it
+ * The locale of cells: what `source` says, else that of the numbers of the app (`app`: the texts it
  * provides), else the browser's. The zone: that of `source`, else the browser's.
  */
-export function cellLocaleOf(source: Source, app?: Pick<UiTexts, "locale"> | null): CellLocaleRefs {
+export function cellLocaleOf(
+  source: Source,
+  app?: Pick<UiTexts, "formatLocale"> | null,
+): CellLocaleRefs {
   const from = app ?? NO_APP;
   const key =
     source && (typeof source === "object" || typeof source === "function") ? source : NO_SOURCE;
@@ -49,14 +52,14 @@ export function cellLocaleOf(source: Source, app?: Pick<UiTexts, "locale"> | nul
 
 function createCellLocale(
   source: Source,
-  app: Pick<UiTexts, "locale"> | null | undefined,
+  app: Pick<UiTexts, "formatLocale"> | null | undefined,
 ): CellLocaleRefs {
   const locale = computed(() => {
     const own = toValue(source);
     const set = own?.locale?.trim() ? own.locale : own?.language;
     if (set?.trim()) return set;
-    const ofApp = app?.locale();
-    if (ofApp && isLanguageTag(ofApp)) return ofApp;
+    const ofApp = app?.formatLocale();
+    if (ofApp) return ofApp;
     return typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
   });
   const timezone = computed(() => {
@@ -67,13 +70,4 @@ function createCellLocale(
     return !set || set === "system" ? undefined : set;
   });
   return { locale, timezone };
-}
-
-/** Forms and texts work with a locale such as `de_DE`, which `Intl` refuses; so tables do, too. */
-function isLanguageTag(locale: string): boolean {
-  try {
-    return Intl.getCanonicalLocales(locale).length > 0;
-  } catch {
-    return false;
-  }
 }
