@@ -1642,12 +1642,14 @@ function useTableUrlQuery(
 
 interface TableUrlQueryRoute {
   readonly query: UrlQueryRecordInput;
+  /** The part behind `#`: every write of the table keeps it. */
+  readonly hash?: string;
 }
 
 interface TableUrlQueryRouter {
-  replace(to: { query: UrlQueryRecord }): unknown;
+  replace(to: { query: UrlQueryRecord; hash?: string }): unknown;
   /** Only for `mode: "push"`. */
-  push?(to: { query: UrlQueryRecord }): unknown;
+  push?(to: { query: UrlQueryRecord; hash?: string }): unknown;
 }
 ```
 

@@ -244,3 +244,22 @@ describe("a filter of the address that is a plain `field=value`", () => {
     expect(queryOf(router)).toMatchObject({ status: "open", tab: "2", $sort: "-id" });
   });
 });
+
+// WHY: Vue Router drops the part behind `#` from an address that is changed without it.
+it.each(["replace", "push"] as const)("the `#…` of the address stays: %s", async (mode) => {
+  const { router, tables } = await openPage([undefined], {
+    url: "/?tab=1#notes",
+    bridge: { mode },
+  });
+  tables[0].searchTerm.value = "one";
+  await settled();
+  expect(router.currentRoute.value.fullPath).toBe("/?tab=1&$search=one&$snapshot#notes");
+  tables[0].searchTerm.value = "";
+  await settled();
+  expect(router.currentRoute.value.hash).toBe("#notes");
+  // The page itself takes it away, and it does not come back.
+  await router.push({ query: { tab: "2" } });
+  tables[0].searchTerm.value = "two";
+  await settled();
+  expect(router.currentRoute.value.hash).toBe("");
+});

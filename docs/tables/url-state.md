@@ -29,7 +29,8 @@ const urlQuery = useTableUrlQuery(useRoute(), useRouter());
 </template>
 ```
 
-Another router fits too. The first argument needs `{ query }`, the second `replace({ query })`.
+Another router fits too. The first argument needs `{ query }`, the second `replace({ query })`. With a `hash`
+in the first, the second gets it back, so that the `#…` of the address stays.
 
 :::
 

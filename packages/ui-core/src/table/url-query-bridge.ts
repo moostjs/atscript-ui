@@ -18,6 +18,8 @@ import { isWritersField } from "./url-query-owner";
  */
 export interface TableUrlQueryRoute {
   readonly query: UrlQueryRecordInput;
+  /** The part behind `#`: every write of the table keeps it. */
+  readonly hash?: string;
 }
 
 /**
@@ -27,9 +29,9 @@ export interface TableUrlQueryRoute {
  * accepted as is.
  */
 export interface TableUrlQueryRouter {
-  replace(to: { query: UrlQueryRecord }): unknown;
+  replace(to: { query: UrlQueryRecord; hash?: string }): unknown;
   /** Required only for `mode: "push"` (checked once, at the start). */
-  push?(to: { query: UrlQueryRecord }): unknown;
+  push?(to: { query: UrlQueryRecord; hash?: string }): unknown;
 }
 
 /** What tables wrote into an address that its router has not taken over yet, by the route's query. */
@@ -119,8 +121,10 @@ export function createUrlQueryBridge(
   if (usePush && typeof router.push !== "function") {
     throw new TypeError('[atscript-ui] useTableUrlQuery: mode "push" needs router.push.');
   }
-  const navigate = (query: UrlQueryRecord) =>
-    usePush ? router.push?.({ query }) : router.replace({ query });
+  const navigate = (query: UrlQueryRecord) => {
+    const to = route.hash ? { query, hash: route.hash } : { query };
+    return usePush ? router.push?.(to) : router.replace(to);
+  };
   const prefix = opts.prefix ? `${opts.prefix}.` : "";
   const recordOpts: UrlQueryRecordOptions = {
     prefix: opts.prefix,
