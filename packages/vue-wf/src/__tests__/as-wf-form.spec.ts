@@ -99,6 +99,28 @@ describe("AsWfForm", () => {
     expect(emitted![0]![0]).toMatchObject({ message: "Not found" });
   });
 
+  it.each([
+    ["no answer", () => Promise.reject(new TypeError("Load failed"))],
+    ["a proxy with nobody behind it", async () => new Response("<h1>Bad</h1>", { status: 502 })],
+  ])(
+    "the first request got %s: it says so, and Retry starts the workflow once",
+    async (_, first) => {
+      const { LoginForm } = await import("./fixtures/login-form.as");
+      const { fetchMock, calls } = mockFetch([mockInputRequired(LoginForm)]);
+      fetchMock.mockImplementationOnce(first);
+      const wrapper = mountAsWfForm();
+      await flushPromises();
+      expect(wrapper.find("[role=alert]").text()).toBe(AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT);
+      const buttons = wrapper.findAll("button");
+      expect(buttons.map((button) => button.text())).toEqual([AS_UI_MESSAGES.UI_RETRY]);
+      await buttons[0]!.trigger("click");
+      await flushPromises();
+      expect(calls.map(({ body }) => body)).toEqual([{ wfid: "auth/login" }]);
+      expect(wrapper.find("[role=alert]").exists()).toBe(false);
+      expect(wrapper.findAll("input").length).toBeGreaterThanOrEqual(2);
+    },
+  );
+
   it("without an answer it says that there is no connection, and keeps what was typed", async () => {
     const { LoginForm } = await import("./fixtures/login-form.as");
     const { fetchMock } = mockFetch([mockInputRequired(LoginForm)]);

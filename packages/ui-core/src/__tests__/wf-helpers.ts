@@ -104,7 +104,7 @@ export function mockFetchError(status: number, message: string) {
 // ── A server that answers in turn ────────────────────────────
 
 /** `status` 0: a network error, the request got no answer. */
-export type Answer = { status: number; body: unknown };
+export type Answer = { status: number; body: unknown; headers?: Record<string, string> };
 export const ok = (body: unknown): Answer => ({ status: 200, body });
 export const gone = (extra?: Record<string, unknown>): Answer => ({
   status: 410,
@@ -112,6 +112,8 @@ export const gone = (extra?: Record<string, unknown>): Answer => ({
 });
 
 export const offline: Answer = { status: 0, body: null };
+/** A proxy that has nobody behind it: a page of its own, no JSON. */
+export const ofProxy = (status = 502): Answer => ({ status, body: null });
 
 export async function form(token?: string): Promise<Answer> {
   const { LoginForm } = await import("./fixtures/login-form.as");
@@ -127,10 +129,11 @@ export function server(...answers: Answer[]) {
   const fetch = async (_url: string, init: RequestInit) => {
     bodies.push(JSON.parse(init.body as string));
     signals.push(init.signal!);
-    const { status, body } =
+    const { status, body, headers } =
       answers.shift() ?? (await new Promise<Answer>((resolve) => pending.push(resolve)));
     if (!status) throw new Error("offline");
-    return { ok: status < 400, status, json: async () => body } as Response;
+    const ok = status < 400;
+    return { ok, status, headers: new Headers(headers), json: async () => body } as Response;
   };
   return { fetch: fetch as unknown as typeof globalThis.fetch, bodies, pending, signals };
 }

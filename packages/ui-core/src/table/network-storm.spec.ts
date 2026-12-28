@@ -5,7 +5,7 @@ import { getUiTexts, type ClientLike } from "@atscript/ui";
 import { parseUrl } from "@uniqu/url";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { openSales, saleRows, type Sales } from "../__tests__/sales-helpers";
-import { isCut } from "../network";
+import { isCut, retryNow } from "../network";
 import { shallowRef, watch } from "../reactivity";
 import { createTable, type Table } from "./create-table";
 import { createTableChart } from "./grouping/chart";
@@ -157,10 +157,12 @@ async function openPage(kind: Page, hasStore: boolean) {
     );
     stops.push(table.start());
     states.push(table.state);
+    tables.push(table);
     return table;
   }
   const notes: (() => string)[] = [];
   const states: Table["state"][] = [];
+  const tables: Table[] = [];
   const errors: Record<string, () => Error | null | undefined> = {};
   let groups: ReturnType<typeof createTableGroups> | undefined;
   let paid: ReturnType<typeof createTableChart> | undefined;
@@ -198,6 +200,7 @@ async function openPage(kind: Page, hasStore: boolean) {
   await pass(1000);
   return {
     states,
+    tables,
     groups,
     paid,
     branch,
@@ -219,9 +222,10 @@ const isOrders = ({ what }: Asked) => what.startsWith("orders");
 const inTurns = ({ at }: Asked) => at % 6000 < 3000;
 const after = { status: 503, retryAfter: "1" };
 const all = () => true;
+const allButMeta = ({ what }: Asked) => !what.endsWith("meta");
 
 /** Which requests fail and how, and whether the page is offline after a minute. */
-const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a store")?][] = [
+const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "online")?][] = [
   ["one part has no answer, for good", isPaid, "lost"],
   ["one part says 502, for good", isPaid, 502],
   ["one part says 503 and when to come again", isPaid, after],
@@ -235,7 +239,10 @@ const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a sto
   ["the same with 502", inTurns, 502],
   ["only the question has no answer", ({ what }) => what.endsWith("meta"), "lost"],
   ["everything is gone", all, "lost", "offline"],
-  ["a proxy says 502 to everything", all, 502, "with a store"],
+  ["a proxy says 502 to everything", all, 502, "offline"],
+  ["a proxy says 504 to everything", all, 504, "offline"],
+  ["a proxy says 502 to all but the question", allButMeta, 502, "online"],
+  ["a proxy says 503 to all but the question, and when to come again", allButMeta, after, "online"],
   ["one part gives up, for good", isPaid, "gives up"],
   ["each second request gives up", ({ nth }) => nth % 2 === 0, "gives up"],
   ["everything gives up", all, "gives up", "offline"],
@@ -243,10 +250,10 @@ const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a sto
   ["the same with 502", ({ at }) => at < 20_000, 502],
 ];
 /**
- * Loading the page takes 14 requests at most, with the question. It may do so five times in the first
+ * Loading the page takes 15 requests at most, with the question. It may do so five times in the first
  * minute, and then once in a minute.
  */
-const MOST = 70;
+const MOST = 5 * 15 + 1;
 
 describe.each([
   ["totals", 1],
@@ -266,7 +273,7 @@ describe.each([
       page.refresh();
       await pass(60_000);
       expect(sent.length).toBeLessThan(MOST);
-      if (end) expect(isCut()).toBe(end === "offline" || hasStore);
+      if (end) expect(isCut()).toBe(end === "offline");
       if (isWrong === isPaid) {
         expect(losses).toBe(0);
         expect(Object.keys(page.errors()).filter((part) => part !== "paid")).toEqual([]);
@@ -274,7 +281,7 @@ describe.each([
 
       // Offline, it heals by itself, and so do data from the device; an error of its own waits for the
       // user, as ever.
-      const hasFailed = Object.keys(page.errors()).length > 0;
+      const hasFailed = !isCut() && Object.keys(page.errors()).length > 0;
       goWrong(() => undefined);
       if (hasFailed) page.refresh();
       await pass(61_000);
@@ -324,6 +331,77 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
       const before = sent.length;
       await pass(60_000);
       expect(sent.length - before).toBeLessThan(MOST);
+    }
+  },
+);
+
+// WHY: a page that was opened, or refreshed, while a proxy had nobody behind it kept its errors until
+// the user asked each part again.
+describe.each([
+  ["no answer", "lost"],
+  ["502", 502],
+  ["503", 503],
+  ["504", 504],
+] as const)("the service is gone for 20 seconds, with %s to everything", (_, fault) => {
+  it.each(["totals", "rows", "two tables"] as const)(
+    "%s: a note, no error, and all is back by itself",
+    async (kind) => {
+      const page = await openPage(kind, false);
+      goWrong(() => fault);
+      page.refresh();
+      await pass(20_000);
+      // One for each table.
+      const count = kind === "two tables" ? 2 : 1;
+      expect([isCut(), page.errors(), page.notes().length]).toEqual([true, {}, count]);
+      goWrong(() => undefined);
+      // The longest pause that has begun by then.
+      await pass(21_000);
+      expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
+      expect(sent.length).toBeLessThan(20);
+    },
+  );
+
+  it("from the start of the page: back by itself, too", async () => {
+    goWrong(() => fault);
+    const page = await openPage("two tables", false);
+    await pass(18_000);
+    expect(new Set(Object.values(page.errors()))).toEqual(new Set(["OfflineError"]));
+    goWrong(() => undefined);
+    await pass(21_000);
+    expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
+  });
+
+  it("the user asks at once: all is back at once", async () => {
+    const page = await openPage("two tables", false);
+    goWrong(() => fault);
+    page.refresh();
+    await pass(20_000);
+    goWrong(() => undefined);
+    void retryNow();
+    await pass(1000);
+    expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
+    expect(sent.length).toBeLessThan(20);
+  });
+});
+
+it.each([
+  ["everything is gone", () => "lost"],
+  ["a proxy says 502 to everything", () => 502],
+  ["a proxy says 200 and 502 in turns", ({ nth }) => (nth % 2 === 0 ? 502 : undefined)],
+  ["three seconds there, three seconds gone", (asked) => (inTurns(asked) ? 502 : undefined)],
+] as [string, Wrong][])(
+  "a user who presses the button again and again: %s, a minute",
+  async (_, how) => {
+    for (const hasStore of [false, true]) {
+      const page = await openPage("two tables", hasStore);
+      goWrong(how);
+      page.refresh();
+      for (let i = 0; i < 120; i++) {
+        void retryNow();
+        await pass(500);
+      }
+      // Beside those of the page: a question each 5 seconds, and what loads after an answer.
+      expect(sent.length).toBeLessThan(MOST);
     }
   },
 );
@@ -393,6 +471,99 @@ it("back again, only what was read before the loss is asked for", async () => {
   await pass(10_000);
   expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
   expect(sent.map(({ what }) => what)).toEqual(["orders meta"]);
+});
+
+// WHY: a page with totals whose definition was refused stayed empty, without a word and a way on.
+describe("the definition of the table is refused", () => {
+  const isMeta = ({ what }: Asked) => what.endsWith("meta");
+  const metas = () => sent.filter(isMeta).length;
+
+  it.each([
+    ["429", 429, [0, 1000, 3000]],
+    ["503 and when to come again", { status: 503, retryAfter: "2" }, [0, 2000, 4000]],
+  ] as [string, Fault, number[]][])(
+    "with %s: it is waited for, and all is there without a word",
+    async (_, fault, times) => {
+      for (const kind of ["totals", "rows"] as const) {
+        goWrong((asked) => (isMeta(asked) && metas() <= 2 ? fault : undefined));
+        const page = await openPage(kind, false);
+        await pass(8000);
+        expect(page.errors()).toEqual({});
+        expect(losses).toBe(0);
+        const at = sent.filter(isMeta).map((asked) => asked.at);
+        expect(at).toHaveLength(3);
+        for (const [i, time] of times.entries()) expect(at[i]! - time).toBeLessThan(200);
+        expect(sent.length).toBeGreaterThan(3);
+      }
+    },
+  );
+
+  it.each([
+    ["429", 429, 4],
+    ["500", 500, 1],
+    ["403", 403, 1],
+  ])("with %s for good: each part says so, and asks for it again", async (_, fault, count) => {
+    goWrong((asked) => (isMeta(asked) ? fault : undefined));
+    const page = await openPage("totals", false);
+    await pass(10_000);
+    const [state] = page.states;
+    const parts = ["paid", "tiles", "branch", "groups"];
+    expect(Object.keys(page.errors())).toEqual(parts);
+    expect(new Set(Object.values(page.errors())).size).toBe(1);
+    expect([state!.loading.value, sent.length]).toEqual([false, count]);
+
+    // Again refused: the same words, and one more round for all parts.
+    const again = [
+      () => page.groups!.refresh(),
+      () => page.paid!.refresh(),
+      () => page.refresh(),
+      () => void state!.queryImmediate(),
+    ];
+    for (const ask of again) {
+      sent = [];
+      void ask();
+      expect(page.errors()).toEqual({});
+      await pass(20_000);
+      expect(Object.keys(page.errors())).toEqual(parts);
+      // One that has just been refused three times is not waited for again.
+      expect(sent.length).toBeGreaterThan(0);
+      expect(sent.length).toBeLessThanOrEqual(count);
+    }
+    goWrong(() => undefined);
+    void page.paid!.refresh();
+    await pass(1000);
+    expect([page.errors(), metas()]).toEqual([{}, 1]);
+    expect(page.groups!.rows.value.length).toBeGreaterThan(0);
+    expect(page.paid!.points.value.length).toBeGreaterThan(0);
+    // The definition, and each part once.
+    expect(sent.length).toBeLessThan(10);
+  });
+
+  it("the rows load once when the user asks again", async () => {
+    goWrong(() => 500);
+    const page = await openPage("rows", false);
+    expect(Object.keys(page.errors())).toEqual(["rows"]);
+    goWrong(() => undefined);
+    page.refresh();
+    await pass(1000);
+    expect([page.errors(), sent.map(({ what }) => what)]).toEqual([
+      {},
+      ["orders meta", "orders rows"],
+    ]);
+  });
+
+  it("a page that is left while it waits asks no more; one that comes back asks anew", async () => {
+    goWrong((asked) => (isMeta(asked) ? 429 : undefined));
+    const page = await openPage("rows", false);
+    const count = sent.length;
+    for (const stop of stops.splice(1)) stop();
+    await pass(20_000);
+    expect(sent).toHaveLength(count);
+    goWrong(() => undefined);
+    stops.push(page.tables[0]!.start());
+    await pass(1000);
+    expect([page.errors(), page.states[0]!.results.value.length > 0]).toEqual([{}, true]);
+  });
 });
 
 describe("another question for a chart", () => {

@@ -10,17 +10,11 @@ import {
   type TableGroupingInput,
   type TotalsPage,
 } from "@atscript/ui-table";
-import {
-  computed,
-  shallowRef,
-  type ComputedRef,
-  type ShallowRef,
-  type Unit,
-} from "../../reactivity";
+import { computed, shallowRef, type ComputedRef, type Ref, type Unit } from "../../reactivity";
 import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
 import { filterOn } from "./choices";
-import { createLoader, createLoads, type Asked, type Loader } from "./loader";
+import { createLoader, createLoads, orUnknown, type Asked, type Loader } from "./loader";
 import { requestShareOf, type RequestShare } from "./request-share";
 import { pageSizeOf, type Round } from "./rounds";
 import { createSearchNote, type SearchNotePart } from "./search-note";
@@ -86,7 +80,7 @@ export interface TableTotals extends Unit, SearchNotePart {
   /** The numbers there are will be replaced: newer ones are on their way. */
   outdated: ComputedRef<boolean>;
   /** Why there are no numbers; `refresh` asks again. */
-  error: ShallowRef<Error | null>;
+  error: Readonly<Ref<Error | null>>;
   /** There are groups behind the last one. */
   more: ComputedRef<boolean>;
   refresh: () => void;
@@ -141,6 +135,7 @@ export function createTableTotals(
   const { searchNote, clearSearch, offlineNote, ...search } = note;
   return {
     ...view,
+    error: orUnknown(state, () => view.error.value),
     searchNote,
     clearSearch,
     offlineNote,

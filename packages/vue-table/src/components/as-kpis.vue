@@ -6,7 +6,6 @@ import { computed, getCurrentInstance, useTemplateRef, type Ref } from "vue";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableKpis } from "../composables/use-table-kpis";
-import { useTableContext } from "../composables/use-table-state";
 import AsKpi from "./internal/as-kpi.vue";
 import AsFailedText from "./internal/as-failed-text.vue";
 import AsOfflineNote from "./internal/as-offline-note.vue";
@@ -55,7 +54,6 @@ const kpis = useTableKpis(() => ({
 }));
 const { tiles, period, switches, hasLines, hasHead, loading, outdated, error, hasNothing } = kpis;
 const { searchNote, offlineNote } = kpis;
-const { state } = useTableContext();
 const { t } = useAsTexts();
 useKeptFocus(useTemplateRef<HTMLElement>("root"));
 
@@ -139,13 +137,7 @@ const attrsOf = (kpi: Kpi) =>
       </div>
       <span v-else-if="searchNote" class="as-sr-only">{{ t("UI_GROUP_NO_SEARCH") }}</span>
       <div v-if="error" class="as-kpis-error as-card" role="alert">
-        <!-- Nothing asks for the definition of the table a second time. -->
-        <AsFailedText
-          :error="error"
-          :text="t('UI_KPI_FAILED')"
-          :is-final="!!state.metadataError.value"
-          @retry="kpis.refresh"
-        />
+        <AsFailedText :error="error" :text="t('UI_KPI_FAILED')" @retry="kpis.refresh" />
       </div>
     </div>
   </section>

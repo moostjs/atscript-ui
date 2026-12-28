@@ -42,7 +42,7 @@ export interface UseTableKpisReturn {
   loading: boolean;
   /** The numbers there are will be replaced: newer ones are on their way. */
   outdated: boolean;
-  /** Why there are no numbers; `refresh` asks again, but not for the fields (`metadataError`). */
+  /** Why there are no numbers; `refresh` asks again. */
   error: Error | null;
   /** There is nothing to show: this user may not see any of the totals. */
   hasNothing: boolean;

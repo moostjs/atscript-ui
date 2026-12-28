@@ -9,22 +9,25 @@ When the network drops, a table keeps what it shows and says from when it is. Yo
 ## What the user sees {#what-the-user-sees}
 
 ::: picture
-![Two times the same orders. First with the line "Offline, data from 10:00 AM" above the rows, and the button "Send a reminder" pale. Then with the filter "Paid" and the text "Not available offline" in place of the rows.](/pictures/tables-offline.webp)
+![Two times the same orders. First with the line "Offline, data from 10:00 AM" and "Try now" above the rows, and the button "Send a reminder" pale. Then with the filter "Paid" and the text "Not available offline" in place of the rows.](/pictures/tables-offline.webp)
 
-1. **The network drops.** The rows stay, and a line says from when they are. The button needs the server, so it is off.
+1. **The network drops.** The rows stay, and a line says from when they are, with **Try now** beside it. The button "Send a reminder" needs the server, so it is off.
 2. **A filter that was not loaded** has no rows to show. It stays set.
 
 :::
 
-| Situation                                                                           | What happens                                                                                                |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| The network drops at a page                                                         | the rows, groups, key figures and charts stay, with "Offline, data from 14:05" once above the first of them |
-| A filter, page, group or list of values that was not loaded                         | "Not available offline" in its place, and no error. The filter stays as it was typed                        |
-| The filter is taken away again                                                      | the rows and numbers of before are back                                                                     |
-| Actions of the server, the delete, the export                                       | off, with the hint "Not possible offline"                                                                   |
-| Links, and [actions of your app](./actions)                                         | stay on                                                                                                     |
-| A [workflow](/workflows/) or an [action with a form](./actions#input-forms) is sent | the form stays open with what was typed, and says that the server did not answer                            |
-| The network is back                                                                 | all parts of the page that are older load again by themselves, without a sign of loading                    |
+| Situation                                                                           | What happens                                                                                                                        |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| The network drops at a page                                                         | the rows, groups, key figures and charts stay, with "Offline, data from 14:05" once above the first of them                         |
+| A filter, page, group or list of values that was not loaded                         | "Not available offline" in its place, and no error. The filter stays as it was typed                                                |
+| The filter is taken away again                                                      | the rows and numbers of before are back                                                                                             |
+| Actions of the server, the delete, the export                                       | off, with the hint "Not possible offline"                                                                                           |
+| Links, and [actions of your app](./actions)                                         | stay on                                                                                                                             |
+| A [workflow](/workflows/) or an [action with a form](./actions#input-forms) is sent | the form stays open with what was typed, and says that the server did not answer                                                    |
+| The network is back                                                                 | all parts of the page that are older load again by themselves, without a sign of loading                                            |
+| The user does not want to wait, and presses "Try now"                               | the table asks the server at once. Without an answer the button says "No answer yet" for five seconds, then it can be pressed again |
+
+The same happens when the server is gone and the proxy before it answers 502, 503 or 504 to everything.
 
 This needs nothing in your app. After a new start of the app a table has no rows without a network, unless [they are kept on the device](#store).
 
@@ -103,13 +106,17 @@ export function OfflineBar() {
 
 It works anywhere in the app, also outside of a table. When the server renders the page, `online` is `true`.
 
+For a button of your own, `network.retryNow()` asks the server at once, and `network.retry` says what the button can show: `"ready"`, `"asking"`, or `"unanswered"` for five seconds after nothing has answered. Until it is `"ready"` again a press does nothing, so nobody can flood the server. All buttons of a page share this. Mark it with `aria-disabled` and not with `disabled`, and it keeps the keyboard focus.
+
 ## When it is offline {#when}
 
-- The browser says that there is no network, or a request of a table gets **no answer at all** and the server does not answer a question either. The question is the `/meta` of a table, as a rule a "304 Not Modified" without content.
-- **One request that fails alone** does not make the page offline. An ad blocker, a missing CORS header or a second API that is down stops one chart, and that chart shows its error with "Try again". The others go on.
-- An answer that is an error, such as 500 or 429, is an answer. A request that the table itself cancels says nothing. One that your own `fetch` gives up after some time counts as one without an answer; take `AbortSignal.timeout()` for it, so that a [store on the device](#store) answers in its place. A 502, 503 or 504 comes from a proxy: by itself it is an error like any other, and it does not end the time offline.
+- The browser says that there is no network, or a request of a table gets **no answer at all** and the server does not answer a question either. A 502, 503 or 504 counts as no answer: a proxy says so when nobody is behind it. The question is the `/meta` of a table, as a rule a "304 Not Modified" without content.
+- **One request that fails alone** does not make the page offline. An ad blocker, a missing CORS header, a second API that is down or a 504 for one slow query stops one chart, and that chart shows its error with "Try again". The others go on.
+- An answer that is an error, such as 500 or 429, is an answer. A request that the table itself cancels says nothing. One that your own `fetch` gives up after some time counts as one without an answer; take `AbortSignal.timeout()` for it, so that a [store on the device](#store) answers in its place.
+- A 502, 503 or 504 that says **when to come again** (`params.retryAfter`, as Atscript DB makes it of `Retry-After`) comes from a server that is there. The table [waits and asks again](./export#throttled), and is not offline.
+- When the proxy itself answers `/meta`, such as a cache of a CDN, or your server answers it while a service behind it is gone, the page stays online. Then each part has its own error.
 - It is online again when the server answers something that was asked since, or when the browser says that the network is back.
-- Wi-Fi without a way to the server is not seen by the browser. The table then repeats its question after 2, 5, 10, 20 and 40 seconds, then each minute. In a tab that is hidden it does not ask.
+- Wi-Fi without a way to the server is not seen by the browser. The table then repeats its question after 2, 5, 10, 20 and 40 seconds, then each minute. "Try now" does not change these pauses. In a tab that is hidden it does not ask.
 - **A connection that comes and goes** does not load the page again and again: after each loss that follows within two minutes, the page waits longer before it takes the server for back, up to a minute.
 - With a [`queryFn`](./query-function) of your own, an error counts when it is a `TypeError` of `fetch` or has the `name` `"TransportError"`. The export stays on, as your rows may come from anywhere.
 
@@ -118,7 +125,7 @@ While all requests are answered, none of this sends one.
 ## With your own markup {#own-markup}
 
 - `queryError` of the state, and `error` of `useTableGroups()`, `useTableTotals()`, `useTableChart()` and `useTableKpis()`, have an error with the `name` `"OfflineError"` and the message "Not available offline". Its `cause` is the error of the request.
-- `useTableOfflineNote()` gives the text "Offline, data from 14:05", or an empty one. `offlineNote` of the four functions above is the same. Only one part of a page has the text at a time, so show it wherever you have it.
+- `useTableOfflineNote()` gives the text "Offline, data from 14:05", or an empty one. `offlineNote` of the four functions above is the same. Only one part of a page has the text at a time, so show it wherever you have it. A button beside it: [`retryNow()`](#network-status) of `useNetworkStatus()`, with the texts `UI_OFFLINE_RETRY`, `UI_OFFLINE_RETRYING` and `UI_OFFLINE_NO_ANSWER`.
 - With [your own styles](/styling/shortcuts), `as-table-offline` is what stands in place of the rows, and `as-table-error` the same for an error.
 - An action that is off has a [`disabledReason`](./action-availability), as one the server has turned off.
 

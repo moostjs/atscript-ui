@@ -338,6 +338,8 @@ test("72.9 the dialog with the rows of a group has its height before they are th
   await group(page, "CH").click();
   const again = dialog.getByRole("button", { name: "Retry" });
   await expect(again).toBeVisible();
+  // It gets its height for the message just before the next frame is painted.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
   const [box, button] = [(await dialog.boundingBox())!, (await again.boundingBox())!];
   expect(button.y + button.height).toBeLessThan(box.y + box.height);
 });

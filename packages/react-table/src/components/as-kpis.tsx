@@ -9,7 +9,7 @@ import type {
   TableKpisOptions,
 } from "@atscript/ui-core/table";
 import { cx } from "../class-names";
-import { kpiPointAt, useTableKpis, useTableState } from "../hooks";
+import { kpiPointAt, useTableKpis } from "../hooks";
 import { AsStatusBadge } from "./as-status-badge";
 import { FailedText } from "./internal/load-error";
 import { Custom } from "./internal/custom";
@@ -52,8 +52,6 @@ export function AsKpis(props: AsKpisProps) {
   const { t } = useAsLocale();
   const kpis = useTableKpis({ tiles, date, compare, total });
   const { period, hasLines, loading, outdated, error, searchNote, offlineNote } = kpis;
-  /** Nothing can ask for the fields of the table a second time. */
-  const isUnknown = useTableState((state) => !!state.metadataError);
   const root = useKeptFocus();
   if (kpis.hasNothing) return null;
   const isButton = total !== undefined || !!onTotalChange;
@@ -119,11 +117,7 @@ export function AsKpis(props: AsKpisProps) {
         {searchNote === "quiet" && <span className="as-sr-only">{t("UI_GROUP_NO_SEARCH")}</span>}
         {error && (
           <div className="as-kpis-error as-card" role="alert">
-            <FailedText
-              error={error}
-              text={t("UI_KPI_FAILED")}
-              onRetry={isUnknown ? undefined : kpis.refresh}
-            />
+            <FailedText error={error} text={t("UI_KPI_FAILED")} onRetry={kpis.refresh} />
           </div>
         )}
       </div>

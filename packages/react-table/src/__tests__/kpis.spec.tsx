@@ -413,16 +413,21 @@ describe("the states", () => {
   });
 });
 
-it('a table that does not tell its fields has the error, the height, and no "Try again"', async () => {
+it('a table that does not tell its fields has the error, the height, and "Try again"', async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const api = await openSales();
+  const read = api.meta.getMockImplementation()!;
   api.meta.mockRejectedValue(new Error("Not today"));
   const { container } = await page(api, <Tiles />, { onError: () => {} });
   const alert = container.querySelector(".as-kpis-error")!;
-  expect(textOf(alert)).toBe("The key figures could not be loaded.");
+  expect(textOf(alert)).toBe("The key figures could not be loaded.Try again");
   expect(alert.querySelector("[title]")!.getAttribute("title")).toBe("Not today");
   expect(tilesOf(container)).toHaveLength(3);
   expect(all(container, ".as-kpi-line")).toHaveLength(3);
+  api.meta.mockImplementation(read);
+  await click(alert.querySelector<HTMLElement>("button")!);
+  await vi.waitFor(() => expect(container.querySelector("[role=alert]")).toBeNull());
+  await vi.waitFor(() => expect(textOf(tilesOf(container)[0]!)).toMatch(/\d/u));
 });
 
 describe("the currency", () => {

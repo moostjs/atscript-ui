@@ -1,12 +1,14 @@
 import { forgetOfflineMeta, retryValueHelpTexts } from "@atscript/ui";
 import { deviceTimeOf } from "./device-data";
 import { shallowRef, type Ref, type Unit } from "./reactivity";
+import { isAskedToWait } from "./table/server-wait";
 
 // Whether the server can be reached, for all that is on the page. It is offline when the browser says
 // so, and when a request had no answer and a question to the server has none either: one request can
 // fail for good while the others are answered (an ad blocker, CORS, a second API that is down), and
-// that is an error of its own. It lasts until the server answers something that was asked since, or
-// until the browser says that the network is back.
+// that is an error of its own. A proxy that says 502, 503 or 504 because nobody is behind it is no
+// answer either. It lasts until the server answers something that was asked since, until the browser
+// says that the network is back, or until the user asks for it and the server answers.
 //
 // Back, everything on the page is loaded again. Whatever goes wrong, that must not become a loop: a
 // connection that is lost again soon is taken for back only after a pause, and the pauses grow.
@@ -20,8 +22,16 @@ const PAUSES_MS = [2000, 5000, 10_000, 20_000, 40_000, 60_000];
 const QUESTION_MS = 10_000;
 /** The same while a part of the page waits to say why it has no data. */
 const DOUBT_MS = 5000;
+/** After the user has asked, for so long the user cannot ask again. */
+const RETRY_PAUSE_MS = 5000;
 /** A loss that comes sooner after the last one belongs to it. Longer than each pause. */
 const QUIET_MS = 120_000;
+
+/**
+ * Of the button that asks at once: `"asking"` while the server is asked, `"unanswered"` for some
+ * seconds after it was not there. Only when `"ready"` it can be asked again.
+ */
+export type OfflineRetry = "ready" | "asking" | "unanswered";
 
 /** Asks the server for something small. */
 export type AskServer = () => Promise<unknown>;
@@ -55,6 +65,8 @@ interface Network {
   /** Counts how often data from the device are to be asked for again; see {@link renew}. */
   renewals: Ref<number>;
   renewTimer: ReturnType<typeof setTimeout> | undefined;
+  retry: Ref<OfflineRetry>;
+  retryTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 let network: Network | undefined;
@@ -77,6 +89,8 @@ const own = (): Network =>
     isHeld: false,
     renewals: shallowRef(0),
     renewTimer: undefined,
+    retry: shallowRef("ready"),
+    retryTimer: undefined,
   });
 
 const isBrowser = () => typeof window !== "undefined";
@@ -126,6 +140,8 @@ function leave(net: Network): void {
   document.removeEventListener("visibilitychange", onVisible);
   rest(net);
   stopRenewal(net);
+  clearTimeout(net.retryTimer);
+  net.retry.value = "ready";
   net.question = undefined;
   net.asked = 0;
   net.reloadedAt = -Infinity;
@@ -154,12 +170,12 @@ function rest(net: Network): void {
   net.timer = undefined;
 }
 
-/** It answers again, or may. */
-function back(net: Network): void {
+/** It answers again, or may. `isWanted`: the user asks for it, and does not wait for a pause. */
+function back(net: Network, isWanted = false): void {
   rest(net);
   net.question = undefined;
   if (net.isCut.value) {
-    const pause = net.relapses > 0 ? pauseAfter(net.relapses) : 0;
+    const pause = net.relapses > 0 && !isWanted ? pauseAfter(net.relapses) : 0;
     const left = net.reloadedAt + pause - Date.now();
     if (left > 0) {
       net.isHeld = true;
@@ -232,6 +248,38 @@ async function isThere({ askers }: Network, limit: number): Promise<boolean> {
   return Promise.race([anyAnswer(), late]).finally(() => clearTimeout(timeout));
 }
 
+/** Whether the user can ask {@link retryNow}. Reactive. */
+export const offlineRetry = (): OfflineRetry => (isBrowser() ? own().retry.value : "ready");
+
+/**
+ * The user wants to know now whether the server is there. While it answers and data are from the device
+ * all the same, those are asked for again. Does nothing for some seconds after the last time, so that
+ * nobody can hammer the server; the pauses of the page itself stay as they are.
+ */
+export async function retryNow(): Promise<void> {
+  if (!isBrowser()) return;
+  const net = own();
+  if (net.users === 0 || net.retry.value !== "ready") return;
+  net.retry.value = "asking";
+  if (!net.isOffline.value) reload(net);
+  else if (net.askers.size === 0) back(net, true);
+  else {
+    const { asked } = net;
+    await (net.question ?? question(net, DOUBT_MS));
+    if (net.users === 0) return;
+    // The answer came too soon after the last loss for the page, but not for the user.
+    if (net.isHeld) back(net, true);
+    else if (net.isOffline.value) {
+      net.retry.value = "unanswered";
+      // The pauses of the page do not grow with the questions of the user.
+      net.asked = asked;
+      rest(net);
+      plan(net);
+    }
+  }
+  net.retryTimer = setTimeout(() => (net.retry.value = "ready"), RETRY_PAUSE_MS);
+}
+
 /** Something is missing: soon after the last time, everything waits longer. */
 function relapse(net: Network): void {
   net.relapses = Date.now() - net.reloadedAt < QUIET_MS ? net.relapses + 1 : 0;
@@ -275,7 +323,7 @@ export function learn<T>(
     },
     async (error: unknown) => {
       if (signal?.aborted) throw error;
-      if (isWithoutAnswer(error)) await doubt(net, nth);
+      if (isUnsure(error)) await doubt(net, nth, error);
       else if (typeof statusOf(error) === "number" && !isOfProxy(error)) answered(net, nth);
       throw error;
     },
@@ -287,12 +335,15 @@ function answered(net: Network, nth: number): void {
   if (net.isOffline.value && nth > net.sentBeforeLoss) back(net);
 }
 
-/** The server did not answer: only this one, or is it gone? */
-async function doubt(net: Network, nth: number): Promise<void> {
+/** The server did not answer: only this one, or is it gone? `error`: what came in its place. */
+async function doubt(net: Network, nth: number, error?: unknown): Promise<void> {
   // One that was sent later and has an answer says that it is there.
   while (net.users > 0 && !net.isCut.value && net.answered < nth) {
-    if (net.askers.size === 0) cut(net);
-    else await (net.question ?? question(net, DOUBT_MS));
+    if (net.askers.size === 0) {
+      // There is a proxy, and nobody can say what it means.
+      if (isOfProxy(error)) return;
+      cut(net);
+    } else await (net.question ?? question(net, DOUBT_MS));
   }
 }
 
@@ -311,13 +362,18 @@ function renew(net: Network): void {
       wait();
       return;
     }
-    net.reloadedAt = Date.now();
-    net.renewals.value++;
+    reload(net);
   };
   const wait = () => {
     net.renewTimer = setTimeout(go, pauseAfter(net.relapses));
   };
   wait();
+}
+/** Data from the device are asked for again. */
+function reload(net: Network): void {
+  stopRenewal(net);
+  net.reloadedAt = Date.now();
+  net.renewals.value++;
 }
 function stopRenewal(net: Network): void {
   clearTimeout(net.renewTimer);
@@ -401,6 +457,12 @@ export function isWithoutAnswer(error: unknown): boolean {
 const statusOf = (error: unknown) => (error as { status?: unknown } | null | undefined)?.status;
 /** A proxy says so while the server behind it is gone, so it is no sign that this one is there. */
 const isOfProxy = (error: unknown): boolean => [502, 503, 504].includes(Number(statusOf(error)));
+/**
+ * Whether the server may be gone: nothing has answered, or a proxy that has nobody behind it. One that
+ * says when to come again knows of a server.
+ */
+export const isUnsure = (error: unknown): boolean =>
+  isWithoutAnswer(error) || (isOfProxy(error) && !isAskedToWait(error));
 
 /**
  * Whether a request that {@link learn} has seen failed because the page has no connection. Not where

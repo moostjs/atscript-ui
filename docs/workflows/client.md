@@ -244,6 +244,17 @@ const appFetch: typeof fetch = (url, init) => {
 };
 ```
 
+### Without an answer {#no-answer}
+
+When the server cannot be reached, the user reads "The server did not answer. Check your connection, then try again."
+(`UI_OFFLINE_NOT_SENT`), and not the words of the browser such as "Failed to fetch":
+
+- **At the first request** it stands in place of the form, with a "Retry" button that starts the workflow.
+- **At a later one** it stands above the form. What was typed stays, and the user submits again.
+- **A proxy that answers 502, 503 or 504** because nobody is behind it counts as no answer. When the answer has a
+  `message` of its own, that is shown.
+- **An error that your own `fetch` throws** keeps its text, such as "No access token".
+
 ## Buttons around the form {#host-fired-actions}
 
 A dialog that has its own "Cancel" or "Back" button can run an action of the step from there, with `supportsAction()`

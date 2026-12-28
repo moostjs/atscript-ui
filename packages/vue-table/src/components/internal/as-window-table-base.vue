@@ -392,7 +392,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
         :search-term="state.searchTerm.value"
         :has-active-filters="hasActiveFilters"
         :on-clear-filters="onClearFilters"
-        :on-retry="state.metadataError.value ? undefined : state.query"
+        :on-retry="state.query"
       >
         <template #error="scope"><slot name="error" v-bind="scope" /></template>
         <template #empty="scope"><slot name="empty" v-bind="scope" /></template>

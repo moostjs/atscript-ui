@@ -452,6 +452,8 @@ export interface TableCoreOptions {
   askServer?: AskServer;
   /** The server can be reached again; the rows and totals are about to be read anew. */
   onNetworkBack?: () => void;
+  /** The user asks for a table again whose definition could not be loaded. */
+  reload?: () => void;
   /**
    * The table with groups whose rows this one has: its main action, its `rowActions` and its
    * listeners count here, and an action here refreshes it.
@@ -1654,6 +1656,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     isOn: groupingModel.isOn,
     hasServer: !queryOpts?.fn,
     explain: groupingModel.explain,
+    reload,
     offered: groupingModel.offered,
     ready: groupedReady,
     isHeld,
@@ -1980,7 +1983,14 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     });
   }
 
+  function reload(): boolean {
+    if (!metadataError.value || !opts.reload) return false;
+    opts.reload();
+    return true;
+  }
+
   function query(opts?: QueryOptions): void {
+    reload();
     refreshGrouped(opts?.silent ?? false);
     scheduleQuery("query", opts);
   }
@@ -2021,6 +2031,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   // search term set right before the call) run first, so the one query covers
   // them and starts from their page.
   async function queryImmediate(opts?: QueryOptions): Promise<void> {
+    reload();
     refreshGrouped(opts?.silent ?? false);
     scheduleQuery("query", opts);
     await queryFlush;

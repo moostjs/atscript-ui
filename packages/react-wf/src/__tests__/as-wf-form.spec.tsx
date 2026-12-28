@@ -310,6 +310,31 @@ describe("the props of <AsWfForm>", () => {
     expect(document.activeElement).toBe(input("code"));
   });
 
+  it.each([
+    ["no answer", () => Promise.reject(new TypeError("Load failed"))],
+    ["a proxy with nobody behind it", async () => new Response("<h1>Bad</h1>", { status: 502 })],
+  ])(
+    "the first request got %s: it says so, and Retry starts the workflow once",
+    async (_, first) => {
+      const { requests, fetch } = server(step(LoginForm));
+      let isUp = false;
+      const { container, input } = await open([], {
+        fetch: ((...args: Parameters<typeof fetch>) =>
+          isUp ? fetch(...args) : first()) as typeof fetch,
+      });
+      expect(container.querySelector('[role="alert"]')!.textContent).toBe(
+        AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT,
+      );
+      const buttons = [...container.querySelectorAll("button")];
+      expect(buttons.map(({ textContent }) => textContent)).toEqual([AS_UI_MESSAGES.UI_RETRY]);
+      isUp = true;
+      await click(buttons[0]!);
+      expect(requests.map(({ body }) => body)).toEqual([{ wfid: "login" }]);
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+      expect(input("username")).not.toBeNull();
+    },
+  );
+
   it("without an answer it says that there is no connection, and keeps what was typed", async () => {
     const { fetch } = server(step(LoginForm));
     const { container, input, submit } = await open([], { fetch });

@@ -225,6 +225,8 @@ interface WfFormError {
 
 `message` is the first of these: the `message` of the answer, its `error`, or a text for the status, such as `UI_WF_STATUS_401` ("You need to sign in to continue."). Decide by `code` or `status`, never by the text: it changes with the language. The codes are in [Messages & Error Codes](/api/errors#workflows).
 
+Without an answer it is `UI_OFFLINE_NOT_SENT` ("The server did not answer. Check your connection, then try again."), also when a proxy answers 502, 503 or 504 without a text and without `Retry-After`. An error that your own `fetch` throws keeps its text.
+
 ### `WfFinished` {#wffinished}
 
 ```typescript

@@ -9,6 +9,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 
 - **Keep the placeholders** such as `{item}`. In the two questions before a delete, `$1` is the row and `$N` the number of rows.
 - **Texts with a number** come in pairs, such as `UI_TABLE_ROWS_ONE` for one row and `UI_TABLE_ROWS` for more. When only the one for more is translated, it is used for one row too.
+- **A missing answer** is `UI_OFFLINE_NOT_SENT`, in forms, tables and workflows. Where only `UI_WF_NETWORK_ERROR` is translated, that text is used.
 - The messages of the rules (`MIN_LENGTH`) are [codes of Atscript](https://atscript.dev/packages/typescript/validation-reference#error-codes).
 
 <!-- generated -->
@@ -45,6 +46,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_STATUS_INFO`           | `Information`                                                       |
 | `UI_STATUS_NEUTRAL`        | `Neutral`                                                           |
 | `UI_OFFLINE_DATA`          | `Offline, data from {time}`                                         |
+| `UI_OFFLINE_RETRY`         | `Try now`                                                           |
+| `UI_OFFLINE_RETRYING`      | `Trying…`                                                           |
+| `UI_OFFLINE_NO_ANSWER`     | `No answer yet`                                                     |
 | `UI_OFFLINE_NOT_AVAILABLE` | `Not available offline`                                             |
 | `UI_OFFLINE_ACTION`        | `Not possible offline`                                              |
 | `UI_OFFLINE_NOT_SENT`      | `The server did not answer. Check your connection, then try again.` |

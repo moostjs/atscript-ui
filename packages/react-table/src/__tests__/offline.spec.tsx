@@ -40,10 +40,13 @@ async function lose() {
   setBrowserOnline(false);
   await settle();
 }
-async function find() {
+function answerAgain() {
   api.gate.fail(null);
   api.pages.mockImplementation(read!);
   api.meta.mockImplementation(readMeta!);
+}
+async function find() {
+  answerAgain();
   setBrowserOnline(true);
   await settle();
   await settle();
@@ -124,6 +127,62 @@ describe("without a network", () => {
     await refresh();
     expect(notes()).toHaveLength(1);
     expect(text(".as-window-table-above")).toContain("Offline, data from");
+  });
+
+  it("the button in the note asks at once: no answer, and then a pause of its own", async () => {
+    const { container, refresh, text } = await open(ALL);
+    await lose();
+    await refresh();
+    const button = container.querySelector<HTMLElement>(".as-offline-note button")!;
+    expect([button.textContent, button.getAttribute("aria-disabled")]).toEqual(["Try now", null]);
+    api.meta.mockClear();
+    await click(button);
+    await click(button);
+    await settle();
+    expect(api.meta).toHaveBeenCalledOnce();
+    expect([button.textContent, button.getAttribute("aria-disabled")]).toEqual([
+      "No answer yet",
+      "true",
+    ]);
+    expect(text(".as-offline-note [role=status]")).toBe("No answer yet");
+  });
+
+  it.each([
+    ["the rows", <AsTable />, ".as-table-outer-wrap"],
+    ["the key figures", <AsKpis tiles={[{ total: "revenue" }]} compare={false} />, ".as-kpis"],
+  ])("the server is there: all is back, and the focus stays at %s", async (_, inside, part) => {
+    const { container, refresh, notes } = await open(inside);
+    await lose();
+    await refresh();
+    // The browser still says that there is no network.
+    answerAgain();
+    const button = container.querySelector<HTMLElement>(".as-offline-note button")!;
+    button.focus();
+    await click(button);
+    await settle();
+    expect(notes()).toHaveLength(0);
+    expect(document.activeElement!.closest(part)).not.toBeNull();
+  });
+
+  it("own markup has a button with useNetworkStatus()", async () => {
+    const Own = () => {
+      const { online, retry, retryNow } = useNetworkStatus();
+      return <button className="own" onClick={retryNow}>{`${online} ${retry}`}</button>;
+    };
+    const { container, refresh, text } = await open(
+      <>
+        <Own />
+        <AsTable />
+      </>,
+    );
+    await lose();
+    await refresh();
+    expect(text(".own")).toBe("false ready");
+    await click(container.querySelector<HTMLElement>(".own")!);
+    await settle();
+    expect(text(".own")).toBe("false unanswered");
+    // One for the page.
+    expect(text(".as-offline-note button")).toBe("No answer yet");
   });
 
   it("own rows get the text from useTableOfflineNote(), and it is there once beside <AsTable>", async () => {

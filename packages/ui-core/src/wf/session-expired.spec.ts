@@ -8,6 +8,7 @@ import {
   gone,
   mockFinished,
   offline,
+  ofProxy,
   ok,
   server,
   type Answer,
@@ -304,10 +305,15 @@ describe("two requests in flight (a `fetch` that ignores the abort)", () => {
 });
 
 describe("a 410 for a token whose last request got no answer", () => {
-  it.each(["body", "cookie"] as const)(
-    "%s: is a plain error the first time, and final the second",
-    async (tokenTransport) => {
-      const api = server(await form("run-1"), offline, gone(), gone());
+  it.each([
+    ["body", "no answer", offline],
+    ["cookie", "no answer", offline],
+    ["body", "a 502 of a proxy", ofProxy()],
+    ["cookie", "a 504 of a proxy", ofProxy(504)],
+  ] as const)(
+    "%s, %s: is a plain error the first time, and final the second",
+    async (tokenTransport, _, none) => {
+      const api = server(await form("run-1"), none, gone(), gone());
       const { wf } = await started({ ...persisted, tokenTransport, fetch: api.fetch });
       const { value: def } = wf.formDef;
       await wf.submit({ username: "a" });
@@ -324,9 +330,48 @@ describe("a 410 for a token whose last request got no answer", () => {
     },
   );
 
-  it("any answer clears it", async () => {
+  // WHY: the 502 counted as an answer, and the submit that came while the server was still at work
+  // with the token ended a run that went on.
+  it("a proxy gave up while the server went on: the submits after it reach the next step", async () => {
+    const api = server(await form("run-1"), ofProxy(), gone(), await form("run-2"));
+    const { wf } = await started({ ...persisted, fetch: api.fetch });
+    await wf.submit({ username: "a" });
+    expect(savedRun()).toEqual({ token: "run-1", pending: true });
+    await wf.submit({ username: "a" });
+    expect([wf.expired.value, wf.token.value]).toEqual([false, "run-1"]);
+    await wf.submit({ username: "a" });
+    expect(api.bodies.slice(1).map(({ wfs }) => wfs)).toEqual(["run-1", "run-1", "run-1"]);
+    expect([wf.error.value, wf.token.value]).toEqual([null, "run-2"]);
+  });
+
+  it("a proxy gave up on the link: it stays, neither reported as used nor dead", async () => {
+    const api = server(ofProxy(503), gone(), await form("run-1"));
+    const onLinkUsed = vi.fn();
+    const { wf } = await started({ initialToken: "link", onLinkUsed, fetch: api.fetch });
+    await wf.start();
+    expect([onLinkUsed.mock.calls.length, wf.expired.value]).toEqual([0, false]);
+    await wf.start();
+    expect(api.bodies).toEqual([LINK, LINK, LINK]);
+    expect(onLinkUsed).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, Answer]>([
+    ["words", { status: 502, body: { message: "The bank is closed" } }],
+    ["the token", { status: 502, body: { wfs: "run-1" } }],
+    ["Retry-After", { ...ofProxy(503), headers: { "Retry-After": "30" } }],
+    ["a time to wait", { status: 503, body: { errors: [{ params: { retryAfter: 30 } }] } }],
+    ["another status", ofProxy(500)],
+  ])("a server that answers with %s has answered: the next 410 is final", async (_, answer) => {
+    const api = server(await form("run-1"), answer, gone());
+    const { wf } = await started({ fetch: api.fetch });
+    await wf.submit({});
+    await wf.submit({});
+    expect(wf.expired.value).toBe(true);
+  });
+
+  it.each([offline, ofProxy()])("any answer clears it", async (none) => {
     const taken: Answer = { status: 409, body: { message: "Taken" } };
-    const api = server(await form("run-1"), offline, taken, gone());
+    const api = server(await form("run-1"), none, taken, gone());
     const { wf } = await started({ fetch: api.fetch });
     await wf.submit({});
     await wf.submit({});

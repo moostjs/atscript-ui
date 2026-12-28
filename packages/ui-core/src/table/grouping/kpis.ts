@@ -49,7 +49,7 @@ import { startUnits } from "../../units";
 import { infoOf, statusWords, type UiStatusAnswer, type UiStatusInfo } from "../status";
 import type { ReactiveTableState } from "../types";
 import { filterOn } from "./choices";
-import { createLoader, createLoads, type Asked, type Loader } from "./loader";
+import { createLoader, createLoads, orUnknown, type Asked, type Loader } from "./loader";
 import {
   pickRef,
   tableRefOf,
@@ -255,7 +255,7 @@ export interface TableKpis extends Unit, SearchNotePart {
   loading: ComputedRef<boolean>;
   /** The numbers there are will be replaced: newer ones are on their way. */
   outdated: ComputedRef<boolean>;
-  /** Why there are no numbers; `refresh` asks again, but not for the fields (`metadataError`). */
+  /** Why there are no numbers; `refresh` asks again. */
   error: ComputedRef<Error | null>;
   /** There is nothing to show: this user may not see any of the totals. */
   hasNothing: ComputedRef<boolean>;
@@ -605,11 +605,7 @@ export function createTableKpis(
     return { isLate };
   }
 
-  const error = computed(
-    () =>
-      parts.find((part) => part.error.value)?.error.value ??
-      (isUnknown.value ? state.metadataError.value : null),
-  );
+  const error = orUnknown(state, () => parts.find((part) => part.error.value)?.error.value ?? null);
   const isAnyLoading = computed(() => parts.some((part) => part.loading.value));
 
   /**

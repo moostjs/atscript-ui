@@ -10,7 +10,7 @@ import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import type { TSerializedAnnotatedType } from "@atscript/typescript/utils";
 import { createAsFormDef } from "../form/create-as-form-def";
 import { isSameForm } from "../form/same-form";
-import { isWithoutAnswer } from "../network";
+import { isUnsure, isWithoutAnswer } from "../network";
 import { ref, shallowRef, toRaw, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import type { WfFinished } from "./finish-types";
 import { sessionRunEntry, type SessionRun } from "./session-run";
@@ -27,6 +27,29 @@ function friendlyMessageForStatus(status: number, t: UiT): string {
   if (status >= 500) return t("UI_WF_STATUS_500");
   if (status >= 400) return t("UI_WF_REQUEST_FAILED");
   return t("UI_WF_UNEXPECTED_RESPONSE");
+}
+
+/**
+ * Whether an answer is of a proxy that has nobody behind it: a 502, 503 or 504 without a word. To the
+ * user and to the run that is no answer. One that says when to come again knows of a server.
+ */
+function isOfNobody(res: Response, data: unknown, tokenName: string): boolean {
+  const answer = data as Record<string, unknown> | null;
+  if (answer?.message || answer?.error || answer?.[tokenName]) return false;
+  // `fetch` of an app may give no headers.
+  return (
+    isUnsure({ status: res.status, errors: answer?.errors }) && !res.headers?.get("Retry-After")
+  );
+}
+
+/** For such an answer. An app that has words for the status, and none for a missing answer, keeps them. */
+function messageOfNobody(status: number, t: UiT): string {
+  const noAnswer = t("UI_OFFLINE_NOT_SENT");
+  const friendly = friendlyMessageForStatus(status, t);
+  const english: Readonly<Record<string, string>> = AS_UI_MESSAGES;
+  return noAnswer === english.UI_OFFLINE_NOT_SENT && friendly !== english[`UI_WF_STATUS_${status}`]
+    ? friendly
+    : noAnswer;
 }
 
 /** The `$i18n` texts a form schema in an answer carries (`inputRequired.payload.$i18n`). */
@@ -780,7 +803,10 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
           return;
         }
       }
-      if (mayBeBack) pendingLink = usedLink;
+      // The server may be at work with its token, or have used it: as without an answer.
+      const ofNobody = isOfNobody(res, data, tokenName);
+      if (ofNobody && abortController.signal === signal) setUnanswered(spends, true);
+      if (mayBeBack || ofNobody) pendingLink = usedLink;
       else afterAnswer(usedLink, res);
       if (superseded) return;
       settleAuto();
@@ -804,7 +830,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       }
       if (!res.ok) {
         const errData = data as { error?: string; message?: string; code?: unknown } | null;
-        const msg = errData?.message ?? errData?.error ?? friendlyMessageForStatus(res.status, t);
+        const messageOf = ofNobody ? messageOfNobody : friendlyMessageForStatus;
+        const msg = errData?.message || errData?.error || messageOf(res.status, t);
         const failed: WfFormError = { message: msg, status: res.status };
         if (typeof errData?.code === "string") failed.code = errData.code;
         if (data !== null) failed.body = data;
@@ -823,7 +850,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       // other: the `fetch` of the app may give up after some time.
       if (sentIn !== runId || signal.aborted) return;
       settleAuto();
-      let message = err instanceof Error ? err.message : t("UI_WF_NETWORK_ERROR");
+      let message = (err instanceof Error && err.message) || t("UI_WF_NETWORK_ERROR");
       // The words of the browser are for developers: "Failed to fetch".
       if (isWithoutAnswer(err)) message = t("UI_OFFLINE_NOT_SENT");
       error.value = { message };
