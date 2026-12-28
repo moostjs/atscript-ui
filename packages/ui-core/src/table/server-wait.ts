@@ -7,6 +7,8 @@ const FIRST_WAIT_MS = 1000;
 const MAX_WAITS = 3;
 /** A shorter wait is not told to the user: the words would only flicker. */
 const TOLD_AFTER_MS = 2000;
+/** Too Many Requests; and what a proxy or a server says of another one behind it. */
+const WAITS = new Set([429, 502, 503, 504]);
 
 /**
  * The reads of a table that wait when the server is asked too often: many groups or pages. It is one
@@ -14,7 +16,7 @@ const TOLD_AFTER_MS = 2000;
  */
 export interface ServerWait {
   /**
-   * `ask`, and again after an answer 429 (Too Many Requests), or 503 that says when to come again. At
+   * `ask`, and again after an answer 429, or a 502, 503 or 504 that says when to come again. At
    * most three times; then its error is that of the last answer. An abort of `signal` ends the wait.
    * For reads alone: a write may have been done.
    */
@@ -138,6 +140,9 @@ function createServerWait(): ServerWait {
   };
 }
 
+/** Whether an answer means to come again later. */
+export const isAskedToWait = (error: unknown): boolean => waitOf(error) !== undefined;
+
 /**
  * How long the server wants to be left alone, in milliseconds: `null` for a 429 that does not say,
  * `undefined` for any other error. Atscript DB names the seconds of its `Retry-After` in an entry of
@@ -145,7 +150,7 @@ function createServerWait(): ServerWait {
  */
 function waitOf(error: unknown): number | null | undefined {
   const { status, errors } = (error ?? {}) as { status?: unknown; errors?: unknown };
-  if (status !== 429 && status !== 503) return undefined;
+  if (typeof status !== "number" || !WAITS.has(status)) return undefined;
   const entries: { params?: { retryAfter?: unknown } }[] = Array.isArray(errors) ? errors : [];
   const seconds = entries
     .map((entry) => Number(entry?.params?.retryAfter ?? NaN))

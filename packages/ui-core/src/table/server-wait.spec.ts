@@ -38,7 +38,7 @@ it("asks again after one, two and four seconds, and then tells the last error", 
 });
 
 it("waits as long as the server says, ten seconds at most", async () => {
-  const { read, sent } = setup(refused(429, 3), refused(503, 0.5), refused(429, 120));
+  const { read, sent } = setup(refused(429, 3), refused(502, 0.5), refused(504, 120));
   const answer = read();
   await vi.advanceTimersByTimeAsync(60_000);
   expect(await answer).toBe("answer");
@@ -73,8 +73,14 @@ it("an error without entries, or with one that is no number, waits its own time"
   expect(sent).toEqual([0, 1000, 3000]);
 });
 
-it("any other error is told at once, a 503 without a time as well", async () => {
-  for (const error of [refused(503), refused(500, 1), new Error("no connection"), undefined]) {
+it("any other error is told at once, a 502 or 503 without a time as well", async () => {
+  for (const error of [
+    refused(502),
+    refused(503),
+    refused(500, 1),
+    new Error("no connection"),
+    undefined,
+  ]) {
     const { wait, abort } = setup();
     const ask = vi.fn(() => Promise.reject(error));
     await expect(wait.read(ask, abort.signal)).rejects.toBe(error);
