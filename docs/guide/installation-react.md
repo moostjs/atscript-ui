@@ -41,9 +41,9 @@ A server for tables, forms and workflows needs these versions, and `npm install`
 
 | Packages                                                                                                   | Version          |
 | ---------------------------------------------------------------------------------------------------------- | ---------------- |
-| Atscript: `@atscript/core`, `@atscript/typescript`, `unplugin-atscript`                                    | 0.2.67 or newer  |
+| Atscript: `@atscript/core`, `@atscript/typescript`, `unplugin-atscript`                                    | 0.2.68 or newer  |
 | [Atscript DB](https://db.atscript.dev/guide/setup): `@atscript/db`, `@atscript/db-*`, `@atscript/moost-db` | 0.1.265 or newer |
-| [Moost](https://moost.org/webapp/): `moost`, `@moostjs/*`                                                  | 0.7.45 or newer  |
+| [Moost](https://moost.org/webapp/): `moost`, `@moostjs/*`                                                  | 0.7.47 or newer  |
 | [Wooks](https://wooks.moost.org/webapp/): `@wooksjs/*`                                                     | 0.8.35 or newer  |
 | [Aooth](https://aooth.moost.org/guide/what), if you use it: `@aooth/*`                                     | 0.2.97 or newer  |
 
