@@ -354,12 +354,14 @@ describe("a page with totals", () => {
   });
 
   it("another question for a chart that was never loaded is not available, and leaves no old numbers", async () => {
-    const { state, gate, load } = await startSales(sales, { grouping: { by: [], totals: [] } });
+    const { state, gate, load, stop } = await startSales(sales, {
+      grouping: { by: [], totals: [] },
+    });
     const chart = createTableChart(state, () => ({
       byChoices: ["country", "channel"],
       total: "revenue",
     }));
-    stops.push(chart.start());
+    stops.push(stop, chart.start());
     await load();
     await settle();
     const before = chart.points.value.map(({ label }) => label);
