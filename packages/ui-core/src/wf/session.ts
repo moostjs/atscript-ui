@@ -30,16 +30,22 @@ function friendlyMessageForStatus(status: number, t: UiT): string {
 }
 
 /**
- * A 502, 503 or 504 without a word is of a proxy that has nobody behind it: to the user that is no
- * answer. One that says when to come again knows of a server. An app that has words of its own for the
- * status, and none for a missing answer, keeps them.
+ * Whether an answer is of a proxy that has nobody behind it: a 502, 503 or 504 without a word. To the
+ * user and to the run that is no answer. One that says when to come again knows of a server.
  */
-function messageForStatus(res: Response, errors: unknown, t: UiT): string {
-  const { status } = res;
-  const friendly = friendlyMessageForStatus(status, t);
+function isOfNobody(res: Response, data: unknown, tokenName: string): boolean {
+  const answer = data as Record<string, unknown> | null;
+  if (answer?.message || answer?.error || answer?.[tokenName]) return false;
   // `fetch` of an app may give no headers.
-  if (!isUnsure({ status, errors }) || res.headers?.get("Retry-After")) return friendly;
+  return (
+    isUnsure({ status: res.status, errors: answer?.errors }) && !res.headers?.get("Retry-After")
+  );
+}
+
+/** For such an answer. An app that has words for the status, and none for a missing answer, keeps them. */
+function messageOfNobody(status: number, t: UiT): string {
   const noAnswer = t("UI_OFFLINE_NOT_SENT");
+  const friendly = friendlyMessageForStatus(status, t);
   const english: Readonly<Record<string, string>> = AS_UI_MESSAGES;
   return noAnswer === english.UI_OFFLINE_NOT_SENT && friendly !== english[`UI_WF_STATUS_${status}`]
     ? friendly
@@ -797,7 +803,10 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
           return;
         }
       }
-      if (mayBeBack) pendingLink = usedLink;
+      // The server may be at work with its token, or have used it: as without an answer.
+      const ofNobody = isOfNobody(res, data, tokenName);
+      if (ofNobody && abortController.signal === signal) setUnanswered(spends, true);
+      if (mayBeBack || ofNobody) pendingLink = usedLink;
       else afterAnswer(usedLink, res);
       if (superseded) return;
       settleAuto();
@@ -820,13 +829,9 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         dropForm();
       }
       if (!res.ok) {
-        const errData = data as {
-          error?: string;
-          message?: string;
-          code?: unknown;
-          errors?: unknown;
-        } | null;
-        const msg = errData?.message || errData?.error || messageForStatus(res, errData?.errors, t);
+        const errData = data as { error?: string; message?: string; code?: unknown } | null;
+        const messageOf = ofNobody ? messageOfNobody : friendlyMessageForStatus;
+        const msg = errData?.message || errData?.error || messageOf(res.status, t);
         const failed: WfFormError = { message: msg, status: res.status };
         if (typeof errData?.code === "string") failed.code = errData.code;
         if (data !== null) failed.body = data;

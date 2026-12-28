@@ -169,7 +169,7 @@ Behind a link that must not start a new run, such as an approval, show a text wi
 ### The first `410` can be a false alarm
 
 While the server works on a request, the run is not in its store. If that request got no answer (the network failed, or
-the page was reloaded), the next one can come too early and get a `410`, although the run is back a moment later. The
+the page was reloaded, or a proxy gave up with a 502, 503 or 504), the next one can come too early and get a `410`, although the run is back a moment later. The
 form knows this case: it shows a plain error and keeps the step, and the user sends again. A second `410` ends the run.
 
 So decide by `expired`, not by the status. Across a reload this needs
