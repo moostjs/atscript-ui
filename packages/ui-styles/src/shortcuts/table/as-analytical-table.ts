@@ -2,8 +2,12 @@ import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse } from "../form/_shared";
 import { focusRing, holdable } from "./_shared";
 
-/** Below the name of the group: the toggle before it and the gap, 1.25em and `$xs`, count too. */
-const rowIndent = "pl-[calc(2.632em_+_var(--as-group-level,0)*var(--as-group-indent))]";
+/**
+ * One level below the name of the group: the toggle before it and the gap, 1.25em and `$xs`, count
+ * too. On a phone right below the name, for the room.
+ */
+const rowIndent =
+  "pl-[calc(2.632em_+_var(--as-group-level,0)*var(--as-group-indent))] max-sm:pl-[calc(2.632em_+_(var(--as-group-level,0)_-_1)*var(--as-group-indent))]";
 
 /**
  * `<AsAnalyticalTable>`: an `as-table` with groups in levels and a line of totals.
@@ -103,9 +107,11 @@ export const asAnalyticalTableShortcuts = defineShortcuts({
     "[.as-analytical-table_tbody_&]:": "layer-1",
     // Beside the texts, which have their labels above them in the first row.
     "[.as-analytical-table_&>td]:": "sm:align-bottom",
-    "[&_.as-analytical-table-note]:": rowIndent,
+    "[&_.as-analytical-table-note]:": `${rowIndent} max-sm:w-0 max-sm:min-w-[min(100%,85vw)]`,
   },
-  "as-group-row": `py-$s pr-$m ${rowIndent} max-sm:w-[12em] max-sm:box-content`,
+  // On a phone the texts wrap in the width the column has: they ask for none, or the first open row
+  // would push the amounts of all others out of view.
+  "as-group-row": `py-$s pr-$m max-sm:pr-$s ${rowIndent} max-sm:w-0 max-sm:min-w-full`,
   // In the same columns in all groups; on a phone below each other, without labels.
   "as-group-row-facts":
     "sm:grid sm:[grid-template-columns:var(--as-group-facts)] gap-x-$m items-baseline",

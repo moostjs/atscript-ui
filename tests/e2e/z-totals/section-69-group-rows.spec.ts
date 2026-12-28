@@ -324,3 +324,55 @@ test("69.11 the page a group leads to exports exactly its rows, and the file nam
   expect(filters).toContainEqual(["Country", expect.stringContaining("FR")]);
   expect(filters).toContainEqual(["Channel", expect.stringContaining("Web shop")]);
 });
+
+test.describe("open rows on a phone", () => {
+  test.use({ viewport: MOBILE_VIEWPORT, hasTouch: true, isMobile: true });
+  const levels = ["country", "channel", "soldAt:month", "unit"];
+  for (const totals of ["sum(revenue)", "sum(revenue),sum(shippingCost)"]) {
+    for (const count of [1, 2, 3, 4]) {
+      test(`69.12 the table is as wide as before: levels ${count}, totals ${totals}`, async ({
+        page,
+      }) => {
+        await gotoSales(page, `?$group=${levels.slice(0, count).join(",")}&$totals=${totals}`);
+        for (const path of ["DE", "DE / Store", "DE / Store / January 2025"].slice(0, count - 1)) {
+          await toggle(page, path);
+        }
+        const widths = () =>
+          table(page).evaluate(async (el) => {
+            const box = el.closest<HTMLElement>(".as-analytical-table-scroll")!;
+            const found: Record<string, [table: number, box: number]> = {};
+            for (const screen of [320, 360, 390]) {
+              for (const text of [13, 16, 20]) {
+                document.body.style.fontSize = `${text}px`;
+                // The page has a padding, and the table is as wide as the screen leaves it.
+                document.body.style.width = `${screen}px`;
+                await new Promise(requestAnimationFrame);
+                found[`${screen} px, text ${text} px`] = [
+                  (el as HTMLElement).offsetWidth,
+                  box.clientWidth,
+                ];
+              }
+            }
+            document.body.removeAttribute("style");
+            return found;
+          });
+        const closed = await widths();
+        await table(page)
+          .locator(`tr[style*="--as-group-level: ${count - 1}"] button[aria-expanded=false]`)
+          .first()
+          .click();
+        await expect(singles(page).first()).toBeVisible();
+        await settled(page);
+        expect(await widths()).toEqual(closed);
+
+        // A word that is longer than its column breaks.
+        const fact = singles(page).first().locator(".as-group-row-fact").last();
+        await fact.evaluate((el) => {
+          el.textContent = "01JGF3Z8M4T7Q2X9W6V5B0N1KD01JGF3Z8M4T7Q2X9W6V5B0N1KD";
+        });
+        expect(await widths()).toEqual(closed);
+        expect(await misfits(page)).toEqual([]);
+      });
+    }
+  }
+});
