@@ -1,11 +1,16 @@
-import { getUiTexts, type ClientFactory } from "@atscript/ui";
-import type { AsPresetEntryRow, PresetSnapshot } from "@atscript/ui-table";
+import { getUiTexts } from "@atscript/ui";
+import type { PresetEntry, PresetSnapshot } from "@atscript/ui-table";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
+import { presetsEndpoint } from "../__tests__/presets-endpoint";
 import { browserPresets, moveBrowserPresets, type BrowserPresetsOptions } from "./browser-presets";
 import { createPresets } from "./presets";
 
-const ORDERS = "as-table-presets:shop::orders";
+const ORDERS = "as-table-presets:shop::orders:";
+const stored = (id: string) => JSON.parse(localStorage.getItem(ORDERS + id)!) as PresetEntry;
+const byText = (a = "", b = "") => a.localeCompare(b);
+const named = (entry: PresetEntry, label: string, id = entry.id) =>
+  JSON.stringify({ ...entry, id, data: { ...entry.data, label } });
 const open: PresetSnapshot = { filterOps: { status: [{ type: "eq", value: ["open"] }] } };
 const texts = { ...getUiTexts(), locale: () => undefined } as never;
 
@@ -27,6 +32,25 @@ async function table(options?: BrowserPresetsOptions, tableKey = "orders") {
   const names = () => handle.presets.value.map((row) => row.label);
   return { ...handle, names };
 }
+
+/** Writes go through `setItem` from now on. */
+function interceptWrites(setItem: (key: string, text: string, storage: Storage) => void) {
+  const real = localStorage;
+  const own = new Proxy(real, {
+    get(_, name) {
+      if (name === "setItem") return (key: string, text: string) => setItem(key, text, real);
+      const value = Reflect.get(real, name) as unknown;
+      return typeof value === "function" ? value.bind(real) : value;
+    },
+  });
+  vi.stubGlobal("localStorage", own);
+}
+
+/** From now on nothing more fits. */
+const fillStorage = () =>
+  interceptWrites(() => {
+    throw new DOMException("exceeded", "QuotaExceededError");
+  });
 
 /** What the browser does in this tab when another one writes. */
 function otherTab(key: string | null, text?: string) {
@@ -60,16 +84,17 @@ describe("browserPresets", () => {
     expect(two.names()).toEqual(["Open"]);
 
     two.activePresetId.value = id;
-    const [entry] = JSON.parse(localStorage.getItem(ORDERS)!);
-    otherTab(ORDERS, JSON.stringify([{ ...entry, data: { ...entry.data, label: "Still open" } }]));
+    const entry = stored(id);
+    otherTab(ORDERS + id, named(entry, "Still open"));
     await settle();
     expect([one.names(), two.names()]).toEqual([["Still open"], ["Still open"]]);
     expect(two.activePresetId.value).toBe(id);
 
     // Saved in the other tab a moment ago: the event is not here yet.
-    localStorage.setItem(ORDERS, JSON.stringify([entry, { ...entry, id: "x" }]));
+    localStorage.setItem(`${ORDERS}zz`, named(entry, "Other", "zz"));
     await one.renamePreset(id, "Mine");
-    expect(one.names()).toEqual(["Mine", "Open"]);
+    expect(one.names()).toHaveLength(2);
+    expect(one.names()).toEqual(expect.arrayContaining(["Mine", "Other"]));
 
     otherTab(null);
     await settle();
@@ -95,8 +120,8 @@ describe("browserPresets", () => {
     expect([orders.available.value, orders.names()]).toEqual([true, ["Of Ann"]]);
     expect(orders.capabilities.value).not.toBeNull();
     expect(Object.keys(localStorage).toSorted()).toEqual([
-      "as-table-presets:shop:ann:orders",
-      "as-table-presets:shop:bob%3Ax:orders",
+      expect.stringMatching(/^as-table-presets:shop:ann:orders:[\w-]+$/u),
+      expect.stringMatching(/^as-table-presets:shop:bob%3Ax:orders:[\w-]+$/u),
     ]);
     // Empty is nobody too, and not the presets of all.
     expect((await table({ user: "" })).available.value).toBe(false);
@@ -110,17 +135,65 @@ describe("browserPresets", () => {
 
   it("says that the storage is full, and keeps what is there", async () => {
     const orders = await table();
-    await orders.savePresetAs("Open", open);
-    const real = localStorage;
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => real.getItem(key),
-      setItem() {
-        throw new DOMException("exceeded", "QuotaExceededError");
-      },
-    });
+    const id = await orders.savePresetAs("Open", open);
+    fillStorage();
     await expect(orders.savePresetAs("More", open)).rejects.toThrow("no more room");
+    orders.activePresetId.value = id;
+    await expect(orders.savePreset({})).rejects.toThrow("no more room");
     await orders.reload();
     expect(orders.names()).toEqual(["Open"]);
+    expect(stored(id).data).toHaveProperty("content.filterOps");
+    // There is room again after one is deleted.
+    await orders.deletePreset(id);
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it("two tabs save at the same time: both presets are there, also those over the limit", async () => {
+    const orders = await table({ limit: 2 });
+    const first = stored(await orders.savePresetAs("One", open));
+    interceptWrites((key, text, storage) => {
+      // The other tab is first, after this one has counted.
+      storage.setItem(`${ORDERS}zz`, named(first, "Three", "zz"));
+      storage.setItem(key, text);
+    });
+    await orders.savePresetAs("Two", open);
+    expect(orders.names().toSorted(byText)).toEqual(["One", "Three", "Two"]);
+    await expect(orders.savePresetAs("Four", open)).rejects.toThrow("There are 2 presets already");
+  });
+
+  it("the default chosen last counts, whichever tab it was", async () => {
+    const orders = await table();
+    const [one, two] = [
+      await orders.savePresetAs("One", open),
+      await orders.savePresetAs("Two", {}),
+    ];
+    await orders.setDefault(one);
+    const key = Object.keys(localStorage).find((k) =>
+      localStorage.getItem(k)!.includes("userConf"),
+    )!;
+    const conf = JSON.parse(localStorage.getItem(key)!);
+    otherTab(key, JSON.stringify({ ...conf, data: { defaultPresetId: two } }));
+    await settle();
+    expect(orders.defaultId.value).toBe(two);
+    await orders.setDefault(one);
+    expect((await table()).defaultId.value).toBe(one);
+    expect(localStorage).toHaveLength(3);
+  });
+
+  it("changes at the same time do not undo each other", async () => {
+    const orders = await table();
+    const id = await orders.savePresetAs("One", {});
+    orders.activePresetId.value = id;
+    await Promise.all([
+      orders.renamePreset(id, "Renamed"),
+      orders.savePreset(open),
+      ...Array.from({ length: 20 }, (_, at) => orders.savePresetAs(`No. ${at}`, open)),
+    ]);
+    expect(orders.names()).toEqual([
+      "Renamed",
+      ...Array.from({ length: 20 }, (_, at) => `No. ${at}`),
+    ]);
+    expect(stored(id).data).toHaveProperty("content.filterOps");
   });
 
   it("has a limit", async () => {
@@ -131,35 +204,22 @@ describe("browserPresets", () => {
 
   it("puts a text it cannot read aside, with a warning", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    localStorage.setItem(ORDERS, "[{");
+    localStorage.setItem(`${ORDERS}x`, "[{");
     const orders = await table();
     expect(orders.names()).toEqual([]);
     expect(warn).toHaveBeenCalledTimes(1);
     await orders.savePresetAs("Open", open);
-    expect(localStorage.getItem(`${ORDERS}:broken`)).toBe("[{");
+    expect(localStorage.getItem(`${ORDERS}x:broken`)).toBe("[{");
     expect((await table()).names()).toEqual(["Open"]);
   });
 });
 
 describe("moveBrowserPresets", () => {
-  /** An endpoint that keeps rows, and refuses the names in `refused`. */
-  function server(refused: string[] = []) {
-    const rows: AsPresetEntryRow[] = [];
-    let next = 0;
-    const client = {
-      query: async ({ filter }: { filter: { tableKey: string } }) =>
-        rows.filter((row) => row.tableKey === filter.tableKey),
-      insert: async (row: AsPresetEntryRow) => {
-        if (refused.includes((row.data as { label: string }).label)) throw new Error("refused");
-        const id = `s${++next}`;
-        rows.push({ ...row, id });
-        return { insertedId: id };
-      },
-      update: vi.fn(),
-    };
-    const clientFactory = vi.fn(() => client) as unknown as ClientFactory;
+  function server(refused?: string[]) {
+    const endpoint = presetsEndpoint(refused);
+    const { clientFactory } = endpoint;
     const move = () => moveBrowserPresets({ to: "/api/presets", app: "shop", clientFactory });
-    return { rows, client, move };
+    return { ...endpoint, move };
   }
 
   it("copies the presets and the default of each table, and leaves nothing behind", async () => {
@@ -192,7 +252,9 @@ describe("moveBrowserPresets", () => {
       ["userConf", "orders", { defaultPresetId: "s2" }],
       ["userConf", "customers", { defaultPresetId: "sys:standard" }],
     ]);
-    expect(Object.keys(localStorage)).toEqual(["as-table-presets:shop:ann:orders"]);
+    expect(Object.keys(localStorage)).toEqual([
+      expect.stringMatching(/^as-table-presets:shop:ann:orders:/u),
+    ]);
   });
 
   it("what the server refuses stays, and goes with the next call", async () => {
@@ -242,10 +304,10 @@ describe("moveBrowserPresets", () => {
     await orders.setDefault(await orders.savePresetAs("Open", open));
     const { rows, client, move } = server();
     const { insert } = client;
-    client.insert = async (row) => {
+    client.insert = vi.fn(async (row) => {
       if (row.type === "userConf") throw new Error("no answer");
       return insert(row);
-    };
+    });
     await expect(move()).rejects.toThrow("no answer");
     client.insert = insert;
     expect(await move()).toEqual({ moved: 0, left: [] });
@@ -258,7 +320,6 @@ describe("moveBrowserPresets", () => {
   it("without storage there is nothing to move, and nobody is asked", async () => {
     vi.stubGlobal("localStorage", undefined);
     const { client, move } = server();
-    client.query = vi.fn();
     expect(await move()).toEqual({ moved: 0, left: [] });
     expect(client.query).not.toHaveBeenCalled();
   });
@@ -266,8 +327,80 @@ describe("moveBrowserPresets", () => {
   it("rejects when the server cannot be asked, and everything stays", async () => {
     await (await table()).savePresetAs("Open", open);
     const { client, move } = server();
-    client.query = () => Promise.reject(new Error("no answer"));
+    client.query.mockRejectedValue(new Error("no answer"));
     await expect(move()).rejects.toThrow("no answer");
     expect((await table()).names()).toEqual(["Open"]);
+  });
+
+  it("a preset leaves the browser once the server has confirmed it, one by one", async () => {
+    const orders = await table();
+    for (const name of ["One", "Two", "Three"]) await orders.savePresetAs(name, open);
+    const { client, names, move } = server();
+    const { insert } = client;
+    client.insert = vi.fn(async (row) => {
+      if ((row.data as { label: string }).label !== "One") throw new Error("no answer");
+      const answer = await insert(row);
+      await settle();
+      // The answer is not here yet.
+      expect(localStorage).toHaveLength(3);
+      return answer;
+    });
+    expect(await move()).toMatchObject({ moved: 1, left: [{ label: "Two" }, { label: "Three" }] });
+    expect(names()).toEqual(["One"]);
+    expect(orders.names()).toEqual(["Two", "Three"]);
+  });
+
+  it("goes well with a full storage, which it empties", async () => {
+    const orders = await table();
+    await orders.setDefault(await orders.savePresetAs("Open", open));
+    const { rows, move } = server();
+    fillStorage();
+    expect(await move()).toEqual({ moved: 1, left: [] });
+    expect(rows.map((row) => row.data)).toMatchObject([
+      { label: "Open" },
+      { defaultPresetId: "s1" },
+    ]);
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it("what is changed, deleted or saved while it is on its way arrives as it is then", async () => {
+    const orders = await table();
+    const [changed, deleted] = [
+      await orders.savePresetAs("Changed", {}),
+      await orders.savePresetAs("Deleted", open),
+    ];
+    const { rows, client, names, move } = server();
+    const { insert } = client;
+    client.insert = vi.fn(async (row) => {
+      const answer = await insert(row);
+      const { label } = row.data as { label: string };
+      if (label === "Changed") {
+        await orders.renamePreset(changed, "Renamed");
+        orders.activePresetId.value = changed;
+        await orders.savePreset(open);
+        await orders.savePresetAs("New", open);
+      }
+      if (label === "Deleted") await orders.deletePreset(deleted);
+      return answer;
+    });
+    expect(await move()).toEqual({ moved: 2, left: [] });
+    expect(names()).toEqual(["Renamed", "New"]);
+    expect(rows[0]!.data).toHaveProperty("content.filterOps");
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it("a change that the server does not get leaves the preset in the browser, and there alone", async () => {
+    const orders = await table();
+    const id = await orders.savePresetAs("Open", open);
+    const { client, names, move } = server();
+    const { insert } = client;
+    client.insert = vi.fn(async (row) => {
+      const answer = await insert(row);
+      await orders.renamePreset(id, "Renamed");
+      return answer;
+    });
+    client.update.mockRejectedValueOnce(new Error("no answer"));
+    expect(await move()).toMatchObject({ moved: 0, left: [{ label: "Open" }] });
+    expect([orders.names(), names()]).toEqual([["Renamed"], []]);
   });
 });

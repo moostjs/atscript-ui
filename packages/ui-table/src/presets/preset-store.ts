@@ -117,14 +117,23 @@ export class PresetStoreClient implements PresetsAccess {
     return this.capabilities;
   }
 
-  savePreset(id: string, label: string, snapshot: PresetSnapshot): Promise<void> {
-    return this.change(id, { data: { label, content: toWireSnapshot(snapshot) } });
+  /** Its name stays the one in the store: it may have another one since the list was read. */
+  savePreset(id: string, _label: string, snapshot: PresetSnapshot): Promise<void> {
+    return this.change(id, { data: { content: toWireSnapshot(snapshot) } });
   }
 
-  async savePresetAs(
+  savePresetAs(
     label: string,
     snapshot: PresetSnapshot,
     opts: PresetsSaveAsOptions = {},
+  ): Promise<PresetsSaveResult> {
+    return this.inTurn(() => this.add(label, snapshot, opts));
+  }
+
+  private async add(
+    label: string,
+    snapshot: PresetSnapshot,
+    opts: PresetsSaveAsOptions,
   ): Promise<PresetsSaveResult> {
     const { presetLimit, userId } = this.capabilities;
     const entries = await this.store.list(this.scope);
@@ -133,13 +142,15 @@ export class PresetStoreClient implements PresetsAccess {
       throw new Error(this.t("UI_PRESET_LIMIT_REACHED", { limit: presetLimit }));
     }
     const id = newId();
+    // They are listed in this order, also those of the same millisecond.
+    const last = Math.max(0, ...entries.map((e) => e.createdAt ?? 0));
     await this.put({
       ...this.scope,
       id,
       type: "preset",
       ...(opts.public === true && { public: true }),
       data: { label, content: toWireSnapshot(snapshot) },
-      createdAt: Date.now(),
+      createdAt: Math.max(Date.now(), last + 1),
     });
     return { id };
   }
@@ -152,36 +163,50 @@ export class PresetStoreClient implements PresetsAccess {
     return this.change(id, { public: value });
   }
 
-  async deletePreset(id: string): Promise<void> {
-    await this.store.remove(id, this.scope);
+  deletePreset(id: string): Promise<void> {
+    return this.inTurn(() => this.store.remove(id, this.scope));
   }
 
   /** The entry as it is now counts, not `existing`: another tab may have written it since. */
-  async upsertUserConf(
+  upsertUserConf(
     existing: AsPresetEntryRow | null,
     patch: Partial<UserConfData>,
     user = this.capabilities.userId,
   ): Promise<void> {
     const id = existing?.id ?? userConfId(user, this.scope.app, this.scope.tableKey);
-    const entry = (await this.store.list(this.scope)).find((e) => e.type === "userConf");
-    await this.put({
-      ...this.scope,
-      id,
-      type: "userConf",
-      createdAt: Date.now(),
-      ...entry,
-      data: { ...entry?.data, ...patch },
+    return this.inTurn(async () => {
+      const entry = (await this.store.list(this.scope)).find((e) => e.type === "userConf");
+      await this.put({
+        ...this.scope,
+        id,
+        type: "userConf",
+        createdAt: Date.now(),
+        ...entry,
+        data: { ...entry?.data, ...patch },
+      });
     });
   }
 
-  private async change(
+  private change(
     id: string,
     { data, ...patch }: { data?: Partial<PresetData>; public?: boolean },
   ): Promise<void> {
-    const entry = (await this.store.list(this.scope)).find((e) => e.id === id);
-    // Deleted in the meantime.
-    if (!entry) throw new Error(this.t("UI_PRESET_SAVE_FAILED"));
-    await this.put({ ...entry, ...patch, data: { ...entry.data, ...data } as PresetData });
+    return this.inTurn(async () => {
+      const entry = (await this.store.list(this.scope)).find((e) => e.id === id);
+      // Deleted in the meantime.
+      if (!entry) throw new Error(this.t("UI_PRESET_SAVE_FAILED"));
+      await this.put({ ...entry, ...patch, data: { ...entry.data, ...data } as PresetData });
+    });
+  }
+
+  /** A change reads the entry before it writes it, so the changes of a store go one after another. */
+  private inTurn<T>(write: () => Promise<T>): Promise<T> {
+    const written = (lastWrites.get(this.store) ?? Promise.resolve()).then(write);
+    lastWrites.set(
+      this.store,
+      written.catch(() => {}),
+    );
+    return written;
   }
 
   private async put(entry: PresetEntry): Promise<void> {
@@ -203,6 +228,8 @@ export class PresetStoreClient implements PresetsAccess {
     };
   }
 }
+
+const lastWrites = new WeakMap<PresetStore, Promise<unknown>>();
 
 /** The storage of a browser has no room; Firefox has had a name of its own. */
 const isFullError = (err: unknown): boolean =>
