@@ -108,6 +108,9 @@ export function useAsLocale(): UseAsLocaleReturn {
   }, [provided, texts, served]);
 }
 
+/** The texts of the `<AsLocaleProvider>` around the caller, those of this render, if there is one. */
+export const useProvidedTexts = (): UiTexts | undefined => use(LocaleContext)?.texts;
+
 /**
  * The app's texts for what follows them itself: a unit of the core (`createForm`,
  * `createValueHelp`). A component takes {@link useAsLocale}: it does not render again for a text

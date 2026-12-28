@@ -201,7 +201,7 @@ export function Localized({ language, children }: { language: string; children: 
 
 :::
 
-- This is for forms. Tables have [their own setting](/tables/cells#cell-locale), as an app can use one without the other.
+- Tables follow the same call. A [setting for the cells](/tables/cells#cell-locale) names a time zone, or another language for the tables alone.
 - The same call translates the built-in texts: [Language & Translations](/guide/i18n).
 - **Always name the language when you render on the server.** The server has another one than the browser, and the page would change after it has loaded.
 

@@ -14,6 +14,7 @@ import type { AggregateQuery, FilterExpr } from "@uniqu/core";
 import { parseUrl } from "@uniqu/url";
 import { buildUrl } from "@uniqu/url/builder";
 import { vi } from "vitest";
+import { cellLocaleOf, type CellLocale } from "../locale";
 import { shallowRef, type Ref } from "../reactivity";
 import { createTableCore, type TableCoreOptions } from "../table/table-state";
 import type { ReactiveTableState } from "../table/types";
@@ -112,6 +113,8 @@ export interface SalesTableOptions extends Pick<
   /** The app's ref, in place of `grouping`. */
   model?: Ref<TableGroupingInput | null | undefined>;
   def?: TableDef;
+  /** The app's setting for its cells. */
+  cells?: CellLocale;
 }
 
 /** A started table over `sales`, loaded unless `init` is left to the test. */
@@ -151,7 +154,7 @@ export async function startSales(sales: Sales, opts: SalesTableOptions = {}) {
       query: { timeZone: "Europe/Berlin", weekStart: 1, queryRows: false, ...opts.query },
       preset: opts.preset,
     },
-    { texts: getUiTexts() },
+    { texts: getUiTexts(), cellLocale: opts.cells && cellLocaleOf(opts.cells) },
   );
   const stop = table.start();
   await table.internals.prepare();

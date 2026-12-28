@@ -19,8 +19,8 @@ import { provideCellLocale, useAppPrefs } from "@atscript/vue-table";
 const { prefs, save } = useAppPrefs({ url: "/api/presets" });
 
 provideCellLocale(() => ({
-  language: prefs.value.language,
-  timezone: prefs.value.timezone,
+  locale: prefs.value.language,
+  timeZone: prefs.value.timezone,
 }));
 
 const failed = ref(false);

@@ -593,7 +593,7 @@ Takes `app`, the name of your app, and `children`. For saved views and [settings
 
 ### `<AsCellLocaleProvider>` {#ascelllocaleprovider}
 
-The language and the time zone of the cells in its `children`: `locale` and `timeZone`, by default those of the browser. It does not translate our texts, see [Languages](/guide/i18n). Guide: [The language and time zone of cells](/tables/cells#cell-locale).
+The language and the time zone of the cells in its `children`: `locale`, by default that of [`<AsLocaleProvider>`](/api/react-form#aslocaleprovider), else of the browser, and `timeZone`, by default that of the browser. It does not translate our texts, see [Languages](/guide/i18n). Guide: [The language and time zone of cells](/tables/cells#cell-locale).
 
 ### `setDefaultClientFactory()` {#setdefaultclientfactory}
 

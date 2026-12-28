@@ -509,8 +509,8 @@ const state = localMode
 // `:time-zone`, else the cell locale's), so a custom cell reading it and the table agree.
 const parentLocale = useCellLocale();
 provideCellLocale(() => ({
-  language: parentLocale.locale.value,
-  timezone: state.timeZone.value,
+  locale: parentLocale.locale.value,
+  timeZone: state.timeZone.value,
 }));
 
 /** A column's key in a `displayColumns` / `columns` list. */

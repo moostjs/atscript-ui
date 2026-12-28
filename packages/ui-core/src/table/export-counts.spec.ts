@@ -66,6 +66,19 @@ it("the button and the dialog count groups", async () => {
   expect(dialogOf(1).count.value).toBe("The groups of 1 row");
 });
 
+it("an app with a language for its cells alone has the numbers of texts in it, too", async () => {
+  const { state, load } = await startSales(await openSales(saleRows()), {
+    cells: { language: "de" },
+  });
+  await load();
+  state.totalCount.value = 1082;
+  const { count } = createExportDialog(state, {
+    run: async () => {},
+    options: shallowRef({ format: "xlsx" }) as never,
+  });
+  expect(count.value).toBe("1.082 rows");
+});
+
 it("the dialog has a text for one row", async () => {
   const state = rows(1);
   await state.queryImmediate();

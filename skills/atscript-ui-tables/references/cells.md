@@ -26,14 +26,14 @@
 
 ## Language and time zone
 
-Numbers and dates follow the browser. Say another choice once around the tables. Leave out what the browser should decide.
+Numbers and dates of a table (cells, chips, filters, charts, totals, tiles, exports) follow the locale of the app (`provideAsLocale`, `<AsLocaleProvider>`), else the browser. The time zone is the browser's. Say another choice once around the tables, and leave out the rest. `en` alone writes American dates and weeks from Sunday: name `en-GB` where that is wrong.
 
 ```ts fragment
 // Vue, in the setup of a component above the tables; also a ref or a function
-provideCellLocale({ language: "de-DE", timezone: "Europe/Berlin" });
+provideCellLocale({ timeZone: "Europe/Berlin" }); // and `locale: "de-DE"`, if not that of the app
 ```
 
-React: `<AsCellLocaleProvider locale="de-DE" timeZone="Europe/Berlin">`. Mind the names: `language` / `timezone` in Vue, `locale` / `timeZone` in React. Date filters use the same zone; `timeZone` of the root sets it for one table. "Yes", "No" and the menus follow the language of the app ([i18n.md](../../atscript-ui/references/i18n.md)), not this.
+React: `<AsCellLocaleProvider locale="de-DE" timeZone="Europe/Berlin">`. `language` and `timezone` work in Vue, too. Date filters use the same zone; `timeZone` of the root sets it for one table. "Yes", "No" and the menus follow the language of the app ([i18n.md](../../atscript-ui/references/i18n.md)), not this.
 
 ## The same text without a table
 

@@ -191,7 +191,7 @@ export function Localized({ language, children }: { language: string; children: 
 }
 ```
 
-The cells of a table have a setting of their own, with a time zone: [Language and time zone](/tables/cells#cell-locale). Translated texts: [Language & Translations](./i18n).
+Forms and tables follow it. The time zone of a table: [Language and time zone](/tables/cells#cell-locale). Translated texts: [Language & Translations](./i18n).
 
 ## Next steps
 

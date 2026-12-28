@@ -87,7 +87,7 @@ UnoCSS set-up (own colors, icons): [atscript-ui-styles](../../atscript-ui-styles
 Built-in texts are English, numbers and dates follow the browser. Name the locale once, in the root component:
 
 - Vue: `provideAsLocale(() => language.value)` of `@atscript/vue-form`; React: `<AsLocaleProvider locale={language}>` of `@atscript/react-form` around the app.
-- Cells of tables, with a time zone: Vue `provideCellLocale(() => ({ language, timezone }))` of `@atscript/vue-table`, React `<AsCellLocaleProvider locale timeZone>` of `@atscript/react-table`.
+- It is for forms and tables. A time zone for tables, or another language for them alone: Vue `provideCellLocale(() => ({ timeZone, locale }))` of `@atscript/vue-table`, React `<AsCellLocaleProvider locale timeZone>` of `@atscript/react-table`.
 
 Translations: [i18n.md](i18n.md).
 

@@ -17,12 +17,11 @@ import {
 export { getAsServedTexts, type AsServedTexts } from "@atscript/ui-core/locale";
 
 /**
- * The app's locale and UI texts: the BCP-47 locale for form-side `Intl`
- * formatting (decimal separator, thousands, currency symbol) and the
- * language of the built-in texts (buttons, labels, messages) of every
- * `@atscript/vue-*` component. Parallels `provideCellLocale` in
- * `@atscript/vue-table`, which owns the table's `Intl` locale and time zone —
- * the host wires both from a single source (e.g. `useAppPrefs`).
+ * The app's locale and UI texts: the BCP-47 locale for `Intl` formatting
+ * (decimal separator, thousands, currency symbol, dates) in forms and tables,
+ * and the language of the built-in texts (buttons, labels, messages) of every
+ * `@atscript/vue-*` component. `provideCellLocale` in `@atscript/vue-table`
+ * names another locale for the cells of tables, and their time zone.
  *
  * One per app, never module-global: a server rendering for many users keeps
  * each app's locale. Interned (`Symbol.for`): one key across module copies.
