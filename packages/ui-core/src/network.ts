@@ -253,9 +253,13 @@ function cut(net: Network): void {
 /**
  * Learns from a request whether the server can be reached, and gives its answer as it is. A request
  * without one fails once it is known whether the page is offline. `isOther`: its answer may come from
- * somewhere else than the server, so that only a failure says something.
+ * somewhere else than the server, so that only a failure says something. `signal`: cancelled by it, the
+ * request says nothing.
  */
-export function learn<T>(request: Promise<T>, isOther = false): Promise<T> {
+export function learn<T>(
+  request: Promise<T>,
+  { isOther = false, signal }: { isOther?: boolean; signal?: AbortSignal } = {},
+): Promise<T> {
   if (!isBrowser()) return request;
   const net = own();
   const nth = ++net.sent;
@@ -270,6 +274,7 @@ export function learn<T>(request: Promise<T>, isOther = false): Promise<T> {
       return answer;
     },
     async (error: unknown) => {
+      if (signal?.aborted) throw error;
       if (isWithoutAnswer(error)) await doubt(net, nth);
       else if (typeof statusOf(error) === "number" && !isOfProxy(error)) answered(net, nth);
       throw error;
@@ -368,26 +373,28 @@ export function oldestOf(all: readonly (DataAge | undefined)[]): DataAge | undef
 // ── A request without an answer ───────────────────────────────
 
 /**
- * What `fetch` says in Chrome, Firefox and Safari. Not what Chrome says of a module: that can be gone
- * with a new version of the app.
+ * What `fetch` says in Chrome, Firefox and Safari, also when an answer breaks off. Not what Chrome says
+ * of a module: that can be gone with a new version of the app.
  */
 const FETCH_FAILED =
-  /^(failed to fetch(?! dynamically)|fetch failed|networkerror when|load failed|network ?error$|the (network|internet) connection)/i;
+  /^(failed to fetch(?! dynamically)|fetch failed|networkerror when|load failed|network ?error$|the (network|internet) connection|error in (body|input) stream)/i;
+
+const WITHOUT_ANSWER = new Set(["TransportError", "AbortError", "TimeoutError"]);
 
 /**
- * Whether nothing has answered a request: no server, and no proxy before it. Not one that was
- * cancelled. By its marks, not by its class: an app can have a client of its own.
+ * Whether nothing has answered a request: no server, and no proxy before it. By its marks, not by its
+ * class: an app can have a client of its own. One that was cancelled counts as well, as the `fetch` of
+ * an app may give up after some time: whoever has cancelled it asks its own signal first.
  */
 export function isWithoutAnswer(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
-  const { name, aborted, status, message } = error as {
+  const { name, status, message } = error as {
     name?: unknown;
-    aborted?: unknown;
     status?: unknown;
     message?: unknown;
   };
-  if (aborted === true || name === "AbortError" || typeof status === "number") return false;
-  if (name === "TransportError") return true;
+  if (typeof status === "number") return false;
+  if (typeof name === "string" && WITHOUT_ANSWER.has(name)) return true;
   return error instanceof TypeError && FETCH_FAILED.test(String(message));
 }
 
@@ -413,10 +420,19 @@ export function ofServer<T extends object>(answer: T): T {
   const isStored = deviceTimeOf(answer) !== undefined;
   // A page made of an answer has no mark of its own.
   if (!isStored && !ages.get(answer as object)?.isOld) return answer;
-  const error = new Error("[atscript-ui] The server did not answer.");
-  error.name = "TransportError";
-  throw error;
+  throw noAnswer();
 }
+function noAnswer(cause?: unknown): Error {
+  const error = new Error("[atscript-ui] The server did not answer.", { cause });
+  error.name = "TransportError";
+  return error;
+}
+/**
+ * `error` of a request that nobody here has cancelled. An `AbortError` would tell an app that it was
+ * the user.
+ */
+export const notCancelled = (error: unknown): unknown =>
+  (error as { name?: unknown } | null | undefined)?.name === "AbortError" ? noAnswer(error) : error;
 
 /** In place of data that were never loaded, while the server cannot be reached. */
 export class OfflineError extends Error {

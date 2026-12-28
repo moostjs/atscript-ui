@@ -2,6 +2,7 @@ import { getUiTexts } from "@atscript/ui";
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import { createPresetPicker } from "./preset-picker";
+import { noAnswer } from "../__tests__/dom-helpers";
 import { presetRow, presetState } from "../__tests__/preset-helpers";
 import { kbd } from "../__tests__/table-helpers";
 
@@ -101,6 +102,14 @@ describe("createPresetPicker", () => {
     picker.open.value = false;
     await nextTick();
     expect(picker.errorText.value).toBe("");
+  });
+
+  it("a save without an answer says so in words", async () => {
+    const { picker, lastError } = setup([]);
+    for (const error of [noAnswer(), new DOMException("aborted", "AbortError")]) {
+      lastError.value = error as Error;
+      expect(picker.errorText.value).toContain("The server did not answer.");
+    }
   });
 
   it("only a preset the user may overwrite can be saved", () => {

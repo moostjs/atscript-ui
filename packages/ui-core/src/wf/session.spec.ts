@@ -187,6 +187,72 @@ describe("createWfSession", () => {
     },
   );
 
+  // WHY: the `fetch` of an app gave up after its own time limit, and the form ended without a word.
+  it.each(["AbortError", "TimeoutError"])(
+    "a %s that is not ours is told as a request without an answer; Retry sends it again",
+    async (name) => {
+      const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
+      const { calls, fetchMock } = mockFetch([
+        mockInputRequired(LoginForm, { token: "a" }),
+        mockInputRequired(LoginForm, { token: "b" }),
+      ]);
+      const { result } = startSession({ path: "/api/wf", name: "test" });
+      await flushPromises();
+      fetchMock.mockRejectedValueOnce(new DOMException("The operation was aborted.", name));
+      await result.submit({ username: "ann" });
+      const message = "The server did not answer. Check your connection, then try again.";
+      expect(result.error.value).toEqual({ message });
+      expect([result.loading.value, result.token.value]).toEqual([false, "a"]);
+      await result.retry();
+      expect([result.error.value, result.token.value]).toEqual([null, "b"]);
+      expect(calls.at(-1)!.body).toMatchObject({
+        wfs: "a",
+        input: { formData: { username: "ann" } },
+      });
+    },
+  );
+
+  it.each([
+    ["its body is given up", () => new DOMException("no", "AbortError")],
+    ["its body breaks off", () => new TypeError("network error")],
+  ])(
+    "an answer of which %s is none: the token stays, and so does its next try",
+    async (_, error) => {
+      const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
+      const { fetchMock } = mockFetch([mockInputRequired(LoginForm, { token: "a" })]);
+      const { result } = startSession({ path: "/api/wf", name: "test" });
+      await flushPromises();
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.reject(error()),
+      });
+      await result.submit({});
+      expect(result.error.value).toMatchObject({
+        message: expect.stringContaining("The server did not answer."),
+      });
+      expect([result.loading.value, result.token.value]).toEqual([false, "a"]);
+      // The server may be at work with it: the first 410 is not final.
+      const gone = { ok: false, status: 410, json: async () => ({ code: "WF_EXPIRED" }) };
+      fetchMock.mockResolvedValue(gone);
+      await result.retry();
+      expect(result.expired.value).toBe(false);
+      await result.retry();
+      expect(result.expired.value).toBe(true);
+    },
+  );
+
+  it("our own abort is silent, whatever the `fetch` of the app makes of it", async () => {
+    const fetch = ((_: string, { signal }: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        signal!.addEventListener("abort", () => reject(new TypeError("Failed to fetch")));
+      })) as unknown as typeof globalThis.fetch;
+    const { result, stop } = startSession({ path: "/api/wf", name: "test", fetch });
+    stop();
+    await flushPromises();
+    expect([result.error.value, result.loading.value]).toEqual([null, false]);
+  });
+
   it("retry() re-sends last request", async () => {
     const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
     let callCount = 0;

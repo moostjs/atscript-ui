@@ -736,7 +736,17 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       const usedLink = pendingLink;
       pendingLink = undefined;
 
-      const data = await answer.read();
+      let data: unknown;
+      try {
+        data = await answer.read();
+      } catch (err) {
+        // Its body broke off: as without an answer, for the token and for the link.
+        if (abortController.signal === signal) {
+          setUnanswered(spends, true);
+          pendingLink = usedLink;
+        }
+        throw err;
+      }
       if (sentIn !== runId) return;
       // Served for the locale this request asked for — not when the app sent its own.
       if (!ownLanguage) texts.merge(locale, servedTexts(data));
@@ -809,8 +819,10 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
       processResponse(data as Record<string, unknown>, language);
     } catch (err) {
-      if (sentIn !== runId || (err instanceof DOMException && err.name === "AbortError")) return;
-      if (!signal.aborted) settleAuto();
+      // A newer request took over, or the form has gone. An abort that is not ours is a failure as any
+      // other: the `fetch` of the app may give up after some time.
+      if (sentIn !== runId || signal.aborted) return;
+      settleAuto();
       let message = err instanceof Error ? err.message : t("UI_WF_NETWORK_ERROR");
       // The words of the browser are for developers: "Failed to fetch".
       if (isWithoutAnswer(err)) message = t("UI_OFFLINE_NOT_SENT");

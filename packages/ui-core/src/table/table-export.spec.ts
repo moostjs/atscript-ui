@@ -245,6 +245,21 @@ describe("createTableExport", () => {
     },
   );
 
+  it("a request that gave up by itself is no cancel of the user", async () => {
+    const gaveUp = new DOMException("The operation was aborted.", "AbortError");
+    const { state } = startTableState({
+      columns: [mockColumn("id")],
+      client: stubClient({ pages: () => Promise.reject(gaveUp) }),
+    });
+    const { signal } = new AbortController();
+    for (const format of ["csv", "xlsx"] as const) {
+      await expect(createTableExport(state).exportRows({ signal, format })).rejects.toMatchObject({
+        name: "TransportError",
+        cause: gaveUp,
+      });
+    }
+  });
+
   it("writes RFC 4180 CSV with a normalised filename", async () => {
     const { state } = setup({ total: 2 });
     state.columnNames.value = ["id", "name"];

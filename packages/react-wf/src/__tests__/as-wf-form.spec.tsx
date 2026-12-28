@@ -322,6 +322,22 @@ describe("the props of <AsWfForm>", () => {
     expect(input("username").value).toBe("ann");
   });
 
+  it("a `fetch` of the app that gives up after a time is told, and the form can be sent again", async () => {
+    const { fetch } = server(step(LoginForm), finish());
+    const [onError, onLoading, onFinished] = [vi.fn(), vi.fn(), vi.fn()];
+    const { container, input, submit } = await open([], { fetch, onError, onLoading, onFinished });
+    await type(input("username"), "ann");
+    vi.mocked(fetch).mockRejectedValueOnce(new DOMException("aborted", "AbortError"));
+    await submit();
+    const message = AS_UI_MESSAGES.UI_OFFLINE_NOT_SENT;
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe(message);
+    expect(onError.mock.calls).toEqual([[{ message }]]);
+    expect(onLoading).toHaveBeenLastCalledWith(false);
+    expect(input("username").value).toBe("ann");
+    await submit();
+    expect(onFinished).toHaveBeenCalledTimes(1);
+  });
+
   it("neither a token nor a typed password is in the page", async () => {
     const { container, input } = await open([step(LoginForm, { token: "run-token" })], {
       initialToken: "link-token",

@@ -106,7 +106,7 @@ It works anywhere in the app, also outside of a table. When the server renders t
 
 - The browser says that there is no network, or a request of a table gets **no answer at all** and the server does not answer a question either. The question is the `/meta` of a table, as a rule a "304 Not Modified" without content.
 - **One request that fails alone** does not make the page offline. An ad blocker, a missing CORS header or a second API that is down stops one chart, and that chart shows its error with "Try again". The others go on.
-- An answer that is an error, such as 500 or 429, is an answer. A cancelled request says nothing. A 502, 503 or 504 comes from a proxy: by itself it is an error like any other, and it does not end the time offline.
+- An answer that is an error, such as 500 or 429, is an answer. A request that the table itself cancels says nothing. One that your own `fetch` gives up after some time counts as one without an answer; take `AbortSignal.timeout()` for it, so that a [store on the device](#store) answers in its place. A 502, 503 or 504 comes from a proxy: by itself it is an error like any other, and it does not end the time offline.
 - It is online again when the server answers something that was asked since, or when the browser says that the network is back.
 - Wi-Fi without a way to the server is not seen by the browser. The table then repeats its question after 2, 5, 10, 20 and 40 seconds, then each minute. In a tab that is hidden it does not ask.
 - **A connection that comes and goes** does not load the page again and again: after each loss that follows within two minutes, the page waits longer before it takes the server for back, up to a minute.
