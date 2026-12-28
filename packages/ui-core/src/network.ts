@@ -430,10 +430,11 @@ export function oldestOf(all: readonly (DataAge | undefined)[]): DataAge | undef
 
 /**
  * What `fetch` says in Chrome, Firefox and Safari, also when an answer breaks off. Not what Chrome says
- * of a module: that can be gone with a new version of the app.
+ * of a module: that can be gone with a new version of the app. The last two are Safari's when a service
+ * worker had no answer to give; Chrome says the same as without one.
  */
 const FETCH_FAILED =
-  /^(failed to fetch(?! dynamically)|fetch failed|networkerror when|load failed|network ?error$|the (network|internet) connection|error in (body|input) stream)/i;
+  /^(failed to fetch(?! dynamically)|fetch failed|networkerror when|load failed|network ?error$|the (network|internet) connection|error in (body|input) stream|fetchevent\.respondwith received an error|response served by service worker is an error)/i;
 
 const WITHOUT_ANSWER = new Set(["TransportError", "AbortError", "TimeoutError"]);
 

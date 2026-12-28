@@ -59,6 +59,16 @@ describe("what a request says", () => {
     ["fetch in Chrome", new TypeError("Failed to fetch"), true],
     ["fetch in Safari", new TypeError("Load failed"), true],
     [
+      "a service worker in Safari whose own fetch failed",
+      new TypeError("FetchEvent.respondWith received an error: TypeError: Load failed"),
+      true,
+    ],
+    [
+      "one that answers with `Response.error()`",
+      new TypeError("Response served by service worker is an error"),
+      true,
+    ],
+    [
       "a module in Chrome",
       new TypeError("Failed to fetch dynamically imported module: http://x/a.js"),
       false,
