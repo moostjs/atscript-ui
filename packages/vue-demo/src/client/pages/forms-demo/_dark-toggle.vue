@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useMounted, usePreferredDark } from "@vueuse/core";
+import { allowedStorage } from "../../api/stored";
 
 // Standalone demo pages don't require auth, so the appearance pref can't go
 // through the auth-gated `_presets` endpoint that AppShell uses. Local-only
@@ -9,8 +10,7 @@ const STORAGE_KEY = "atscript-ui:demo:appearance";
 type Appearance = "system" | "light" | "dark";
 
 function readStored(): Appearance {
-  if (typeof localStorage === "undefined") return "system";
-  const v = localStorage.getItem(STORAGE_KEY);
+  const v = allowedStorage()?.getItem(STORAGE_KEY);
   return v === "light" || v === "dark" ? v : "system";
 }
 
@@ -38,7 +38,7 @@ watch(
 function toggle() {
   const next: Appearance = dark.value ? "light" : "dark";
   appearance.value = next;
-  if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, next);
+  allowedStorage()?.setItem(STORAGE_KEY, next);
 }
 </script>
 
