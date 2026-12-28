@@ -23,6 +23,7 @@ import AsChartLine from "./defaults/as-chart-line.vue";
 import AsChartPie from "./defaults/as-chart-pie.vue";
 import AsChartTitle from "./internal/as-chart-title.vue";
 import AsFailedText from "./internal/as-failed-text.vue";
+import AsBusyNote from "./internal/as-busy-note.vue";
 import AsOfflineNote from "./internal/as-offline-note.vue";
 import AsSearchNote from "./internal/as-search-note.vue";
 
@@ -120,7 +121,7 @@ const options = computed<TableChartOptions>(() => ({
 }));
 const chart = useTableChart(options);
 const { type, points, pointCount, title, moreText, trend, refs, ref: currentRef, refLabel } = chart;
-const { loading, outdated, error, isEmpty, hasNothing, searchNote, offlineNote } = chart;
+const { loading, outdated, error, isEmpty, hasNothing, searchNote, offlineNote, busyNote } = chart;
 const { byChoices, totalChoices, setBy, setTotal } = chart;
 const { shown, show } = useAsChartShown(points);
 const { t } = useAsTexts();
@@ -215,6 +216,7 @@ const drawing = computed<AsChartDrawingProps>(() => ({
       </slot>
     </figcaption>
     <AsOfflineNote v-if="offlineNote" :note="offlineNote" />
+    <AsBusyNote v-else-if="busyNote" :note="busyNote" />
     <div
       class="as-chart-body"
       :class="{ 'as-chart-busy': outdated }"

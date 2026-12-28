@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { enableAutoUnmount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp, defineComponent, h, onUpdated, type VNode } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { noAnswer, setBrowserOnline } from "../../../ui-core/src/__tests__/dom-helpers";
@@ -266,4 +266,43 @@ it("while the network is there, a page renders and asks as often as without a wa
     pages + 1,
     meta,
   ]);
+});
+
+// WHY: tiles and charts only turned pale while they waited, and nothing said why.
+describe("a server that is busy", () => {
+  const BUSY = "The server is busy, waiting…";
+  const refuse = () =>
+    sales.gate.fail(
+      Object.assign(new Error("Busy"), { status: 429, errors: [{ params: { retryAfter: 3 } }] }),
+    );
+
+  it("tiles and a chart: the tiles say it for both after two seconds, for a screen reader too", async () => {
+    const { wrapper, filter } = await open(() => ALL().slice(2));
+    const notes = () => wrapper.findAll(".as-busy-note");
+    refuse();
+    await filter("web");
+    expect(notes()).toHaveLength(0);
+    await vi.waitFor(() => expect(notes()).toHaveLength(1), 2500);
+    const note = wrapper.get(".as-kpis > .as-busy-note");
+    expect(note.findAll("[aria-hidden=true]").map((one) => one.text())).toEqual(["", BUSY]);
+    await settle();
+    expect(note.get("[role=status]").text()).toBe(BUSY);
+    expect(wrapper.find("[role=alert]").exists()).toBe(false);
+    sales.gate.fail(null);
+    await vi.waitFor(() => expect(notes()).toHaveLength(0), 2500);
+  });
+
+  it("with groups on the page: they alone say it", async () => {
+    const { wrapper, filter } = await open(ALL);
+    refuse();
+    await filter("web");
+    const note = () => wrapper.find(".as-grouping-bar-note");
+    await vi.waitFor(() => expect(note().exists()).toBe(true), 2500);
+    expect(note().text()).toBe(BUSY);
+    expect(wrapper.findAll(".as-busy-note")).toHaveLength(0);
+    const said = wrapper.findAll("[role=status]").filter((one) => one.text() === BUSY);
+    expect(said).toHaveLength(1);
+    sales.gate.fail(null);
+    await vi.waitFor(() => expect(note().exists()).toBe(false), 2500);
+  });
 });

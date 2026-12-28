@@ -17,7 +17,7 @@ import { filterOn } from "./choices";
 import { createLoader, createLoads, orUnknown, type Asked, type Loader } from "./loader";
 import { requestShareOf, type RequestShare } from "./request-share";
 import { pageSizeOf, type Round } from "./rounds";
-import { createSearchNote, type SearchNotePart } from "./search-note";
+import { createSearchNote, type BusyNotePart, type SearchNotePart } from "./search-note";
 import { createGroupingTexts, type TotalCell, type TotalInfo, type TotalLine } from "./texts";
 
 /** What a place on the page shows of a table with totals: without `by` the totals of all its rows. */
@@ -69,7 +69,7 @@ export interface TotalNumber extends TotalInfo {
 }
 
 /** The totals of one place: one query, sent while started. */
-export interface TableTotals extends Unit, SearchNotePart {
+export interface TableTotals extends Unit, SearchNotePart, BusyNotePart {
   /** Without `by`: the totals with their numbers, for `AsNumbers`. */
   numbers: ComputedRef<TotalNumber[]>;
   totals: ComputedRef<TotalInfo[]>;
@@ -88,7 +88,7 @@ export interface TableTotals extends Unit, SearchNotePart {
 
 /** {@link TableTotals} without the rounds that tell it when to load. */
 export interface TotalsPart extends Pick<Loader<TotalsPage>, "run" | "drop" | "isComing" | "age"> {
-  view: Omit<TableTotals, "refresh" | "start" | keyof SearchNotePart>;
+  view: Omit<TableTotals, "refresh" | "start" | keyof (SearchNotePart & BusyNotePart)>;
   /** Names what is asked; empty: nothing. */
   key: () => string;
   /**
@@ -131,14 +131,16 @@ export function createTableTotals(
     place: "own",
     isShown: () => key() !== "",
     age: () => age.value,
+    isAwaited: () => view.loading.value,
   });
-  const { searchNote, clearSearch, offlineNote, ...search } = note;
+  const { searchNote, clearSearch, offlineNote, busyNote, ...search } = note;
   return {
     ...view,
     error: orUnknown(state, () => view.error.value),
     searchNote,
     clearSearch,
     offlineNote,
+    busyNote,
     refresh: loads.refresh,
     start: () => startUnits([search, loads]),
   };

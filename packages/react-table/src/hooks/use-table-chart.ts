@@ -99,6 +99,11 @@ export interface UseTableChartReturn {
    * first part of a page has it, the others have an empty text.
    */
   offlineNote: string;
+  /**
+   * "The server is busy, waiting…" once these numbers have waited two seconds for a server that is
+   * asked too often. Of the parts of a page that wait only one has it, the others have an empty text.
+   */
+  busyNote: string;
   /** Takes the search text away, and leaves the filters. */
   clearSearch: () => void;
   refresh: () => void;

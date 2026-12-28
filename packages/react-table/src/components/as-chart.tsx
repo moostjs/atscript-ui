@@ -24,6 +24,7 @@ import { ChartTitle } from "./internal/chart-title";
 import { FailedText } from "./internal/load-error";
 import { Custom } from "./internal/custom";
 import { useKeptFocus } from "./internal/kept-focus";
+import { BusyNote } from "./internal/busy-note";
 import { OfflineNote } from "./internal/offline-note";
 import { SearchNote } from "./internal/search-note";
 import type { AsChartDrawingProps } from "./types";
@@ -127,6 +128,7 @@ export function AsChart(props: AsChartProps) {
         )}
       </figcaption>
       {chart.offlineNote && <OfflineNote note={chart.offlineNote} />}
+      {!chart.offlineNote && chart.busyNote && <BusyNote note={chart.busyNote} />}
       <Body
         chart={chart}
         drawnType={drawnType}

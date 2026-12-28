@@ -255,7 +255,8 @@ Some servers allow only so many requests in a second and answer the others with 
 
 - The time comes from [`params.retryAfter`](https://db.atscript.dev/http/errors) in an entry of the error, in seconds. With it, a 502, 503 or 504 is asked again too. A `queryFn` or a client of your own can throw such an error: `{ status: 429, errors: [{ path: "", message: "Busy", params: { retryAfter: 5 } }] }`.
 - The names that codes have in their dictionary wait too. If the server still refuses, the export goes on [without them](#missing-texts).
-- The groups and totals of a [table](./totals) wait in the same way, and the line below the bar with "Open all" says so. Nothing that writes is ever sent twice.
+- [Groups](./totals), [key figures](./kpis) and [charts](./charts) wait in the same way. After two seconds the page says so once: in the line below the bar with "Open all" when groups wait, else above the tiles or the first chart that waits. For your own markup it is `busyNote` of [`useTableKpis()`](/api/vue-table-state#usetablekpis), `useTableChart()` and `useTableTotals()`, and `note` of `useTableGroups()`.
+- Nothing that writes is ever sent twice.
 - To meet the limit less often, set `concurrency` to 1, or `maxGroups` to fewer groups.
 
 ## The columns {#columns}

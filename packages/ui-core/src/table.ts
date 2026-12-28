@@ -167,7 +167,11 @@ export {
   type OfflineRetry,
 } from "./network";
 export { createRowsPart, OFFLINE_RETRY_TEXTS, type OfflineNotePart } from "./table/page-parts";
-export { type SearchNote, type SearchNotePart } from "./table/grouping/search-note";
+export {
+  type BusyNotePart,
+  type SearchNote,
+  type SearchNotePart,
+} from "./table/grouping/search-note";
 export { type TotalCell, type TotalInfo, type TotalLine } from "./table/grouping/texts";
 export {
   createTableChart,

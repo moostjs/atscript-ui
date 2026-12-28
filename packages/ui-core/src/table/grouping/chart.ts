@@ -71,7 +71,7 @@ import {
   type TableRef,
 } from "./refs";
 import { clockKeyOf, pageSizeOf, roundOf, type Round } from "./rounds";
-import { createSearchNote, type SearchNotePart } from "./search-note";
+import { createSearchNote, type BusyNotePart, type SearchNotePart } from "./search-note";
 import { createGroupingTexts, totalOf } from "./texts";
 
 export type { ChartRef } from "./refs";
@@ -181,7 +181,7 @@ export interface ChartWhole {
 }
 
 /** All of a chart but its elements. */
-export interface TableChart extends Unit, SearchNotePart, ChartChoicesPart {
+export interface TableChart extends Unit, SearchNotePart, BusyNotePart, ChartChoicesPart {
   /** What is drawn, which can be another one than asked for. It changes together with the points. */
   type: ComputedRef<ChartType>;
   points: ComputedRef<ChartPoint[]>;
@@ -818,10 +818,11 @@ export function createTableChart(
   const hasNothing = computed(
     () => !!state.tableDef.value && !!state.grouping.value && !asked.value,
   );
-  const { searchNote, clearSearch, offlineNote, ...search } = createSearchNote(state, {
+  const { searchNote, clearSearch, offlineNote, busyNote, ...search } = createSearchNote(state, {
     place: "body",
     isShown: () => !hasNothing.value,
     age: () => loader.age.value,
+    isAwaited: () => loading.value,
   });
 
   return {
@@ -887,6 +888,7 @@ export function createTableChart(
     searchNote,
     clearSearch,
     offlineNote,
+    busyNote,
     byChoices: choices.byChoices,
     totalChoices: choices.totalChoices,
     setBy: choices.setBy,

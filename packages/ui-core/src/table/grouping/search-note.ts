@@ -6,6 +6,7 @@ import {
   type OfflineNotePart,
   type PagePart,
 } from "../page-parts";
+import { serverWaitOf } from "../server-wait";
 import type { ReactiveTableState } from "../types";
 
 /**
@@ -22,19 +23,37 @@ export interface SearchNotePart extends OfflineNotePart {
   clearSearch: () => void;
 }
 
+export interface BusyNotePart {
+  /**
+   * "The server is busy, waiting…": once the numbers of this part have waited two seconds because
+   * the server is asked too often. Of the parts that wait only one has it, the others have an empty
+   * text; groups go first, with it in their `note`.
+   */
+  busyNote: ComputedRef<string>;
+}
+
 /** Of all parts of a table that are started one says it. */
 export function createSearchNote(
   state: ReactiveTableState,
   part: Omit<PagePart, "hasTotals">,
-): SearchNotePart & Unit {
+): SearchNotePart & BusyNotePart & Unit {
   const mine: PagePart = { ...part, hasTotals: true };
   const page = createPagePart(state, mine);
   const all = partsOf(state);
+  const { isBusy } = serverWaitOf(state);
   return {
     ...page,
     searchNote: computed(() => {
       if (!state.grouped.hasNoTotals.value) return undefined;
       return speakerOf(all.value.filter(({ hasTotals }) => hasTotals)) === mine ? "says" : "quiet";
+    }),
+    busyNote: computed(() => {
+      if (!isBusy.value) return "";
+      // An export waits as well, but says so itself. The first answer ends it for all, so the words
+      // do not move from one part to the next.
+      const waiting = all.value.filter((one) => one.isShown() && one.isAwaited?.());
+      const speaker = waiting.find((one) => one.hasPlace) ?? speakerOf(waiting);
+      return speaker === mine ? state.textOptions.value.t!("UI_SERVER_BUSY") : "";
     }),
     clearSearch() {
       state.searchTerm.value = "";

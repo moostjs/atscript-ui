@@ -33,7 +33,6 @@ import {
   type Unit,
 } from "../../reactivity";
 import { startUnits } from "../../units";
-import { serverWaitOf } from "../server-wait";
 import type { ReactiveTableState } from "../types";
 import { createGroupLinks, type LinkOfGroup } from "./group-links";
 import { groupingListsOf } from "./lists";
@@ -332,7 +331,6 @@ export function createTableGroups(
 ): TableGroups<TableGroupsOrSingleRow> {
   const { grouped } = state;
   const share = requestShareOf(state);
-  const { isBusy } = serverWaitOf(state);
   const texts = createGroupingTexts(state);
   const lists = groupingListsOf(state);
   const line = createTotalsPart(
@@ -816,19 +814,34 @@ export function createTableGroups(
     void version.value;
     return stoppedAt > 0 ? texts.t("UI_GROUP_OPEN_ALL_STOPPED", { count: stoppedAt }) : "";
   });
-  /** An export waits as well, but says so itself. */
-  const busy = computed(() => {
-    if (!isBusy.value) return "";
-    const isAwaited =
+  const hasNothing = computed(
+    () =>
+      !!state.tableDef.value &&
+      !!state.grouping.value &&
+      state.dimensions.value.length === 0 &&
+      grouped.offered.value.all.length === 0,
+  );
+  const { searchNote, clearSearch, offlineNote, busyNote, ...search } = createSearchNote(state, {
+    place: "body",
+    isShown: () => !hasNothing.value,
+    isAwaited: () =>
       all.loading.value ||
       loading.value ||
-      rows.value.some((row) => (row.kind === "group" || row.kind === "more") && row.loading);
-    return isAwaited ? texts.t("UI_SERVER_BUSY") : "";
+      rows.value.some((row) => (row.kind === "group" || row.kind === "more") && row.loading),
+    hasPlace: true,
+    age() {
+      void version.value;
+      return oldestOf([
+        line.age.value,
+        ...visibleLevels().map((level) => level.age),
+        singles.age(),
+      ]);
+    },
   });
-  const note = computed(() => [stopped.value, busy.value].filter(Boolean).join(" "));
+  const note = computed(() => [stopped.value, busyNote.value].filter(Boolean).join(" "));
   const message = computed(() => {
     void version.value;
-    if (busy.value) return busy.value;
+    if (busyNote.value) return busyNote.value;
     if (stopped.value) return stopped.value;
     if (openedLast !== undefined && singles.isOpen(openedLast)) return singles.message(openedLast);
     const level = openedLast === undefined ? undefined : levels.get(openedLast);
@@ -855,26 +868,6 @@ export function createTableGroups(
     if (!total) return sort?.total ? undefined : (sort?.direction ?? "asc");
     return sort?.total && totalKey(sort.total) === totalKey(total) ? sort.direction : undefined;
   }
-
-  const hasNothing = computed(
-    () =>
-      !!state.tableDef.value &&
-      !!state.grouping.value &&
-      state.dimensions.value.length === 0 &&
-      grouped.offered.value.all.length === 0,
-  );
-  const { searchNote, clearSearch, offlineNote, ...search } = createSearchNote(state, {
-    place: "body",
-    isShown: () => !hasNothing.value,
-    age() {
-      void version.value;
-      return oldestOf([
-        line.age.value,
-        ...visibleLevels().map((level) => level.age),
-        singles.age(),
-      ]);
-    },
-  });
 
   function rowsOf(path: readonly GroupStep[]): SelectionQuery {
     // Another filter may leave all rows as they are.

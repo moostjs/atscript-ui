@@ -62,6 +62,11 @@ export interface UseTableTotalsReturn {
    * first part of a page has it, the others have an empty text.
    */
   offlineNote: string;
+  /**
+   * "The server is busy, waiting…" once these numbers have waited two seconds for a server that is
+   * asked too often. Of the parts of a page that wait only one has it, the others have an empty text.
+   */
+  busyNote: string;
   /** Takes the search text away, and leaves the filters. */
   clearSearch: () => void;
   refresh: () => void;
@@ -153,7 +158,10 @@ export interface UseTableGroupsReturn<R extends TableGroupsOrSingleRow = TableGr
   clearSearch: () => void;
   /** For a screen reader, in an element with `role="status"`: how many groups or rows the one opened last has, or the `note`. */
   message: string;
-  /** `openAll` has stopped at its limit, and how to go on; empty after the next change. */
+  /**
+   * `openAll` has stopped at its limit, and how to go on, until the next change; or that the server
+   * is busy, while groups wait for it for more than two seconds. Else empty.
+   */
   note: string;
 
   /** Opens or closes a group. */

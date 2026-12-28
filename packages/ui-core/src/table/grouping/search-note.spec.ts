@@ -1,11 +1,21 @@
 import type { TableDef } from "@atscript/ui";
-import { beforeAll, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
-import { openSales, saleRows, settle, startSales, type Sales } from "../../__tests__/sales-helpers";
+import {
+  openSales,
+  saleRows,
+  settle,
+  startSales,
+  stopTime,
+  type Sales,
+} from "../../__tests__/sales-helpers";
+import type { Unit } from "../../reactivity";
+import { serverWaitOf } from "../server-wait";
 import type { ReactiveTableState } from "../types";
 import { createTableChart } from "./chart";
-import { createTableGroups } from "./groups";
+import { createTableGroups, type TableGroups } from "./groups";
 import { createTableKpis } from "./kpis";
+import type { BusyNotePart } from "./search-note";
 import { createTableTotals } from "./totals";
 
 let sales: Sales;
@@ -143,4 +153,94 @@ it("a server that says nothing of it is asked, with the text", async () => {
   expect(chart.searchNote.value).toBeUndefined();
   expect(sent.length).toBeGreaterThan(0);
   expect(sent.every(({ query }) => query.controls.$search === "tea")).toBe(true);
+});
+
+// WHY: tiles and charts only turned pale for up to 30 seconds, and nothing said why.
+describe("a server that is busy", () => {
+  const BUSY = "The server is busy, waiting…";
+  afterEach(() => void vi.useRealTimers());
+
+  /** All parts have their numbers; then a filter asks for others, and the server refuses for 6 s. */
+  async function refused(create: (state: ReactiveTableState) => (Unit & BusyNotePart)[]) {
+    const { state, load } = await startSales(sales, { def, grouping });
+    const parts = create(state);
+    const stops = parts.map((part) => part.start());
+    await load();
+    const notes = () => parts.map((part) => part.busyNote.value);
+    const none = parts.map(() => "");
+    expect(notes()).toEqual(none);
+    stopTime();
+    const { aggregate } = state.grouped;
+    state.grouped.aggregate = () =>
+      Promise.reject(
+        Object.assign(new Error("Busy"), { status: 429, errors: [{ params: { retryAfter: 6 } }] }),
+      );
+    state.filters.value = { country: [{ type: "eq", value: ["DE"] }] };
+    state.grouped.settle();
+    await vi.advanceTimersByTimeAsync(1900);
+    expect(notes()).toEqual(none);
+    await vi.advanceTimersByTimeAsync(500);
+    const go = async () => {
+      state.grouped.aggregate = aggregate;
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(notes()).toEqual(none);
+    };
+    return { state, stops, notes, go };
+  }
+
+  it("after two seconds one part says it, key figures first, until the numbers are there", async () => {
+    const { stops, notes, go } = await refused((state) => [
+      chartOf(state),
+      chartOf(state),
+      createTableTotals(state),
+      kpisOf(state),
+    ]);
+    expect(notes()).toEqual(["", "", "", BUSY]);
+    stops[3]!();
+    expect(notes()).toEqual([BUSY, "", "", ""]);
+    stops[0]!();
+    expect(notes()).toEqual(["", BUSY, "", ""]);
+    stops[1]!();
+    expect(notes()).toEqual(["", "", BUSY, ""]);
+    await go();
+  });
+
+  it("groups that wait say it for all, in their note, and nobody else does", async () => {
+    let groups!: TableGroups;
+    const { notes, go, stops } = await refused((state) => {
+      groups = createTableGroups(state);
+      const busyNote = groups.note;
+      return [kpisOf(state), { ...groups, busyNote }, chartOf(state)];
+    });
+    expect([notes(), groups.message.value]).toEqual([["", BUSY, ""], BUSY]);
+    stops[1]!();
+    expect(notes()).toEqual([BUSY, "", ""]);
+    await go();
+  });
+
+  it("numbers that are there do not say it for others", async () => {
+    const { notes, go } = await refused((state) => [
+      // Without the filter of its own field it has nothing to wait for.
+      createTableChart(state, () => ({ by: "country", total: "revenue", ownFilter: false })),
+      createTableChart(state, () => ({ by: "channel", total: "revenue" })),
+    ]);
+    expect(notes()).toEqual(["", BUSY]);
+    await go();
+  });
+
+  it("an export alone that waits is no matter of theirs", async () => {
+    const { state, load } = await startSales(sales, { def, grouping });
+    const chart = chartOf(state);
+    chart.start();
+    await load();
+    stopTime();
+    const wait = serverWaitOf(state);
+    const { signal } = new AbortController();
+    const refuse = () => Promise.reject(Object.assign(new Error("Busy"), { status: 429 }));
+    const failed = wait.read(refuse, signal).catch(() => "failed");
+    await vi.advanceTimersByTimeAsync(2500);
+    expect([wait.isBusy.value, chart.busyNote.value]).toEqual([true, ""]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await failed).toBe("failed");
+  });
 });

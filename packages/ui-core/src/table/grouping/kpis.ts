@@ -60,7 +60,7 @@ import {
   type TableRef,
 } from "./refs";
 import { roundOf, type Round } from "./rounds";
-import { createSearchNote, type SearchNotePart } from "./search-note";
+import { createSearchNote, type BusyNotePart, type SearchNotePart } from "./search-note";
 import { createGroupingTexts, totalOf } from "./texts";
 
 /** What a tile knows about its number. Amounts are in the main unit of their currency: euros, not cents. */
@@ -234,7 +234,7 @@ export interface KpiSwitch {
 }
 
 /** All of the tiles but their elements. */
-export interface TableKpis extends Unit, SearchNotePart {
+export interface TableKpis extends Unit, SearchNotePart, BusyNotePart {
   /** Without those whose field this user may not see, once the table knows its fields. */
   tiles: ComputedRef<Kpi[]>;
   /** `undefined` before the first numbers, and without a date to compare by. */
@@ -960,8 +960,9 @@ export function createTableKpis(
     place: "head",
     isShown: () => !hasNothing.value,
     age: () => oldestOf(parts.map((part) => part.age.value)),
+    isAwaited: () => isAnyLoading.value,
   });
-  const { searchNote, clearSearch, offlineNote, ...search } = note;
+  const { searchNote, clearSearch, offlineNote, busyNote, ...search } = note;
 
   const loading = nowPart.loading;
   return {
@@ -982,6 +983,7 @@ export function createTableKpis(
     searchNote,
     clearSearch,
     offlineNote,
+    busyNote,
     refresh: loads.refresh,
     start: () => startUnits([leading(asked), search, loads]),
   };

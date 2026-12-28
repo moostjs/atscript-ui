@@ -21,6 +21,10 @@ export interface PagePart {
   age: () => DataAge | undefined;
   /** It shows totals. */
   hasTotals?: boolean;
+  /** What it shows is on its way. */
+  isAwaited?: () => boolean;
+  /** It has a place of its own for what is said of the page. */
+  hasPlace?: boolean;
 }
 
 const parts = new WeakMap<ReactiveTableState, ShallowRef<readonly PagePart[]>>();

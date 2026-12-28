@@ -8,6 +8,7 @@ import { useKeptFocus } from "../composables/use-kept-focus";
 import { useTableKpis } from "../composables/use-table-kpis";
 import AsKpi from "./internal/as-kpi.vue";
 import AsFailedText from "./internal/as-failed-text.vue";
+import AsBusyNote from "./internal/as-busy-note.vue";
 import AsOfflineNote from "./internal/as-offline-note.vue";
 import AsSearchNote from "./internal/as-search-note.vue";
 
@@ -53,7 +54,7 @@ const kpis = useTableKpis(() => ({
   total: chosen.value,
 }));
 const { tiles, period, switches, hasLines, hasHead, loading, outdated, error, hasNothing } = kpis;
-const { searchNote, offlineNote } = kpis;
+const { searchNote, offlineNote, busyNote } = kpis;
 const { t } = useAsTexts();
 useKeptFocus(useTemplateRef<HTMLElement>("root"));
 
@@ -119,6 +120,7 @@ const attrsOf = (kpi: Kpi) =>
       </template>
     </div>
     <AsOfflineNote v-if="offlineNote" :note="offlineNote" />
+    <AsBusyNote v-else-if="busyNote" :note="busyNote" />
     <div class="as-kpis-body">
       <div class="as-kpis-tiles" :class="{ 'as-kpis-busy': outdated }">
         <component

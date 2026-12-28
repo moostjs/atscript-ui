@@ -203,43 +203,77 @@ test.describe("on a small phone with large text", () => {
   });
 });
 
+const BUSY = "The server is busy, waiting…";
+/** Refuses the next request, and says to come back after four seconds. */
+async function refuseOne(page: Page, path: RegExp) {
+  let left = 1;
+  await page.route(
+    (url) => path.test(url.pathname),
+    (route) => {
+      if (left-- <= 0) return route.fallback();
+      const errors = [{ path: "", message: "Busy", params: { retryAfter: 4 } }];
+      return route.fulfill({ status: 429, json: { statusCode: 429, message: "Busy", errors } });
+    },
+  );
+}
+
 // WHY: a group had its spinner and the button "…" for up to 20 seconds, and nothing said why.
 test("78.6 a server that is asked too often: the export and Open all say so after two seconds, and go on", async ({
   page,
 }) => {
   await start(page);
-  const words = "The server is busy, waiting…";
-  /** Refuses the next request, and says to come back after four seconds. */
-  const refuseOne = async (path: RegExp) => {
-    let left = 1;
-    await page.route(
-      (url) => path.test(url.pathname),
-      (route) => {
-        if (left-- <= 0) return route.fallback();
-        const errors = [{ path: "", message: "Busy", params: { retryAfter: 4 } }];
-        return route.fulfill({ status: 429, json: { statusCode: 429, message: "Busy", errors } });
-      },
-    );
-  };
-  await refuseOne(/\/tables\/sales\/(query|aggregate)/u);
+  await refuseOne(page, /\/tables\/sales\/(query|aggregate)/u);
   await page.getByRole("button", { name: "Open all" }).click();
   const note = page.locator(".as-grouping-bar-note");
   await page.waitForTimeout(1000);
   await expect(note).toHaveCount(0);
-  await expect(note).toHaveText(words);
-  const said = page.getByTestId("sales-groups").getByRole("status").filter({ hasText: words });
+  await expect(note).toHaveText(BUSY);
+  const said = page.getByTestId("sales-groups").getByRole("status").filter({ hasText: BUSY });
   await expect(said).toHaveCount(1);
   await expect(note).toHaveCount(0);
   await expect(said).toHaveCount(0);
   await settled(page);
 
   await page.unrouteAll();
-  await refuseOne(/\/tables\/sales\/pages/u);
+  await refuseOne(page, /\/tables\/sales\/pages/u);
   const csv = page.getByTestId("sales-csv");
   const saved = page.waitForEvent("download");
   await csv.locator(".as-export-button-btn").click();
-  await expect(csv.locator(".as-export-button-btn")).toHaveText(words);
-  await expect(csv.getByRole("status")).toHaveText(words);
+  await expect(csv.locator(".as-export-button-btn")).toHaveText(BUSY);
+  await expect(csv.getByRole("status")).toHaveText(BUSY);
   await saved;
   await expect(csv.getByRole("status")).toHaveText("Export finished");
+});
+
+// WHY: tiles and charts only turned pale while they waited, and nothing said why.
+test("78.7 a busy server: the first chart that waits says so once; with groups they alone do", async ({
+  page,
+}) => {
+  const said = page.getByRole("status").filter({ hasText: BUSY });
+  const strip = page.locator(".as-busy-note");
+  const charts = page.getByTestId("chart-order-page").locator(".as-chart");
+  await page.goto("/chart-order");
+  await expect(points(charts.nth(2)).first()).toBeAttached();
+  await expect(page.locator(".as-chart-busy")).toHaveCount(0);
+  await refuseOne(page, /\/tables\/reviews\/(query|aggregate)/u);
+  // This chart keeps its months, so it has nothing to wait for.
+  await point(charts.nth(0), "November 2026").click();
+  await expect(page.locator(".as-chart-busy")).toHaveCount(2);
+  await page.waitForTimeout(1000);
+  await expect(strip).toHaveCount(0);
+  await expect(charts.nth(1).locator(".as-busy-note")).toBeVisible();
+  await expect(strip).toHaveCount(1);
+  await expect(said).toHaveCount(1);
+  await expect(strip).toHaveCount(0);
+  await expect(page.locator(".as-chart-busy")).toHaveCount(0);
+
+  await page.unrouteAll();
+  await start(page);
+  await refuseOne(page, /\/tables\/sales\/(query|aggregate)/u);
+  await point(main(page), "June 2026").click();
+  await expect(page.locator(".as-grouping-bar-note")).toHaveText(BUSY);
+  await expect(strip).toHaveCount(0);
+  await expect(said).toHaveCount(1);
+  await expect(said).toHaveCount(0);
+  await settled(page);
 });
