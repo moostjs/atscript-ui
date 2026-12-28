@@ -1,5 +1,6 @@
 import atscript from "unplugin-atscript/vite";
 import { defineConfig } from "vite-plus";
+import { entryDeclarations } from "../../scripts/entry-declarations.mjs";
 import { getEntries } from "../../scripts/gen-exports.mjs";
 import { reactCompiler } from "./react-compiler";
 
@@ -25,6 +26,7 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     dts: true,
     format: ["esm", "cjs"],
+    inputOptions: entryDeclarations,
     // Everything here is hooks and components: a server component may import it.
     banner: { js: '"use client";' },
     deps: {

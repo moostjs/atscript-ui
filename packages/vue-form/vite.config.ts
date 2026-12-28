@@ -1,6 +1,7 @@
 import vue from "@vitejs/plugin-vue";
 import atscript from "unplugin-atscript/vite";
 import { defineConfig } from "vite-plus";
+import { entryDeclarations } from "../../scripts/entry-declarations.mjs";
 import { getEntries } from "../../scripts/gen-exports.mjs";
 
 export default defineConfig({
@@ -18,6 +19,7 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     dts: { tsc: { vue: true, eager: true } },
     format: ["esm", "cjs"],
+    inputOptions: entryDeclarations,
     plugins: [vue() as never],
     deps: {
       // Nothing from node_modules is inlined, code or declarations: an import of

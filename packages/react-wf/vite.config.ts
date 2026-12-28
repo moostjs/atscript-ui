@@ -1,5 +1,6 @@
 import atscript from "unplugin-atscript/vite";
 import { defineConfig } from "vite-plus";
+import { entryDeclarations } from "../../scripts/entry-declarations.mjs";
 import { getEntries } from "../../scripts/gen-exports.mjs";
 import { reactCompiler } from "../react-form/react-compiler";
 
@@ -20,6 +21,7 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     dts: true,
     format: ["esm", "cjs"],
+    inputOptions: entryDeclarations,
     banner: { js: '"use client";' },
     // Nothing from node_modules is inlined, code or declarations: an import of a package missing
     // from dependencies/peerDependencies fails the build.

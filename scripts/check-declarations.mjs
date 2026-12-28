@@ -2,7 +2,7 @@
 // with `skipLibCheck: false` does. An unresolved name in them is `any` in an app
 // with `skipLibCheck: true`, and no other check reads `dist`. Run it after a build.
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
@@ -44,7 +44,7 @@ const packages = globSync("packages/*/package.json", { cwd: root })
   })
   .filter((pkg) => pkg.isPublished);
 
-const files = packages.flatMap((pkg) => {
+const declared = packages.flatMap((pkg) => {
   // Not `src/**/*.as.d.ts`: TypeScript reports the `.as` file they refer to.
   const entries = Object.values(pkg.exports)
     // One for each format, or one for both.
@@ -53,8 +53,17 @@ const files = packages.flatMap((pkg) => {
   if (entries.length === 0) failures.push(`${pkg.name}: no declarations found in its exports`);
   return entries.map((entry) => join(pkg.dir, entry));
 });
-for (const file of files) {
-  if (!existsSync(file)) failures.push(`${relative(root, file)} is missing: build first`);
+const files = declared.filter((file) => existsSync(file));
+for (const file of declared) {
+  if (files.includes(file)) continue;
+  const isBuilt = files.some((other) => dirname(other) === dirname(file));
+  failures.push(
+    `${relative(root, file)} is missing: ${
+      isBuilt
+        ? "its types are probably in the file of another entry, and `entryDeclarations` in `vite.config.ts` should prevent that, see scripts/entry-declarations.mjs"
+        : "build first"
+    }`,
+  );
 }
 
 /** The published package whose `dist` holds the file. */
