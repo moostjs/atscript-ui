@@ -72,9 +72,7 @@ function Sections({ picker }: { picker: UseAsPresetPickerReturn }) {
       <Fragment key={section.kind}>
         {index > 0 && <Separator />}
         <div className="as-preset-picker-section">
-          {section.showHeader && (
-            <div className="as-preset-picker-section-header">{section.label}</div>
-          )}
+          {section.showHeader && <div className="as-column-menu-label">{section.label}</div>}
           {section.items.map((item) => (
             <DropdownMenu.Item
               key={item.id}

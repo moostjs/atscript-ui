@@ -5,8 +5,9 @@ import { menuItemBase, menuItemHighlight, menuItemIconHl, menuItemReason } from 
 
 export const asColumnMenuShortcuts = defineShortcuts({
   "as-column-menu-content": `scope-primary popup-card ${popupLevel} whitespace-nowrap py-$xs min-w-[14em]`,
+  // Above a group of entries, in every menu.
   "as-column-menu-label":
-    "px-$m pt-$s pb-$xs text-callout font-mono font-600 tracking-[0.14em] uppercase text-current/65",
+    "px-$m pt-$s pb-$xs text-callout uppercase tracking-wider text-current/65 select-none",
   "as-column-menu-item": {
     "": menuItemBase,
     ...menuItemHighlight,

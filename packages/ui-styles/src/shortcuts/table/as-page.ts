@@ -5,8 +5,7 @@ export const asPageShortcuts = defineShortcuts({
   // The actions go below the title where it would get too narrow.
   "as-page-header": "flex flex-wrap items-start justify-between gap-$m px-$l pt-$l pb-$m",
   "as-page-header-titles": "flex flex-col gap-[0.15em] flex-[1_1_12em] min-w-0",
-  "as-page-header-eyebrow":
-    "font-mono text-callout font-600 tracking-[0.14em] uppercase text-current/70 mb-$xs",
+  "as-page-header-eyebrow": "text-callout font-600 tracking-wider uppercase text-current/70 mb-$xs",
   // Inline row holding the page title plus an optional toggle (e.g. the
   // multi-select switch). The title element keeps its `text-[1.54em]`
   // intrinsic size; the toggle sits beside it as a small adjunct.

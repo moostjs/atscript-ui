@@ -41,18 +41,16 @@ const PLACES = {
   "as-page-selection-count": ".as-page-selection-count",
 };
 
-/** Code, keys and small capitals: no numbers. */
+/** Code and keys: no numbers, and no labels. */
 const NO_NUMBERS = [
   "as-cell-json-pre",
   "as-cell-json-trigger",
   "as-column-menu-item-hint",
-  "as-column-menu-label",
   "as-copy-input",
   "as-copy-lines",
   "as-export-dialog-csv",
   "as-export-dialog-csv-more",
   "as-kbd",
-  "as-page-header-eyebrow",
   "as-qr-code-secret",
   "as-vh-empty-code",
 ];
