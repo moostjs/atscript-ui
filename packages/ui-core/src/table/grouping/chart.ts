@@ -1,7 +1,6 @@
 import { mergeFilters, type ColumnDef, type PeriodUnit } from "@atscript/ui";
 import {
   ALL_TIME,
-  canBePeriods,
   chartNumber,
   chartScale,
   chartTrend,
@@ -55,6 +54,12 @@ import {
 } from "../../reactivity";
 import { startUnits } from "../../units";
 import type { ReactiveTableState } from "../types";
+import {
+  createChartChoices,
+  textPeriodOf,
+  type ChartByChoice,
+  type ChartChoicesPart,
+} from "./chart-choices";
 import { choicesOf, filterOn, NO_CONDITIONS, type Choice } from "./choices";
 import { createLoader, createLoads, type Asked } from "./loader";
 import {
@@ -77,11 +82,26 @@ export type ChartType = "bars" | "columns" | "line" | "donut" | "pie";
 export interface TableChartOptions {
   /**
    * One point per value of this field; a timestamp alone takes the period of its column. A `period`
-   * for a text or a whole number says what it is: `2026-11` is a month.
+   * for a text or a whole number says what it is: `2026-11` is a month. Needed without `byChoices`.
    */
-  by: string | GroupingField;
+  by?: string | GroupingField | undefined;
+  /**
+   * The fields the user can choose from, in the order of the menu: `<AsChart>` has it at its title.
+   * It starts with the first one, or with `by`. `type`, `sort`, `limit` and `trend` count for each
+   * field they fit, and a choice can have its own: `{ by: "stars", sort: "group" }`.
+   */
+  byChoices?: readonly ChartByChoice[] | undefined;
   /** What the points show: a field alone takes its own total. Default: the first of the grouping. */
   total?: string | GroupingTotal | undefined;
+  /** The totals the user can choose from. It starts with the first one, or with `total`. */
+  totalChoices?: readonly (string | GroupingTotal)[] | undefined;
+  /**
+   * The chart shows another field: the user has chosen it. With this and `by` the page holds the
+   * choice, and has to give it back as `by`; without `by` the chart holds it itself.
+   */
+  onByChange?: ((by: string | GroupingField) => void) | undefined;
+  /** The same for `total`. */
+  onTotalChange?: ((total: string | GroupingTotal) => void) | undefined;
   /**
    * The order of values: by their total with the largest first (the default), or `"group"`, by the
    * values themselves. Periods are always in the order of time.
@@ -101,6 +121,11 @@ export interface TableChartOptions {
    * most, by the period of a text the last `limit` of them.
    */
   limit?: number | undefined;
+  /**
+   * Keeps what the user has chosen in the address and in saved views: `$chart.main=country`. One
+   * name for each chart of a table.
+   */
+  name?: string | undefined;
   /** In place of the title. */
   label?: string | undefined;
 }
@@ -157,7 +182,7 @@ export interface ChartWhole {
 }
 
 /** All of a chart but its elements. */
-export interface TableChart extends Unit, SearchNotePart {
+export interface TableChart extends Unit, SearchNotePart, ChartChoicesPart {
   /** What is drawn, which can be another one than asked for. It changes together with the points. */
   type: ComputedRef<ChartType>;
   points: ComputedRef<ChartPoint[]>;
@@ -278,14 +303,8 @@ const withEntry = <K, V>(map: ReadonlyMap<K, V>, key: K, value: V | undefined): 
   return next;
 };
 
-/** What the page calls the values of a field, where they can be that by its type. */
-function textPeriodOf(
-  by: TableChartOptions["by"],
-  column: ColumnDef | undefined,
-): PeriodUnit | undefined {
-  const unit = typeof by === "string" ? undefined : by.period;
-  return unit && column && canBePeriods(column, unit) ? unit : undefined;
-}
+/** Names the fields with the currency and the unit. */
+const refsOf = ({ refFields }: Pick<AskedChart, "refFields">) => JSON.stringify(refFields);
 
 const unitOf = ({ by, textPeriod }: Pick<AskedChart, "by" | "textPeriod">) =>
   by.period ?? textPeriod;
@@ -300,15 +319,22 @@ const periodKey = (
 /** The chart of one total by one field: its points as finished texts and places, and the filter a click sets. */
 export function createTableChart(
   state: ReactiveTableState,
-  options: () => TableChartOptions,
+  given: () => TableChartOptions,
 ): TableChart {
   const { grouped } = state;
   const texts = createGroupingTexts(state);
   const chosen = choicesOf(state);
-  /** The currency the user has switched to in this chart. */
-  const askedRef = shallowRef<string>();
+  const choices = createChartChoices(state, texts, given);
+  const options = () => choices.options.value;
+  if (DEV && !given().by && !given().byChoices?.length) {
+    console.warn(
+      "[atscript-ui] A chart needs `by`, the field with a point per value, or `byChoices`.",
+    );
+  }
+  /** The currency the user has switched to in this chart, or the unit: by the fields that hold it. */
+  const askedRefs = shallowRef<ReadonlyMap<string, string>>(new Map());
   /** The first one shown: without a switch of the user the chart comes back to it. */
-  let firstRef: string | undefined;
+  const firstRefs = new Map<string, string>();
   /** The one of the numbers there are, or on their way. */
   const currentRef = shallowRef<string>();
   /** The most points there were, and what they were of. */
@@ -324,7 +350,7 @@ export function createTableChart(
   const input = computed<TableGroupingInput | undefined>(() => {
     const { by, total } = options();
     const wanted = total === undefined ? state.grouping.value?.totals[0] : totalOf(state, total);
-    return wanted && { by: [by], totals: [wanted] };
+    return by && wanted ? { by: [by], totals: [wanted] } : undefined;
   });
 
   const asked = computed<AskedChart | null>(() => {
@@ -356,7 +382,7 @@ export function createTableChart(
       refFields,
     };
     const isFollowing = choice !== undefined && isFollower(choice);
-    const ref = isFollowing ? choice.coming()?.value : choice && askedRef.value;
+    const ref = isFollowing ? choice.coming()?.value : choice && askedRefs.value.get(refsOf(out));
     // Without the tiles it needs the list of currencies for its own switch.
     const key = JSON.stringify([out, ref, isFollowing]);
     return { ...out, choice, type, valuesType, hasPeriods: by.period !== undefined, key };
@@ -372,26 +398,35 @@ export function createTableChart(
   function explain(): void {
     const what = asked.value;
     if (!DEV || !what) return;
+    const { isOfApp } = choices;
     const { type, limit = 0, trend, sort, by } = options();
     const { type: drawn, why } = typeOf(type, what, what.total);
-    const unit = typeof by === "string" ? undefined : by.period;
+    const unit = typeof by === "object" ? by.period : undefined;
     const messages = [
       unit &&
         !unitOf(what) &&
         `The values of "${what.by.field}" are no periods by ${unit}: the chart shows them as they are. ` +
           "A text or a whole number can be a day, a month, a quarter or a year.",
       sort === "group" &&
+        isOfApp("sort") &&
         isRing(drawn) &&
         `A ${drawn} has the largest value first: \`sort="group"\` is for bars and columns.`,
       sort === "total" &&
+        isOfApp("sort") &&
         unitOf(what) &&
         `A chart by "${what.by.field}" has its periods in the order of time, not by their total.`,
-      why && `A chart ${why}. It is drawn as ${drawn}.`,
+      why &&
+        isOfApp("type") &&
+        // The user has chosen the total.
+        !(choices.hasTotals() && !addsUp(what.total)) &&
+        `A chart ${why}. It is drawn as ${drawn}.`,
       trend &&
+        isOfApp("trend") &&
         (unitOf(what)
           ? drawn === "bars" && "A chart drawn as bars has no trend: take columns or a line."
           : `A chart by "${what.by.field}" has no trend: only periods have one.`),
       isRing(drawn) &&
+        isOfApp("limit") &&
         limit > MAX_SLICES &&
         `A ${drawn} shows ${MAX_SLICES} values at most, not ${limit}: the others are in "Others".`,
     ];
@@ -486,8 +521,10 @@ export function createTableChart(
       );
       return { ...page, ...found };
     },
-    onLoaded(page, { by, key }) {
-      firstRef ??= page.ref?.value;
+    onLoaded(page, what) {
+      const { by, key } = what;
+      const { ref } = page;
+      if (ref && !firstRefs.has(refsOf(what))) firstRefs.set(refsOf(what), ref.value);
       if (!page.period) texts.load(by, page.groups);
       most.value = { key, count: pointCount.value };
     },
@@ -506,8 +543,10 @@ export function createTableChart(
    * The one of the user or the first one shown (at the start that of most of the chosen rows), then
    * the last one shown, then that of most rows.
    */
-  async function ownRef({ refFields }: AskedChart, round: Round, ask: Ask): Promise<ChartRefs> {
-    const asked = askedRef.value;
+  async function ownRef(what: AskedChart, round: Round, ask: Ask): Promise<ChartRefs> {
+    const { refFields } = what;
+    const asked = askedRefs.value.get(refsOf(what));
+    const firstRef = firstRefs.get(refsOf(what));
     // At the start with a choice, by a link: in another currency the chosen point may be missing.
     const isStart = own.value.isChoice && asked === undefined && firstRef === undefined;
     const [refs, ofChosen] = await Promise.all([
@@ -527,6 +566,7 @@ export function createTableChart(
       ...loader,
       run(round) {
         if (round && input.value) grouped.report(input.value);
+        if (round) choices.report();
         if (round) explain();
         loader.run(round);
       },
@@ -808,14 +848,18 @@ export function createTableChart(
       if (choice && isFollower(choice)) {
         return (page.value?.ref ?? choice.coming())?.value;
       }
-      const isThere = refs.value.some(({ value }) => value === askedRef.value);
-      return isThere ? askedRef.value : page.value?.ref?.value;
+      const what = page.value?.what;
+      const wanted = what && askedRefs.value.get(refsOf(what));
+      const isThere = refs.value.some(({ value }) => value === wanted);
+      return isThere ? wanted : page.value?.ref?.value;
     }),
     setRef(value) {
       const choice = asked.value?.choice;
       if (choice && isFollower(choice)) {
         if (choice.has(value)) choice.asked.value = value;
-      } else if (refs.value.some((one) => one.value === value)) askedRef.value = value;
+      } else if (refs.value.some((one) => one.value === value)) {
+        askedRefs.value = withEntry(askedRefs.value, refsOf(page.value!.what), value);
+      }
     },
     refLabel: computed(() => (page.value?.what.refFields ?? []).map(texts.label).join(" / ")),
     title: label,
@@ -843,9 +887,14 @@ export function createTableChart(
     searchNote,
     clearSearch,
     offlineNote,
+    byChoices: choices.byChoices,
+    totalChoices: choices.totalChoices,
+    setBy: choices.setBy,
+    setTotal: choices.setTotal,
     refresh: loads.refresh,
     start: () =>
       startUnits([
+        choices,
         search,
         loads,
         {

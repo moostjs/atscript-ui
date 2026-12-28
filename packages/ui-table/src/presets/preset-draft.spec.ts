@@ -20,6 +20,7 @@ describe("DRAFT_PERSISTED_ASPECTS", () => {
       "sorters",
       "itemsPerPage",
       "grouping",
+      "charts",
     ]);
   });
 });

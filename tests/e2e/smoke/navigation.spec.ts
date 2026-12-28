@@ -36,3 +36,37 @@ test("sidebar links cycle Users → Orders, fetch meta + pages each time", async
     /nav-link-active/,
   );
 });
+
+const PAGES = [
+  ["Order of a chart", "/chart-order", "Order of a chart"],
+  ["Forms", "/forms-demo", "Form variations"],
+  ["Workflows", "/wf-demo", "Workflow variations"],
+] as const;
+
+test("the menu leads to the pages that are no table, and its end can be reached", async ({
+  page,
+}) => {
+  const menu = page.getByRole("navigation");
+  for (const [name, path, title] of PAGES) {
+    await page.goto("/");
+    await menu.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  }
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/");
+  await menu.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(menu.getByRole("button", { name: "Log out" })).toBeInViewport();
+});
+
+test("on a phone, without a menu, the dashboard has the links", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [name, path, title] of PAGES) {
+    await page.goto("/");
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await page.getByTestId("dashboard-pages").getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  }
+});

@@ -6,6 +6,7 @@ export {
   useTable,
   useTableState,
   type AsPresetConfig,
+  type AsPresetOptions,
   type AsTableModelProps,
   type UseTableOptions,
 } from "./use-table";
@@ -24,6 +25,15 @@ export type {
   AsTablePresetState,
   AsTableState,
 } from "./table-types";
+
+// The place of its presets, without an endpoint
+export {
+  browserPresets,
+  moveBrowserPresets,
+  type BrowserPresetsOptions,
+  type MoveBrowserPresetsOptions,
+  type MovedPresets,
+} from "./browser-presets";
 
 // Its rows, header and columns
 export {
@@ -181,19 +191,24 @@ export {
   useAsFilterBar,
   useAsFilterDialog,
   useAsFilterField,
+  useAsFilterFold,
   useAsFilterInput,
   useAsResidualFilter,
   useAsTemporalValue,
+  useFilterSummary,
   type AsConditionKeys,
   type UseAsFilterBarOptions,
   type UseAsFilterBarReturn,
   type UseAsDragScrollReturn,
   type UseAsFilterDialogReturn,
   type UseAsFilterFieldReturn,
+  type UseAsFilterFoldOptions,
+  type UseAsFilterFoldReturn,
   type UseAsFilterInputOptions,
   type UseAsFilterInputReturn,
   type UseAsResidualFilterReturn,
   type UseAsTemporalValueReturn,
+  type UseFilterSummaryReturn,
 } from "./use-as-filters";
 export {
   useAsFilterValues,
@@ -236,6 +251,7 @@ export {
   useAppPrefs,
   usePresets,
   type ActivePresetView,
+  type PresetsOptions,
   type UseAppPrefsOptions,
   type UseAppPrefsReturn,
   type UsePresetsOptions,

@@ -26,7 +26,8 @@ beforeAll(async () => {
   sales = await openSales(saleRows());
 });
 
-type Fault = "lost" | number | { status: number; retryAfter: string };
+/** `gives up`: the app has a time limit of its own for each request. */
+type Fault = "lost" | "gives up" | number | { status: number; retryAfter: string };
 interface Asked {
   /** `chart isPaid`, `rows`, `meta`, with the table before it. */
   what: string;
@@ -77,6 +78,17 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const answer = (value: unknown) =>
   new Response(JSON.stringify(value), { headers: { "Atscript-Offline": "seen" } });
 
+/** The `fetch` of the app. */
+async function fetchOfApp(
+  input: string | URL | Request,
+  { signal }: RequestInit = {},
+): Promise<Response> {
+  const cancelled = new Promise<never>((_, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  });
+  return Promise.race([serve(input), cancelled]);
+}
+
 async function serve(input: string | URL | Request): Promise<Response> {
   const { pathname, search } = new URL(input as string, "http://localhost");
   const [table, kind] = pathname.split("/").slice(-2);
@@ -91,6 +103,7 @@ async function serve(input: string | URL | Request): Promise<Response> {
   if (fault !== undefined) {
     await sleep(failMs);
     if (fault === "lost") throw new TypeError("Failed to fetch");
+    if (fault === "gives up") throw new DOMException("The operation was aborted.", "AbortError");
     const { status, retryAfter } = typeof fault === "number" ? { status: fault } : fault;
     return new Response("no", {
       status,
@@ -129,7 +142,7 @@ async function openPage(kind: Page, hasStore: boolean) {
   const offline = hasStore ? createOfflineStore({ name: base }) : undefined;
   await offline?.setUser("ada");
   const clientFactory = (url: string) =>
-    new Client(url, { fetch: serve, offline, metaStore: false }) as unknown as ClientLike;
+    new Client(url, { fetch: fetchOfApp, offline, metaStore: false }) as unknown as ClientLike;
   function open(url: string, hasTotals: boolean): Table {
     const grouping = { by: ["country", "channel"], totals: [{ fn: "sum", field: "revenue" }] };
     const table = createTable(
@@ -151,14 +164,20 @@ async function openPage(kind: Page, hasStore: boolean) {
   const errors: Record<string, () => Error | null | undefined> = {};
   let groups: ReturnType<typeof createTableGroups> | undefined;
   let paid: ReturnType<typeof createTableChart> | undefined;
+  let branch: ReturnType<typeof createTableChart> | undefined;
   if (kind !== "rows") {
     const { state } = open(`${base}/sales`, true);
     groups = createTableGroups(state);
     paid = createTableChart(state, () => ({ by: "isPaid", total: "revenue" }));
+    // The user can ask it another question.
+    branch = createTableChart(state, () => ({
+      byChoices: ["branch", "channel"],
+      total: "revenue",
+    }));
     const parts = {
       paid,
       tiles: createTableKpis(state, () => ({ tiles: [{ total: "revenue" }], compare: false })),
-      branch: createTableChart(state, () => ({ by: "branch", total: "revenue" })),
+      branch,
       groups,
     };
     for (const [name, part] of Object.entries(parts)) {
@@ -181,6 +200,7 @@ async function openPage(kind: Page, hasStore: boolean) {
     states,
     groups,
     paid,
+    branch,
     refresh: () => states.forEach((state) => state.query()),
     notes: () => notes.map((note) => note()).filter(Boolean),
     /** The parts with an error, and its name or its text. */
@@ -216,6 +236,9 @@ const cases: [string, (asked: Asked) => boolean, Fault, ("offline" | "with a sto
   ["only the question has no answer", ({ what }) => what.endsWith("meta"), "lost"],
   ["everything is gone", all, "lost", "offline"],
   ["a proxy says 502 to everything", all, 502, "with a store"],
+  ["one part gives up, for good", isPaid, "gives up"],
+  ["each second request gives up", ({ nth }) => nth % 2 === 0, "gives up"],
+  ["everything gives up", all, "gives up", "offline"],
   ["everything is back after 20 seconds", ({ at }) => at < 20_000, "lost"],
   ["the same with 502", ({ at }) => at < 20_000, 502],
 ];
@@ -280,7 +303,17 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
   async (seed) => {
     let last = seed * 7919;
     const random = () => (last = (last * 48_271) % 2_147_483_647) / 2_147_483_647;
-    const faults = ["lost", 502, 503, 500, after, undefined, undefined, undefined] as const;
+    const faults = [
+      "lost",
+      "gives up",
+      502,
+      503,
+      500,
+      after,
+      undefined,
+      undefined,
+      undefined,
+    ] as const;
     const page = await openPage("two tables", seed % 2 === 0);
     goWrong(() => {
       failMs = 1 + Math.floor(random() * 60);
@@ -294,6 +327,22 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
     }
   },
 );
+
+it("a user who changes the filter again and again: what the page cancels is no sign of a loss", async () => {
+  const page = await openPage("two tables", false);
+  goWrong(() => undefined);
+  for (let i = 0; i < 12; i++) {
+    for (const state of page.states) {
+      state.filters.value = { country: [{ type: "eq", value: [i % 2 ? "DE" : "FR"] }] };
+      state.query();
+    }
+    await vi.advanceTimersByTimeAsync(5);
+  }
+  await pass(2000);
+  expect(sent.length).toBeGreaterThan(30);
+  expect(sent.filter(({ what }) => what.endsWith("meta"))).toEqual([]);
+  expect([losses, page.errors(), page.notes()]).toEqual([0, {}, []]);
+});
 
 it("a table whose definition gets no answer asks for it once more when the server is there", async () => {
   goWrong(({ what, nth }) => (what === "orders meta" && nth === 0 ? "lost" : undefined));
@@ -344,6 +393,62 @@ it("back again, only what was read before the loss is asked for", async () => {
   await pass(10_000);
   expect([isCut(), page.errors(), page.notes()]).toEqual([false, {}, []]);
   expect(sent.map(({ what }) => what)).toEqual(["orders meta"]);
+});
+
+describe("another question for a chart", () => {
+  /** Its own request: the groups inside of the countries have a second field. */
+  const isChannel = ({ what }: Asked) => /by channel(,currency)?$/u.test(what);
+
+  it.each([
+    ["has no answer, for good", "lost"],
+    ["gets a 502, for good", 502],
+    ["gets a 500", 500],
+    ["gets a 429", 429],
+  ] as [string, Fault][])(
+    "%s: an error of this chart alone, and nothing else loads",
+    async (_, fault) => {
+      for (const hasStore of [false, true]) {
+        const page = await openPage("two tables", hasStore);
+        const { branch } = page;
+        // On a busy computer the first page is not there yet, and has no choices.
+        for (let i = 0; i < 50 && branch!.points.value.length === 0; i++) await pass(100);
+        const before = branch!.points.value.map(({ label }) => label);
+        goWrong((asked) => (isChannel(asked) ? fault : undefined));
+        branch!.setBy("channel");
+        await pass(60_000);
+        expect([branch!.title.value, branch!.points.value]).toEqual(["Revenue by channel", []]);
+        expect(Object.keys(page.errors())).toEqual(["branch"]);
+        expect([losses, isCut(), page.notes()]).toEqual([0, false, []]);
+        // Itself, at a 429 three times more, and the question whether the server is there.
+        const others = sent.filter((asked) => !isChannel(asked)).map(({ what }) => what);
+        expect(others.filter((what) => !what.endsWith("meta"))).toEqual([]);
+        expect(sent.length).toBeLessThan(8);
+
+        sent = [];
+        branch!.setBy("branch");
+        await pass(1000);
+        expect(page.errors()).toEqual({});
+        expect(branch!.points.value.map(({ label }) => label)).toEqual(before);
+        expect(sent.length).toBeLessThanOrEqual(2);
+
+        goWrong(() => undefined);
+        branch!.setBy("channel");
+        await pass(1000);
+        expect([page.errors(), branch!.points.value.length > 1]).toEqual([{}, true]);
+      }
+    },
+  );
+
+  it("the user goes to and fro: each time it is asked, and no more", async () => {
+    const page = await openPage("two tables", false);
+    goWrong((asked) => (isChannel(asked) ? "lost" : undefined));
+    for (let i = 0; i < 20; i++) {
+      page.branch!.setBy(i % 2 === 0 ? "channel" : "branch");
+      await pass(1000);
+    }
+    expect([losses, page.errors()]).toEqual([0, {}]);
+    expect(sent.length).toBeLessThan(50);
+  });
 });
 
 /** Every failure is followed by a sign of the server. */

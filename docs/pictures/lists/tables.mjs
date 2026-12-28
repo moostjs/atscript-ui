@@ -5,6 +5,16 @@ const label = (name) => (tab) =>
 
 const popup = css("[data-reka-popper-content-wrapper]");
 const entry = (name) => (tab) => tab.locator(".as-preset-picker-action").filter({ hasText: name });
+/** Sorts the table and keeps that as a view. */
+async function saveView(tab, column, direction, name) {
+  await tab.locator("thead").getByText(column).click();
+  await tab.getByText(direction).click();
+  await css(".as-preset-picker-trigger")(tab).click();
+  await entry("Save as…")(tab).click();
+  await tab.getByLabel("Name").fill(name);
+  await button("Save")(tab).click();
+  await css(".as-preset-picker-trigger")(tab).filter({ hasText: name }).waitFor();
+}
 const quickView = css(".as-quick-view");
 const rowMenu = (index) => (tab) => tab.locator("tbody tr").nth(index).locator("button").last();
 const content = several(
@@ -213,6 +223,30 @@ export const tables = {
       },
       { at: several(entry("Save as…"), entry("Reset changes")), from: "right", bracket: true },
       { at: entry("Manage presets…"), from: "right" },
+    ],
+  },
+  "tables-views-browser": {
+    page: "orders",
+    props: { ...plain, fields: ["status"], views: true, viewsIn: "browser" },
+    before: async (tab) => {
+      await saveView(tab, "Due", "Ascending", "Due first");
+      await saveView(tab, "Total", "Descending", "Large orders");
+      await css(".as-preset-picker-trigger")(tab).click();
+    },
+    focus: true,
+    crop: several(css(".as-preset-picker-trigger"), popup),
+    marks: [
+      {
+        at: (tab) => tab.locator(".as-preset-picker-section").first(),
+        from: "right",
+        bracket: true,
+      },
+      {
+        at: (tab) => tab.locator(".as-preset-picker-section").nth(1),
+        from: "right",
+        bracket: true,
+      },
+      { at: entry("Save as…"), from: "right", arrow: true },
     ],
   },
   "tables-status": {

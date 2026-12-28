@@ -173,6 +173,9 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** After a form or an action was sent; nobody knows whether it was done. */
   UI_OFFLINE_NOT_SENT: "The server did not answer. Check your connection, then try again.",
 
+  /** While an export or groups wait after "too many requests", from the third second on. */
+  UI_SERVER_BUSY: "The server is busy, waiting…",
+
   // ── Groups and totals ─────────────────────────────────────
   UI_GROUP_BY: "Group by",
   UI_GROUP_TOTALS: "Totals",
@@ -303,6 +306,10 @@ export const AS_UI_MESSAGES = Object.freeze({
   /** In place of the amount: an average over no rows is not zero. */
   UI_CHART_NO_VALUE: "no value",
   UI_CHART_FAILED: "The chart could not be loaded.",
+  /** The menu at the title of a chart, for a screen reader, and its two lists. */
+  UI_CHART_MENU: "Change this chart",
+  UI_CHART_MENU_BY: "By",
+  UI_CHART_MENU_TOTAL: "Shows",
 
   // ── Key figures ───────────────────────────────────────────
   /** The name of all tiles together. */
@@ -446,6 +453,10 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_FILTER_SHOW_FILTERS: "Show filters",
   UI_FILTER_HIDE_FILTERS: "Hide filters",
   UI_FILTER_CUSTOM: "Custom filter",
+  // The line of a folded filter bar, before the filters themselves
+  UI_FILTER_COUNT_NONE: "No filters",
+  UI_FILTER_COUNT_ONE: "{count} filter",
+  UI_FILTER_COUNT: "{count} filters",
   UI_FILTER_REMOVE_CUSTOM: "Remove custom filter",
   // An amount in cents, whose digits are those of the currency of each row
   UI_FILTER_ONE_CURRENCY: "Filter by one currency first",
@@ -575,6 +586,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_PRESET_SHARED: "Shared by others",
   UI_PRESET_COPY_OF: "Copy of {name}",
   UI_PRESET_SAVE_FAILED: "Could not save the preset.",
+  UI_PRESET_LIMIT_REACHED: "There are {limit} presets already. Delete one first.",
+  UI_PRESET_STORE_FULL: "This browser has no more room for presets.",
   UI_PRESET_CHANGE_FAILED: "The change could not be saved.",
   UI_PRESET_FIELDS_UNAVAILABLE: "Some fields in this preset aren't available to you.",
   UI_PRESET_SAVE_AS: "Save as…",
@@ -591,6 +604,7 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_PRESET_ASPECT_SORTERS: "Sorters",
   UI_PRESET_ASPECT_PAGE_SIZE: "Page size",
   UI_PRESET_ASPECT_GROUPING: "Groups and totals",
+  UI_PRESET_ASPECT_CHARTS: "Charts",
   UI_PRESET_DIALOG_TITLE: "Presets",
   UI_PRESET_DIALOG_DESCRIPTION:
     "Rename, share, favorite, pin as default or delete your saved table views.",

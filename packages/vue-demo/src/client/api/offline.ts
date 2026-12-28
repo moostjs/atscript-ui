@@ -1,18 +1,12 @@
 import { createOfflineStore } from "@atscript/db-client/offline";
+import { allowedStorage } from "./stored";
 import type { Me } from "./use-me";
 
 /**
  * Rows on the device, for a start without a network. Off, as the demo is about the tables themselves;
  * on after `localStorage.setItem("demo-offline", "1")` and a reload.
  */
-const isOn = (() => {
-  try {
-    return typeof window !== "undefined" && localStorage.getItem("demo-offline") === "1";
-  } catch {
-    // This browser forbids storage: then nothing is kept.
-    return false;
-  }
-})();
+const isOn = allowedStorage()?.getItem("demo-offline") === "1";
 export const offline = isOn ? createOfflineStore() : undefined;
 
 const LAST = "demo-offline-me";

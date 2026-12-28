@@ -53,7 +53,7 @@ const types = createDefaultCellTypes();
     :filter-fields="['status', 'due']"
     :row-value-fn="(row) => row.id"
   >
-    <!-- AsFilters has no element of its own: the one around it lays the inputs out -->
+    <!-- AsFilters has no element of its own: the one around it lays the inputs out. `fold`: one line on a phone -->
     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem">
       <AsFilters />
       <AsTableActions />

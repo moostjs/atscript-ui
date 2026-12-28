@@ -1,5 +1,6 @@
 import type { PresetSnapshot } from "./preset-types";
 import type {
+  PresetChartEntry,
   PresetColumnWidthEntry,
   PresetFilterOpEntry,
   PresetSnapshotWire,
@@ -48,6 +49,13 @@ export function toWireSnapshot(snapshot: PresetSnapshot): PresetSnapshotWire {
       ...(sort && { sort }),
     };
   }
+  if (snapshot.charts) {
+    const entries: PresetChartEntry[] = [];
+    for (const name of Object.keys(snapshot.charts).toSorted()) {
+      entries.push({ name, ...snapshot.charts[name] });
+    }
+    wire.charts = entries;
+  }
   return wire;
 }
 
@@ -72,5 +80,8 @@ export function fromWireSnapshot(wire: PresetSnapshotWire): PresetSnapshot {
   if (wire.sorters) snapshot.sorters = wire.sorters;
   if (wire.itemsPerPage !== undefined) snapshot.itemsPerPage = wire.itemsPerPage;
   if (wire.grouping) snapshot.grouping = wire.grouping;
+  if (wire.charts) {
+    snapshot.charts = Object.fromEntries(wire.charts.map(({ name, ...pick }) => [name, pick]));
+  }
   return snapshot;
 }

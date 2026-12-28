@@ -385,6 +385,7 @@ sweep(
     ...both("useAsFilterBar", (t) =>
       table.useAsFilterBar({ fields: ["name", "price"], maxVisible: 1 }, t),
     ),
+    useAsFilterFold: beside(() => table.useAsFilterFold()),
     ...both("useAsFilterDialog", (t) => table.useAsFilterDialog(t)),
     ...both("useAsFilterField", (t) => table.useAsFilterField(column("name"), t)),
     useAsFilterInput: beside(() =>
@@ -395,6 +396,7 @@ sweep(
         onChange: () => {},
       }),
     ),
+    ...both("useFilterSummary", (t) => table.useFilterSummary(t)),
     ...both("useAsQuickView", (t) => table.useAsQuickView(t)),
     ...both("useAsQuickViewWindow", (t) => table.useAsQuickViewWindow(t)),
     useAsQuickViewName: below(() => table.useAsQuickViewName(row(), column("status"))),

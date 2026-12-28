@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { clientForTable } from "@atscript/vue-demo/src/client/api/client-factory";
 import { filterNavByPermissions } from "@atscript/vue-demo/src/client/domain/nav-filter";
+import { DEMO_PAGES, PREFERENCES_PAGE } from "@atscript/vue-demo/src/client/domain/pages";
 import { DEMO_TABLES, type DemoTable } from "@atscript/vue-demo/src/client/domain/tables";
 import { useMe } from "../api/me";
 
@@ -12,6 +13,20 @@ export default function Page() {
       <div className="p-$l">
         <div className="as-page-eyebrow">atscript-ui demo</div>
         <h1 className="as-page-title mb-$m">Dashboard</h1>
+        {/* A phone has no menu. */}
+        <ul
+          className="sm:hidden flex flex-col m-0 mb-$m p-0 list-none"
+          data-testid="dashboard-pages"
+        >
+          {[...DEMO_PAGES, PREFERENCES_PAGE].map(({ path, label, icon }) => (
+            <li key={path}>
+              <Link to={path} className="nav-link h-fingertip-l">
+                <span className={icon} aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
         <div className="grid gap-$m grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
           {filterNavByPermissions(DEMO_TABLES, me?.permissions).map((table) => (
             <CountCard key={table.path} table={table} />

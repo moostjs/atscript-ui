@@ -10,6 +10,7 @@ import {
   type ExportSettings,
 } from "./table-export";
 import { isByLoss, isOffline } from "../network";
+import { serverWaitOf } from "./server-wait";
 import type { ReactiveTableState } from "./types";
 
 /** What a button to export has besides its two events. */
@@ -50,7 +51,10 @@ export interface ExportButton extends Unit {
   /** What the app has given. */
   options: ComputedRef<ExportButtonRun>;
   running: ComputedRef<boolean>;
-  /** "3,000 of 12,345 rows"; empty before the first answer. */
+  /**
+   * "3,000 of 12,345 rows"; empty before the first answer. While it waits for more than two seconds
+   * because the server is asked too often, it says that.
+   */
   text: ComputedRef<string>;
   /** How far it is, in percent; `undefined` while nobody knows. */
   part: ComputedRef<number | undefined>;
@@ -58,7 +62,7 @@ export interface ExportButton extends Unit {
   error: ComputedRef<string>;
   /** Why nothing can be exported now: there is no connection. Empty: it can. */
   off: ComputedRef<string>;
-  /** For a screen reader: the start and the end, not each page. */
+  /** For a screen reader: the start, the end and a long wait, not each page. */
   message: ComputedRef<string>;
   /** Says that the export did not work, such as when its dialog could not be loaded. */
   fail: (error: Error) => void;
@@ -83,6 +87,7 @@ export function createExportButton(
   { button, options: given, onExported, onError }: ExportButtonHooks,
 ): ExportButton {
   const { exportRows, progress } = createTableExport(state);
+  const { isBusy } = serverWaitOf(state);
   const options = computed(() => withSettings(given()));
   const running = ref(false);
   const open = ref(false);
@@ -157,6 +162,7 @@ export function createExportButton(
     fail,
     running: computed(() => running.value),
     text: computed(() => {
+      if (running.value && isBusy.value) return t("UI_SERVER_BUSY");
       const { done, total } = progress.value ?? { done: 0 };
       if (done === 0) return "";
       if (current.value.content === "groups") {
@@ -182,7 +188,7 @@ export function createExportButton(
         : "";
     }),
     message: computed(() => {
-      if (running.value) return t("UI_EXPORT_RUNNING");
+      if (running.value) return t(isBusy.value ? "UI_SERVER_BUSY" : "UI_EXPORT_RUNNING");
       const { value } = outcome;
       return value && value in MESSAGES ? t(MESSAGES[value as keyof typeof MESSAGES]) : "";
     }),

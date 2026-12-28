@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { allowedStorage } from "@atscript/vue-demo/src/client/api/stored";
 
 const STORAGE_KEY = "atscript-ui:demo:appearance";
 const changed = new EventTarget();
@@ -15,7 +16,7 @@ function subscribe(onChange: () => void) {
 }
 
 function isDark(): boolean {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = allowedStorage()?.getItem(STORAGE_KEY);
   return stored === "dark" || (stored !== "light" && preferred().matches);
 }
 
@@ -31,7 +32,7 @@ export function DarkToggle() {
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
       onClick={() => {
-        localStorage.setItem(STORAGE_KEY, dark ? "light" : "dark");
+        allowedStorage()?.setItem(STORAGE_KEY, dark ? "light" : "dark");
         changed.dispatchEvent(new Event("change"));
       }}
     >

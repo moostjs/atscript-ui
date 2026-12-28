@@ -1,6 +1,6 @@
 # Saved views and settings of the user
 
-A saved view ("preset" in the code) keeps columns, filters and sorting under a name on your server. It needs the endpoint of [presets-server.md](presets-server.md), here `/api/presets`.
+A saved view ("preset" in the code) keeps columns, filters and sorting under a name on your server. It needs the endpoint of [presets-server.md](presets-server.md), here `/api/presets`. No server of your own (OData, a foreign service): [in the browser](#without-a-server).
 
 ## Turn them on
 
@@ -39,6 +39,27 @@ React: `<AsPresetsAppProvider app="shop">` around the app, `preset={PRESET}` wit
 - **Without `draftScope` all users of a browser share one draft.** Kept are columns, filter inputs, sorting and groups, not the filters themselves: these are in the [address](url.md).
 - `<AsPresetPicker>` shows nothing when the endpoint answers 401, 403 or 404. If the menu is missing, look at the requests.
 
+## Without a server
+
+`store` in place of `url` keeps the views in the browser; all else in `preset` stays. Nothing about sharing is shown then.
+
+```ts
+import { browserPresets, moveBrowserPresets } from "@atscript/vue-table"; // or react-table
+
+export const preset = { store: browserPresets(), tableKey: "orders" };
+
+// The app has a server later: `{ url: "/api/presets", tableKey: "orders" }`, and this once after the
+// sign-in, before the first table. The same `tableKey` and app name, or no table shows the moved views.
+// Without anything to move it asks nothing; it rejects when the server gives no answer.
+export const takeViewsAlong = () => moveBrowserPresets({ to: "/api/presets", app: "shop" }); // { moved, left }
+```
+
+- **On this device only**, and Safari deletes them after 7 days of use without a visit. The menu does not say so: tell the developer, or the users.
+- Several people on one device: `browserPresets({ user: () => userId })`; in React the text `user: userId`, and the id as `key` of the table. The same `user` for `moveBrowserPresets`. It keeps them apart, it does not protect them.
+- A table that is on the page can move too: `await moveBrowserPresets(…)`, then give its `preset` the `url` in place of the `store`. It shows the moved views, and the chosen one stays. All else in `preset` is read once.
+- `limit` is 50 views for a table.
+- Another place: an object of the type `PresetStore` with `list({ app, tableKey })`, `put(entry)` (always the whole entry) and `remove(id)`; `watch(changed)` if it can tell of changes elsewhere; `capabilities: { canPublish, presetLimit, userId }`. The message of an error is shown.
+
 ## Views of your app
 
 Not stored on the server, changed by nobody:
@@ -64,7 +85,7 @@ Give the list to `preset.systemPresets`. **Such a view sets everything**, also w
 
 ## What a view holds
 
-`columns` (choice, order, widths), `filters` (which **inputs** show), `filterOps` (the **conditions**), `sorters`, `grouping` (in a [table with totals](totals.md)), and `itemsPerPage` only when you name all parts in `preset.aspects`. Never: search text, page, selection, [conditions no field can hold](filtering.md#conditions-no-field-can-hold).
+`columns` (choice, order, widths), `filters` (which **inputs** show), `filterOps` (the **conditions**), `sorters`, `grouping` (in a [table with totals](totals.md)), `charts` (what the user chose in [charts with a `name`](charts.md#the-user-chooses)), and `itemsPerPage` only when you name all parts in `preset.aspects`. Never: search text, page, selection, [conditions no field can hold](filtering.md#conditions-no-field-can-hold).
 
 - A view of your app with groups: `content: { grouping: { by: ["channel"], totals: [{ fn: "count", field: "*" }] } }`. Without `totals` it shows all; without `grouping` it brings back that of the page.
 - A part that is missing leaves the table as it is; an empty one clears it: `{ filterOps: {} }` removes all filters.
@@ -83,7 +104,7 @@ Give the list to `preset.systemPresets`. **Such a view sets everything**, also w
 | Values    | `available` (else show no menu), `systemPresets`, `presets` (own and public ones), `activeId`, `isDirty`, `canSaveActive`, `defaultId`, `favoriteIds`, `capabilities` (**`null` while unknown: do not offer to publish**), `lastError`, `dialogOpen` |
 | Functions | `apply(id)`, `resetActive()`, `saveActive()`, `saveAs(name, { aspects, public })`, `rename(id, name)`, `remove(id)`, `togglePublic(id)`, `setDefault(id \| null)`, `toggleFav(id)`, `batch(async () => …)`                                           |
 
-All from `saveActive` on write to the server and **reject** when it refuses (name taken, limit reached): catch it and show `lastError`. `batch` loads the views once at the end. `usePresets({ url, tableKey })` has the stored views without a table.
+All from `saveActive` on write to the server and **reject** when it refuses (name taken, limit reached): catch it and show `lastError`. `batch` loads the views once at the end. `usePresets({ url, tableKey })` (or `store`) has the stored views without a table.
 
 ## Settings of the user
 

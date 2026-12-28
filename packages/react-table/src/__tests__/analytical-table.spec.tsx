@@ -126,6 +126,26 @@ describe("the groups", () => {
     expect(note()).toBeNull();
   });
 
+  it("open all at a server that is busy: the bar and the screen reader say so while it waits", async () => {
+    const api = await salesServer();
+    const { container } = await page(api, {
+      table: { defaultGrouping: { by: ["country", "channel"], totals: [COUNT] } },
+    });
+    api.gate.fail(
+      Object.assign(new Error("Busy"), { status: 429, errors: [{ params: { retryAfter: 3 } }] }),
+    );
+    await click(button(container, "Open all"));
+    const note = () => container.querySelector(".as-grouping-bar-note");
+    const said = () => container.querySelector("[role=status]")!.textContent;
+    expect(note()).toBeNull();
+    await vi.waitFor(() => expect(note()).not.toBeNull(), 2500);
+    expect([note()!.textContent, said()]).toEqual(Array(2).fill("The server is busy, waiting…"));
+    api.gate.fail(null);
+    await vi.waitFor(() => expect(note()).toBeNull(), 2500);
+    expect(said()).toBe("");
+    expect(container.querySelector("[role=alert]")).toBeNull();
+  });
+
   it("show that a level is on its way without another row", async () => {
     const api = await salesServer();
     const { container } = await page(api);

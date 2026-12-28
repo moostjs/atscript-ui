@@ -11,7 +11,7 @@ import {
 } from "@atscript/ui";
 import type { ClientLike } from "@atscript/db-client";
 import { isByLoss, isWithoutAnswer, learn, shownError } from "../network";
-import type { MaybeRefOrGetter, Ref, Unit } from "../reactivity";
+import { toValue, type MaybeRefOrGetter, type Ref, type Unit } from "../reactivity";
 import type { FilterExpr } from "@uniqu/core";
 import type {
   ColumnWidthsMap,
@@ -217,9 +217,10 @@ export interface TableOptions {
   /**
    * Preset feature config — opt-in. Omit to disable presets entirely
    * (`<AsPresetPicker>` / `<AsPresetDialog>` render nothing). When set,
-   * `url` and `tableKey` are required.
+   * `url` and `tableKey` are required. Read once, but for the place of the presets: with a getter
+   * the table follows a change of `store` or `url`.
    */
-  preset?: PresetConfig;
+  preset?: MaybeRefOrGetter<PresetConfig | undefined>;
 
   /**
    * Client-owned columns merged into the server's column list — see
@@ -259,18 +260,19 @@ export function createTable(
   const locale = texts.locale();
   let client!: ClientLike;
 
-  const preset = opts?.preset;
+  const preset = toValue(opts?.preset);
   const app = env.presetsApp ?? "";
   const presets = preset
     ? createPresets(
         {
-          url: preset.url,
+          ...(preset.store ? { store: preset.store } : { url: preset.url }),
           tableKey: preset.tableKey,
           app,
           clientFactory: opts?.clientFactory,
           systemPresets: preset.systemPresets,
         },
         texts,
+        () => toValue(opts!.preset),
       )
     : null;
   const draftHandle = preset
@@ -382,7 +384,7 @@ export function createTable(
       client = entry.client;
       // Its labels in the app's UI locale (one TableDef per locale).
       // It may be there already: that says nothing about the network.
-      definition = learn(getMetaTableDef(entry, texts), true);
+      definition = learn(getMetaTableDef(entry, texts), { isOther: true });
       const prepared = internals.prepare();
       if (prepared) definition = Promise.all([definition, prepared]).then(([def]) => def);
     }

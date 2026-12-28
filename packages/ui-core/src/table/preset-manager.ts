@@ -8,6 +8,7 @@ import {
   setsEqual,
   type PresetAspect,
 } from "@atscript/ui-table";
+import { isWithoutAnswer } from "../network";
 import { createWatcher, startUnits } from "../units";
 import { createSeedOnOpen } from "./seed-on-open";
 import type { ReactiveTableState } from "./types";
@@ -244,7 +245,11 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
         await write();
       } catch (err) {
         onFail?.();
-        failed.reasons.push(errorMessage(err, t("UI_PRESET_CHANGE_FAILED")));
+        failed.reasons.push(
+          isWithoutAnswer(err)
+            ? t("UI_OFFLINE_NOT_SENT")
+            : errorMessage(err, t("UI_PRESET_CHANGE_FAILED")),
+        );
       }
     }
 
@@ -305,9 +310,18 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
         endRename();
       },
     ),
-    createWatcher([serverFavorites, serverDefault, serverPublic, preset.activeId], () => {
-      if (preset.dialogOpen.value && !isDirty.value) takeFromServer();
-    }),
+    // Somebody else has written, such as another tab. What the user has not touched follows: else
+    // the save here would write the old values back.
+    createWatcher(
+      [serverFavorites, serverDefault, serverPublic, preset.activeId],
+      ([favorites, byDefault, isPublic, active], before) => {
+        if (!preset.dialogOpen.value) return;
+        favoriteIds.value = rebased(favoriteIds.value, before[0], favorites);
+        if (defaultId.value === before[1]) defaultId.value = byDefault;
+        publicIds.value = rebased(publicIds.value, before[2], isPublic);
+        if (activeId.value === before[3]) activeId.value = active;
+      },
+    ),
   ];
 
   return {
@@ -358,6 +372,18 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
     },
     start: () => startUnits(units),
   };
+}
+
+/** `now`, with what `staged` has changed in `before`. */
+function rebased(
+  staged: ReadonlySet<string>,
+  before: ReadonlySet<string>,
+  now: ReadonlySet<string>,
+): Set<string> {
+  const next = new Set(now);
+  for (const id of staged) if (!before.has(id)) next.add(id);
+  for (const id of before) if (!staged.has(id)) next.delete(id);
+  return next;
 }
 
 function toggled(set: ReadonlySet<string>, id: string): Set<string> {

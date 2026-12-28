@@ -10,6 +10,7 @@ Our filter bar and filter dialog work for every column. This page is for the par
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | one select or checkbox for one column          | the state of the table: [A filter of your own](./own-ui#filters-of-your-own)                                                                                                            |
 | a bar with three inputs and a "More" button    | [`maxVisible`](#overflow), on this page                                                                                                                                                 |
+| the whole bar as one line on a phone           | [`fold`](/tables/filtering#fold), or [a line of your own](#fold)                                                                                                                        |
 | your date picker inside our dialog             | the control [`filterInput`](#filter-input), on this page                                                                                                                                |
 | your own dialog for all columns                | the control [`filterDialog`](#a-dialog), on this page                                                                                                                                   |
 | the list of customers or cities in your design | [`useValueHelpTable`](/api/vue-table-state#usevaluehelptable) and [`useDistinctPicker`](/api/vue-table-state#usedistinctpicker) in Vue, [`useAsFilterField`](/api/react-table) in React |
@@ -87,6 +88,57 @@ export function FilterBar() {
 `renderOverflowTrigger` returns **one** element that can take the focus and passes its props and its `ref` on. `renderOverflow` replaces what is in the popover, and gets `columns` and `close`. `onOverflowOpenAutoFocus` and `onOverflowCloseAutoFocus` let you put the focus somewhere else, after `event.preventDefault()`.
 
 :::
+
+## What is on, in words {#fold}
+
+`useFilterSummary()` says what filters the table: the words of the line that [`fold`](/tables/filtering#fold) shows. Each filter has a `clear()`, so chips above a table are a few lines:
+
+::: vue
+
+```vue
+<!-- src/ActiveFilters.vue, inside <AsTableRoot> -->
+<script setup lang="ts">
+import { useFilterSummary } from "@atscript/vue-table";
+
+const { items, text } = useFilterSummary();
+</script>
+
+<template>
+  <p>
+    {{ text }}
+    <button v-for="(item, i) in items" :key="item.path ?? i" type="button" @click="item.clear">
+      {{ item.label }} {{ item.text }} ×
+    </button>
+  </p>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/active-filters.tsx, inside <AsTableRoot>
+import { useFilterSummary } from "@atscript/react-table";
+
+export function ActiveFilters() {
+  const { items, text } = useFilterSummary();
+  return (
+    <p>
+      {text}
+      {items.map((item, i) => (
+        <button key={item.path ?? i} type="button" onClick={item.clear}>
+          {item.label} {item.text} ×
+        </button>
+      ))}
+    </p>
+  );
+}
+```
+
+:::
+
+To change only what stands in our button, take the slot `#fold-trigger`, in React `renderFoldTrigger`. It gets `text`, `count` and `items`, and whether the bar is folded.
 
 ## Your input for a value {#filter-input}
 

@@ -17,7 +17,7 @@ Vue 3 and React 19 with Vite. Next.js: [react.md](react.md#nextjs-app-router). `
 
 - Install what your own files import. The rest (`reka-ui`, `vunor`, `@atscript/db-client`, …) are peers that npm and pnpm add by themselves. Add one to `package.json` only when you import it.
 - All `@atscript/*-form/-table/-wf/-aooth`, `ui*` and `moost-wf` packages have one version number: raise them together.
-- Needed, or newer: Atscript 0.2.67 (`@atscript/core`, `@atscript/typescript`, `unplugin-atscript`), Atscript DB 0.1.263 (`@atscript/db*`, `@atscript/moost-db`), Moost 0.7.45, Wooks 0.8.35. **An app with Aooth takes Aooth 0.2.97 or newer together with Atscript DB 0.1.263 or newer**: never raise one alone.
+- Needed, or newer: Atscript 0.2.67 (`@atscript/core`, `@atscript/typescript`, `unplugin-atscript`), Atscript DB 0.1.265 (`@atscript/db*`, `@atscript/moost-db`), Moost 0.7.45, Wooks 0.8.35. **An app with Aooth takes Aooth 0.2.97 or newer together with Atscript DB 0.1.265 or newer**: never raise one alone.
 - React: `vue` in the lockfile is right (reactivity of the form state). Don't import, add or remove it. There must be one copy (`npm ls vue`), else fields stop following each other.
 
 ## Compiler

@@ -29,7 +29,8 @@ const urlQuery = useTableUrlQuery(useRoute(), useRouter());
 </template>
 ```
 
-Another router fits too. The first argument needs `{ query }`, the second `replace({ query })`.
+Another router fits too. The first argument needs `{ query }`, the second `replace({ query })`. With a `hash`
+in the first, the second gets it back, so that the `#…` of the address stays.
 
 :::
 
@@ -67,17 +68,18 @@ Sort by a column or filter, and the address follows. Open the same address in an
 
 ## What is in the address
 
-| Part        | Looks like                      | Not there when                                                                 |
-| ----------- | ------------------------------- | ------------------------------------------------------------------------------ |
-| Filters     | `status=open&total>'100'`       | nothing is filtered                                                            |
-| Sorting     | `$sort=-createdAt,id`           | nothing is sorted. A `-` means descending                                      |
-| Search text | `$search=tea`                   | the search box is empty                                                        |
-| Page        | `$skip=50`: rows before it      | it is the first page                                                           |
-| Groups      | `$group=country,soldAt:month`   | the table has [no totals](/tables/totals)                                      |
-| Totals      | `$totals=sum(revenue),count(*)` | the same                                                                       |
-| Their order | `$groupSort=-sum(revenue)`      | the groups are sorted by their own value, ascending. `-group` turns that round |
-| Relevance   | `$relevance=1`                  | nobody [searches](/tables/search), or the order of the results is the usual    |
-| A marker    | `$snapshot`, always the last    | [it is turned off](#leave-parts-out)                                           |
+| Part        | Looks like                      | Not there when                                                                         |
+| ----------- | ------------------------------- | -------------------------------------------------------------------------------------- |
+| Filters     | `status=open&total>'100'`       | nothing is filtered                                                                    |
+| Sorting     | `$sort=-createdAt,id`           | nothing is sorted. A `-` means descending                                              |
+| Search text | `$search=tea`                   | the search box is empty                                                                |
+| Page        | `$skip=50`: rows before it      | it is the first page                                                                   |
+| Groups      | `$group=country,soldAt:month`   | the table has [no totals](/tables/totals)                                              |
+| Totals      | `$totals=sum(revenue),count(*)` | the same                                                                               |
+| Their order | `$groupSort=-sum(revenue)`      | the groups are sorted by their own value, ascending. `-group` turns that round         |
+| Charts      | `$chart.main=country`           | no chart with a `name` shows [another question](/tables/charts#name) than at its start |
+| Relevance   | `$relevance=1`                  | nobody [searches](/tables/search), or the order of the results is the usual            |
+| A marker    | `$snapshot`, always the last    | [it is turned off](#leave-parts-out)                                                   |
 
 The marker says that the address is the whole view: see [Links to a View](/tables/url-links#hydration-and-restoration).
 The filters are written in the [query syntax of the server](https://db.atscript.dev/http/query-syntax). A value gets
@@ -155,6 +157,7 @@ Here a link has the filters on two fields and opens on the first page.
 | `sorters`    | `true`, `false`, list of paths | the sorting, or that by other columns                                                             |
 | `search`     | `true`, `false`                | the search text and `$relevance`                                                                  |
 | `grouping`   | `true`, `false`                | the groups, the totals and their order                                                            |
+| `charts`     | `true`, `false`                | the choices in charts with a `name`                                                               |
 | `pagination` | `true`, `false`                | the page                                                                                          |
 | `snapshot`   | `true`, `false`                | the marker. Every address is then laid over the [start of the table](/tables/url-links#the-start) |
 | `residual`   | `true`, `false`                | [conditions no single field can hold](/tables/url-links#links-the-filter-model-cannot-hold)       |

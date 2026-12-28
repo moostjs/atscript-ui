@@ -269,22 +269,29 @@ For buttons and a dialog of your own: [`useAsExportButton()`](/api/vue-table-sta
 
 A total by a field, as a [chart](/tables/charts) that filters the table, in a table whose [`grouping`](/tables/totals#grouping) is set.
 
-| Prop    | Default                     | Meaning                                                                                                                                                                                                                     |
-| ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by`    | required                    | `"country"`, or `{ field: "soldAt", period: "week" }`. A text or a whole number with a `period` is [a month, a day, a quarter or a year](/tables/charts#text-periods)                                                       |
-| `total` | the first of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`                                                                                                                                                        |
-| `sort`  | `"total"`                   | `"group"`: the values in [their own order](/tables/charts#sort) in place of the largest first. Periods are always in the order of time                                                                                      |
-| `type`  | by the field                | `"columns"` for periods, else `"bars"`. Also `"line"`, `"donut"` and `"pie"`: see [Which type](/tables/charts#types)                                                                                                        |
-| `trend` | `false`                     | A dashed [trend line](/tables/charts#trend) over columns or a line                                                                                                                                                          |
-| `limit` | `10`, for slices `5`        | How many values before "Others". At most 100, for slices 8. With `sort="group"` so many of the last ones, and of the periods of a text too, there 60 by default and at most. It does nothing for the periods of a timestamp |
-| `label` | `"Revenue by country"`      | Another title                                                                                                                                                                                                               |
+| Prop           | Default                                             | Meaning                                                                                                                                                                                                                     |
+| -------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `by`           | required without `byChoices`                        | `"country"`, or `{ field: "soldAt", period: "week" }`. A text or a whole number with a `period` is [a month, a day, a quarter or a year](/tables/charts#text-periods)                                                       |
+| `total`        | the first of `totalChoices`, else of the `grouping` | `"revenue"` with its own total, or `{ fn: "avg", field: "revenue" }`                                                                                                                                                        |
+| `sort`         | `"total"`                                           | `"group"`: the values in [their own order](/tables/charts#sort) in place of the largest first. Periods are always in the order of time                                                                                      |
+| `type`         | by the field                                        | `"columns"` for periods, else `"bars"`. Also `"line"`, `"donut"` and `"pie"`: see [Which type](/tables/charts#types)                                                                                                        |
+| `trend`        | `false`                                             | A dashed [trend line](/tables/charts#trend) over columns or a line                                                                                                                                                          |
+| `limit`        | `10`, for slices `5`                                | How many values before "Others". At most 100, for slices 8. With `sort="group"` so many of the last ones, and of the periods of a text too, there 60 by default and at most. It does nothing for the periods of a timestamp |
+| `label`        | `"Revenue by country"`                              | Another title                                                                                                                                                                                                               |
+| `byChoices`    | —                                                   | The fields the user can [choose](/tables/charts#choices) at the title: `["soldAt", "country"]`. One can have its own `type`, `sort`, `limit` and `trend`: `{ by: "stars", sort: "group" }` (type `ChartByChoice`)           |
+| `totalChoices` | —                                                   | The totals the user can choose, each as in `total`                                                                                                                                                                          |
+| `name`         | —                                                   | Keeps the choice in the [address and in saved views](/tables/charts#name)                                                                                                                                                   |
 
-| Slot      | Gets                                                                                                                             | Replaces                                                                                 |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId` | The [drawing](/tables/own-charts#drawing)                                                |
-| `head`    | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`                                                | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
-| `tools`   | —                                                                                                                                | Nothing: [controls of yours](/tables/charts#tools) in the head. Not with the slot `head` |
-| `empty`   | —                                                                                                                                | The text when nothing matches                                                            |
+| Event                       | Gets                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `update:by`, `update:total` | What the user has chosen, or an address or a view has: for [`v-model:by` and `v-model:total`](/tables/charts#held-choice) |
+
+| Slot      | Gets                                                                                                                                    | Replaces                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `default` | `chart` (what [`useTableChart()`](/api/vue-table-state#usetablechart) gives), `type`, `labelledby`, `shown`, `show()`, `trendId`        | The [drawing](/tables/own-charts#drawing)                                                |
+| `head`    | `title`, `moreText`, `id`, `shown`, `refs`, `ref`, `setRef()`, `trend`, `trendId`, `byChoices`, `totalChoices`, `setBy()`, `setTotal()` | The content of the head. The title in it needs the `id`, the text of the trend `trendId` |
+| `tools`   | —                                                                                                                                       | Nothing: [controls of yours](/tables/charts#tools) in the head. Not with the slot `head` |
+| `empty`   | —                                                                                                                                       | The text when nothing matches                                                            |
 
 A user who may not see the field or the total gets no chart. `controls.chart` replaces the drawing of all charts. The class [`as-no-card`](/tables/charts#card) takes the frame away. The token `--as-chart-height` is the [height](/tables/charts#size) of the drawing, `--as-chart-color-1` to `--as-chart-color-8` are the [colors](/tables/charts#colors) of the slices.
 
@@ -292,22 +299,25 @@ A user who may not see the field or the total gets no chart. `controls.chart` re
 
 The filter bar: one input for each filter field. It has no element of its own: other attributes go to every input.
 
-| Prop           | Default            | Meaning                                                             |
-| -------------- | ------------------ | ------------------------------------------------------------------- |
-| `filterFields` | those of the table | The columns to show                                                 |
-| `maxVisible`   | all                | How many stand in the bar. The others go behind a button            |
-| `overflow`     | `"popover"`        | `"none"` leaves the others out                                      |
-| `residual`     | `true`             | Shows the [conditions no field can hold](/tables/custom-conditions) |
-| `overflowOpen` | —                  | Whether the popover is open. With `v-model:overflow-open`           |
+| Prop           | Default            | Meaning                                                                          |
+| -------------- | ------------------ | -------------------------------------------------------------------------------- |
+| `filterFields` | those of the table | The columns to show                                                              |
+| `maxVisible`   | all                | How many stand in the bar. The others go behind a button                         |
+| `overflow`     | `"popover"`        | `"none"` leaves the others out                                                   |
+| `residual`     | `true`             | Shows the [conditions no field can hold](/tables/custom-conditions)              |
+| `overflowOpen` | —                  | Whether the popover is open. With `v-model:overflow-open`                        |
+| `fold`         | `false`            | The bar can be [folded to one line](/tables/filtering#fold), and is below 640 px |
+| `folded`       | by the width       | With `fold`: whether it is folded. With `v-model:folded`                         |
 
 | Event                                                     | When                                                                       |
 | --------------------------------------------------------- | -------------------------------------------------------------------------- |
 | `@overflow-open-auto-focus`, `@overflow-close-auto-focus` | The popover moves the focus. `event.preventDefault()` keeps it where it is |
 
-| Slot               | Gets                  | Is                         |
-| ------------------ | --------------------- | -------------------------- |
-| `overflow-trigger` | `activeCount`, `open` | The button                 |
-| `overflow`         | `columns`, `close()`  | The content of the popover |
+| Slot               | Gets                               | Is                                                                                                                    |
+| ------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `overflow-trigger` | `activeCount`, `open`              | The button                                                                                                            |
+| `overflow`         | `columns`, `close()`               | The content of the popover                                                                                            |
+| `fold-trigger`     | `text`, `count`, `items`, `folded` | What is in the button that folds the bar. `items` as in [`useFilterSummary()`](/api/vue-table-state#usefiltersummary) |
 
 Guides: [The filter bar](/tables/filtering#asfilters-—-the-filter-bar), [Fewer inputs in the bar](/tables/own-filters#overflow).
 
@@ -389,11 +399,12 @@ interface LocalRowAction<TRow extends Record<string, any> = Record<string, unkno
 
 ### `AsPresetConfig` {#preset-option}
 
-The prop `preset`. It is read once. The view of the user replaces the filters, the sorting and the columns that your page starts with.
+The prop `preset`. It is read once, but for the place of the views: another `url`, or a `url` in place of a `store`, [is followed](/tables/browser-presets#move-live). The view of the user replaces the filters, the sorting and the columns that your page starts with.
 
 | Name            | Default                                     | Meaning                                                                                                                               |
 | --------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`           | required                                    | The [endpoint for the views](/tables/server-presets): `"/api/presets"`                                                                |
+| `url`           | this or `store`                             | The [endpoint for the views](/tables/server-presets): `"/api/presets"`                                                                |
+| `store`         | this or `url`                               | A [place without an endpoint](/tables/browser-presets): `browserPresets()`                                                            |
 | `tableKey`      | required                                    | A name for this table                                                                                                                 |
 | `app`           | that of [`AS_PRESETS_APP`](#as-presets-app) | The name of your app                                                                                                                  |
 | `systemPresets` | none                                        | [Views of your app](/tables/presets#what-a-system-preset-owns): [`SystemPresetInput[]`](/api/ui-table-presets#presets-system-presets) |

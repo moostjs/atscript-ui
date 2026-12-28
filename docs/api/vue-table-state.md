@@ -85,22 +85,23 @@ Call [`provideCellLocale()`](/api/vue-table#providecelllocale) and `provideAsLoc
 
 **What the user has chosen.** Write these: `state.sorters.value = […]`. Pass new arrays and objects, do not change the old ones.
 
-| State                                         | Holds                                                                                                                                                     |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `filters`                                     | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                               |
-| `filterFields`                                | The columns that have an input in the filter bar. Independent of `filters`                                                                                |
-| `residualFilters`                             | [Conditions no field can hold](/tables/custom-conditions)                                                                                                 |
-| `sorters`                                     | `[{ field: "due", direction: "asc" }]`                                                                                                                    |
-| `grouping`                                    | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded |
-| `searchTerm`                                  | The search text                                                                                                                                           |
-| `ignoreSortersWhenSearched`                   | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                   |
-| `pagination`                                  | `{ page: 1, itemsPerPage: 25 }`                                                                                                                           |
-| `columnNames`                                 | The paths of the visible columns, in their order                                                                                                          |
-| `columnWidths`                                | `{ due: { w: "160px", d: "12.3em" } }`: now, and by default                                                                                               |
-| `selectedRows`                                | The selection, as `rowValueFn` gives it, else the rows                                                                                                    |
-| `querySelection`                              | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                              |
-| `topIndex`                                    | In an `<AsWindowTable>`: the first row in view                                                                                                            |
-| `configDialogOpen`, `configTab`, `configTabs` | Whether the settings are open, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`, and [which tabs](/tables/config-dialog#tabs) they have             |
+| State                                         | Holds                                                                                                                                                                                                                       |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`                                     | The conditions of each column: [`FieldFilters`](/api/ui-table#fieldfilters)                                                                                                                                                 |
+| `filterFields`                                | The columns that have an input in the filter bar. Independent of `filters`                                                                                                                                                  |
+| `residualFilters`                             | [Conditions no field can hold](/tables/custom-conditions)                                                                                                                                                                   |
+| `sorters`                                     | `[{ field: "due", direction: "asc" }]`                                                                                                                                                                                      |
+| `grouping`                                    | The [groups and totals](#totals): a [`TableGrouping`](/api/ui-table#tablegrouping), always complete. `null` without any, and until the columns are loaded                                                                   |
+| `charts`                                      | What the user has chosen in [charts with a `name`](/tables/charts#name), as `{ main: { by: "country" } }`: [`TableCharts`](/api/ui-table#tablecharts), a `ChartPick` for each. A chart that is as at its start is not in it |
+| `searchTerm`                                  | The search text                                                                                                                                                                                                             |
+| `ignoreSortersWhenSearched`                   | Whether [the best matches come first](/tables/search#search-relevance-sort-suppression)                                                                                                                                     |
+| `pagination`                                  | `{ page: 1, itemsPerPage: 25 }`                                                                                                                                                                                             |
+| `columnNames`                                 | The paths of the visible columns, in their order                                                                                                                                                                            |
+| `columnWidths`                                | `{ due: { w: "160px", d: "12.3em" } }`: now, and by default                                                                                                                                                                 |
+| `selectedRows`                                | The selection, as `rowValueFn` gives it, else the rows                                                                                                                                                                      |
+| `querySelection`                              | The selection of [all matching rows](/tables/select-all-matching), or `null`                                                                                                                                                |
+| `topIndex`                                    | In an `<AsWindowTable>`: the first row in view                                                                                                                                                                              |
+| `configDialogOpen`, `configTab`, `configTabs` | Whether the settings are open, at `"columns"`, `"filters"`, `"sorters"` or `"groups"`, and [which tabs](/tables/config-dialog#tabs) they have                                                                               |
 
 **The rows.**
 
@@ -452,6 +453,34 @@ function useConditionFormat(
 
 The words for a chip. Call the functions while rendering: the text of a code may come later. With `{ draft: true }` it loads no texts of codes, for conditions that the user is still editing.
 
+### `useFilterSummary()` {#usefiltersummary}
+
+```typescript
+function useFilterSummary(): FilterSummary;
+
+interface FilterSummary {
+  items: ComputedRef<FilterSummaryItem[]>;
+  count: ComputedRef<number>;
+  /** `"2 filters"` */
+  text: ComputedRef<string>;
+  /** All in one line, for `aria-label`. */
+  label: ComputedRef<string>;
+}
+
+interface FilterSummaryItem {
+  /** `undefined` for a condition that no field can hold. */
+  path: string | undefined;
+  /** `"Country"` */
+  label: string;
+  /** `"DE, FR"`; empty for a custom filter. */
+  text: string;
+  /** Takes the filter away. */
+  clear: () => void;
+}
+```
+
+What filters the table, in words, one item for each field in the order they were set. It is the line of [`<AsFilters fold>`](/tables/filtering#fold), for [markup of your own](/tables/own-filters#fold). The search text and `forceFilters` are not in it.
+
 ### `TableValuePickers` {#value-pickers}
 
 `state.valuePickers`, for a filter of your own that offers the same values as ours.
@@ -762,7 +791,7 @@ The month of a line nearest to the pointer. Call it in `@pointermove` of the ele
 function useTableChart(options: MaybeRefOrGetter<TableChartOptions>): UseTableChartReturn;
 ```
 
-All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `total`, `sort`, `type`, `trend`, `limit` and `label`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
+All of a [chart](/tables/charts) but its elements, for [a chart of your own](/tables/own-charts#own). The options are `by`, `byChoices`, `total`, `totalChoices`, `name`, `sort`, `type`, `trend`, `limit`, `label`, `onByChange` and `onTotalChange`, as the props of [`<AsChart>`](/api/vue-table#aschart) (type `TableChartOptions`). The points follow the filters and the search of the table. All members but the functions are refs.
 
 | Member                         | Holds                                                                                                                                                                                                                                          |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -777,6 +806,8 @@ All of a [chart](/tables/charts) but its elements, for [a chart of your own](/ta
 | `hasChoice`                    | The filter chooses values of this chart, perhaps one inside of "Others"                                                                                                                                                                        |
 | `refs`, `ref`, `setRef(value)` | The currencies or units, `ChartRef`; the one that shows; shows another one. `refs` is empty for plain numbers, and while [KPI tiles](/tables/kpis#currencies) have the switch                                                                  |
 | `refLabel`                     | The label of the field with the currency or unit                                                                                                                                                                                               |
+| `byChoices`, `totalChoices`    | What the user can [choose](/tables/charts#choices), `ChartChoice`, without what this user may not see. Empty without these options                                                                                                             |
+| `setBy(key)`, `setTotal(key)`  | Shows another field, another total: the `key` of a choice. The filters stay                                                                                                                                                                    |
 | `more`, `moreText`             | There are older periods than the first one, or with `sort: "group"` values before it; the same in words, to stand beside the title: "only the last 12", else `undefined`                                                                       |
 | `loading`                      | Numbers are on their way, also the first ones. Not during a [silent refresh](/tables/refresh#silent-live-refresh)                                                                                                                              |
 | `outdated`                     | The same, and old points are there meanwhile                                                                                                                                                                                                   |
@@ -831,6 +862,22 @@ interface ChartRef {
   value: string;
   text: string;
 }
+/** One entry of the menu at the title. */
+interface ChartChoice {
+  /** `"country"`, `"soldAt:quarter"`, `"avg(price)"` */
+  key: string;
+  /** `"Country"`, `"Average price"` */
+  label: string;
+  /** `"Quarter"`, for a field with a period. */
+  period?: string;
+  /** None is, while the chart shows a `by` that is no choice. */
+  isChosen: boolean;
+}
+/** What `byChoices` takes. */
+type ChartByChoice =
+  | string
+  | GroupingField
+  | ({ by: string | GroupingField } & Pick<TableChartOptions, "type" | "sort" | "limit" | "trend">);
 /** The straight line nearest to the periods. */
 interface ChartTrend {
   /** Its ends, in percent of the drawing from the left and from the top. */
@@ -934,7 +981,7 @@ It returns these refs:
 | `searchNote`          | `"says"` or `"quiet"` while the user searches and the server [has no totals for that](/tables/kpis#search), else `undefined`. `"says"`: write that there are none, with a button for `clearSearch()`; `"quiet"`: another part of the page does |
 | `clearSearch()`       | Takes the search text away, and leaves the filters                                                                                                                                                                                             |
 | `message`             | For a `role="status"`: "DE: 3 groups" after a group was opened                                                                                                                                                                                 |
-| `note`                | `openAll()` has stopped at 100 groups, in words. Empty after the next change                                                                                                                                                                   |
+| `note`                | `openAll()` has stopped at 100 groups, in words, until the next change; or "The server is busy, waiting…", while groups wait [for a busy server](/tables/export#throttled) for more than two seconds. Else empty                               |
 
 and these functions:
 
@@ -1472,15 +1519,56 @@ function usePresets(opts: UsePresetsOptions): UsePresetsReturn;
 
 Saved views without a table. You make the snapshots and apply them yourself.
 
-| Option            | Default                                                   | Meaning                                         |
-| ----------------- | --------------------------------------------------------- | ----------------------------------------------- |
-| `url`, `tableKey` | required                                                  | As for [`preset`](/api/vue-table#preset-option) |
-| `app`             | that of [`AS_PRESETS_APP`](/api/vue-table#as-presets-app) | The name of your app                            |
-| `systemPresets`   | none                                                      | Views of your app                               |
-| `clientFactory`   | that of the app                                           | Makes the HTTP client                           |
-| `autoLoad`        | `true`                                                    | `false`: loads nothing before `reload()`        |
+| Option                       | Default                                                   | Meaning                                         |
+| ---------------------------- | --------------------------------------------------------- | ----------------------------------------------- |
+| `url` or `store`, `tableKey` | required                                                  | As for [`preset`](/api/vue-table#preset-option) |
+| `app`                        | that of [`AS_PRESETS_APP`](/api/vue-table#as-presets-app) | The name of your app                            |
+| `systemPresets`              | none                                                      | Views of your app                               |
+| `clientFactory`              | that of the app                                           | Makes the HTTP client                           |
+| `autoLoad`                   | `true`                                                    | `false`: loads nothing before `reload()`        |
 
 It has `presets`, `presetsById`, `systemPresets`, `systemPresetsById`, `userConf`, `favoriteIds`, `defaultId`, `capabilities`, `available`, `loading`, `error`, `currentUser`, `isOwned(id)`, `activePresetId` and `activePreset`; and `reload()`, `savePreset(snapshot)`, `savePresetAs(label, snapshot, { public }?)`, `renamePreset(id, label)`, `deletePreset(id)`, `togglePublic(id)`, `setDefault(id)`, `toggleFav(id)`, `setFavorites(ids)`, `batch(write)`.
+
+### `browserPresets()` {#browserpresets}
+
+```typescript
+function browserPresets(options?: BrowserPresetsOptions): PresetStore;
+
+interface BrowserPresetsOptions {
+  /** The id of who is signed in. Without it all users of the browser share the views. */
+  user?: MaybeRefOrGetter<string | undefined>;
+  /** How many views a table may have. Default 50. */
+  limit?: number;
+}
+```
+
+Keeps [saved views in the browser](/tables/browser-presets), as the `store` of [`preset`](/api/vue-table#preset-option). For a store of your own there are the types `PresetStore`, `PresetEntry` and `PresetScope`: see [In a place of your own](/api/ui-table-presets#presetstore).
+
+### `moveBrowserPresets()` {#movebrowserpresets}
+
+```typescript
+function moveBrowserPresets(options: MoveBrowserPresetsOptions): Promise<MovedPresets>;
+
+interface MoveBrowserPresetsOptions {
+  /** The endpoint for views: "/api/presets". */
+  to: string;
+  /** The name of your app. */
+  app: string;
+  /** The `user` of `browserPresets()`, if you gave one. */
+  user?: string;
+  /** Makes the HTTP client. Default: that of the app. */
+  clientFactory?: ClientFactory;
+}
+
+interface MovedPresets {
+  /** On the server now, and no longer in the browser. */
+  moved: number;
+  /** Refused by the server, and still in the browser. */
+  left: { tableKey: string; label: string; error: unknown }[];
+}
+```
+
+[Moves these views to a server](/tables/browser-presets#move).
 
 ### `useAppPrefs()` {#useappprefs}
 
@@ -1554,12 +1642,14 @@ function useTableUrlQuery(
 
 interface TableUrlQueryRoute {
   readonly query: UrlQueryRecordInput;
+  /** The part behind `#`: every write of the table keeps it. */
+  readonly hash?: string;
 }
 
 interface TableUrlQueryRouter {
-  replace(to: { query: UrlQueryRecord }): unknown;
+  replace(to: { query: UrlQueryRecord; hash?: string }): unknown;
   /** Only for `mode: "push"`. */
-  push?(to: { query: UrlQueryRecord }): unknown;
+  push?(to: { query: UrlQueryRecord; hash?: string }): unknown;
 }
 ```
 
@@ -1689,7 +1779,7 @@ interface UseAsExportButtonReturn {
   run: (options?: ExportButtonRun) => Promise<void>;
   cancel: () => void;
   running: ComputedRef<boolean>;
-  /** `"3,000 of 12,345 rows"`; empty before the first answer. */
+  /** `"3,000 of 12,345 rows"`; empty before the first answer. In a long wait: "The server is busy, waiting…". */
   text: ComputedRef<string>;
   /** The same in percent; `undefined` while nobody knows. */
   part: ComputedRef<number | undefined>;

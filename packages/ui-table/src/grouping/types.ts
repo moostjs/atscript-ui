@@ -50,3 +50,14 @@ export type GroupingSource = Pick<TableDef, "columns" | "totals">;
 export interface GroupStep extends GroupingField {
   value: unknown;
 }
+
+/** What the user has chosen in a chart, by key; what is missing is as at the start of the chart. */
+export interface ChartPick {
+  /** The field and its period: `country`, `soldAt:quarter`. */
+  by?: string;
+  /** `sum(revenue)` */
+  total?: string;
+}
+
+/** The choices in the charts of a table, by the `name` of the chart. */
+export type TableCharts = Readonly<Record<string, ChartPick>>;

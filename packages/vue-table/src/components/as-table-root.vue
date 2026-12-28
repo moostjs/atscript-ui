@@ -499,7 +499,8 @@ const state = localMode
           : warnUnsupportedFilter(issue),
       onFieldsDropped: (report) =>
         hasFieldsDroppedListener.value ? emit("fields-dropped", report) : warnFieldsDropped(report),
-      preset: props.preset,
+      // Getter: its presets may move from the browser to an endpoint.
+      preset: () => props.preset,
       displayColumns: props.displayColumns,
       rowsOf: props.rowsOf,
     });
@@ -579,9 +580,12 @@ if (DEV) {
     }
   };
   const warned = new Set<string>();
+  // The place of the presets is followed.
+  const placeless = (preset?: PresetConfig) =>
+    preset && { ...preset, store: undefined, url: undefined };
   for (const name of setupOnly) {
     watch(
-      () => props[name],
+      () => (name === "preset" ? placeless(props.preset) : props[name]),
       (next, prev) => {
         // Identity first: an unchanged prop is the common case, an inline object
         // literal re-created each parent render the next (compared by content).

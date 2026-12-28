@@ -50,9 +50,18 @@ export {
   createPresets,
   type ActivePresetView,
   type Presets,
+  type PresetsOptions,
+  type PresetSource,
   type UsePresetsOptions,
   type UsePresetsReturn,
 } from "./table/presets";
+export {
+  browserPresets,
+  moveBrowserPresets,
+  type BrowserPresetsOptions,
+  type MoveBrowserPresetsOptions,
+  type MovedPresets,
+} from "./table/browser-presets";
 export {
   createAppPrefs,
   disposeAppPrefs,
@@ -96,7 +105,19 @@ export {
   type FilterValueHelp,
   type ValueHelpToolbar,
 } from "./table/filter-value-help";
-export { createFilterBar, type FilterBar, type FilterBarOptions } from "./table/filter-bar";
+export {
+  createFilterBar,
+  createFilterFold,
+  type FilterBar,
+  type FilterBarOptions,
+  type FilterFold,
+  type FilterFoldOptions,
+} from "./table/filter-bar";
+export {
+  createFilterSummary,
+  type FilterSummary,
+  type FilterSummaryItem,
+} from "./table/filter-summary";
 export {
   configDescription,
   createConfigDraft,
@@ -151,6 +172,12 @@ export {
   type TableChart,
   type TableChartOptions,
 } from "./table/grouping/chart";
+export {
+  chartMenu,
+  type ChartByChoice,
+  type ChartChoice,
+  type ChartMenuPart,
+} from "./table/grouping/chart-choices";
 export {
   createTableKpis,
   kpiPointAt,
@@ -408,6 +435,7 @@ export type {
   MainActionRequest,
   NavKeyOptions,
   PresetConfig,
+  PresetOptions,
   PresetSurface,
   AsTableErrorKind,
   QueryErrorKind,

@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { act, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readSheets } from "../../../ui-table/src/__tests__/xlsx-reader";
 import {
@@ -91,6 +91,27 @@ describe("<AsExportButton direct>", () => {
     const sheets = await readSheets(saved[0]!.file);
     expect([...sheets.keys()]).toEqual(["sales", "Groups", "Filters"]);
     expect(sheets.get("sales")!.at(-1)!.cells[0]).toBe("Total");
+    expect([main().textContent, said()]).toEqual(["Export", "Export finished"]);
+  });
+
+  it("says after two seconds that the server is busy, and goes on by itself", async () => {
+    const api = await salesServer();
+    const { main, said } = await open(api, { columns: ["id"] });
+    vi.useFakeTimers();
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    api.pages.mockRejectedValueOnce(
+      Object.assign(new Error("Busy"), { status: 429, errors: [{ params: { retryAfter: 5 } }] }),
+    );
+    act(() => main().click());
+    await wait(1900);
+    expect([main().textContent, said()]).toEqual(["…", "Export is running"]);
+    await wait(200);
+    const busy = "The server is busy, waiting…";
+    expect([main().textContent, said()]).toEqual([busy, busy]);
+    await wait(5000);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await settle();
     expect([main().textContent, said()]).toEqual(["Export", "Export finished"]);
   });
 

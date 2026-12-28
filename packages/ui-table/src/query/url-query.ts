@@ -11,8 +11,9 @@ import {
   type UnsupportedFilter,
 } from "../filters/uniquery-to-filters";
 import type { GroupingUrl, GroupingUrlReader } from "../grouping/grouping-url";
-import type { TableGrouping } from "../grouping/types";
+import type { TableCharts, TableGrouping } from "../grouping/types";
 import { groupingToUrl } from "../grouping/grouping-to-url";
+import { CHART_KEY, chartsToUrl, readChartsUrl } from "../grouping/charts-url";
 import { buildTableQuery } from "./build-table-query";
 
 /** State subset that round-trips through the URL bridge. */
@@ -46,6 +47,8 @@ export interface UrlQueryStateLike {
    * and `$groupSort`. Leave it out for any other table.
    */
   grouping?: TableGrouping;
+  /** What the user has chosen in the charts with a `name`, each written as `$chart.<name>`. */
+  charts?: TableCharts;
 }
 
 /**
@@ -119,6 +122,11 @@ export interface UrlQueryStateSnapshot {
    * `UrlQueryParseOptions.readGrouping`.
    */
   grouping?: GroupingUrl;
+  /**
+   * What the URL says about charts; omitted when it says nothing. With {@link snapshot} the others
+   * are as at their start.
+   */
+  charts?: TableCharts;
 }
 
 /**
@@ -143,6 +151,8 @@ export interface UrlQuerySync {
   search?: boolean;
   /** Whether the groups and totals sync, as `$group`, `$totals`, `$groupSort`. Default true. */
   grouping?: boolean;
+  /** Whether the choices in charts with a `name` sync, as `$chart.<name>`. Default true. */
+  charts?: boolean;
   /**
    * Whether the page syncs, as `$skip`. The page size (`$limit`) is neither written nor read: that
    * of the one who opens the address counts.
@@ -299,6 +309,7 @@ export function stateToUrlQueryString(
   const parts = [buildUrl(query)];
   if (state.grouping && defaults.sync?.grouping !== false)
     parts.push(groupingToUrl(state.grouping));
+  if (state.charts && defaults.sync?.charts !== false) parts.push(chartsToUrl(state.charts));
   // Meaningless when the URL carries neither filters nor sorters.
   if (defaults.sync?.snapshot !== false && (filtersGate !== "none" || sortersGate !== "none")) {
     parts.push(URL_SNAPSHOT_KEY);
@@ -356,7 +367,7 @@ const FILTER_OPERATOR_CHAR = /[<>!~()^{}]/;
  * itself (or once a `prefix` namespaces them).
  */
 export function urlQueryConsumesKey(key: string): boolean {
-  if (key.startsWith("$")) return CONSUMED_CONTROLS.has(key);
+  if (key.startsWith("$")) return CONSUMED_CONTROLS.has(key) || key.startsWith(CHART_KEY);
   return FILTER_OPERATOR_CHAR.test(key);
 }
 
@@ -507,6 +518,8 @@ export function urlQueryStringToState(
     if (read.grouping) out.grouping = read.grouping;
     unsupported.push(...read.unsupported);
   }
+  const charts = opts.sync?.charts === false ? undefined : readChartsUrl(parsed.controls ?? {});
+  if (charts) out.charts = charts;
   const unknown: UnknownFilter[] = [];
   for (const piece of decomposed?.unknown ?? []) {
     const hidden = piece.fields.filter(isHidden);

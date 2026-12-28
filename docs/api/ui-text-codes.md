@@ -48,6 +48,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_OFFLINE_NOT_AVAILABLE` | `Not available offline`                                             |
 | `UI_OFFLINE_ACTION`        | `Not possible offline`                                              |
 | `UI_OFFLINE_NOT_SENT`      | `The server did not answer. Check your connection, then try again.` |
+| `UI_SERVER_BUSY`           | `The server is busy, waiting…`                                      |
 
 ## Forms
 
@@ -271,6 +272,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_CHART_LAST`                 | `only the last {count}`              |
 | `UI_CHART_NO_VALUE`             | `no value`                           |
 | `UI_CHART_FAILED`               | `The chart could not be loaded.`     |
+| `UI_CHART_MENU`                 | `Change this chart`                  |
+| `UI_CHART_MENU_BY`              | `By`                                 |
+| `UI_CHART_MENU_TOTAL`           | `Shows`                              |
 
 ## Key figures
 
@@ -392,6 +396,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FILTER_SHOW_FILTERS`      | `Show filters`                                                  |
 | `UI_FILTER_HIDE_FILTERS`      | `Hide filters`                                                  |
 | `UI_FILTER_CUSTOM`            | `Custom filter`                                                 |
+| `UI_FILTER_COUNT_NONE`        | `No filters`                                                    |
+| `UI_FILTER_COUNT_ONE`         | `{count} filter`                                                |
+| `UI_FILTER_COUNT`             | `{count} filters`                                               |
 | `UI_FILTER_REMOVE_CUSTOM`     | `Remove custom filter`                                          |
 | `UI_FILTER_ONE_CURRENCY`      | `Filter by one currency first`                                  |
 | `UI_FILTER_VALUES_COUNT`      | `{count} values`                                                |
@@ -518,6 +525,8 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_PRESET_SHARED`                 | `Shared by others`                                                          |
 | `UI_PRESET_COPY_OF`                | `Copy of {name}`                                                            |
 | `UI_PRESET_SAVE_FAILED`            | `Could not save the preset.`                                                |
+| `UI_PRESET_LIMIT_REACHED`          | `There are {limit} presets already. Delete one first.`                      |
+| `UI_PRESET_STORE_FULL`             | `This browser has no more room for presets.`                                |
 | `UI_PRESET_CHANGE_FAILED`          | `The change could not be saved.`                                            |
 | `UI_PRESET_FIELDS_UNAVAILABLE`     | `Some fields in this preset aren't available to you.`                       |
 | `UI_PRESET_SAVE_AS`                | `Save as…`                                                                  |
@@ -534,6 +543,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_PRESET_ASPECT_SORTERS`         | `Sorters`                                                                   |
 | `UI_PRESET_ASPECT_PAGE_SIZE`       | `Page size`                                                                 |
 | `UI_PRESET_ASPECT_GROUPING`        | `Groups and totals`                                                         |
+| `UI_PRESET_ASPECT_CHARTS`          | `Charts`                                                                    |
 | `UI_PRESET_DIALOG_TITLE`           | `Presets`                                                                   |
 | `UI_PRESET_DIALOG_DESCRIPTION`     | `Rename, share, favorite, pin as default or delete your saved table views.` |
 | `UI_PRESET_DIALOG_DESCRIPTION_OWN` | `Rename, pin as default or delete your saved table views.`                  |

@@ -89,6 +89,7 @@ export type {
   PresetSnapshotWire,
   PresetColumnWidthEntry,
   PresetFilterOpEntry,
+  PresetChartEntry,
   PresetGrouping,
   PresetSorterEntry,
 } from "./presets/preset-wire-types";
@@ -171,6 +172,11 @@ export {
   isUnavailableError,
 } from "./presets/presets-client";
 
+// ── Presets in a place without an endpoint ──────────────────
+export type { PresetEntry, PresetScope, PresetStore } from "./presets/preset-store";
+/** @internal Shared with `@atscript/ui-core`. */
+export { PresetStoreClient, type PresetsAccess } from "./presets/preset-store";
+
 // ── Presets session cache (browser, identity-bound) ─────────
 export type { PresetRows, PresetsCacheListener } from "./presets/presets-cache";
 export {
@@ -252,6 +258,8 @@ export type {
   GroupStep,
   TableGrouping,
   TableGroupingInput,
+  ChartPick,
+  TableCharts,
 } from "./grouping/types";
 export {
   defaultPeriod,

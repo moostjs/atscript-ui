@@ -179,6 +179,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 `AsFilterInput` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
 [`AsFilterInputProps`](/api/react-table#astablecontrols) (React) ·
 `AsFilters` ([Vue](/api/vue-table#asfilters), [React](/api/react-table#asfilters)) ·
+[`AsFiltersFoldState`](/api/react-table#asfilters) (React) ·
 [`AsFiltersOverflowState`](/api/react-table#asfilters) (React) ·
 [`asFiltersShortcuts`](/api/ui-styles#by-component) ·
 [`AsFiltersTriggerState`](/api/react-table#asfilters) (React) ·
@@ -247,6 +248,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsPresetEntry`](/api/moost-ui-presets#aspresetentry) ·
 [`AsPresetEntryData`](/api/ui-table-presets#presets-application-types) ·
 [`AsPresetEntryRow`](/api/ui-table-presets#presets-application-types) ·
+[`AsPresetOptions`](/api/react-table-state) (React) ·
 `AsPresetPicker` ([Vue](/api/vue-table#aspresetpicker), [React](/api/react-table#aspresetpicker)) ·
 [`asPresetPickerShortcuts`](/api/ui-styles#by-component) ·
 [`AsPresetsAppProvider`](/api/react-table#aspresetsappprovider) (React) ·
@@ -363,6 +365,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 ### B
 
 [`bakedIcons`](/api/ui-styles#bakedicons) ·
+`browserPresets` ([Vue](/api/vue-table-state#browserpresets), [React](/api/react-table-state#browserpresets)) ·
+`BrowserPresetsOptions` ([Vue](/api/vue-table-state#browserpresets), [React](/api/react-table-state#browserpresets)) ·
 [`buildDescendantErrorCounts`](/api/ui-forms#errors) ·
 [`buildFormDiff`](/api/ui-forms#buildformdiff) ·
 [`buildFormRebase`](/api/ui-forms#buildformrebase) ·
@@ -380,11 +384,14 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`CellLocale`](/api/vue-table#providecelllocale) (Vue) ·
 `CellStatusMap` ([Vue](/api/vue-table#cellstatusmap), [React](/api/react-table#cellstatusmap)) ·
 [`CellTextOptions`](/api/ui-table#celltextoptions) ·
+`ChartByChoice` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+`ChartChoice` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`chartLine`](/api/ui-table#chartline) ·
 [`ChartLine`](/api/ui-table#chartline) ·
 `ChartName` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
 `chartNames` ([Vue](/api/vue-table-state#useaschartshown), [React](/api/react-table-state#useaschartshown)) ·
 [`ChartNode`](/api/ui-table#chartline) ·
+[`ChartPick`](/api/ui-table#tablecharts) ·
 `ChartPoint` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 `ChartRef` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`chartScale`](/api/ui-table#chartscale) ·
@@ -577,6 +584,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 `FilterPasteResult` ([Vue](/api/vue-table-state#useasfilterfield), [React](/api/react-table-state)) ·
 [`filtersToUniqueryFilter`](/api/ui-table#filterstouniqueryfilter) ·
 [`FiltersToUniqueryOptions`](/api/ui-table) ·
+[`FilterSummary`](/api/vue-table-state#usefiltersummary) (Vue) ·
+`FilterSummaryItem` ([Vue](/api/vue-table-state#usefiltersummary), [React](/api/react-table-state#usefiltersummary)) ·
 [`filterTokenLabel`](/api/ui-table#condition-helpers) ·
 [`finishWf`](/api/moost-wf#finishwf) ·
 [`FinishWfOpts`](/api/moost-wf#finishwf) ·
@@ -768,6 +777,9 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`MetaEntryOptions`](/api/ui-clients) ·
 [`MetaResponse`](/api/ui-tables#metaresponse) ·
 `MoreGroupsRow` ([Vue](/api/vue-table-state#usetablegroups), [React](/api/react-table-state#usetablegroups)) ·
+`moveBrowserPresets` ([Vue](/api/vue-table-state#movebrowserpresets), [React](/api/react-table-state#movebrowserpresets)) ·
+`MoveBrowserPresetsOptions` ([Vue](/api/vue-table-state#movebrowserpresets), [React](/api/react-table-state#movebrowserpresets)) ·
+`MovedPresets` ([Vue](/api/vue-table-state#movebrowserpresets), [React](/api/react-table-state#movebrowserpresets)) ·
 [`moveInList`](/api/ui-forms#list-keys)
 
 ### N
@@ -816,9 +828,11 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`PRESET_ASPECTS`](/api/ui-table-presets#presetsnapshot) ·
 [`PresetAspect`](/api/ui-table-presets#presetsnapshot) ·
 [`PresetCapabilities`](/api/ui-table-presets#presets-application-types) ·
+[`PresetChartEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetColumnWidthEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetData`](/api/ui-table-presets#presets-application-types) ·
 [`PresetDraft`](/api/ui-table-presets#presets-local-draft) ·
+[`PresetEntry`](/api/ui-table-presets#presetstore) ·
 [`PresetFilterOpEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetGrouping`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetLimitReachedBody`](/api/moost-ui-presets#routes) ·
@@ -829,14 +843,17 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`PresetRowKind`](/api/react-table-state) (React) ·
 [`PresetsClient`](/api/ui-table-presets#presetsclient) ·
 [`PresetsClientConfig`](/api/ui-table-presets) ·
+[`PresetScope`](/api/ui-table-presets#presetstore) ·
 [`PresetsHttpError`](/api/ui-table-presets#isunavailableerror) ·
 [`PresetsListResult`](/api/ui-table-presets#presetsclient) ·
 [`PresetsLocale`](/api/ui-table-presets) ·
 [`PresetSnapshot`](/api/ui-table-presets#presetsnapshot) ·
 [`PresetSnapshotWire`](/api/ui-table-presets#towiresnapshot) ·
+[`PresetsOptions`](/api/react-table-state) (React) ·
 [`PresetSorterEntry`](/api/ui-table-presets#towiresnapshot) ·
 [`PresetsSaveAsOptions`](/api/ui-table-presets#presetsclient) ·
 [`PresetsSaveResult`](/api/ui-table-presets#presetsclient) ·
+[`PresetStore`](/api/ui-table-presets#presetstore) ·
 [`pressKeepingFocus`](/api/react-form-controls#focus) (React) ·
 [`Props`](/api/vue-form#asform) (Vue) ·
 [`provideAsLocale`](/api/vue-form#useaslocale-provideaslocale-getter) (Vue) ·
@@ -971,6 +988,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 [`TableActionsModel`](/api/ui-tables#tableactionsmodel) ·
 `TableChartOptions` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+[`TableCharts`](/api/ui-table#tablecharts) ·
 [`TableContext`](/api/vue-table-state#usetablecontext) (Vue) ·
 [`TableDef`](/api/ui-tables#tabledef) ·
 [`TableGrouping`](/api/ui-table#tablegrouping) ·
@@ -1235,6 +1253,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsFilterDialog`](/api/react-table-state#filter-parts) (React) ·
 `useAsFilterField` ([Vue](/api/vue-table-state#useasfilterfield), [React](/api/react-table-state#filter-parts)) ·
 [`UseAsFilterFieldReturn`](/api/react-table-state#filter-parts) (React) ·
+[`useAsFilterFold`](/api/react-table-state#filter-parts) (React) ·
 [`useAsFilterInput`](/api/react-table-state#filter-parts) (React) ·
 [`useAsFilterValues`](/api/react-table-state#filter-parts) (React) ·
 `useAsFocusFirstAfter` ([Vue](/api/vue-form-controls#useasfocusfirstafter), [React](/api/react-form-controls#focus)) ·
@@ -1360,6 +1379,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`UseConditionFormatReturn`](/api/react-table-state#useconditionformat) (React) ·
 `useDistinctPicker` ([Vue](/api/vue-table-state#usedistinctpicker), [React](/api/react-table-state#usedistinctpicker)) ·
 [`UseDistinctPickerReturn`](/api/react-table-state#usedistinctpicker) (React) ·
+`useFilterSummary` ([Vue](/api/vue-table-state#usefiltersummary), [React](/api/react-table-state#usefiltersummary)) ·
+[`UseFilterSummaryReturn`](/api/react-table-state#usefiltersummary) (React) ·
 [`useLocalDraft`](/api/vue-table-state#uselocaldraft) (Vue) ·
 [`UseLocalDraftReturn`](/api/vue-table-state#uselocaldraft) (Vue) ·
 `useNetworkStatus` ([Vue](/api/vue-table-state#usenetworkstatus), [React](/api/react-table-state#usenetworkstatus)) ·

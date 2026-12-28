@@ -86,8 +86,8 @@ export default function Page() {
           <p className="text-body text-current-muted m-0">
             Each runs a workflow of the server and shows one way it goes on or ends.
           </p>
-          <Link to="/login" className="text-callout text-current/60 underline mt-$xs self-start">
-            ← back to sign-in
+          <Link to="/" className="text-callout text-current/60 underline mt-$xs self-start">
+            ← home
           </Link>
         </header>
         <ul className="flex flex-col gap-$s p-0 list-none m-0">

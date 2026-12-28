@@ -162,6 +162,23 @@ describe("the groups", () => {
     await press(wrapper.element, "Close all");
     expect(lines(wrapper)).toHaveLength(13);
   });
+
+  it("open all at a server that is busy: the bar and the screen reader say so while it waits", async () => {
+    const { wrapper } = await setup({ by: ["country", "channel"], totals: [COUNT] });
+    sales.gate.fail(
+      Object.assign(new Error("Busy"), { status: 429, errors: [{ params: { retryAfter: 3 } }] }),
+    );
+    await press(wrapper.element, "Open all");
+    expect(wrapper.find(".as-grouping-bar-note").exists()).toBe(false);
+    const note = () => wrapper.find(".as-grouping-bar-note");
+    await vi.waitFor(() => expect(note().exists()).toBe(true), 2500);
+    expect(note().text()).toBe("The server is busy, waiting…");
+    expect(wrapper.get("[role=status]").text()).toBe("The server is busy, waiting…");
+    sales.gate.fail(null);
+    await vi.waitFor(() => expect(note().exists()).toBe(false), 2500);
+    expect(wrapper.get("[role=status]").text()).toBe("");
+    expect(wrapper.find("[role=alert]").exists()).toBe(false);
+  });
 });
 
 describe("the states", () => {

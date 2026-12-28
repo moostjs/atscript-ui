@@ -573,6 +573,27 @@ describe("many levels at once", () => {
     expect(problems).not.toHaveBeenCalled();
   });
 
+  // WHY: a group stood there with a spinner for up to 20 seconds, and nothing said why.
+  it("says that the server is busy after two seconds, until the groups are there", async () => {
+    const { state, groups } = await setup({ by: ["country", "channel"], totals: [COUNT] });
+    stopTime();
+    const { aggregate } = state.grouped;
+    state.grouped.aggregate = () =>
+      Promise.reject(
+        Object.assign(new Error("Busy"), { status: 429, errors: [{ params: { retryAfter: 6 } }] }),
+      );
+    await groups.openAll();
+    await vi.advanceTimersByTimeAsync(1900);
+    expect([groups.note.value, groups.message.value]).toEqual(["", ""]);
+    await vi.advanceTimersByTimeAsync(200);
+    const busy = "The server is busy, waiting…";
+    expect([groups.note.value, groups.message.value]).toEqual([busy, busy]);
+    state.grouped.aggregate = aggregate;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect([groups.note.value, groups.message.value]).toEqual(["", ""]);
+    expect(groups.rows.value.length).toBeGreaterThan(6);
+  });
+
   it("other rows asked for while it waits: the wait is over", async () => {
     const { state, groups, sent } = await setup({ by: ["country", "channel"], totals: [COUNT] });
     stopTime();

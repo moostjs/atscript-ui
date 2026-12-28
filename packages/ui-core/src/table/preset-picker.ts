@@ -10,6 +10,7 @@ import {
   type PresetAspect,
   type SystemPreset,
 } from "@atscript/ui-table";
+import { isWithoutAnswer } from "../network";
 import { createWatcher, startUnits } from "../units";
 import { createOpenShortcuts, hasCommandKey } from "./open-shortcuts";
 import type { ReactiveTableState } from "./types";
@@ -87,7 +88,9 @@ export function createPresetPicker(state: ReactiveTableState, { t }: { t: UiT })
   }
   const errorText = computed(() => {
     const err = preset.lastError.value;
-    return !err || err === dismissed.value ? "" : errorMessage(err, t("UI_PRESET_SAVE_FAILED"));
+    if (!err || err === dismissed.value) return "";
+    if (isWithoutAnswer(err)) return t("UI_OFFLINE_NOT_SENT");
+    return errorMessage(err, t("UI_PRESET_SAVE_FAILED"));
   });
 
   const activeLabel = computed(() => {

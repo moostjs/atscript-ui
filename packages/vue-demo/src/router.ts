@@ -201,7 +201,11 @@ const routes = [
     name: "chart-order",
     component: () => import("./client/pages/chart-order.vue"),
   },
-  { path: "/sales", name: "sales", component: () => import("./client/pages/sales.vue") },
+  ...["/sales", "/sales-browser", "/sales-fold/:visible(\\d+)?"].map((path) => ({
+    path,
+    name: path.split("/")[1],
+    component: () => import("./client/pages/sales.vue"),
+  })),
   {
     path: "/:table",
     name: "table",

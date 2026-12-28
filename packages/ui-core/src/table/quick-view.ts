@@ -195,7 +195,9 @@ function createQuickView(
   async function resolveTarget(info: ValueHelpInfo): Promise<ResolvedValueHelp> {
     const target = targetOf(info);
     try {
-      const resolved = await learn(valueHelpSource(info, sourceOptions).resolve(), true);
+      const resolved = await learn(valueHelpSource(info, sourceOptions).resolve(), {
+        isOther: true,
+      });
       target.value = resolved;
       return resolved;
     } catch (error) {
@@ -310,7 +312,7 @@ function createQuickView(
       const paths = factPaths(settingsOf(column), resolved);
       const wanted = [label?.field, descrField, ...paths].filter((path) => path !== undefined);
       const source = valueHelpSource(info, sourceOptions);
-      read = await learn(source.record(value, factFields(targetType, wanted)), true);
+      read = await learn(source.record(value, factFields(targetType, wanted)), { isOther: true });
       next = read ? "ready" : "none";
     } catch (error) {
       if (mine !== run) return;

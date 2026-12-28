@@ -1,6 +1,6 @@
 import type { SortControl } from "@atscript/ui";
 import type { FieldFilters } from "../filters/filter-types";
-import type { TableGroupingInput } from "../grouping/types";
+import type { TableCharts, TableGroupingInput } from "../grouping/types";
 
 /**
  * In-memory snapshot of table state for preset persistence. Dict-shaped
@@ -25,4 +25,6 @@ export interface PresetSnapshot {
   itemsPerPage?: number;
   /** The groups and totals of a table with totals. */
   grouping?: TableGroupingInput;
+  /** What the user has chosen in charts with a `name`; `{}`: all of them are as at their start. */
+  charts?: TableCharts;
 }

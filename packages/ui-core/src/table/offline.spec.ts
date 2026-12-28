@@ -353,6 +353,39 @@ describe("a page with totals", () => {
     expect(notes()[0]).toContain("Offline");
   });
 
+  it("another question for a chart that was never loaded is not available, and leaves no old numbers", async () => {
+    const { state, gate, load, stop } = await startSales(sales, {
+      grouping: { by: [], totals: [] },
+    });
+    const chart = createTableChart(state, () => ({
+      byChoices: ["country", "channel"],
+      total: "revenue",
+    }));
+    stops.push(stop, chart.start());
+    await load();
+    await settle();
+    const before = chart.points.value.map(({ label }) => label);
+    expect([chart.title.value, before.length > 0]).toEqual(["Revenue by country", true]);
+
+    gate.fail(lost);
+    chart.setBy("channel");
+    await settle();
+    const now = () => [chart.title.value, chart.points.value.length, chart.error.value?.message];
+    expect(now()).toEqual(["Revenue by channel", 0, "Not available offline"]);
+    chart.setBy("country");
+    await settle();
+    expect(now()).toEqual(["Revenue by country", before.length, undefined]);
+    expect(chart.points.value.map(({ label }) => label)).toEqual(before);
+
+    chart.setBy("channel");
+    await settle();
+    gate.fail(null);
+    setBrowserOnline(true);
+    await settle();
+    expect(now()).toEqual(["Revenue by channel", chart.points.value.length, undefined]);
+    expect(chart.points.value.length).toBeGreaterThan(1);
+  });
+
   it("a group that was never opened is not available, and comes with the network", async () => {
     const { groups, gate } = await page();
     gate.fail(lost);

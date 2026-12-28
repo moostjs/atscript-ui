@@ -387,6 +387,7 @@ const tablesSidebar = [
       { text: "How Saved Views Behave", link: "/tables/preset-rules" },
       { text: "Settings of the User", link: "/tables/app-prefs" },
       { text: "Saved Views on the Server", link: "/tables/server-presets" },
+      { text: "Saved Views without a Server", link: "/tables/browser-presets" },
       { text: "Fields Hidden by Role", link: "/tables/hidden-fields" },
     ],
   },

@@ -5,16 +5,20 @@ import {
   AsTable,
   AsTableRoot,
   AsWindowTable,
+  browserPresets,
   useTableUrlQuery,
   type ActionResult,
+  type AsPresetConfig,
   type ColumnMenuConfig,
   type SelectOn,
   type TVueTableActionInfo,
 } from "@atscript/vue-table";
+import ViewsPlace from "./ViewsPlace.vue";
 import TableToolbar from "./TableToolbar.vue";
 import TablePagination from "./TablePagination.vue";
 import InfiniteScroll from "./InfiniteScroll.vue";
 import { getDemoTable, type ActionsColumn, type TableKind, type TableMode } from "../domain/tables";
+import { areViewsMoved } from "../domain/views-place";
 import { useMe } from "../api/use-me";
 import { onActionToast } from "../api/error-bus";
 import { clientForTable } from "../api/client-factory";
@@ -79,7 +83,14 @@ const forceFilters = computed(() =>
       : undefined
     : tableMeta.value?.forceFilters,
 );
-const systemPresets = computed(() => tableMeta.value?.systemPresets);
+const areMoved = ref(areViewsMoved());
+const preset = computed<AsPresetConfig>(() => {
+  const { systemPresets, presetsInBrowser, tableKey = props.path } = tableMeta.value ?? {};
+  const own = { tableKey, systemPresets };
+  return presetsInBrowser && !areMoved.value
+    ? { ...own, store: browserPresets({ user: () => me.value?.username }) }
+    : { ...own, url: "/api/db/_presets" };
+});
 const DEFAULT_COLUMN_MENU: ColumnMenuConfig = {
   sort: true,
   filters: true,
@@ -197,6 +208,10 @@ function onAction(
 ) {
   // Custom processor: dispatch only — no server hit. Wire the export here.
   if (action.processor === "custom" && action.name === "export-csv") {
+    if (!navigator.onLine) {
+      pushToast(false, "Not possible offline");
+      return;
+    }
     pushToast(true, `Exporting ${props.path} (${ids.length || "all"} rows)…`);
     void downloadCsv(apiPath.value, ids).catch((err) => {
       pushToast(false, `Export failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -307,7 +322,7 @@ watch(
       :force-filters="forceFilters"
       :block-query="holdQueries"
       :select-all-matching="tableMeta?.selectAllMatching === true"
-      :preset="{ url: '/api/db/_presets', tableKey: path, systemPresets }"
+      :preset="preset"
       class="flex-1 flex flex-col min-h-0 min-w-0"
       @action="onAction"
     >
@@ -320,6 +335,12 @@ watch(
           :filters-overflow="tableMeta?.filtersOverflow"
           :export-file="tableMeta?.exportFile"
           @toggle-select-mode="toggleSelectMode"
+        />
+
+        <ViewsPlace
+          v-if="tableMeta?.presetsInBrowser && me"
+          v-model:moved="areMoved"
+          :user="me.username"
         />
 
         <div

@@ -9,6 +9,7 @@ export const ASPECT_ICONS: Readonly<Record<PresetAspect, string>> = {
   sorters: "i-as-sorters",
   itemsPerPage: "i-as-pin",
   grouping: "i-as-grouping",
+  charts: "i-as-chart",
 };
 
 /** What a preset holds, an icon for each; those it does not hold are pale. */

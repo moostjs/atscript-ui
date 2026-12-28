@@ -75,6 +75,7 @@ import {
   type KnownFields,
   type QueryOptions,
   type SelectionMode,
+  type TableCharts,
   type TableGrouping,
   type TableGroupingInput,
   type UnsupportedFilter,
@@ -844,6 +845,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     onFieldsDropped: reportFieldsDropped,
   });
   const { grouping } = groupingModel;
+  const charts = shallowRef<TableCharts>({});
+  const chartNames = shallowRef<ReadonlyMap<string, number>>(new Map());
   units.push(groupingModel);
 
   const { slice: presetSlice, internals: presetInternals } = createPresetState({
@@ -856,6 +859,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     pagination,
     grouping,
     initialGrouping: groupingModel.initial,
+    charts,
+    hasCharts: () => chartNames.value.size > 0,
     allColumns,
     presetsHandle: opts.preset?.presetsHandle,
     draftHandle: opts.preset?.draftHandle,
@@ -1135,7 +1140,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   ): Promise<LoadedPage> {
     // It may read from anywhere.
     if (queryOpts?.fn) {
-      return learn(Promise.resolve(queryOpts.fn(query, page, size, ...options)), true);
+      return learn(Promise.resolve(queryOpts.fn(query, page, size, ...options)), {
+        isOther: true,
+        signal: options[0]?.signal,
+      });
     }
     const crud = tableDef.value?.crud;
     if (crud && "query" in crud && !("pages" in crud)) {
@@ -1143,6 +1151,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     }
     return learn(
       client().pages(query as Parameters<ClientLike["pages"]>[0], page, size, ...options),
+      options[0],
     );
   }
 
@@ -1161,7 +1170,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       ...query,
       controls: { ...query.controls, $skip: skip, $limit: size + 1 },
     } as Parameters<ClientLike["query"]>[0];
-    const rows = (await learn(client().query(part, ...options))) as Row[];
+    const rows = (await learn(client().query(part, ...options), options[0])) as Row[];
     const more = rows.length > size;
     const count = skip + rows.length;
     const data = more ? rows.slice(0, size) : rows;
@@ -1675,13 +1684,14 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       return resolved?.grouping ?? { by: [], totals: [] };
     },
     report: groupingModel.report,
+    chartNames,
     goTo(address) {
       followLink(address, { client: client(), resolveHref: state.resolveHref }).catch(
         (error: unknown) => console.error("[atscript-ui] The link of a group failed:", error),
       );
     },
     async aggregate(query, options) {
-      return (await learn(client().aggregate(query as never, options))) as Row[];
+      return (await learn(client().aggregate(query as never, options), options)) as Row[];
     },
     reportError,
   };
@@ -2062,6 +2072,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     residualFilters,
     sorters,
     grouping,
+    charts,
     dimensions: groupingModel.dimensions,
     measures: groupingModel.measures,
     grouped,
@@ -2291,6 +2302,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
         searchTerm: searchTerm.value,
         ignoreSorters: ignoreSortersWhenSearched.value,
         grouping: grouping.value ?? undefined,
+        charts: charts.value,
       },
       {
         defaultItemsPerPage: urlDefaultItemsPerPage,
@@ -2355,6 +2367,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     residual: FilterExpr[];
     sorters: SortControl[];
     grouping: TableGrouping | null;
+    charts: TableCharts;
   } | null = null;
   function captureUrlBaseline(): void {
     if (urlBaseline) return;
@@ -2368,6 +2381,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       residual: residualFilters.value.filter(urlOwnsResidual),
       sorters: sorters.value.filter((s) => gateOwns(sortersGate, s.field)).map(cloneSorter),
       grouping: grouping.value,
+      charts: charts.value,
     };
   }
 
@@ -2518,6 +2532,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     }
 
     if (urlGrouping) grouping.value = urlGrouping.snapshot.grouping as TableGrouping;
+    // One that a complete URL does not name is as at its start. Whether a chart offers what the URL
+    // says is for the chart, which may not be on the page yet.
+    if (urlQuerySync?.charts !== false) charts.value = { ...base?.charts, ...parsed.charts };
 
     const searchWasActive = !!searchTerm.value;
     if (urlQuerySync?.search !== false) {
@@ -2736,6 +2753,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       () => grouping.value,
       // Not in the URL; it belongs to the one of now.
       () => presetSlice.activeId.value,
+      () => charts.value,
     ],
     () => emitUrlIfChanged(),
   );

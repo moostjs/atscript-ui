@@ -1,12 +1,23 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { whenCoarse, whenForcedColors } from "../form/_shared";
-import { chosenStrip, focusRing, holdable, narrower, pageColor, wider } from "./_shared";
+import { chosenStrip, focusRing, holdable, narrower, noOutline, pageColor, wider } from "./_shared";
 
 /** From this width on the text about a point is one line, below it the name stands above the amount. */
 const HEAD_WIDE = 30;
 
 /** From this width on the legend stands beside the ring, below it the ring is above. */
 const PIE_WIDE = 30;
+
+/**
+ * Below this width, such as with large text on a small phone, a name beside its bar and its amount
+ * would be nothing but "…": it has a line of its own above them.
+ */
+const NAME_ABOVE = 16;
+/** The height of such a row. */
+const TWO_LINES = "3.4em";
+
+/** The title of a chart in one element with another one whose title is a button, or of that one. */
+const besideButton = "[:has(>.as-chart_.as-chart-title-btn)>.as-chart_&]:";
 
 /** Filled in the forced colours of the system: text for the points, its mark for the chosen one. */
 const forcedFill = {
@@ -69,11 +80,25 @@ export const asChartShortcuts = defineShortcuts({
   },
   // As high as the switch beside it, which may come with the first points, and go with a filter.
   // Below key figures there is none, as theirs is for the charts too: the line is as high as its text.
+  // With a finger, and beside a chart whose title is a button, it is as high as that one: the drawings
+  // begin at one height.
   "as-chart-title": {
     "": "flex-1 inline-flex items-center min-h-fingertip-m min-w-[6em] leading-tight font-600 break-words",
     [whenCoarse]: "min-h-fingertip-l",
     "[.as-kpis~*_&:not(:has(~.as-segment))]:": "min-h-0",
+    [`${whenCoarse}${besideButton}`]: "min-h-fingertip-xl",
   },
+  // The title as a button, with a menu. Its text stands where that of a plain title does: the padding
+  // is outside of it, and takes no room. The chevron is always there, as a finger has no hover.
+  "as-chart-title-btn": {
+    "": `inline-flex items-center gap-$xs min-w-0 -ms-$s -my-$xs px-$s py-$xs border-0 rounded-base bg-transparent [font:inherit] leading-tight text-current text-start cursor-pointer ${noOutline}`,
+    [whenHover]: "bg-current-hl/10",
+    "aria-[expanded=true]:": "bg-current-hl/10",
+    "focus-visible:": `scope-primary ${focusRing}`,
+    [whenCoarse]: "min-h-fingertip-xl my-0",
+  },
+  "as-chart-title-text": "min-w-0 break-words",
+  "as-chart-title-chevron": "text-[1.1em] text-current/65 shrink-0",
   // The title and "only the last 12", which goes into the next line where there is no room beside it.
   // The dot stands in the gap between the two. There is none before the first of a line: the dot is
   // past the edge then, and cut off.
@@ -122,7 +147,8 @@ export const asChartShortcuts = defineShortcuts({
   // On a touch screen it grows with its bars, as nothing should scroll inside of the page. The empty
   // `::before` in the same cell keeps the height for fewer of them.
   "as-chart-body": {
-    "": "[--as-chart-basis:min(var(--as-chart-height,18em),calc(var(--as-chart-rows,99)*var(--v-fingertip-m)))] grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [&>*]:[grid-area:1/1] flex-[1_1_var(--as-chart-basis)] min-h-0",
+    "": "[--as-chart-basis:min(var(--as-chart-height,18em),calc(var(--as-chart-rows,99)*var(--as-chart-row,var(--v-fingertip-m))))] grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [&>*]:[grid-area:1/1] flex-[1_1_var(--as-chart-basis)] min-h-0",
+    [`${narrower(NAME_ABOVE)}[&[data-type=bars]]:`]: `[--as-chart-row:${TWO_LINES}]`,
     [whenCoarse]: "basis-auto",
     [`${whenCoarse}before:`]: "content-[''] [grid-area:1/1] h-[var(--as-chart-basis)] min-h-0",
     // A ring above its legend needs more, from the first load on.
@@ -166,18 +192,23 @@ export const asChartShortcuts = defineShortcuts({
   "as-chart-bars": {
     "": "grid min-h-0 overflow-y-auto content-start grid-cols-[minmax(0,max-content)_minmax(25%,1fr)_auto] auto-rows-[minmax(var(--v-fingertip-xs),var(--v-fingertip-m))]",
     [whenCoarse]: "auto-rows-[minmax(var(--v-fingertip-s),var(--v-fingertip-m))]",
+    [narrower(NAME_ABOVE)]: `!grid-cols-[minmax(0,0)_minmax(0,1fr)_auto] !auto-rows-[${TWO_LINES}]`,
   },
   "as-chart-bar": {
     "": "grid col-span-3 grid-cols-subgrid items-center min-h-0 focus-visible:[outline-offset:-0.2em]",
     "aria-[selected=true]:": "font-600 after:left-0 after:inset-y-0 after:w-[0.2em]",
+    [narrower(NAME_ABOVE)]: "grid-rows-[auto_1.2em] content-center gap-y-[0.15em]",
   },
   "as-chart-bar-name": {
     "": "px-$s truncate",
     "[.as-chart-bar>&]:": "max-w-[44cqw]",
+    [`${narrower(NAME_ABOVE)}[.as-chart-bar>&]:`]: "!max-w-none col-span-3",
+    [`${narrower(NAME_ABOVE)}[.as-chart-legend-row>&]:`]: "col-span-3",
   },
   "as-chart-bar-name-empty": "italic text-current/70",
   "as-chart-bar-track": {
     "": "relative self-stretch",
+    [narrower(NAME_ABOVE)]: "col-span-2 ml-$s",
     // The zero line, through all rows.
     "before:":
       "scope-neutral content-[''] absolute inset-y-0 left-[var(--as-chart-zero,0%)] border-l-1 border-scope-color-500",
@@ -300,12 +331,14 @@ export const asChartShortcuts = defineShortcuts({
   "as-chart-legend": {
     "": "grid min-h-0 overflow-y-auto [align-content:safe_center] grid-cols-[auto_minmax(0,1fr)_auto_auto] auto-rows-[minmax(var(--v-fingertip-xs),var(--v-fingertip-m))]",
     [whenCoarse]: "auto-rows-[minmax(var(--v-fingertip-s),var(--v-fingertip-m))]",
+    [narrower(NAME_ABOVE)]: `!auto-rows-[${TWO_LINES}]`,
   },
   "as-chart-legend-row": {
     "": "grid col-span-4 grid-cols-subgrid items-center min-h-0 focus-visible:[outline-offset:-0.2em]",
     // The slice of this row is under the pointer.
     "[&[data-on]]:": "bg-current-hl/10",
     "aria-[selected=true]:": "after:left-0 after:inset-y-0 after:w-[0.2em]",
+    [narrower(NAME_ABOVE)]: "content-center",
   },
   "as-chart-swatch": `ml-$s size-[0.8em] rounded-[0.2em] bg-[rgb(var(--as-chart-color))] [print-color-adjust:exact] ${whenForcedColors}[forced-color-adjust:none] ${whenForcedColors}bg-[CanvasText]`,
   "as-chart-legend-name": {
@@ -313,6 +346,13 @@ export const asChartShortcuts = defineShortcuts({
     // Bold here alone: a wider amount would move the others.
     "[[aria-selected=true]_&]:": "font-600",
   },
-  "as-chart-legend-part": "pl-$s text-right as-digits whitespace-nowrap text-current/70",
-  "as-chart-legend-amount": "as-chart-bar-amount",
+  "as-chart-legend-part": {
+    "": "pl-$s text-right as-digits whitespace-nowrap text-current/70",
+    // Below the mark: the amount needs the room.
+    [narrower(NAME_ABOVE)]: "col-start-1 col-span-3",
+  },
+  "as-chart-legend-amount": {
+    "": "as-chart-bar-amount",
+    [narrower(NAME_ABOVE)]: "!pl-$xs",
+  },
 });

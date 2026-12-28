@@ -1,5 +1,6 @@
 import {
   PresetsClient,
+  PresetStoreClient,
   STANDARD_PRESET_ID,
   cachedPresetCapabilities,
   cachedPresetRows,
@@ -13,17 +14,22 @@ import {
   resolveSystemPresets,
   sharedPresetsClient,
   subscribePresetsCache,
+  toWireSnapshot,
+  derivePresetAspects,
   type AsPresetEntryRow,
   type PresetCapabilities,
   type PresetRows,
   type PresetsCacheListener,
   type PresetsListResult,
   type PresetSnapshot,
+  type PresetsAccess,
+  type PresetStore,
   type SystemPreset,
   type SystemPresetInput,
   type UserConfData,
 } from "@atscript/ui-table";
 import { type ClientFactory, type UiTexts } from "@atscript/ui";
+import { movedPresets } from "./moved-presets";
 import {
   type ComputedRef,
   type Ref,
@@ -31,16 +37,30 @@ import {
   computed,
   ref,
   shallowRef,
+  watch,
   type Unit,
 } from "../reactivity";
 
-export interface UsePresetsOptions {
+/** Where the presets are: at an endpoint, or in a store of the app. One of the two. */
+export type PresetSource =
+  | {
+      /** The endpoint for presets, e.g. `"/api/presets"`. */
+      url: string;
+      store?: undefined;
+    }
+  | {
+      /** A place without an endpoint, such as `browserPresets()`. Made once. */
+      store: PresetStore;
+      url?: undefined;
+    };
+
+export type UsePresetsOptions = PresetsOptions & PresetSource;
+
+export interface PresetsOptions {
   /** The name of the app the presets belong to. Default: the one the app provides. */
   app?: string;
   /** Per-table identifier. Required. */
   tableKey: string;
-  /** Presets controller URL, e.g. `"/db/_presets"`. */
-  url: string;
   /** Custom client factory (auth-configured). */
   clientFactory?: ClientFactory;
   /** Presets the app itself brings along (`sys:*`); they are not stored. */
@@ -143,35 +163,71 @@ export interface UsePresetsReturn {
   setFavorites(ids: string[]): Promise<void>;
 }
 
+/** Whether the server stores what is chosen in charts. One that does not say so does not. */
+export const takesCharts = (capabilities: PresetCapabilities | null): boolean =>
+  !!capabilities?.aspects?.includes("charts");
+
 /** The presets of one table: `start()` loads them once and follows the session cache. */
 export interface Presets extends Unit {
   handle: UsePresetsReturn;
 }
 
-export function createPresets(opts: UsePresetsOptions & { app: string }, texts: UiTexts): Presets {
+/** One endpoint is one place, and so is a store, whichever object it is. */
+const placeKey = ({ url }: PresetSource) => url ?? "";
+
+/** What reaches the presets where they are now. */
+interface Place {
+  store: PresetStore | undefined;
+  /** Whether they are in the session cache, and by which key. */
+  cached: boolean;
+  cacheKey: string;
+  client: PresetsAccess;
+}
+
+/**
+ * @param sourceNow Followed while started: the app may bring the presets to another place, from a
+ *   store to an endpoint as a rule. The list is read anew there, and the active preset stays active.
+ */
+export function createPresets(
+  opts: UsePresetsOptions & { app: string },
+  texts: UiTexts,
+  sourceNow?: () => PresetSource | undefined,
+): Presets {
   const { app } = opts;
   if (!opts.tableKey) {
     throw new Error("[atscript-ui] usePresets: `tableKey` is required");
   }
-  // Session cache: browser only, and only once the app binds the viewer
-  // (`setMetaCacheIdentity`) — otherwise a sign-out / sign-in in the same tab
-  // could show the previous user's presets.
-  const cached = isPresetsCacheActive();
-  const cacheKey = presetsCacheKey(opts.url, app, opts.tableKey);
   // The app's UI locale, like the table's: the server answers (errors,
   // preflight messages) in it. A new locale applies to what mounts next.
   const { t } = texts;
   const locale = texts.locale();
-  let ownClient: PresetsClient | undefined;
-  const client = () =>
-    (ownClient ??= new PresetsClient({
-      url: opts.url,
-      app,
-      tableKey: opts.tableKey,
-      client: cached ? sharedPresetsClient(opts.url, opts.clientFactory, locale) : undefined,
-      clientFactory: opts.clientFactory,
-      locale,
-    }));
+  const scope = { app, tableKey: opts.tableKey };
+
+  function placeOf({ store, url = "" }: PresetSource): Place {
+    // Session cache: browser only, and only once the app binds the viewer
+    // (`setMetaCacheIdentity`) — otherwise a sign-out / sign-in in the same tab
+    // could show the previous user's presets.
+    // A store needs none: it is read at once, and tells of changes itself.
+    const cached = !store && isPresetsCacheActive();
+    let client: PresetsAccess | undefined;
+    return {
+      store,
+      cached,
+      cacheKey: presetsCacheKey(url, app, opts.tableKey),
+      get client() {
+        return (client ??= store
+          ? new PresetStoreClient(store, scope, t)
+          : new PresetsClient({
+              url,
+              ...scope,
+              client: cached ? sharedPresetsClient(url, opts.clientFactory, locale) : undefined,
+              clientFactory: opts.clientFactory,
+              locale,
+            }));
+      },
+    };
+  }
+  let place = placeOf(opts);
   const systemPresetsResolved = computed(() => resolveSystemPresets(opts.systemPresets, t));
 
   const presets = shallowRef<AsPresetEntryRow[]>([]);
@@ -253,6 +309,21 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     else applyRows(result);
   }
 
+  let asked = 0;
+  let answered = 0;
+  /**
+   * Reads the rows and applies them, but not those of a late answer: a request sent later has
+   * brought newer ones, or the presets are in another place now.
+   */
+  async function readRows(force: boolean): Promise<void> {
+    const from = place;
+    const turn = ++asked;
+    const result = await fetchRows(force);
+    if (from !== place || turn < answered) return;
+    answered = turn;
+    applyResult(result);
+  }
+
   const listener: PresetsCacheListener = {
     onRows: applyRows,
     onCapabilities: (caps) => {
@@ -264,7 +335,8 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     },
   };
   function fetchRows(force: boolean): Promise<PresetsListResult> {
-    const fetch = () => client().list({ capabilities: false });
+    const { cached, cacheKey, client } = place;
+    const fetch = () => client.list({ capabilities: false });
     return cached ? loadPresetRows(cacheKey, fetch, { force, origin: listener }) : fetch();
   }
 
@@ -274,28 +346,98 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
    * gate save / publish / limit UI.
    */
   async function loadCapabilities(): Promise<void> {
+    const from = place;
+    const { cached, cacheKey, client } = from;
     // A cache hit lands synchronously, before the first render.
     const hit = cached ? cachedPresetCapabilities(cacheKey) : undefined;
     if (hit) {
       if (!denied.value) capabilities.value = hit;
       return;
     }
-    const fetch = () => client().loadCapabilities();
+    const fetch = () => client.loadCapabilities();
     try {
       const caps = await (cached ? loadPresetCapabilities(cacheKey, fetch, listener) : fetch());
-      if (!denied.value) capabilities.value = caps;
+      if (from === place && !denied.value) capabilities.value = caps;
     } catch {
       // Best-effort: the UI degrades gracefully when capabilities are null.
-      capabilities.value = null;
+      if (from === place) capabilities.value = null;
     }
   }
 
   /** Background row refresh: no `loading`, failures keep what is shown. */
-  async function revalidate(): Promise<void> {
+  async function revalidate(): Promise<boolean> {
     try {
-      applyResult(await fetchRows(true));
+      await readRows(true);
+      return true;
     } catch {
       /* keep the rows on screen; the next load retries */
+      return false;
+    }
+  }
+
+  /** Somebody else has written into the store, or it is that of another user now. */
+  async function followStore(): Promise<void> {
+    const from = place;
+    const isRead = await revalidate();
+    await loadCapabilities();
+    const id = activePresetId.value;
+    if (!isRead || from !== place || id === null || isSystemPresetId(id)) return;
+    // Deleted there, or of the user before.
+    if (!presetsById.value.has(id)) {
+      leftBehind = id;
+      activePresetId.value = STANDARD_PRESET_ID;
+    }
+  }
+  /** The active preset that went from the store, while the table still shows it. */
+  let leftBehind: string | undefined;
+
+  /** The app has the presets in another place now: those there count, also for what is saved. */
+  async function moveTo(source: PresetSource): Promise<void> {
+    const from = (place = placeOf(source));
+    inserted = false;
+    unsubscribe?.();
+    unsubscribe = subscribe();
+    // The default and the favourites wait for the row that is there.
+    placeLoaded = userConfWrites = initialLoad();
+    await placeLoaded;
+    if (from !== place) return;
+    // Those of the place before are not there.
+    if (error.value) applyRows({ presets: [], userConf: null });
+    const id = activePresetId.value;
+    const was = id === STANDARD_PRESET_ID ? leftBehind : id;
+    leftBehind = undefined;
+    if (was && !isSystemPresetId(was)) {
+      const now = idNow(was);
+      activePresetId.value = presetsById.value.has(now) ? now : STANDARD_PRESET_ID;
+    }
+  }
+  let placeLoaded: Promise<unknown> = Promise.resolve();
+
+  /** The id of a preset that `moveBrowserPresets` may have brought to the server. */
+  const idNow = (id: string) => (presetsById.value.has(id) ? id : (movedPresets.get(id) ?? id));
+
+  /**
+   * Writes where the presets are. Should that be another place in the meantime, then once more
+   * there: nothing that is saved stays behind.
+   */
+  async function write<T>(
+    run: (client: PresetsAccess) => Promise<T>,
+    undo?: (client: PresetsAccess, result: T) => Promise<T | undefined>,
+  ): Promise<T> {
+    for (;;) {
+      const from = place;
+      let result: T;
+      try {
+        result = await run(from.client);
+      } catch (err) {
+        if (from === place) throw err;
+        await placeLoaded;
+        continue;
+      }
+      if (from === place) return result;
+      await placeLoaded;
+      const kept = await undo?.(from.client, result);
+      if (kept) return kept;
     }
   }
 
@@ -321,7 +463,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
   /** The trailing reload of a write: refreshes the shared entry (other mounted tables follow) and tells other tabs. */
   async function reloadAfterWrite(): Promise<void> {
     await reload({ capabilities: false });
-    if (cached) publishPresetsWrite(cacheKey);
+    if (place.cached) publishPresetsWrite(place.cacheKey);
   }
 
   async function batch<T>(fn: () => Promise<T>): Promise<T> {
@@ -344,11 +486,13 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
 
   /** Foreground row load: drives `loading` and `error`. */
   async function load(force: boolean): Promise<void> {
+    const from = place;
     loading.value = true;
     error.value = null;
     try {
-      applyResult(await fetchRows(force));
+      await readRows(force);
     } catch (err) {
+      if (from !== place) return;
       if (isUnavailableError(err)) {
         applyDenied();
         return;
@@ -357,7 +501,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
       // eslint-disable-next-line no-console
       console.warn("[atscript-ui] usePresets load failed:", err);
     } finally {
-      loading.value = false;
+      if (from === place) loading.value = false;
     }
   }
 
@@ -368,12 +512,17 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
    * revalidation updates the list but never re-applies the default.
    */
   async function initialLoad(): Promise<void> {
-    const hit = cached ? cachedPresetRows(cacheKey) : undefined;
+    const hit = place.cached ? cachedPresetRows(place.cacheKey) : undefined;
     if (hit) applyRows(hit.rows);
     void loadCapabilities();
     // `load` raises `loading` synchronously, before the preset bootstrap looks.
     if (!hit) await load(false);
     else if (!hit.fresh) await revalidate();
+  }
+
+  /** Without what a server of before it would refuse, with the whole preset. */
+  function contentFor({ charts, ...others }: PresetSnapshot): PresetSnapshot {
+    return charts && takesCharts(capabilities.value) ? { ...others, charts } : others;
   }
 
   async function savePreset(snapshot: PresetSnapshot): Promise<void> {
@@ -387,8 +536,31 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     if (!label) {
       throw new Error("[atscript-ui] usePresets.savePreset: existing preset has no label");
     }
-    await client().savePreset(id, label, snapshot);
+    await write((client) => client.savePreset(idNow(id), label, contentFor(snapshot)));
     await maybeReloadAfterMutation();
+  }
+
+  /** A preset that is saved, as long as the list does not have it. */
+  function savedRow(
+    id: string,
+    label: string,
+    snapshot: PresetSnapshot,
+    isPublic = false,
+  ): AsPresetEntryRow {
+    const now = Date.now();
+    const data = { label, content: toWireSnapshot(snapshot) };
+    return {
+      ...scope,
+      id,
+      type: "preset",
+      user: currentUser.value ?? "",
+      public: isPublic,
+      label,
+      aspects: derivePresetAspects(data.content),
+      data,
+      createdAt: now,
+      updatedAt: now,
+    };
   }
 
   async function savePresetAs(
@@ -396,17 +568,32 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     snapshot: PresetSnapshot,
     saveOpts: { public?: boolean } = {},
   ): Promise<string> {
-    const result = await client().savePresetAs(label, snapshot, saveOpts);
+    const { id } = await write(
+      (client) => client.savePresetAs(label, contentFor(snapshot), saveOpts),
+      async (client, saved) => {
+        const moved = movedPresets.get(saved.id);
+        if (moved) return { id: moved };
+        await client.deletePreset(saved.id);
+        return undefined;
+      },
+    );
     await maybeReloadAfterMutation();
-    activePresetId.value = result.id;
-    return result.id;
+    // It is saved, whether or not the list could be read again.
+    if (!presetsById.value.has(id) && (error.value || reloadPending)) {
+      presets.value = [
+        ...presets.value,
+        savedRow(id, label, contentFor(snapshot), saveOpts.public),
+      ];
+    }
+    activePresetId.value = id;
+    return id;
   }
 
   async function renamePreset(id: string, label: string): Promise<void> {
     if (isSystemPresetId(id)) {
       throw new Error("[atscript-ui] usePresets.renamePreset: system presets cannot be renamed");
     }
-    await client().renamePreset(id, label);
+    await write((client) => client.renamePreset(idNow(id), label));
     await maybeReloadAfterMutation();
   }
 
@@ -414,7 +601,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     if (isSystemPresetId(id)) {
       throw new Error("[atscript-ui] usePresets.deletePreset: system presets cannot be deleted");
     }
-    await client().deletePreset(id);
+    await write((client) => client.deletePreset(idNow(id)));
     if (activePresetId.value === id) {
       // Active row gone — picker falls back to Standard via the table state.
       activePresetId.value = STANDARD_PRESET_ID;
@@ -428,7 +615,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
     }
     const row = presetsById.value.get(id);
     if (!row) return;
-    await client().setPublic(id, row.public !== true);
+    await write((client) => client.setPublic(idNow(id), row.public !== true));
     await maybeReloadAfterMutation();
   }
 
@@ -441,9 +628,11 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
   /** `patchOf` runs once the writes before it are done. */
   function writeUserConf(patchOf: () => Partial<UserConfData>): Promise<void> {
     const written = userConfWrites.then(async () => {
-      if (!userConf.value && inserted) applyResult(await fetchRows(true));
+      if (!userConf.value && inserted) await readRows(true);
       const patch = patchOf();
-      await client().upsertUserConf(userConf.value, patch, currentUser.value ?? undefined);
+      await write((client) =>
+        client.upsertUserConf(userConf.value, patch, currentUser.value ?? undefined),
+      );
       // Merged at once, so the picker's filled-in star re-renders before the trailing
       // reload settles.
       if (userConf.value) {
@@ -474,20 +663,38 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
   }
 
   let started = false;
+  let sourceKey = placeKey(opts);
+  let unsubscribe: (() => void) | undefined;
+  const subscribe = () =>
+    place.cached
+      ? subscribePresetsCache(place.cacheKey, listener)
+      : place.store?.watch?.(() => void followStore(), scope);
+
+  function follow(source: PresetSource | undefined): void {
+    if (!source || placeKey(source) === sourceKey) return;
+    sourceKey = placeKey(source);
+    void moveTo(source);
+  }
 
   function start(): () => void {
-    const unsubscribe = cached ? subscribePresetsCache(cacheKey, listener) : () => {};
+    unsubscribe = subscribe();
     if (opts.autoLoad !== false) {
       if (!started) userConfWrites = initialLoad();
-      else if (cached) {
+      else if (place.cached) {
         // What other tables and tabs wrote since the last stop.
-        const hit = cachedPresetRows(cacheKey);
+        const hit = cachedPresetRows(place.cacheKey);
         if (hit) applyRows(hit.rows);
         else if (!loading.value) void revalidate();
-      }
+      } else if (place.store && !loading.value) void followStore();
     }
     started = true;
-    return unsubscribe;
+    // At once: a save in the same tick belongs to the new place already.
+    const stop = sourceNow && watch(sourceNow, follow, { immediate: true, flush: "sync" });
+    return () => {
+      stop?.();
+      unsubscribe?.();
+      unsubscribe = undefined;
+    };
   }
 
   const handle: UsePresetsReturn = {

@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { IS_WEBKIT_ON_MAC, limitWebkit } from "./helpers/webkit-limit";
+
 const E2E_ROOT = dirname(fileURLToPath(import.meta.url));
 export const E2E_TMP = resolve(E2E_ROOT, ".tmp");
 
@@ -189,6 +191,7 @@ async function setupWorker(idx: number): Promise<void> {
 }
 
 export default async function globalSetup(): Promise<void> {
+  const watchWebkit = IS_WEBKIT_ON_MAC ? await limitWebkit() : undefined;
   mkdirSync(E2E_TMP, { recursive: true });
 
   // Reap any orphans from a previous interrupted run (across all expected
@@ -200,4 +203,5 @@ export default async function globalSetup(): Promise<void> {
   for (let i = 0; i < WORKERS; i++) {
     await setupWorker(i);
   }
+  watchWebkit?.();
 }

@@ -417,6 +417,7 @@ import type {
   ValuePickerMode,
   ValueText,
 } from "@atscript/ui";
+import type { PresetSource } from "./presets";
 import type {
   FilterCondition,
   AspectMask,
@@ -440,6 +441,7 @@ import type {
   SystemPresetInput,
   TableGrouping,
   TableGroupingInput,
+  TableCharts,
   TableStateMethods,
   TTableActionInfo,
 } from "@atscript/ui-table";
@@ -448,9 +450,10 @@ import type {
  * Turns on the presets of a table: `preset` of `<AsTableRoot>` or `useTable`. Without it there are
  * none.
  */
-export interface PresetConfig {
-  /** Preset controller URL, e.g. `"/api/db/_presets"`. */
-  url: string;
+export type PresetConfig = PresetOptions & PresetSource;
+
+/** What `preset` says beside the place of the presets. */
+export interface PresetOptions {
   /** Per-table identifier — scopes preset rows under `(app, tableKey)`. */
   tableKey: string;
   /** The name of the app the presets belong to. Default: the one the app provides. */
@@ -651,6 +654,8 @@ export interface GroupedSource {
   resolve: (input: TableGroupingInput) => TableGrouping;
   /** Reports what this table does not have of `input`, once. */
   report: (input: TableGroupingInput) => void;
+  /** How many charts on the page have which `name`. */
+  chartNames: ShallowRef<ReadonlyMap<string, number>>;
   aggregate: (
     query: AggregateQuery,
     options: { signal: AbortSignal },
@@ -791,6 +796,12 @@ export interface ReactiveTableState extends TableStateMethods {
    * user and the database have. A change of it asks for new totals by itself; the rows stay.
    */
   grouping: Ref<TableGrouping | null>;
+  /**
+   * What the user has chosen in the charts with a `name`: a model, replaced as a whole. A chart that
+   * is as at its start has no entry, and one that does not offer an entry leaves it alone. It is
+   * part of the address and of saved views; a change asks for no rows.
+   */
+  charts: ShallowRef<TableCharts>;
   /** The columns the table can be grouped by; empty on a table without a grouping. */
   dimensions: ComputedRef<ColumnDef[]>;
   /** The columns that can have a total (`totalFnsOf`: which); empty on a table without a grouping. */

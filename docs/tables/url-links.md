@@ -134,6 +134,19 @@ On a [table with totals](/tables/totals) a link can say the groups as well:
 
 `stateToUrlQueryRecord` and `stateToUrlQueryString` write these keys from `grouping`. Name both parts there, each level as an object: `{ by: [{ field: "channel" }], totals: [{ fn: "count", field: "*" }] }`.
 
+## Links with charts {#charts}
+
+A link can say what a [chart with a `name`](/tables/charts#name) shows. For a chart with the name `main`:
+
+| Key                           | Shows                                                     |
+| ----------------------------- | --------------------------------------------------------- |
+| `$chart.main=country`         | another field                                             |
+| `$chart.main=soldAt:quarter`  | another period                                            |
+| `$chart.main=country/parcels` | another field and another total: here the sum of this one |
+| `$chart.main=/avg(price)`     | another total alone, with its function                    |
+
+The chart takes only what its `byChoices` and `totalChoices` offer to this user, and shows its start for the rest. In a link with the marker, a chart that is not named shows its start too.
+
 ## Conditions no single field can hold {#links-the-filter-model-cannot-hold}
 
 The filter bar has one input for each field. A link can say more, such as "large and shipped, or small and open":

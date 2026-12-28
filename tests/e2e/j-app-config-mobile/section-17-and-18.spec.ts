@@ -178,9 +178,9 @@ function expectDesktopChrome(box: MobileBox, viewport: { width: number; height: 
 test.describe.configure({ mode: "serial" });
 
 test.describe("Batch J — Section 17 (useAppPrefs) + Section 18 (mobile dialogs)", () => {
-  test.beforeAll(async () => {
-    await resetSeed();
-  });
+  test.beforeAll(resetSeed);
+  // 17.4 leaves admin with German and Berlin time; the next file of this worker is not to have them.
+  test.afterAll(resetSeed);
 
   // ===========================================================================
   // Section 17 — alice context (mutating per-user appConf).

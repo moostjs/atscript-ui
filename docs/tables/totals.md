@@ -413,7 +413,6 @@ If one level does not load, the message stands below its group, with "Try again"
 - **"Open all" opens 100 groups**, then it says so. Another click goes on. The groups in each of them are a request; three are on their way at the same time. A server that takes [only so many in a second](./export#throttled) gets them a little later.
 - **CSV has no totals.** The [export](./export#excel) to Excel can write the groups and the totals, up to 2,000 groups.
 - The columns take the width of their numbers. The user cannot change it.
-- **On MongoDB**, do not group by a text with `@db.column.collate 'nocase'`: "Berlin" and "berlin" are two groups there, but the filter of each finds the rows of both. Store the text in one form instead, with `@normalize.lowercase`.
 
 ## Next steps
 

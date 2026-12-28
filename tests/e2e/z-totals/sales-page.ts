@@ -8,9 +8,12 @@ export async function gotoSales(page: Page, query = ""): Promise<void> {
   await startSales(page, `${query ? `${query}&` : "?"}$snapshot`);
 }
 
+/** The pages of the demo with totals; `fold/2`: the folded bar with two fields in it. */
+type SalesPage = "sales" | "sales-browser" | "sales-fold" | "sales-fold/2";
+
 /** Opens the page as its link in the menu does. */
-export async function startSales(page: Page, query = ""): Promise<void> {
-  await page.goto(`/sales${query}`);
+export async function startSales(page: Page, query = "", path: SalesPage = "sales"): Promise<void> {
+  await page.goto(`/${path}${query}`);
   await expect(page.locator("tfoot.as-analytical-table-total")).toBeVisible();
   await settled(page);
 }

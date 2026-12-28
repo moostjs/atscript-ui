@@ -6,7 +6,8 @@ import {
   createPresets,
   sharedAppPrefs,
   type UseAppPrefsOptions as AppPrefsOptions,
-  type UsePresetsOptions as PresetsOptions,
+  type PresetsOptions as CorePresetsOptions,
+  type PresetSource,
   type ActivePresetView,
 } from "@atscript/ui-core/table";
 import type {
@@ -22,7 +23,9 @@ import { useRequiredPresetsApp } from "./presets-app";
 export type { ActivePresetView } from "@atscript/ui-core/table";
 
 export interface UseAppPrefsOptions extends OrUndefined<AppPrefsOptions> {}
-export interface UsePresetsOptions extends OrUndefined<PresetsOptions> {}
+/** What `usePresets` takes beside the place of the presets. */
+export interface PresetsOptions extends OrUndefined<CorePresetsOptions> {}
+export type UsePresetsOptions = PresetsOptions & PresetSource;
 
 export interface UseAppPrefsReturn {
   /** The preferences, `{}` until something is known. */

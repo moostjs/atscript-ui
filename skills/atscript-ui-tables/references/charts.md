@@ -41,15 +41,16 @@ A chart has no outer margin. The grid of two charts:
 
 With UnoCSS the class `as-page-charts` does the same without CSS; the pre-built stylesheet does not have it. Filters, tiles, charts and the table on one page: [kpis.md](kpis.md).
 
-| Prop    |                                                                                                                                                                                                                          |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `by`    | a field, or `{ field: "soldAt", period: "week" }`. A timestamp alone takes its `@ui.table.period`, else months. **A month that is a text (`2026-11`, `202611`): `{ field: "orderMonth", period: "month" }`**, see rule 9 |
-| `total` | a field (its `@ui.table.total`, else the sum), or `{ fn: "avg", field: "revenue" }`; rows: `{ fn: "count", field: "*" }`. Default: the first total                                                                       |
-| `sort`  | `"group"`: values in their own order (stars, price classes, fiscal periods) in place of the largest first. Bars and columns only                                                                                         |
-| `limit` | values before "Others": 10, at most 100; donut and pie 5, at most 8. With `sort="group"` and for the periods of a text: so many of the last ones, no "Others". Nothing for the periods of a timestamp                    |
-| `type`  | `"bars"` / `"columns"` / `"line"` / `"donut"` / `"pie"`. Default: columns for periods, else bars                                                                                                                         |
-| `trend` | dashed straight line over columns or a line, with its text: "Trend: +€1,234.00 per month"                                                                                                                                |
-| `label` | in place of the title "Revenue by month"                                                                                                                                                                                 |
+| Prop                                |                                                                                                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `by`                                | a field, or `{ field: "soldAt", period: "week" }`. A timestamp alone takes its `@ui.table.period`, else months. **A month that is a text (`2026-11`, `202611`): `{ field: "orderMonth", period: "month" }`**, see rule 9 |
+| `total`                             | a field (its `@ui.table.total`, else the sum), or `{ fn: "avg", field: "revenue" }`; rows: `{ fn: "count", field: "*" }`. Default: the first total                                                                       |
+| `sort`                              | `"group"`: values in their own order (stars, price classes, fiscal periods) in place of the largest first. Bars and columns only                                                                                         |
+| `limit`                             | values before "Others": 10, at most 100; donut and pie 5, at most 8. With `sort="group"` and for the periods of a text: so many of the last ones, no "Others". Nothing for the periods of a timestamp                    |
+| `type`                              | `"bars"` / `"columns"` / `"line"` / `"donut"` / `"pie"`. Default: columns for periods, else bars                                                                                                                         |
+| `trend`                             | dashed straight line over columns or a line, with its text: "Trend: +€1,234.00 per month"                                                                                                                                |
+| `label`                             | in place of the title "Revenue by month"                                                                                                                                                                                 |
+| `byChoices`, `totalChoices`, `name` | the user chooses the field and the total at the title: [below](#the-user-chooses)                                                                                                                                        |
 
 | #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,6 +63,28 @@ With UnoCSS the class `as-page-charts` does the same without CSS; the pre-built 
 | 7   | Height: `--as-chart-height` (18em) on the chart or around it, or a box with a height. Few bars take less, and keep it with a filter.                                                                                                                                                                                                                                                                                                                                                           |
 | 8   | A field or total this user may not read: **no chart, no title, no message**. The same for a wrong name in `by` / `total`, and without `total` when the `grouping` has none. The name comes in `@fields-dropped` / `onFieldsDropped` with `source: "model"`: look there first when a chart is missing.                                                                                                                                                                                          |
 | 9   | **A server without periods (`bucketUnits` missing in `/meta`, most OData services): group by its field with the month, and always say the `period`.** Without it months are sorted by amount. Texts and whole numbers: `day`, `month`, `quarter`, `year`; a `string.day` / `string.date`: `day`. Then all is as for a timestamp: columns, "November 2026", zero for a month without rows, line, trend. At most 60; older ones are missing, and the title says "only the last 12" (`moreText`). |
+
+## The user chooses
+
+"Can the user switch the chart from months to countries?" Yes, without a control of the app: the title becomes a button with a menu "By" and "Shows".
+
+```vue
+<AsChart
+  name="main"
+  :by-choices="[{ field: 'soldAt', period: 'month' }, 'country', { by: 'stars', sort: 'group' }]"
+  :total-choices="['revenue', 'quantity']"
+/>
+```
+
+- It starts with the first of each list, or with `by` / `total`. Either list works alone. **Name the fields by hand**, five at most; there is no "all fields".
+- `type`, `sort`, `limit`, `trend` of the chart count for each field they fit; a choice can have its own. A line by country is drawn as bars, without a message.
+- **`name`: the choice is in the address (`$chart.main=country`, `country/quantity`, `soldAt:quarter`, `/avg(price)`) and in saved views** (`charts: { main: { by: "country" } }`). One name per chart. Without it the choice is gone after a reload. The start is never written, and what the chart does not offer is ignored.
+- Saved views need `@atscript/moost-ui-presets` in the same version; an older server gets the views without the charts.
+- The page can hold it: Vue `v-model:by`, `v-model:total`; React `by` + `onByChange`, `total` + `onTotalChange`. Without a listener `by` is the start alone, and a change of it by the page still counts.
+- With tiles that choose the total (`v-model:total` of `<AsKpis>`) leave `totalChoices` out. Leave `label` out too.
+- Own head or `useTableChart`: `byChoices`, `totalChoices` (`key`, `label`, `period`, `isChosen`), `setBy(key)`, `setTotal(key)`.
+
+## Which type
 
 Which `type`: values to compare: bars. Periods one by one: columns. A way over many periods: line. Parts of a whole: donut, **with at most 6 slices**.
 

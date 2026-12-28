@@ -3,7 +3,7 @@ import { outsideTaps } from "@atscript/ui-core/form";
 import { createTable, type TableOptions } from "@atscript/ui-core/table";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import type { ClientLike } from "@atscript/db-client";
-import { getCurrentInstance, onScopeDispose, type Component } from "vue";
+import { getCurrentInstance, onScopeDispose, toValue, type Component } from "vue";
 import type { ReactiveTableState, TAsCellTypeComponents, TAsTableControls } from "../types";
 import { injectPresetsApp } from "./as-presets-app";
 import { useMountedUnit } from "./use-mounted-unit";
@@ -83,9 +83,10 @@ export function provideTable(
  * @param url — Table endpoint URL (e.g. "/db/tables/products")
  */
 export function useTable(url: string, opts?: UseTableOptions): ReactiveTableState {
+  const preset = toValue(opts?.preset);
   const table = createTable(url, opts, {
     ...useTableEnv(),
-    presetsApp: opts?.preset && injectPresetsApp(opts.preset.app),
+    presetsApp: preset && injectPresetsApp(preset.app),
   });
   onScopeDispose(table.start());
   provideTable(table.state, table.client(), {

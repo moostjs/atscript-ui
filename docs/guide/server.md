@@ -206,6 +206,8 @@ The API takes and sends each value as it is stored: a `decimal` as a text, and a
 | `orders.controller.ts` | the address, and what goes out. Its hooks limit rows, columns and operations | [Serve a Table](https://db.atscript.dev/http/setup)                                                              |
 | `main.ts`              | the schema sync and the start                                                | [Sync When the App Starts](https://db.atscript.dev/sync/at-startup), [Startup](https://moost.org/moost/app-init) |
 
+**One more table** takes the same steps: its type, a line in `db.ts`, a controller of its own, and in `main.ts` both lists, `syncSchema(db, [Order, Sale], …)` and `app.registerControllers(OrdersController, SalesController)`.
+
 ::: danger Before it goes online
 As it stands, everybody who reaches the address can read, change and delete every row. See [Permissions](https://db.atscript.dev/http/permissions), [Limit Rows](https://db.atscript.dev/http/row-access) and [Hide Fields](https://db.atscript.dev/http/field-access). Sign-in and roles that do this for you: [Aooth](https://aooth.moost.org/moost/db-controllers).
 

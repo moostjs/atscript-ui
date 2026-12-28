@@ -23,6 +23,14 @@ export interface PresetGrouping {
   sort?: GroupingSort;
 }
 
+export interface PresetChartEntry {
+  name: string;
+  /** `country`, `soldAt:quarter`. Missing: as at the start of the chart. */
+  by?: string;
+  /** `sum(revenue)` */
+  total?: string;
+}
+
 /**
  * Wire-format snapshot stored in `AsPresetEntry.data.content`. Dict-shaped
  * in-memory aspects (`columnWidths`, `filterOps`) become entries-arrays at
@@ -42,4 +50,5 @@ export interface PresetSnapshotWire {
   sorters?: PresetSorterEntry[];
   itemsPerPage?: number;
   grouping?: PresetGrouping;
+  charts?: PresetChartEntry[];
 }

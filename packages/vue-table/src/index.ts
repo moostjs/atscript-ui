@@ -166,6 +166,8 @@ export type {
 } from "@atscript/ui-table";
 export type {
   ChartName,
+  ChartByChoice,
+  ChartChoice,
   ChartPoint,
   ChartRef,
   ChartShown,
@@ -231,6 +233,8 @@ export type {
   PeriodCompare,
   TableGrouping,
   TableGroupingInput,
+  ChartPick,
+  TableCharts,
   TotalEntry,
   TotalSortIssue,
 } from "@atscript/ui-table";
@@ -244,6 +248,8 @@ export {
 } from "./composables/use-as-filter-field";
 // The words of filter chips; `draft` ones read only known texts
 export { useConditionFormat } from "./composables/use-condition-format";
+export { useFilterSummary } from "./composables/use-filter-summary";
+export { type FilterSummary, type FilterSummaryItem } from "@atscript/ui-core/table";
 // The picker table over a binding's dictionary, for a custom filter or picker
 export {
   useValueHelpTable,
@@ -287,6 +293,13 @@ export {
   type ActivePresetView,
 } from "./composables/use-presets";
 export {
+  browserPresets,
+  moveBrowserPresets,
+  type BrowserPresetsOptions,
+  type MoveBrowserPresetsOptions,
+  type MovedPresets,
+} from "@atscript/ui-core/table";
+export {
   useLocalDraft,
   type UseLocalDraftOptions,
   type UseLocalDraftReturn,
@@ -300,8 +313,11 @@ export type {
   PresetAspect,
   PresetCapabilities,
   PresetData,
+  PresetEntry,
+  PresetScope,
   PresetSnapshot,
   PresetSnapshotWire,
+  PresetStore,
   SystemPreset,
   SystemPresetInput,
   ExportValue,

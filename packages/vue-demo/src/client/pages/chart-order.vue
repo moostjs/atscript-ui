@@ -35,7 +35,7 @@ const { loaded } = useMe();
         <div class="as-page-charts shrink-0">
           <AsChart
             :by="{ field: 'orderMonth', period: 'month' }"
-            total="amount"
+            :total-choices="['amount', COUNT]"
             :limit="12"
             data-testid="chart-month"
           />

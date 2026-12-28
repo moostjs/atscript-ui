@@ -156,8 +156,8 @@ const variations: Variation[] = [
         <p class="text-body text-current-muted m-0">
           Stand-alone test pages for every aspect of form rendering — no authentication required.
         </p>
-        <RouterLink to="/login" class="text-callout text-current/60 underline mt-$xs self-start">
-          ← back to sign-in
+        <RouterLink to="/" class="text-callout text-current/60 underline mt-$xs self-start">
+          ← home
         </RouterLink>
       </header>
 

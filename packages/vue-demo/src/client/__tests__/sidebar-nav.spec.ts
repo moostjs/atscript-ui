@@ -15,14 +15,14 @@ describe("filterNavByPermissions", () => {
     };
     const vis = filterNavByPermissions(DEMO_TABLES, perms);
     expect(vis.map((t) => t.path)).not.toContain("audit_log");
-    expect(vis).toHaveLength(13);
+    expect(vis).toHaveLength(14);
   });
 
   it("admin sees everything", () => {
     const perms = Object.fromEntries(
       DEMO_TABLES.map((t) => [t.resource, { read: true, write: true }]),
     );
-    expect(filterNavByPermissions(DEMO_TABLES, perms)).toHaveLength(23);
+    expect(filterNavByPermissions(DEMO_TABLES, perms)).toHaveLength(26);
   });
 
   it("no perms → empty", () => {

@@ -65,6 +65,7 @@ Of `<AsWfForm>` and `useWfForm()`. Vue templates write them with dashes.
 | `400 WF_MISSING` after a submit (cookie: another tab has finished the run)             | the same                                                                       |
 | `403`, `404`, `409`, …                                                                 | form and token stay                                                            |
 
+- **A time limit in your own `fetch`:** `signal: AbortSignal.any([init.signal, AbortSignal.timeout(20_000)])`. When it is over, the form shows "The server did not answer…" and `error` is told, as without a network. Keep `init.signal`: the form cancels with it.
 - `restart()` sends the link again, unless the server has refused that link itself; else it starts a new run with `input`.
 - **The first `410` can be a false alarm.** While a request is at work, the run is out of the store. If that request got no answer (aborted, reload, network), the next one may come too early. The form then shows a plain error and stays, and the user sends again; the second `410` ends the run. So decide by `expired`, never by the status. Across a reload this needs `persistToken`.
 - Restart from code only when `expired` becomes `true` or in the error callback: that ends by itself after the link and one new run. After a timer, count the attempts.

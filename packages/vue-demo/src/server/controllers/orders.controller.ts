@@ -4,7 +4,6 @@ import {
   DbActionID,
   DbActionIDs,
   DbRowActions,
-  DbTableActions,
   InputForm,
   perRow,
 } from "@atscript/moost-db";
@@ -30,16 +29,6 @@ import { DemoArbacDbController } from "../auth/arbac-db.controller";
 @ArbacAuthorize()
 @ArbacResource("orders")
 @TableController(ordersTable, "db/tables/orders")
-@DbTableActions({
-  "export-csv": {
-    processor: "custom",
-    // Not `<AsExportButton>`, which stands beside it.
-    label: "Export CSV (action)",
-    icon: "i-as-arrow-down",
-    intent: "primary",
-    description: "Trigger client-side export via @action event",
-  },
-})
 @DbRowActions({
   open: {
     processor: "navigate",

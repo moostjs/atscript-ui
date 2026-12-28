@@ -39,6 +39,7 @@ export const OrdersPage = () => (
 :::
 
 - The props are what [the dialog](./export-dialog) starts with. The user can change the kind of file, how names are written, the totals and single columns. `format="xlsx"` is a real [Excel file](#excel). Without `format` it is [CSV](#csv).
+- **[`totals`](#totals) needs a field to add up**, marked with `@db.column.measure` in the type. Without one there is no line "Total", the dialog does not offer it, and during development the console says why.
 - For one fixed file set [`direct`](#direct): the button then exports at once.
 - The filter, the search, the sorting and `forceFilters` of that moment count, [selected rows](./selection) do not.
 - Rows and columns that a user may not see are not in the file, as the server does not send them.
@@ -250,11 +251,11 @@ Without a connection the button is [off](./offline). An export that loses it on 
 
 ### A server with a limit {#throttled}
 
-Some servers allow only so many requests in a second and answer the others with the status 429. The export then waits and asks again: after 1, 2 and 4 seconds, or after the time that the server names, 10 seconds at most. While it waits, it asks for no other page or group. The progress stays where it is, and a cancel works at once. If the server still refuses after the third time, the export fails with its error.
+Some servers allow only so many requests in a second and answer the others with the status 429. The export then waits and asks again: after 1, 2 and 4 seconds, or after the time that the server names, 10 seconds at most. While it waits, it asks for no other page or group. A wait of more than two seconds is said in place of the progress, on the button and in the dialog: "The server is busy, waiting…" (`UI_SERVER_BUSY`). A cancel works at once. If the server still refuses after the third time, the export fails with its error.
 
 - The time comes from [`params.retryAfter`](https://db.atscript.dev/http/errors) in an entry of the error, in seconds. With it, a 503 is asked again too. A `queryFn` or a client of your own can throw such an error: `{ status: 429, errors: [{ path: "", message: "Busy", params: { retryAfter: 5 } }] }`.
 - The names that codes have in their dictionary wait too. If the server still refuses, the export goes on [without them](#missing-texts).
-- The groups and totals of a [table](./totals) wait in the same way. Nothing that writes is ever sent twice.
+- The groups and totals of a [table](./totals) wait in the same way, and the line below the bar with "Open all" says so. Nothing that writes is ever sent twice.
 - To meet the limit less often, set `concurrency` to 1, or `maxGroups` to fewer groups.
 
 ## The columns {#columns}
