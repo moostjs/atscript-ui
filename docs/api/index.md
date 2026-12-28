@@ -794,6 +794,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 ### O
 
+`OfflineRetry` ([Vue](/api/vue-table-state#usenetworkstatus), [React](/api/react-table-state#usenetworkstatus)) ·
 [`omitDerivedFields`](/api/ui-forms#formpayload) ·
 [`omitPaths`](/api/ui-forms#errors) ·
 [`omitSkippedNavFields`](/api/ui-forms#formpayload) ·

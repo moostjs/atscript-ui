@@ -45,6 +45,9 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_STATUS_INFO`           | `Information`                                                       |
 | `UI_STATUS_NEUTRAL`        | `Neutral`                                                           |
 | `UI_OFFLINE_DATA`          | `Offline, data from {time}`                                         |
+| `UI_OFFLINE_RETRY`         | `Try now`                                                           |
+| `UI_OFFLINE_RETRYING`      | `Trying…`                                                           |
+| `UI_OFFLINE_NO_ANSWER`     | `No answer yet`                                                     |
 | `UI_OFFLINE_NOT_AVAILABLE` | `Not available offline`                                             |
 | `UI_OFFLINE_ACTION`        | `Not possible offline`                                              |
 | `UI_OFFLINE_NOT_SENT`      | `The server did not answer. Check your connection, then try again.` |

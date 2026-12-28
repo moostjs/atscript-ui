@@ -34,7 +34,7 @@
   "tables-views": { "wide": [688, 369], "phone": [342, 369] },
   "tables-views-browser": { "wide": [688, 371], "phone": [342, 371] },
   "tables-status": { "wide": [688, 383], "phone": [342, 383] },
-  "tables-offline": { "wide": [688, 725], "phone": [342, 725] },
+  "tables-offline": { "wide": [688, 727], "phone": [342, 727] },
   "fields-single": { "wide": [688, 400], "phone": [342, 739] },
   "fields-several": { "wide": [688, 780], "phone": [342, 1010] },
   "forms-errors": { "wide": [688, 439], "phone": [342, 516] },

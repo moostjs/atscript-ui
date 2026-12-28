@@ -1357,13 +1357,18 @@ function useNetworkStatus(): NetworkStatus;
 interface NetworkStatus {
   /** `false` without a connection. */
   online: boolean;
+  /** Asks the server at once, for a button. */
+  retryNow: () => void;
+  /** Only while it is `"ready"`, `retryNow()` does something. */
+  retry: OfflineRetry;
 }
+type OfflineRetry = "ready" | "asking" | "unanswered";
 
 /** The note for rows of your own. */
 function useTableOfflineNote(table?: AsTableHandle): string;
 ```
 
-`useNetworkStatus()` works in any component, also without a table. `useTableOfflineNote()` gives "Offline, data from 14:05" while the rows are older for want of a connection, else an empty text. Guide: [Without a Network](/tables/offline).
+`useNetworkStatus()` works in any component, also without a table. Of `retry`, `"unanswered"` stays for five seconds after nothing has answered. `useTableOfflineNote()` gives "Offline, data from 14:05" while the rows are older for want of a connection, else an empty text. Guide: [Without a Network](/tables/offline).
 
 ## Selection {#selection}
 
