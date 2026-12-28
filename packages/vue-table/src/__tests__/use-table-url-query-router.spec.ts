@@ -263,3 +263,19 @@ it.each(["replace", "push"] as const)("the `#…` of the address stays: %s", asy
   await settled();
   expect(router.currentRoute.value.hash).toBe("");
 });
+
+// WHY: a link to a part of the page must leave the table alone.
+it("another `#…` alone neither writes the address nor asks for rows", async () => {
+  const { router, tables, asked } = await openPage([undefined], { url: "/?tab=1" });
+  tables[0].searchTerm.value = "one";
+  await settled();
+  const before = asked.length;
+  const seen: string[] = [];
+  router.afterEach((to) => void seen.push(to.fullPath));
+  await router.push({ query: queryOf(router), hash: "#notes" });
+  await router.push({ query: queryOf(router), hash: "#more" });
+  await settled();
+  expect(seen).toEqual(["#notes", "#more"].map((hash) => `/?tab=1&$search=one&$snapshot${hash}`));
+  expect(asked).toHaveLength(before);
+  expect(tables[0].searchTerm.value).toBe("one");
+});
