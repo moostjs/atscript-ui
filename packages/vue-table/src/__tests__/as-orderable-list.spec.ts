@@ -6,6 +6,8 @@ import AsOrderableList from "../components/internal/as-orderable-list.vue";
 describe("<AsOrderableList>", () => {
   afterEach(() => document.body.replaceChildren());
 
+  const wait = () => new Promise((done) => setTimeout(done, 5));
+
   function mounted(disabled?: string[]) {
     const wrapper = mount(AsOrderableList, {
       attachTo: document.body,
@@ -40,7 +42,14 @@ describe("<AsOrderableList>", () => {
       return shown;
     }
     const order = () => rows().map((row) => row.textContent!.trim());
-    return { wrapper, drag, order, rows };
+    const ticked = () => rows().map((row) => row.getAttribute("aria-selected") === "true");
+    /** The click at the end of a press, on this part of a row. */
+    async function click(row: number, part: string) {
+      const init = { bubbles: true, cancelable: true, detail: 1 };
+      rows()[row]!.querySelector(part)!.dispatchEvent(new MouseEvent("click", init));
+      await wait();
+    }
+    return { wrapper, send, drag, order, rows, ticked, click };
   }
 
   it("the mouse, a pen or a finger drags the rows by their grips, also those moved before", async () => {
@@ -53,6 +62,35 @@ describe("<AsOrderableList>", () => {
     expect(order()).toEqual(["b", "c", "a"]);
     expect(wrapper.props()).toMatchObject({ modelValue: ["b", "c", "a"] });
     expect(rows().every((row) => row.getAttribute("aria-selected") === "true")).toBe(true);
+  });
+
+  it("a click on the grip ticks as one beside it, also after a drag that was taken back", async () => {
+    const { send, rows, ticked, click } = mounted(["c"]);
+    // Vue drops an event of the moment its handler comes.
+    await wait();
+    await click(0, ".as-orderable-list-grip");
+    expect(ticked()).toEqual([false, true, true]);
+    await click(0, ".as-orderable-list-checkbox");
+    expect(ticked()).toEqual([true, true, true]);
+    await click(2, ".as-orderable-list-grip");
+    expect(ticked()).toEqual([true, true, true]);
+
+    for (const end of ["pointerup", "pointercancel", "Escape"]) {
+      send("pointerdown", 10, rows()[0]!.querySelector(".as-orderable-list-grip")!);
+      send("pointermove", 5);
+      send("pointermove", 15);
+      if (end === "Escape") {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: end, cancelable: true }));
+      }
+      send(end === "Escape" ? "pointerup" : end, 15);
+      // The browser sends it with the release, wherever that is.
+      if (end !== "pointercancel") await click(1, ".as-orderable-list-item-label");
+      expect(ticked(), end).toEqual([true, true, true]);
+      await wait();
+      await click(0, ".as-orderable-list-grip");
+      expect(ticked(), end).toEqual([false, true, true]);
+      await click(0, ".as-orderable-list-grip");
+    }
   });
 
   it("a line shows a drop below the last row", async () => {

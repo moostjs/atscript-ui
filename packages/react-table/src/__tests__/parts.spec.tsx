@@ -147,6 +147,26 @@ it("a pointer drags the rows of the settings by their grips", async () => {
   await send("pointermove", 5);
   await send("pointerup", 5);
   expect(order()).toEqual(before);
+
+  // The click that ends a drag ticks nothing, wherever it is; every other one on the grip does.
+  const ticked = () => rows().map((row) => row.getAttribute("aria-selected") === "true");
+  const was = ticked();
+  const clickOn = (part: Element) =>
+    part.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+  for (const end of ["pointerup", "pointercancel"]) {
+    await send("pointerdown", 10, grip(0));
+    await send("pointermove", 15);
+    window.dispatchEvent(new PointerEvent(end, { isPrimary: true, clientX: 5, clientY: 15 }));
+    if (end === "pointerup") clickOn(rows()[1]!);
+    await settle();
+    expect(ticked(), end).toEqual(was);
+    clickOn(grip(0));
+    await settle();
+    expect(ticked(), end).toEqual(was.with(0, !was[0]));
+    clickOn(grip(0));
+    await settle();
+  }
+  expect([order(), ticked()]).toEqual([before, was]);
 });
 
 it("Clear all empties the list of the sorters too", async () => {

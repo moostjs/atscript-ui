@@ -16,6 +16,11 @@ export function swallowClick(): void {
     },
     { capture: true, signal: click.signal },
   );
+  // The next press has a click of its own, and on a busy page it comes before the timer of the release.
+  window.addEventListener("pointerdown", ({ isPrimary }) => isPrimary && click.abort(), {
+    capture: true,
+    signal: click.signal,
+  });
   onceReleased(() => click.abort());
 }
 

@@ -50,6 +50,62 @@ test("56.1 the settings: a tap checks a column, and moves it by its buttons", as
   await expect(configActivePanel(dialog)).toBeVisible();
 });
 
+// WHY: WebKit gives the click of a finger to the nearest element with a click handler. That was the
+// grip, which kept it from the row.
+for (const tab of ["columns", "filters", "sorters"] as const) {
+  test(`56.8 ${tab}: a tap on the tick box itself ticks the row`, async ({ page }) => {
+    await gotoTable(page, "users");
+    const dialog = await openConfigDialog(page, tab);
+    const row = configListRow(dialog, "Email");
+    const was = (await row.getAttribute("aria-selected")) === "true";
+    const box = row.locator(".as-orderable-list-checkbox");
+    await box.tap();
+    await isSelected(row, !was);
+    await box.tap();
+    await isSelected(row, was);
+  });
+}
+
+test("56.9 the grip: a drag moves the row and ticks nothing, a click ticks as in the rest of the row", async ({
+  page,
+}) => {
+  await gotoTable(page, "users");
+  const dialog = await openConfigDialog(page, "columns");
+  const labels = () => configListLabels(dialog).allTextContents();
+  const ticks = () =>
+    configActivePanel(dialog)
+      .getByRole("option")
+      .evaluateAll(
+        (all) => all.filter((row) => row.getAttribute("aria-selected") === "true").length,
+      );
+  const [first, second, third, ...rest] = await labels();
+  const before = await ticks();
+  const middle = async (part: Locator) => {
+    const { x, y, width, height } = (await part.boundingBox())!;
+    return [x + width / 2, y + height / 2] as const;
+  };
+  const gripOf = (label: string) => configListRow(dialog, label).locator(".as-orderable-list-grip");
+
+  await page.mouse.move(...(await middle(gripOf(first!))));
+  await page.mouse.down();
+  const [x, y] = await middle(configListRow(dialog, second!));
+  await page.mouse.move(x, y + 8, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(labels).toEqual([second, first, third, ...rest]);
+  expect(await ticks()).toBe(before);
+
+  // A drag that is taken back leaves nothing behind that keeps the next click.
+  await page.mouse.move(...(await middle(gripOf(first!))));
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 8 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  expect([await labels(), await ticks()]).toEqual([[second, first, third, ...rest], before]);
+  await isSelected(configListRow(dialog, third!), true);
+  await page.mouse.click(...(await middle(gripOf(third!))));
+  await isSelected(configListRow(dialog, third!), false);
+});
+
 test("56.2 a multi-select: taps pick, the list stays open and the input focused", async ({
   page,
 }) => {

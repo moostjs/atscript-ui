@@ -94,6 +94,8 @@ export function OrderableList<T>({
                 <div className="as-orderable-list-drop-indicator-end" />
               )}
               <div className="as-orderable-list-item-content">
+                {/* Without a click handler: WebKit gives a tap beside it to the nearest element with one.
+                    The click that ends a drag comes to no element. */}
                 <span
                   className={cx(
                     "as-orderable-list-grip",
@@ -101,7 +103,6 @@ export function OrderableList<T>({
                   )}
                   aria-hidden="true"
                   onPointerDown={(event) => list.onGripDown(index, event)}
-                  onClick={(event) => event.stopPropagation()}
                 >
                   <span className="as-orderable-list-grip-icon" />
                 </span>

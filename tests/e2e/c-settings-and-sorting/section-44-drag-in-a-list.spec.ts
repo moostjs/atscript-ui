@@ -69,7 +69,7 @@ test("44.1 a second drag lands where it is dropped, as the first did", async ({ 
   await expect.poll(first).toEqual(["Email", "Id", "Username", "Role"]);
 });
 
-test("44.2 the mouse: a click on the grip and a drag with Escape change nothing", async ({
+test("44.2 the mouse: a click on the grip ticks the row, a drag with Escape changes nothing", async ({
   page,
 }) => {
   const list = await openList(page, "columns");
@@ -77,7 +77,11 @@ test("44.2 the mouse: a click on the grip and a drag with Escape change nothing"
   const checked = () => list.list.locator("[aria-selected=true]").count();
   const checkedBefore = await checked();
   const from = await list.grip(1);
+  const row = list.rows.nth(1);
   await page.mouse.click(from.x, from.y);
+  await expect(row).toHaveAttribute("aria-selected", "false");
+  await page.mouse.click(from.x, from.y);
+  await expect(row).toHaveAttribute("aria-selected", "true");
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   const to = await list.inRow(3, 0.8);

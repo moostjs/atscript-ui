@@ -322,6 +322,26 @@ describe("createOrderableList, dragged by the grip", () => {
     expect(clicked).toHaveBeenCalledOnce();
   });
 
+  // WHY: on a busy page the next press can come before the timer that ends the first one.
+  it.each(["a drop", "Escape"])("after %s the next press has its click at once", (end) => {
+    const { down, send, box } = onPage(200, ALL);
+    const clicked = vi.fn();
+    box.addEventListener("click", clicked);
+    const click = () => box.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    down(0);
+    send("pointermove", 45);
+    if (end === "Escape") window.dispatchEvent(new KeyboardEvent("keydown", { key: end }));
+    // A second finger is no new press.
+    send("pointerdown", 45, { pointerId: 2, isPrimary: false });
+    send("pointerup", 45);
+    click();
+    expect(clicked).not.toHaveBeenCalled();
+    down(1);
+    send("pointerup", 30);
+    click();
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
   it("the menu of a long press stays away while the grip is held", () => {
     const { down, send, box } = onPage(200, ALL);
     const menu = () => {
