@@ -18,7 +18,7 @@ A sixth one, `AsPasskey`, signs in with a fingerprint, a face or a PIN. It has a
 
 The five are made for the forms of [Aooth](https://aooth.moost.org/guide/what), the sister project for sign-in and permissions. There you have the forms already: put the components under their own names into `components`, as in [Render the Forms](https://aooth.moost.org/moost/spa-components). This page shows how to use them in a form of yours.
 
-**With Aooth itself** take its version 0.2.97 or newer, together with Atscript DB 0.1.265 or newer: all versions are listed for [Vue](/guide/installation#versions) and [React](/guide/installation-react#versions).
+**With Aooth itself** take its version 0.2.101 or newer, together with Atscript DB 0.1.267 or newer: all versions are listed for [Vue](/guide/installation#versions) and [React](/guide/installation-react#versions).
 
 ## Set up
 

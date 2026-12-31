@@ -51,7 +51,7 @@ declare global {
     "db.schema": string
     "db.space": string
     "db.index.plain": ({ name?: string, sort?: string })[]
-    "db.index.unique": (string | true)[]
+    "db.index.unique": ({ name?: string, message?: string })[]
     "db.index.fulltext": ({ name?: string, weight?: number })[]
     "db.index.fulltext.language": ({ language: string, index?: string })[]
     "db.index.fulltext.match": ({ mode: string, index?: string })[]

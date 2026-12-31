@@ -3,14 +3,14 @@ packages:
   - docs
 
 catalog:
-  "@aooth/arbac": ^0.2.97
-  "@aooth/arbac-moost": ^0.2.97
+  "@aooth/arbac": ^0.2.101
+  "@aooth/arbac-moost": ^0.2.101
   "@atscript/core": ^0.2.68
-  "@atscript/db": ^0.1.265
-  "@atscript/db-client": ^0.1.265
-  "@atscript/db-sql-tools": ^0.1.265
-  "@atscript/db-sqlite": ^0.1.265
-  "@atscript/moost-db": ^0.1.265
+  "@atscript/db": ^0.1.267
+  "@atscript/db-client": ^0.1.267
+  "@atscript/db-sql-tools": ^0.1.267
+  "@atscript/db-sqlite": ^0.1.267
+  "@atscript/moost-db": ^0.1.267
   "@atscript/moost-validator": ^0.2.68
   "@atscript/typescript": ^0.2.68
   "@babel/core": ^7.28.5
