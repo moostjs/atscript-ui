@@ -41,6 +41,8 @@ const list = createOrderableList<T>({
 });
 onScopeDispose(list.start());
 const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
+// The grip has no click handler: WebKit gives a tap beside it to the nearest element with one. The
+// click that ends a drag comes to no element.
 </script>
 
 <template>
@@ -92,8 +94,6 @@ const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
         />
 
         <div class="as-orderable-list-item-content">
-          <!-- Without a click handler: WebKit gives a tap beside it to the nearest element with one. The
-            click that ends a drag comes to no element. -->
           <span
             class="as-orderable-list-grip"
             :class="{ 'as-orderable-list-grip-disabled': isDisabled(item.value) }"
