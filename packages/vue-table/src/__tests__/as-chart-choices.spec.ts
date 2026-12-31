@@ -91,6 +91,27 @@ describe("the title with choices", () => {
     expect(title()).toBe("Rows by country");
   });
 
+  it("a total has the name the app gives it, also after the app changes it", async () => {
+    const count = ref("Orders");
+    const { wrapper, button, entries, choose, title } = await open(() => ({
+      by: "country",
+      totalChoices: [
+        { total: "revenue", label: "Turnover" },
+        { total: COUNT, label: count.value },
+      ],
+    }));
+    expect(title()).toBe("Turnover by country");
+    await button().trigger("click");
+    await settle();
+    expect(entries()).toEqual(["*Turnover", "Orders"]);
+    await choose("Orders");
+    expect(title()).toBe("Orders by country");
+    expect(wrapper.get(".as-chart-title [role=status]").text()).toBe("Orders by country");
+    count.value = "Aufträge";
+    await settle();
+    expect(title()).toBe("Aufträge by country");
+  });
+
   it("Escape changes nothing", async () => {
     const { button, menu, title, items } = await open(CHOICES);
     button().element.focus();

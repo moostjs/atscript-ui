@@ -351,10 +351,11 @@ export const MainChart = () => <AsChart name="main" byChoices={BY} totalChoices=
 - **The chart starts with the first of each list**, or with `by` and `total` when you name them too. You can give one of the two lists alone.
 - **You decide what is in the menu.** Take the fields that answer a question about your business, five at most. Two periods of one timestamp are two entries: `{ field: "soldAt", period: "quarter" }`.
 - **`type`, `sort`, `limit` and `trend` of the chart count for each field they fit.** So `type="line"` draws the months as a line, and the countries as bars. A choice can have its own, as the donut above.
+- **A total can have a name of yours**, in the menu and in the title: `{ total: "amount", label: "Revenue" }` says "Revenue by month". Without a `label` it is called after its field, and the number of rows "Rows". The [address and saved views](#name) keep the total itself, so another name breaks no link.
 - **The filters stay.** A user who clicks November and then chooses "Country" sees the countries of November. Back at the months, November is still marked, and a second click on it brings the filter of before back.
 - A field that [this user may not see](./hidden-fields) is not in the menu. With only one left, the title is plain text again.
 - A chart with `byChoices` always has the [full height](#size), so nothing below it moves. Only a donut or a pie needs more on a phone, where its legend is below.
-- Leave `label` out: it would stay the same with each choice.
+- Leave the `label` of the chart out: it would stay the same with each choice.
 
 ::: tip Tiles that choose the total
 With [KPI tiles](./kpis#choose) that say what the charts show, give the charts `byChoices` alone. The user would have two controls for one thing.

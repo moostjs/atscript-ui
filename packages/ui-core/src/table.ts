@@ -189,6 +189,7 @@ export {
   type ChartByChoice,
   type ChartChoice,
   type ChartMenuPart,
+  type ChartTotalChoice,
 } from "./table/grouping/chart-choices";
 export {
   createTableKpis,

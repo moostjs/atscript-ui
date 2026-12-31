@@ -173,6 +173,7 @@ export type {
   ChartRef,
   ChartShown,
   ChartTick,
+  ChartTotalChoice,
   ChartTrend,
   ChartType,
   ChartWhole,

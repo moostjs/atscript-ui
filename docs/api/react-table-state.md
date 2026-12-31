@@ -913,6 +913,8 @@ type ChartByChoice =
   | string
   | GroupingField
   | ({ by: string | GroupingField } & Pick<TableChartOptions, "type" | "sort" | "limit" | "trend">);
+/** What `totalChoices` takes. Without a `label` a total is called after its field. */
+type ChartTotalChoice = string | GroupingTotal | { total: string | GroupingTotal; label?: string };
 /** The straight line nearest to the periods. */
 interface ChartTrend {
   /** Its ends, in percent of the drawing from the left and from the top. */

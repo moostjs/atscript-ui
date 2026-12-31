@@ -100,6 +100,29 @@ describe("the title with choices", () => {
     expect(title()).toBe("Rows by country");
   });
 
+  it("a total has the name the app gives it, also after the app changes it", async () => {
+    let setCount!: (label: string) => void;
+    const { container, button, entries, choose, title } = await open(function Chart() {
+      const [count, set] = useState("Orders");
+      setCount = set;
+      const orders = { total: COUNT, label: count };
+      return (
+        <AsChart by="country" totalChoices={[{ total: "revenue", label: "Turnover" }, orders]} />
+      );
+    });
+    expect(title()).toBe("Turnover by country");
+    await click(button());
+    expect(entries()).toEqual(["*Turnover", "Orders"]);
+    await choose("Orders");
+    expect(title()).toBe("Orders by country");
+    expect(container.querySelector(".as-chart-title [role=status]")!.textContent).toBe(
+      "Orders by country",
+    );
+    setCount("Aufträge");
+    await settle();
+    expect(title()).toBe("Aufträge by country");
+  });
+
   it("Escape changes nothing", async () => {
     const { button, menu, title, items } = await open(() => <AsChart {...CHOICES} />);
     button().focus();

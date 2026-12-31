@@ -107,6 +107,7 @@ export type {
   ChartPoint,
   ChartRef,
   ChartTick,
+  ChartTotalChoice,
   ChartTrend,
   ChartType,
   ChartWhole,

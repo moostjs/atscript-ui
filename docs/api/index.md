@@ -402,6 +402,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`ChartSlice`](/api/ui-table#chartline) ·
 [`chartSlices`](/api/ui-table#chartline) ·
 `ChartTick` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
+`ChartTotalChoice` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`chartTrend`](/api/ui-table#chartline) ·
 `ChartTrend` ([Vue](/api/vue-table-state#usetablechart), [React](/api/react-table-state#usetablechart)) ·
 [`ChartTrendLine`](/api/ui-table#chartline) ·

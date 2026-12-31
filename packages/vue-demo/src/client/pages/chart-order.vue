@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { AsChart, AsFilters, AsTableRoot } from "@atscript/vue-table";
+import { AsChart, AsFilters, AsTableRoot, useTableUrlQuery } from "@atscript/vue-table";
+import { useRoute, useRouter } from "vue-router";
 import { useMe } from "../api/use-me";
 import { createDemoTableComponents, createDemoTableTypes } from "../types/demo-table-types";
 
@@ -8,6 +9,7 @@ const types = createDemoTableTypes();
 const components = createDemoTableComponents();
 const COUNT = { fn: "count", field: "*" } as const;
 const { loaded } = useMe();
+const urlQuery = useTableUrlQuery(useRoute(), useRouter(), { mode: "push" });
 </script>
 
 <template>
@@ -17,6 +19,7 @@ const { loaded } = useMe();
   >
     <AsTableRoot
       v-if="loaded"
+      v-model:url-query="urlQuery"
       url="/api/db/tables/reviews"
       :grouping="{}"
       :filter-fields="['orderMonth', 'stars', 'currency']"
@@ -34,8 +37,9 @@ const { loaded } = useMe();
         <div class="flex flex-wrap items-start gap-$s"><AsFilters /></div>
         <div class="as-page-charts shrink-0">
           <AsChart
+            name="month"
             :by="{ field: 'orderMonth', period: 'month' }"
-            :total-choices="['amount', COUNT]"
+            :total-choices="['amount', { total: COUNT, label: 'Reviews' }]"
             :limit="12"
             data-testid="chart-month"
           />

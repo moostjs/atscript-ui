@@ -77,11 +77,12 @@ With UnoCSS the class `as-page-charts` does the same without CSS; the pre-built 
 ```
 
 - It starts with the first of each list, or with `by` / `total`. Either list works alone. **Name the fields by hand**, five at most; there is no "all fields".
+- A total can have its own name in the menu and the title: `{ total: "amount", label: "Revenue" }`, `{ total: { fn: "count", field: "*" }, label: "Orders" }`. Address and saved views keep the total, not the name. A text of the app: translate it yourself.
 - `type`, `sort`, `limit`, `trend` of the chart count for each field they fit; a choice can have its own. A line by country is drawn as bars, without a message.
 - **`name`: the choice is in the address (`$chart.main=country`, `country/quantity`, `soldAt:quarter`, `/avg(price)`) and in saved views** (`charts: { main: { by: "country" } }`). One name per chart. Without it the choice is gone after a reload. The start is never written, and what the chart does not offer is ignored.
 - Saved views need `@atscript/moost-ui-presets` in the same version; an older server gets the views without the charts.
 - The page can hold it: Vue `v-model:by`, `v-model:total`; React `by` + `onByChange`, `total` + `onTotalChange`. Without a listener `by` is the start alone, and a change of it by the page still counts.
-- With tiles that choose the total (`v-model:total` of `<AsKpis>`) leave `totalChoices` out. Leave `label` out too.
+- With tiles that choose the total (`v-model:total` of `<AsKpis>`) leave `totalChoices` out. Leave the `label` of the chart out too.
 - Own head or `useTableChart`: `byChoices`, `totalChoices` (`key`, `label`, `period`, `isChosen`), `setBy(key)`, `setTotal(key)`.
 
 ## Which type

@@ -28,11 +28,20 @@ type OwnOptions = Pick<TableChartOptions, "type" | "sort" | "limit" | "trend">;
 /** A field to choose in a chart, alone or with what is different for it. */
 export type ChartByChoice = string | GroupingField | ({ by: string | GroupingField } & OwnOptions);
 
+/**
+ * A total to choose in a chart, alone or with a name of the app for it: `{ total: "total", label:
+ * "Revenue" }`. Without one it is called after its field.
+ */
+export type ChartTotalChoice =
+  | string
+  | GroupingTotal
+  | { total: string | GroupingTotal; label?: string | undefined };
+
 /** One entry of the menu of a chart. */
 export interface ChartChoice {
   /** `country`, `soldAt:quarter`; of a total `sum(revenue)`. */
   key: string;
-  /** The label of the field; of a total as in the title, "Average price". */
+  /** The label of the field; of a total its own one, or as in the title, "Average price". */
   label: string;
   /** The period of a field, "Quarter". */
   period?: string;
@@ -216,6 +225,11 @@ const isWithOwn = (
 ): choice is Exclude<ChartByChoice, string | GroupingField> =>
   typeof choice === "object" && "by" in choice;
 
+const isWithLabel = (
+  choice: ChartTotalChoice,
+): choice is Exclude<ChartTotalChoice, string | GroupingTotal> =>
+  typeof choice === "object" && "total" in choice;
+
 /** Says which names there are. Two charts with one name share the choice: seldom what is meant. */
 function createNameWatcher({ grouped }: ReactiveTableState, name: () => string | undefined): Unit {
   const { chartNames } = grouped;
@@ -267,6 +281,8 @@ export interface ChartChoices extends Unit, ChartChoicesPart {
   isOfApp: (name: keyof OwnOptions) => boolean;
   /** The user chooses the total here. */
   hasTotals: () => boolean;
+  /** What a total is called here: "Revenue", "Average price". */
+  phrase: (total: GroupingTotal) => string;
   /** Tells of the choices that this user does not have. */
   report: () => void;
 }
@@ -328,17 +344,18 @@ export function createChartChoices(
     },
   });
 
-  const total = createMenu<string | GroupingTotal, string | GroupingTotal>({
+  const total = createMenu<ChartTotalChoice, string | GroupingTotal>({
     given: () => options().total,
     choices: () => options().totalChoices,
-    valueOf: (choice) => choice,
+    valueOf: (choice) => (isWithLabel(choice) ? choice.total : choice),
     picked: part("total"),
     told: () => options().onTotalChange,
     isKnown,
     read(choice) {
-      const wanted = isKnown() ? [totalOf(state, choice)] : [];
+      const { total: named, label } = isWithLabel(choice) ? choice : { total: choice };
+      const wanted = isKnown() ? [totalOf(state, named)] : [];
       const [found] = wanted.length > 0 ? grouped.resolve({ by: [], totals: wanted }).totals : [];
-      return found && { key: totalKey(found), label: texts.phrase(found), choice };
+      return found && { key: totalKey(found), label: label ?? texts.phrase(found), choice };
     },
   });
 
@@ -363,6 +380,10 @@ export function createChartChoices(
     }),
     isOfApp: (name) => !options().byChoices?.length || own.value[name] !== undefined,
     hasTotals: () => !!options().totalChoices?.length,
+    phrase(of) {
+      const key = totalKey(of);
+      return total.list.value.find((one) => one.key === key)?.label ?? texts.phrase(of);
+    },
     report() {
       const hidden = { by: by.hidden(), totals: total.hidden().map((one) => totalOf(state, one)) };
       if (hidden.by.length + hidden.totals.length > 0) grouped.report(hidden);

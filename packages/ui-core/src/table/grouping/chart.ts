@@ -57,6 +57,7 @@ import {
   createChartChoices,
   textPeriodOf,
   type ChartByChoice,
+  type ChartTotalChoice,
   type ChartChoicesPart,
 } from "./chart-choices";
 import { choicesOf, filterOn, NO_CONDITIONS, type Choice } from "./choices";
@@ -92,8 +93,11 @@ export interface TableChartOptions {
   byChoices?: readonly ChartByChoice[] | undefined;
   /** What the points show: a field alone takes its own total. Default: the first of the grouping. */
   total?: string | GroupingTotal | undefined;
-  /** The totals the user can choose from. It starts with the first one, or with `total`. */
-  totalChoices?: readonly (string | GroupingTotal)[] | undefined;
+  /**
+   * The totals the user can choose from. It starts with the first one, or with `total`. A choice can
+   * have a name for the menu and the title: `{ total: "total", label: "Revenue" }`.
+   */
+  totalChoices?: readonly ChartTotalChoice[] | undefined;
   /**
    * The chart shows another field: the user has chosen it. With this and `by` the page holds the
    * choice, and has to give it back as `by`; without `by` the chart holds it itself.
@@ -809,7 +813,7 @@ export function createTableChart(
     const { label } = options();
     const what = page.value?.what ?? asked.value;
     if (label !== undefined || !what) return label ?? "";
-    const total = texts.phrase(what.total);
+    const total = choices.phrase(what.total);
     const period = currentPeriod();
     if (period) return texts.t(PERIOD_TEXTS[period].title, { total });
     return texts.t("UI_CHART_BY_FIELD", { total, ...texts.labels(what.by.field) });

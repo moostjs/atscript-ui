@@ -4,6 +4,7 @@ import type {
   ChartChoice,
   ChartPoint,
   ChartRef,
+  ChartTotalChoice,
   ChartTrend,
   ChartType,
   TableChartOptions,
@@ -46,8 +47,11 @@ const props = defineProps<{
   byChoices?: readonly ChartByChoice[];
   /** Default: the first of `totalChoices`, else of the table's `grouping`. */
   total?: string | GroupingTotal;
-  /** The totals the user can choose from, in the same menu. */
-  totalChoices?: readonly (string | GroupingTotal)[];
+  /**
+   * The totals the user can choose from, in the same menu. A choice can have a name for the menu and
+   * the title: `{ total: "total", label: "Revenue" }`.
+   */
+  totalChoices?: readonly ChartTotalChoice[];
   /**
    * Default: columns for a period, else bars. What cannot be drawn truly is drawn as one of these: a
    * line needs periods, a donut and a pie values with a sum or a number of rows, none below zero.

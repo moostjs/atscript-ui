@@ -48,6 +48,55 @@ describe("the choices of a chart", () => {
     expect(said()).toEqual([]);
   });
 
+  it("a total has the name the app gives it, in the menu and in the title; its key stays", async () => {
+    const COUNT = { fn: "count", field: "*" } as const;
+    const totalChoices = [
+      { total: "revenue", label: "Turnover" },
+      { total: COUNT, label: "Orders" },
+      { total: SCORE },
+      "weight",
+    ];
+    const { chart, state, choose, live } = await setup({ ...CHOICES, name: "main", totalChoices });
+    const labels = () => chart.totalChoices.value.map(({ key, label }) => [key, label]);
+    expect(labels()).toEqual([
+      ["sum(revenue)", "Turnover"],
+      ["count(*)", "Orders"],
+      ["avg(score)", "Average score"],
+      ["sum(weight)", "Weight"],
+    ]);
+    expect(chart.title.value).toBe("Turnover by month");
+    await choose("count(*)");
+    await choose("country");
+    expect(chart.title.value).toBe("Orders by country");
+    const kept = { main: { by: "country", total: "count(*)" } };
+    expect(state.charts.value).toEqual(kept);
+
+    // Another language, for example: the words follow, and what the user has chosen stays.
+    live.value = { ...live.value, totalChoices: ["revenue", { total: COUNT, label: "Aufträge" }] };
+    expect(chart.title.value).toBe("Aufträge by country");
+    expect([labels()[0], state.charts.value]).toEqual([["sum(revenue)", "Revenue"], kept]);
+    live.value = { ...live.value, label: "Where we sell" };
+    expect(chart.title.value).toBe("Where we sell");
+    expect(said()).toEqual([]);
+  });
+
+  it("the name of a choice counts for the total of the page, too, which hears no name", async () => {
+    const { chart, choose, told, live } = await held({
+      by: "country",
+      total: SCORE,
+      totalChoices: [
+        { total: "revenue", label: "Turnover" },
+        { total: SCORE, label: "Rating" },
+      ],
+    });
+    expect(chart.title.value).toBe("Rating by country");
+    await choose("sum(revenue)");
+    expect([told, chart.title.value]).toEqual([["revenue"], "Turnover by country"]);
+    live.value = { ...live.value, total: "weight" };
+    await settle();
+    expect(chart.title.value).toBe("Weight by country");
+  });
+
   it("a chart without them has none, and follows the page as ever", async () => {
     const { chart, live } = await setup({ by: "country", total: "revenue" });
     expect([chart.byChoices.value, chart.totalChoices.value]).toEqual([[], []]);

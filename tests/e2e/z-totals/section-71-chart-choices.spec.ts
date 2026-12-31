@@ -179,12 +179,34 @@ test("71.7 the totals to choose from; the words beside the title stay", async ({
   await expect(points(chart).first()).toBeAttached();
   const box = async () => (await chart.boundingBox())!.height;
   await title(chart).click();
-  await expect(menu(page).getByRole("menuitemradio")).toHaveText(["Order value", "Rows"]);
+  await expect(menu(page).getByRole("menuitemradio")).toHaveText(["Order value", "Reviews"]);
   const before = await box();
-  await item(page, "Rows").click();
-  await expect(title(chart)).toHaveText(/^Rows by month\s+· only the last 12$/u);
+  await item(page, "Reviews").click();
+  await expect(title(chart)).toHaveText(/^Reviews by month\s+· only the last 12$/u);
   await expect(chart.locator(".as-chart-busy")).toHaveCount(0);
   expect(await box()).toBeCloseTo(before, 0);
+});
+
+test("71.10 a total with a name of the app: the title has it, the address keeps the total", async ({
+  page,
+}) => {
+  const chart = page.getByTestId("chart-month");
+  await page.goto("/chart-order");
+  await expect(title(chart)).toHaveText(/^Order value by month/u);
+  await title(chart).click();
+  await item(page, "Reviews").click();
+  await expect(title(chart)).toHaveText(/^Reviews by month/u);
+  await expect(chart.getByRole("listbox")).toHaveAccessibleName(/^Reviews by month/u);
+  const kept = () => new URL(page.url()).searchParams.get("$chart.month");
+  await expect.poll(kept).toBe("/count(*)");
+
+  await page.reload();
+  await expect(title(chart)).toHaveText(/^Reviews by month/u);
+  await title(chart).click();
+  await expect(menu(page).getByRole("menuitemradio", { checked: true })).toHaveText("Reviews");
+  await item(page, "Order value").click();
+  await expect(title(chart)).toHaveText(/^Order value by month/u);
+  await expect.poll(kept).toBeNull();
 });
 
 for (const width of [320, 390]) {

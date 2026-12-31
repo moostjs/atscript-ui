@@ -1,4 +1,5 @@
-import { AsChart, AsFilters, AsTableRoot } from "@atscript/react-table";
+import { useLocation, useNavigate } from "react-router";
+import { AsChart, AsFilters, AsTableRoot, useTableUrlQuery } from "@atscript/react-table";
 import { components, types } from "../tables/cell-types";
 import { useMe } from "../api/me";
 
@@ -7,6 +8,16 @@ const COUNT = { fn: "count", field: "*" } as const;
 /** The order of what stands in a chart: months that are a text, days that are a date, and stars. */
 export default function Page() {
   const loaded = useMe() !== undefined;
+  const { search, hash } = useLocation();
+  const navigate = useNavigate();
+  const urlQuery = useTableUrlQuery(
+    {
+      search,
+      replace: (next) => void navigate({ search: next, hash }, { replace: true }),
+      push: (next) => void navigate({ search: next, hash }),
+    },
+    { mode: "push" },
+  );
   return (
     <div
       className="flex flex-col flex-1 min-h-0 min-w-0 overflow-y-auto layer-0"
@@ -14,6 +25,7 @@ export default function Page() {
     >
       {loaded && (
         <AsTableRoot
+          {...urlQuery}
           url="/api/db/tables/reviews"
           defaultGrouping={{}}
           defaultFilterFields={["orderMonth", "stars", "currency"]}
@@ -33,8 +45,9 @@ export default function Page() {
             </div>
             <div className="as-page-charts shrink-0">
               <AsChart
+                name="month"
                 by={{ field: "orderMonth", period: "month" }}
-                totalChoices={["amount", COUNT]}
+                totalChoices={["amount", { total: COUNT, label: "Reviews" }]}
                 limit={12}
                 data-testid="chart-month"
               />
