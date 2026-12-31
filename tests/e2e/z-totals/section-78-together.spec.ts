@@ -204,13 +204,18 @@ test.describe("on a small phone with large text", () => {
 });
 
 const BUSY = "The server is busy, waiting…";
-/** Refuses the next request, and says to come back after four seconds. */
-async function refuseOne(page: Page, path: RegExp) {
-  let left = 1;
+/**
+ * Refuses the next request, and all others that come less than `ms` after it. It says to come back
+ * after four seconds.
+ */
+async function refuse(page: Page, path: RegExp, ms = 0) {
+  let until: number | undefined;
   await page.route(
     (url) => path.test(url.pathname),
     (route) => {
-      if (left-- <= 0) return route.fallback();
+      const isFirst = until === undefined;
+      until ??= Date.now() + ms;
+      if (!isFirst && Date.now() >= until) return route.fallback();
       const errors = [{ path: "", message: "Busy", params: { retryAfter: 4 } }];
       return route.fulfill({ status: 429, json: { statusCode: 429, message: "Busy", errors } });
     },
@@ -222,7 +227,7 @@ test("78.6 a server that is asked too often: the export and Open all say so afte
   page,
 }) => {
   await start(page);
-  await refuseOne(page, /\/tables\/sales\/(query|aggregate)/u);
+  await refuse(page, /\/tables\/sales\/(query|aggregate)/u);
   await page.getByRole("button", { name: "Open all" }).click();
   const note = page.locator(".as-grouping-bar-note");
   await page.waitForTimeout(1000);
@@ -235,7 +240,7 @@ test("78.6 a server that is asked too often: the export and Open all say so afte
   await settled(page);
 
   await page.unrouteAll();
-  await refuseOne(page, /\/tables\/sales\/pages/u);
+  await refuse(page, /\/tables\/sales\/pages/u);
   const csv = page.getByTestId("sales-csv");
   const saved = page.waitForEvent("download");
   await csv.locator(".as-export-button-btn").click();
@@ -255,7 +260,8 @@ test("78.7 a busy server: the first chart that waits says so once; with groups t
   await page.goto("/chart-order");
   await expect(points(charts.nth(2)).first()).toBeAttached();
   await expect(page.locator(".as-chart-busy")).toHaveCount(0);
-  await refuseOne(page, /\/tables\/reviews\/(query|aggregate)/u);
+  // Both charts ask in one tick: with only one refused, the other has its numbers right away.
+  await refuse(page, /\/tables\/reviews\/(query|aggregate)/u, 1000);
   // This chart keeps its months, so it has nothing to wait for.
   await point(charts.nth(0), "November 2026").click();
   await expect(page.locator(".as-chart-busy")).toHaveCount(2);
@@ -269,7 +275,7 @@ test("78.7 a busy server: the first chart that waits says so once; with groups t
 
   await page.unrouteAll();
   await start(page);
-  await refuseOne(page, /\/tables\/sales\/(query|aggregate)/u);
+  await refuse(page, /\/tables\/sales\/(query|aggregate)/u);
   await point(main(page), "June 2026").click();
   await expect(page.locator(".as-grouping-bar-note")).toHaveText(BUSY);
   await expect(strip).toHaveCount(0);
