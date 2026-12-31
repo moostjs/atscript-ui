@@ -250,8 +250,7 @@ function onOpenAutoFocus(event: Event) {
             {{ summary.text[0]
             }}<span v-if="summary.text[1]" class="as-config-tab-summary-count-num">{{
               summary.text[1]
-            }}</span
-            >{{ summary.text[2] }}
+            }}</span>{{ summary.text[2] }}
           </span>
           <span class="as-config-tab-summary-hint">
             {{ summary.hint }}

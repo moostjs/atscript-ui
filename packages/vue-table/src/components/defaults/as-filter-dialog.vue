@@ -181,8 +181,7 @@ function onOpenAutoFocus(event: Event) {
               {{ appliedText[0]
               }}<span v-if="appliedText[1]" class="as-filter-dialog-chips-count">{{
                 appliedText[1]
-              }}</span
-              >{{ appliedText[2] }}
+              }}</span>{{ appliedText[2] }}
             </span>
             <button type="button" class="as-filter-dialog-clear-all" @click="filter.clear">
               {{ t("UI_CLEAR_ALL") }}

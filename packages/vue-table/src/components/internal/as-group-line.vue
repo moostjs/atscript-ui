@@ -114,8 +114,7 @@ const lineProps = (
               :slots="slots"
               name="group"
               :scope="{ row, text: row.text }"
-              >{{ row.text }}</AsTableSlot
-            ><template v-else>{{ row.text }}</template></span
+              >{{ row.text }}</AsTableSlot><template v-else>{{ row.text }}</template></span
           >
           <span v-if="!row.canOpen && opener.icon" class="as-sr-only"
             >, {{ t("UI_GROUP_SHOW_ROWS") }}</span
@@ -130,8 +129,7 @@ const lineProps = (
           :slots="slots"
           name="total"
           :scope="lineProps(totals[i], line)"
-          >{{ line.text }}</AsTableSlot
-        ><template v-else>{{ line.text }}</template></span
+          >{{ line.text }}</AsTableSlot><template v-else>{{ line.text }}</template></span
       >
     </td>
     <td v-if="row.cells.length === 0" />
