@@ -132,7 +132,7 @@ describe("AsQrCode", () => {
     const { container, data } = await renderForm(TextForm, AsQrCode, { value: { text: URI } });
     expect(toString).toHaveBeenCalledWith(URI, {
       type: "svg",
-      margin: 0,
+      margin: 4,
       width: 192,
       errorCorrectionLevel: "M",
     });

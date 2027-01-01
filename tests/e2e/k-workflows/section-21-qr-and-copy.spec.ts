@@ -23,6 +23,31 @@ test.describe("Section 21 — qr-and-copy phantom field renderers (smoke)", () =
       const svg = page.locator(".as-qr-code-svg svg");
       await expect(svg).toBeVisible();
 
+      // White, with a border of 4 modules in the picture itself: on a dark page a scanner does not
+      // find a code without it.
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      const picture = await svg.evaluate((el: SVGSVGElement) => {
+        const [light, dark] = [...el.querySelectorAll("path")];
+        const { x, width } = dark!.getBBox();
+        const { width: all } = el.viewBox.baseVal;
+        const { width: size } = el.getBoundingClientRect();
+        return {
+          ground: [getComputedStyle(light!).fill, light!.getBBox().width / all],
+          ink: getComputedStyle(dark!).stroke,
+          border: [x, all - x - width],
+          size,
+          module: size / all,
+        };
+      });
+      expect(picture).toMatchObject({
+        ground: ["rgb(255, 255, 255)", 1],
+        ink: "rgb(0, 0, 0)",
+        border: [4, 4],
+        size: 192,
+      });
+      expect(picture.module).toBeGreaterThan(3);
+
       // Manual-secret fallback. The server's base32 alphabet is
       // `A-Z2-7`, length 32 (160-bit secret). Match exact char-set so
       // a regression that pipes the URI through instead of the secret

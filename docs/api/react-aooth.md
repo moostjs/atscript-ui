@@ -98,7 +98,7 @@ npm install qrcode
 
 | Prop              | Default | Meaning                                                                                                                                                      |
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `size`            | `192`   | The width in pixels                                                                                                                                          |
+| `size`            | `192`   | The width in pixels, with the light border that a scanner needs                                                                                              |
 | `errorCorrection` | `"M"`   | `"L"`, `"M"`, `"Q"` or `"H"`: how much of the code may be covered                                                                                            |
 | `manualSecret`    | `true`  | Shows the secret of an [`otpauth://` address](https://aooth.moost.org/user/mfa#set-it-up) below the code, to type it in. The code has the secret in any case |
 

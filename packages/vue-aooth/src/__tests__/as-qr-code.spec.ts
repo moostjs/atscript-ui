@@ -4,11 +4,10 @@ import type { TAsComponentProps } from "@atscript/vue-form";
 
 // Stub the optional `qrcode` peer dep so unit tests don't compute a real
 // QR matrix — we only assert that the returned SVG markup is rendered.
-vi.mock("qrcode", () => ({
-  default: {
-    toString: vi.fn(async () => '<svg data-test="stub"></svg>'),
-  },
+const { toString } = vi.hoisted(() => ({
+  toString: vi.fn(async () => '<svg data-test="stub"></svg>'),
 }));
+vi.mock("qrcode", () => ({ default: { toString } }));
 
 import AsQrCode from "../components/as-qr-code.vue";
 
@@ -53,6 +52,13 @@ describe("AsQrCode", () => {
     const svgHost = wrapper.find(".as-qr-code-svg");
     expect(svgHost.exists()).toBe(true);
     expect(svgHost.html()).toContain('data-test="stub"');
+    // With the light border that a scanner needs.
+    expect(toString).toHaveBeenCalledWith(URI_WITH_SECRET, {
+      type: "svg",
+      margin: 4,
+      width: 192,
+      errorCorrectionLevel: "M",
+    });
   });
 
   it("renders nothing inside the shell when model.value is empty", async () => {

@@ -32,6 +32,12 @@ export interface QrCode extends Unit {
   error: Ref<string | undefined>;
 }
 
+/**
+ * The light border that a scanner needs around a code, in modules. It belongs to the picture, white
+ * as the rest of it: on a dark page a code without it cannot be told from what is around.
+ */
+const QUIET_ZONE = 4;
+
 // Match the secret query param without constructing a URL — `otpauth://` URIs
 // have historically tripped strict URL parsers across engines.
 const SECRET_RE = /[?&]secret=([^&]+)/;
@@ -80,7 +86,7 @@ export function createQrCode(opts: QrCodeOptions): QrCode {
     try {
       const out = await lib.toString(value, {
         type: "svg",
-        margin: 0,
+        margin: QUIET_ZONE,
         width: opts.size(),
         errorCorrectionLevel: opts.errorCorrection(),
       });

@@ -270,13 +270,13 @@ For an address that starts with `otpauth://`, its secret stands below the code a
 In a call with a shared screen the secret can be read. `@ui.form.fn.attr 'manualSecret', '() => false'` leaves the text out. The code itself still has it.
 :::
 
-| Attribute                  | Of         | Meaning                                                                    |
-| -------------------------- | ---------- | -------------------------------------------------------------------------- |
-| `size`                     | `AsQrCode` | the width in pixels. Default `192`                                         |
-| `errorCorrection`          | `AsQrCode` | `'L'`, `'M'`, `'Q'` or `'H'`: how much of it may be covered. Default `'M'` |
-| `manualSecret`             | `AsQrCode` | `false` leaves the secret out. Default `true`                              |
-| `multiline`                | `AsCopy`   | `true` shows the text line by line. Default `false`: one line              |
-| `copyLabel`, `copiedLabel` | `AsCopy`   | the text of the button, before and after. Default "Copy" and "Copied"      |
+| Attribute                  | Of         | Meaning                                                                        |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `size`                     | `AsQrCode` | the width in pixels, with the light border that a scanner needs. Default `192` |
+| `errorCorrection`          | `AsQrCode` | `'L'`, `'M'`, `'Q'` or `'H'`: how much of it may be covered. Default `'M'`     |
+| `manualSecret`             | `AsQrCode` | `false` leaves the secret out. Default `true`                                  |
+| `multiline`                | `AsCopy`   | `true` shows the text line by line. Default `false`: one line                  |
+| `copyLabel`, `copiedLabel` | `AsCopy`   | the text of the button, before and after. Default "Copy" and "Copied"          |
 
 Set them with `@ui.form.attr 'copyLabel', 'Copy the code'`, and a number, `true` or `false` with `@ui.form.fn.attr`, as above.
 
