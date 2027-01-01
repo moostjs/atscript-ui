@@ -250,8 +250,13 @@ describe("a filter field", () => {
     await settle();
     expect([document.activeElement === input, isOpen()]).toEqual([false, false]);
 
+    // A press on a chip leaves the focus where it is: nothing moves before the click.
+    input.focus();
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    find("chip-remove").dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
     await click(find("chip-remove"));
-    expect([document.activeElement === input, isOpen()]).toEqual([false, false]);
+    expect(document.activeElement).toBe(input);
     expect(table.getState().filters[path]).toBeUndefined();
   });
 

@@ -3,12 +3,18 @@ import { createAttachment } from "./attachment";
 import { INTERACTIVE_SELECTOR } from "./nav-controller";
 import { swallowClick } from "./pointer-drag";
 
+/** These set their caret, or open, by the press itself. */
+const TEXT_INPUT = "input, select, textarea, [contenteditable]";
+
 /**
  * Pointer-drag horizontal scroll for a container. Listens for pointerdown on
  * the container, then attaches pointermove / pointerup / pointercancel to
  * `window` so drag stays smooth even when the pointer leaves the container
  * (including dragging over an input or outside the viewport). The click that ends a
  * drag comes to no element. Active while started.
+ *
+ * A press in it moves the focus only as the click comes: what the focus changes around
+ * it would take the button away from under the pointer.
  */
 export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
   let startX = 0;
@@ -56,6 +62,15 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
     window.addEventListener("pointercancel", onUp);
   }
 
+  function onMouseDown(e: MouseEvent) {
+    if (e.button === 0 && !(e.target as Element).closest(TEXT_INPUT)) e.preventDefault();
+  }
+
+  // A dialog gives the focus back to the button that opened it.
+  function onClick(e: MouseEvent) {
+    (e.target as Element).closest("button")?.focus();
+  }
+
   // Convert vertical wheel to horizontal scroll; native horizontal wheel
   // (touchpad two-finger swipe) just scrolls the container directly.
   function onWheel(e: WheelEvent) {
@@ -70,9 +85,13 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
 
   return createAttachment(el, (node) => {
     node.addEventListener("pointerdown", onDown);
+    node.addEventListener("mousedown", onMouseDown);
+    node.addEventListener("click", onClick, true);
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       node.removeEventListener("pointerdown", onDown);
+      node.removeEventListener("mousedown", onMouseDown);
+      node.removeEventListener("click", onClick, true);
       node.removeEventListener("wheel", onWheel);
       release();
     };

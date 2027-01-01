@@ -48,9 +48,14 @@ it.each([
     await flushPromises();
     expect(isUsed()).toEqual([false, false]);
 
+    // A press on a chip leaves the focus where it is: nothing moves before the click.
+    input.focus();
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    find("chip-remove").element.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
     await find("chip-remove").trigger("click");
     await flushPromises();
-    expect(isUsed()).toEqual([false, false]);
+    expect(document.activeElement).toBe(input);
     expect(state.filters.value[column.path]).toBeUndefined();
   },
 );

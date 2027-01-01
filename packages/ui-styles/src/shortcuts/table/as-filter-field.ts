@@ -22,7 +22,8 @@ export const asFilterFieldShortcuts = defineShortcuts({
   "as-filter-field-loading-icon": "i-as-loading",
   "as-filter-field-label": {
     "": "block [align-content:center] max-w-1/2 truncate px-$s layer-2 text-current/80 text-callout font-500 border-r-1 flex-shrink-0 cursor-pointer transition-colors duration-120",
-    "[.as-filter-field:focus-within_&]:": "bg-current-hl/10 text-current-hl font-600",
+    // No other weight: the field would get wider, and the bar could wrap under the pointer.
+    "[.as-filter-field:focus-within_&]:": "bg-current-hl/10 text-current-hl",
   },
   "as-filter-field-body": "flex items-stretch flex-1 min-w-0",
   "as-filter-field-input": "flex items-stretch flex-1 min-w-0 h-full cursor-text",

@@ -2,7 +2,7 @@
 // click from a tap whose `pointerdown` was cancelled, Chromium and an iPhone do: run it with
 // `E2E_BROWSER=webkit` as well. And what else only Safari's engine shows (56.7).
 
-import { expect, test, type Locator } from "../fixtures";
+import { expect, test, type Locator, type Page } from "../fixtures";
 import { APP } from "../global-setup";
 import {
   addFilterPill,
@@ -12,6 +12,7 @@ import {
   gotoTable,
   MOBILE_VIEWPORT,
   openConfigDialog,
+  pasteText,
   pillByLabel,
 } from "../helpers";
 import { settled } from "../z-totals/sales-page";
@@ -216,6 +217,95 @@ for (const [name, hasList] of [
       .tap();
     await expect(chips).toHaveCount(hasList ? 5 : 3);
     await isUnused();
+  });
+}
+
+/** Presses the last pixels of `button`, which is at its place until the release. */
+async function pressEdge(page: Page, button: Locator) {
+  const before = (await button.boundingBox())!;
+  await page.mouse.move(before.x + before.width - 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await painted(button);
+  expect(await button.boundingBox()).toEqual(before);
+  await page.mouse.up();
+}
+
+// WHY: the press gave the chip the focus, the input beside it grew, and the button was not under the
+// pointer any more as it was released.
+test("56.11 a press on a button of a chip moves nothing before its click, in a narrow field too", async ({
+  page,
+}) => {
+  const narrow = (width: string) =>
+    page.addStyleTag({ content: `.as-filter-field-box { width: ${width}; min-width: 0 }` });
+  const list = page.locator(".as-filter-field-dropdown");
+
+  for (const [name, filter] of [
+    ["Sold at", "soldAt>='2026-10-01'"],
+    ["Country", "country{DE,FR}"],
+  ] as const) {
+    await page.goto(`/sales?${filter}&$snapshot`);
+    await narrow("15em");
+    const field = pillByLabel(page, name);
+    const input = field.locator(".as-filter-field-search");
+    const chips = field.locator(".as-filter-field-chip");
+    const count = await chips.count();
+    await pressEdge(page, chips.first().getByRole("button", { name: /^Remove/u }));
+    await expect(chips).toHaveCount(count - 1);
+    await expect(input).not.toBeFocused();
+    await expect(list).toHaveCount(0);
+  }
+
+  // What has the focus keeps it.
+  const country = pillByLabel(page, "Country");
+  await country.locator(".as-filter-field-search").click();
+  await page.keyboard.press("Escape");
+  await pressEdge(page, country.getByRole("button", { name: "Remove FR" }));
+  await expect(country.locator(".as-filter-field-chip")).toHaveCount(0);
+  await expect(country.locator(".as-filter-field-search")).toBeFocused();
+
+  // The chip of many values opens the list of them, and has the focus back after that.
+  await gotoTable(page, "products");
+  await narrow("11em");
+  const sku = await addFilterPill(page, "SKU");
+  await pasteText(
+    sku.locator(".as-filter-field-search"),
+    Array.from({ length: 30 }, (_, i) => `SKU-${i}`).join("\n"),
+  );
+  const many = sku.getByRole("button", { name: "30 values", exact: true });
+  await sku.locator(".as-filter-field-search").blur();
+  await pressEdge(page, many);
+  await expect(page.locator(".as-filter-dialog-content")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".as-filter-dialog-content")).toHaveCount(0);
+  await expect(many).toBeFocused();
+});
+
+for (const width of [1440, 768, 390]) {
+  test(`56.12 ${width} px: a press on the × of the second chip removes it; the focus changes the size of no field`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/sales?country{DE,FR}&soldAt{year,month}&$snapshot");
+    const fields = page.locator(".as-filter-field");
+    await expect(page.locator(".as-filter-field-chip")).toHaveCount(4);
+    const sizes = () =>
+      fields.evaluateAll((all) =>
+        all.map((el) => {
+          const { x, y, width: wide, height } = el.getBoundingClientRect();
+          return [x, y, wide, height];
+        }),
+      );
+    const before = await sizes();
+    for (const input of await page.locator(".as-filter-field-search").all()) {
+      await input.focus();
+      expect.soft(await sizes()).toEqual(before);
+      await input.blur();
+    }
+    for (const name of ["Sold at", "Country"]) {
+      const chips = pillByLabel(page, name).locator(".as-filter-field-chip");
+      await pressEdge(page, chips.nth(1).getByRole("button", { name: /^Remove/u }));
+      await expect(chips).toHaveCount(1);
+    }
   });
 }
 
