@@ -13,6 +13,7 @@ import {
   MOBILE_VIEWPORT,
   openConfigDialog,
 } from "../helpers";
+import { settled } from "../z-totals/sales-page";
 
 test.use({ hasTouch: true, viewport: MOBILE_VIEWPORT });
 
@@ -254,12 +255,15 @@ for (const viewport of [MOBILE_VIEWPORT, { width: 1280, height: 900 }]) {
         .tap();
       const groups = page.getByTestId("sales-groups").locator("tbody");
       const closed = groups.locator("button[aria-expanded=false]");
+      await expect(closed.first()).toBeVisible();
+      await settled(page);
       while ((await closed.count()) > 0) {
         const left = await closed.count();
         await closed.first().tap();
         await expect(closed).toHaveCount(left - 1);
       }
       const leaves = groups.locator("button.as-analytical-table-group-label:not([aria-expanded])");
+      await settled(page);
       await expect(leaves.nth(5)).toBeAttached();
       const counts = await leaves.evaluateAll((all) =>
         all.map((el) => el.closest("tr")!.querySelector("td")!.textContent!.trim()),
