@@ -70,6 +70,9 @@ export const asFiltersShortcuts = defineShortcuts({
       "min-w-[min(20%,4.5em)] shrink-[9999]",
     [`max-sm:${narrower(NAME_YIELDS)}[&_.as-filter-field-body]:`]: "flex-auto",
     [`max-sm:${narrower(NAME_YIELDS)}[&_.as-filter-field-search]:`]: "w-0",
+    // Until it is used: a press beside the value goes to it.
+    [`max-sm:${narrower(NAME_YIELDS)}[&_.as-filter-field:not(:focus-within)_.as-filter-field-search]:`]:
+      "min-w-[0.75em]",
     "max-sm:[&_.as-filter-field-chips]:": "px-$xxs",
     "max-sm:[&_.as-filters-overflow-trigger]:": "gap-$xs font-400 tracking-normal",
   },
