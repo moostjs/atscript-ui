@@ -248,6 +248,7 @@ test("56.11 a press on a button of a chip moves nothing before its click, in a n
     const field = pillByLabel(page, name);
     const input = field.locator(".as-filter-field-search");
     const chips = field.locator(".as-filter-field-chip");
+    await expect(chips.first()).toBeVisible();
     const count = await chips.count();
     await pressEdge(page, chips.first().getByRole("button", { name: /^Remove/u }));
     await expect(chips).toHaveCount(count - 1);
