@@ -19,7 +19,8 @@ const REMOVE = ".as-filter-field-chip-remove";
  * it would take the button away from under the pointer.
  *
  * Browsers give the click of a finger to the closest button: for the one that removes a chip it
- * counts only when the finger was on it, else it is a click on the container.
+ * counts only when the finger was on it, else it is a click on the container. And a vertical wheel
+ * scrolls the page as soon as the container has no more to scroll that way.
  */
 export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
   let startX = 0;
@@ -100,15 +101,22 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
   }
 
   // Convert vertical wheel to horizontal scroll; native horizontal wheel
-  // (touchpad two-finger swipe) just scrolls the container directly.
+  // (touchpad two-finger swipe) just scrolls the container directly. At the end
+  // of the container, or with nothing to scroll, the wheel is the page's.
   function onWheel(e: WheelEvent) {
-    if (!el.value) return;
-    const dx = e.deltaX;
+    const node = el.value;
     const dy = e.deltaY;
-    if (Math.abs(dy) > Math.abs(dx)) {
-      el.value.scrollLeft += dy;
-      e.preventDefault();
-    }
+    if (!node || Math.abs(dy) <= Math.abs(e.deltaX)) return;
+    const way = getComputedStyle(node).direction === "rtl" ? -1 : 1;
+    const from = node.scrollLeft * way;
+    // The real end may be a part of a pixel before the one by these rounded sizes. From there on
+    // Chromium gives the wheel to the container, which has that part to go back, not to the page:
+    // so stop a pixel before, also when a script went to the very end.
+    const end = Math.max(node.scrollWidth - node.clientWidth - 1, 0);
+    const to = Math.min(Math.max(from + dy, 0), end);
+    if (to === from) return;
+    node.scrollLeft = to * way;
+    e.preventDefault();
   }
 
   return createAttachment(el, (node) => {

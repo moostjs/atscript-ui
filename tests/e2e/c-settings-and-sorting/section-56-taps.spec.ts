@@ -356,6 +356,63 @@ test.describe("a finger", () => {
   }
 });
 
+// WHY: the wheel scrolled the chips only, also where they had nothing (more) to scroll.
+test("56.14 a mouse wheel over the chips scrolls them as far as they go, then the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.goto("/sales?country{DE,FR,NL,CH,GB,US}&soldAt=month&$snapshot");
+  await page.addStyleTag({ content: ".as-filter-field-box { width: 16em; min-width: 0 }" });
+  await settled(page);
+  const rowOf = (name: string) => pillByLabel(page, name).locator(".as-filter-field-chips");
+  const sizes = (row: Locator) =>
+    row.evaluate((el) => {
+      let parent = el.parentElement!;
+      while (getComputedStyle(parent).overflowY !== "auto") parent = parent.parentElement!;
+      return { row: el.scrollLeft, end: el.scrollWidth - el.clientWidth, page: parent.scrollTop };
+    });
+  const pointAt = async (row: Locator) => {
+    const { x, y, width, height } = (await row.boundingBox())!;
+    await page.mouse.move(x + width / 2, y + height / 2);
+  };
+  const country = rowOf("Country");
+  await country.evaluate((el) => (el.scrollLeft = 0));
+  await pointAt(country);
+  const { end } = await sizes(country);
+  expect(end).toBeGreaterThan(60);
+  await page.mouse.wheel(0, 30);
+  await expect.poll(() => sizes(country)).toEqual({ row: 30, end, page: 0 });
+  await page.mouse.wheel(0, 1000);
+  await expect.poll(async () => (await sizes(country)).row).toBeGreaterThan(end - 2);
+  expect((await sizes(country)).page).toBe(0);
+  await page.mouse.wheel(0, 30);
+  await expect.poll(async () => (await sizes(country)).page).toBe(30);
+
+  // From the very end, as after a new value: one step stays there.
+  const top = await country.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+    return el.scrollLeft;
+  });
+  expect(top).toBeGreaterThan(end - 1);
+  await page.mouse.move(5, 5);
+  await pointAt(country);
+  await page.mouse.wheel(0, 20);
+  await expect.poll(async () => (await sizes(country)).row).toBe(end - 1);
+  await page.mouse.wheel(0, 20);
+  await expect.poll(async () => (await sizes(country)).page).toBe(50);
+  await page.mouse.move(5, 5);
+  await pointAt(country);
+  await page.mouse.wheel(0, -50);
+  await expect.poll(async () => (await sizes(country)).row).toBeLessThan(end - 49);
+  expect((await sizes(country)).page).toBe(50);
+
+  // Nothing to scroll at all.
+  const sold = rowOf("Sold at");
+  await pointAt(sold);
+  await page.mouse.wheel(0, -50);
+  await expect.poll(() => sizes(sold)).toEqual({ row: 0, end: 0, page: 0 });
+});
+
 test("56.4b a tap on the empty page closes a menu, that of a header, a panel and a dialog", async ({
   page,
 }) => {

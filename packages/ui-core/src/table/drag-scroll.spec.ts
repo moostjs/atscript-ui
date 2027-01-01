@@ -89,3 +89,42 @@ it("a finger beside the × of a chip is one beside the chips, on it the click is
   stop();
   expect(press(chip!, remove)).toEqual(own);
 });
+
+it.each([1, -1])("a vertical wheel scrolls the row while it has more that way (%i)", (way) => {
+  const row = document.createElement("div");
+  document.body.append(row);
+  if (way < 0) row.style.direction = "rtl";
+  let left = 0;
+  // The end is between two pixels, as the widths of words are.
+  Object.defineProperties(row, {
+    clientWidth: { value: 100 },
+    scrollWidth: { value: 150 },
+    scrollLeft: {
+      get: () => left * way,
+      set(to: number) {
+        left = Math.min(Math.max(to * way, 0), 49.6);
+      },
+    },
+  });
+  const stop = createDragScroll(ref(row)).start();
+  /** Where the row is then, and if the page stays. */
+  const wheel = (deltaY: number, deltaX = 0) => {
+    const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX, deltaY });
+    row.dispatchEvent(event);
+    return [left, event.defaultPrevented];
+  };
+  expect([wheel(-30), wheel(30), wheel(30), wheel(30)]).toEqual([
+    [0, false],
+    [30, true],
+    [49, true],
+    [49, false],
+  ]);
+  expect([wheel(-20), wheel(5, 30)]).toEqual([
+    [29, true],
+    [29, false],
+  ]);
+  // From the real end, as after a new chip.
+  row.scrollLeft = 50 * way;
+  expect([left, wheel(30), wheel(30)]).toEqual([49.6, [49, true], [49, false]]);
+  stop();
+});
