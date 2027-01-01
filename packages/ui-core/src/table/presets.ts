@@ -4,6 +4,8 @@ import {
   STANDARD_PRESET_ID,
   cachedPresetCapabilities,
   cachedPresetRows,
+  fromWireSnapshot,
+  isDirtyAgainst,
   isPresetsCacheActive,
   isUnavailableError,
   isSystemPresetId,
@@ -11,6 +13,7 @@ import {
   loadPresetRows,
   presetsCacheKey,
   publishPresetsWrite,
+  readPresetLabel,
   resolveSystemPresets,
   sharedPresetsClient,
   subscribePresetsCache,
@@ -18,6 +21,7 @@ import {
   derivePresetAspects,
   type AsPresetEntryRow,
   type PresetCapabilities,
+  type PresetData,
   type PresetRows,
   type PresetsCacheListener,
   type PresetsListResult,
@@ -172,6 +176,20 @@ export interface Presets extends Unit {
   handle: UsePresetsReturn;
 }
 
+function isSamePreset(a: AsPresetEntryRow, b: AsPresetEntryRow): boolean {
+  const [one, other] = [snapshotOf(a), snapshotOf(b)];
+  return (
+    readPresetLabel(a) === readPresetLabel(b) &&
+    !isDirtyAgainst(one, other) &&
+    !isDirtyAgainst(other, one)
+  );
+}
+
+function snapshotOf(row: AsPresetEntryRow): PresetSnapshot {
+  const { content } = row.data as PresetData;
+  return content ? fromWireSnapshot(content) : {};
+}
+
 /** One endpoint is one place, and so is a store, whichever object it is. */
 const placeKey = ({ url }: PresetSource) => url ?? "";
 
@@ -292,6 +310,7 @@ export function createPresets(
   }
 
   function applyRows(rows: PresetRows): void {
+    shownRow = presetsById.value.get(activePresetId.value ?? "") ?? shownRow;
     denied.value = false;
     presets.value = rows.presets;
     userConf.value = rows.userConf;
@@ -390,6 +409,8 @@ export function createPresets(
   }
   /** The active preset that went from the store, while the table still shows it. */
   let leftBehind: string | undefined;
+  /** The stored preset that was active last, as the list had it. */
+  let shownRow: AsPresetEntryRow | undefined;
 
   /** The app has the presets in another place now: those there count, also for what is saved. */
   async function moveTo(source: PresetSource): Promise<void> {
@@ -408,10 +429,19 @@ export function createPresets(
     leftBehind = undefined;
     if (was && !isSystemPresetId(was)) {
       const now = idNow(was);
-      activePresetId.value = presetsById.value.has(now) ? now : STANDARD_PRESET_ID;
+      activePresetId.value = presetsById.value.has(now) ? now : (copyOf(was) ?? STANDARD_PRESET_ID);
     }
   }
   let placeLoaded: Promise<unknown> = Promise.resolve();
+
+  /**
+   * The user's own preset with the name and the content of the one shown before: another tab has
+   * moved that, and `movedPresets` knows only what this one did.
+   */
+  function copyOf(id: string): string | undefined {
+    const row = shownRow?.id === id ? shownRow : undefined;
+    return row && presets.value.find((other) => isOwned(other.id) && isSamePreset(other, row))?.id;
+  }
 
   /** The id of a preset that `moveBrowserPresets` may have brought to the server. */
   const idNow = (id: string) => (presetsById.value.has(id) ? id : (movedPresets.get(id) ?? id));

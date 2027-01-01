@@ -139,7 +139,8 @@ async function moveAll(options: MoveBrowserPresetsOptions): Promise<MovedPresets
       await moveTable(options, storage, `${prefix}${table}:`, staying, result);
     }
   }
-  if (result.moved > 0) invalidatePresetsCache();
+  // Also when nothing was left to move: another tab may have done it while this one waited.
+  invalidatePresetsCache();
   return result;
 }
 

@@ -180,13 +180,14 @@ test("77.4 the move to the server: every view once, on the page at once, and on 
     .toEqual(["0 moved, 0 left", "1 moved, 0 left"]);
   expect(await inBrowser(page)).toEqual([]);
 
-  // Without a new load: the moved view is in the menu, and the active one still.
+  // Without a new load: the moved view is in the menu, and the active one still. Also in the tab that
+  // had nothing left to move, whichever that was.
   for (const at of [page, second]) {
     await expect(at.getByTestId("views-place")).toHaveText("Saved views: on the server.");
     await listed(at, ["Standard", "Moved"]);
+    await expect(at.locator(LABEL)).toHaveText("Moved");
+    await expect(at.locator(".as-preset-picker-trigger-dirty")).toHaveCount(0);
   }
-  await expect(page.locator(LABEL)).toHaveText("Moved");
-  await expect(page.locator(".as-preset-picker-trigger-dirty")).toHaveCount(0);
 
   const rows = await onServer("orders");
   const view = rows.find((row) => row.type === "preset")!;

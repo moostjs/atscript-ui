@@ -1,5 +1,10 @@
-import { getUiTexts } from "@atscript/ui";
-import type { PresetEntry, PresetSnapshot, PresetStore } from "@atscript/ui-table";
+import { getUiTexts, resetMetaCache, setMetaCacheIdentity } from "@atscript/ui";
+import {
+  type PresetEntry,
+  type PresetSnapshot,
+  type PresetStore,
+  toWireSnapshot,
+} from "@atscript/ui-table";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shallowRef } from "vue";
 import { presetsEndpoint } from "../__tests__/presets-endpoint";
@@ -14,6 +19,8 @@ const running: (() => void)[] = [];
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   for (const stop of running.splice(0)) stop();
+  setMetaCacheIdentity(undefined);
+  resetMetaCache();
   vi.restoreAllMocks();
 });
 
@@ -72,6 +79,70 @@ describe("a table on the page whose presets come to another place", () => {
     await handle.savePresetAs("New", open);
     expect(rows.filter((row) => row.type === "preset")).toHaveLength(3);
     expect(localStorage).toHaveLength(0);
+  });
+
+  // WHY: both tabs are asked to move, and only one does. The other one showed "Standard" after that.
+  it.each([
+    ["before this one is asked", true],
+    ["a moment ago, and this one has not heard of it", false],
+  ])("another tab has moved them, %s: the active one stays", async (_, isHeard) => {
+    const { handle, source, move, listed, rows, clientFactory } = await table();
+    // The same name with another content, and the same content with another name.
+    rows.push(
+      {
+        app: "shop",
+        tableKey: "orders",
+        type: "preset",
+        user: "ann",
+        id: "x1",
+        data: { label: "Open", content: { filters: ["status"] } },
+      } as never,
+      {
+        app: "shop",
+        tableKey: "orders",
+        type: "preset",
+        user: "ann",
+        id: "x2",
+        data: { label: "Other", content: toWireSnapshot(open) },
+      } as never,
+    );
+    const id = await handle.savePresetAs("Open", open);
+    const keys = Object.keys(localStorage);
+
+    vi.resetModules();
+    const other = await import("./browser-presets");
+    await other.moveBrowserPresets({ to: "/api/presets", app: "shop", clientFactory });
+    if (isHeard) {
+      for (const key of keys) window.dispatchEvent(new StorageEvent("storage", { key }));
+      await settle();
+      expect(handle.activePresetId.value).toBe("sys:standard");
+    } else expect(handle.activePresetId.value).toBe(id);
+
+    expect(await move()).toEqual({ moved: 0, left: [] });
+    source.value = URL;
+    await settle();
+    expect(listed()).toEqual(["Open", "Other", "Open"]);
+    expect(handle.activePresetId.value).toBe(rows.at(-1)!.id);
+  });
+
+  it("another tab has moved them, and this one has read the server a moment before: they are there", async () => {
+    setMetaCacheIdentity("ann");
+    const { handle, source, move, listed, clientFactory } = await table();
+    await handle.savePresetAs("Open", open);
+    source.value = URL;
+    await settle();
+    expect(listed()).toEqual([]);
+    source.value = { store: browserPresets() };
+    await settle();
+    expect(listed()).toEqual(["Open"]);
+
+    vi.resetModules();
+    const other = await import("./browser-presets");
+    await other.moveBrowserPresets({ to: "/api/presets", app: "shop", clientFactory });
+    await move();
+    source.value = URL;
+    await settle();
+    expect(listed()).toEqual(["Open"]);
   });
 
   it("changed before the move is through, it follows with the last rows", async () => {
