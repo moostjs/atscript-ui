@@ -110,6 +110,8 @@ test.describe("Section 3 — Schema-driven flags", () => {
   });
 
   test("3.3: @ui.table.type overrides type inference", async ({ page }) => {
+    // The logins are some minutes or days before the server made the data, which is today.
+    await page.clock.setFixedTime(Date.now());
     await gotoTable(page, "users");
     const table = page.locator("table.as-table").first();
 

@@ -27,6 +27,8 @@ export const SERVER_URL = workerUrl(0);
 const READY_TIMEOUT_MS = 90_000;
 /** The newest sales and tasks are those of its December. */
 const DEMO_YEAR = "2026";
+/** The time in the browsers as a test begins (`fixtures.ts`): in every time zone a day of that December. */
+export const DEMO_NOW = `${DEMO_YEAR}-12-30T12:00:00Z`;
 
 export function workerUrl(idx: number): string {
   return `http://localhost:${BASE_PORT + idx}`;

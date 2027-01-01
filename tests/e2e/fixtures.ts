@@ -13,7 +13,7 @@
 
 import { test as base, expect, type Page } from "@playwright/test";
 
-import { BASE_PORT } from "./global-setup";
+import { BASE_PORT, DEMO_NOW } from "./global-setup";
 
 let hasScripts = true;
 
@@ -44,6 +44,25 @@ function waitForApp(page: Page): void {
   };
 }
 
+/**
+ * Runs in the page, before its scripts. The sales and the tasks of the demo end in a fixed month, so
+ * "this year" has to be theirs, whatever day it is: the page's date is moved, and goes on from there.
+ * Timers and frames stay the browser's: `clock.install` replaces them, which changes the order of
+ * layout and scripts. A spec that needs another moment sets it with `page.clock`, which wins. The
+ * server has the real time, and so has what it writes with "now", as the last logins.
+ */
+function moveClock(by: number): void {
+  const now = () => RealDate.now() + by;
+  const RealDate = Date;
+  window.Date = new Proxy(RealDate, {
+    construct: (target, args, type) =>
+      Reflect.construct(target, args.length ? args : [now()], type),
+    apply: () => new RealDate(now()).toString(),
+    get: (target, key) => (key === "now" ? now : Reflect.get(target, key)),
+  });
+  RealDate.prototype.constructor = window.Date;
+}
+
 export const test = base.extend<{ scripts: void }, { workerBaseURL: string }>({
   scripts: [
     async ({ javaScriptEnabled }, use) => {
@@ -58,6 +77,7 @@ export const test = base.extend<{ scripts: void }, { workerBaseURL: string }>({
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (options) => {
         const context = await newContext(options);
+        await context.addInitScript(moveClock, Date.parse(DEMO_NOW) - Date.now());
         context.on("page", waitForApp);
         return context;
       };

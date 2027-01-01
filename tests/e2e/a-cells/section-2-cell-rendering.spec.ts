@@ -42,6 +42,8 @@ async function cellLocatorByPath(
 
 test.describe("Section 2 — Cell rendering by type", () => {
   test("2.1: Users table — every cell type renders correctly", async ({ page }) => {
+    // The logins are some minutes or days before the server made the data, which is today.
+    await page.clock.setFixedTime(Date.now());
     await gotoTable(page, "users");
 
     const table = page.locator("table.as-table").first();
