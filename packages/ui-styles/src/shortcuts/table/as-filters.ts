@@ -61,8 +61,7 @@ export const asFiltersShortcuts = defineShortcuts({
     // On a phone one below the other, each as wide as the button above them.
     "max-sm:[&_:is(.as-filter-field-box,.as-filter-field,.as-residual-filter,.as-filters-overflow-trigger)]:":
       "w-full max-w-full",
-    // A long name leaves room for the value. So does the input until it is used: a press on the name or
-    // beside the value goes to it.
+    // A long name leaves room for the value.
     "max-sm:[&_.as-filter-field-label]:": "max-w-2/5",
     // With large text at 320 px a value may still not fit beside it, by the font: there the name gives
     // way first, down to a few letters. The usual width of the input is no wish for room then.
@@ -72,7 +71,6 @@ export const asFiltersShortcuts = defineShortcuts({
     [`max-sm:${narrower(NAME_YIELDS)}[&_.as-filter-field-body]:`]: "flex-auto",
     [`max-sm:${narrower(NAME_YIELDS)}[&_.as-filter-field-search]:`]: "w-0",
     "max-sm:[&_.as-filter-field-chips]:": "px-$xxs",
-    "max-sm:[&_.as-filter-field:not(:focus-within)_.as-filter-field-search]:": "min-w-0",
     "max-sm:[&_.as-filters-overflow-trigger]:": "gap-$xs font-400 tracking-normal",
   },
 

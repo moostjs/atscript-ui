@@ -8,6 +8,7 @@ import {
 } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { isQuietFocus, keepTabInDialog } from "@atscript/ui-core/form";
+import { focusBesideChips } from "@atscript/ui-core/table";
 import { columnFilterKind, isTemporalKind } from "@atscript/ui-table";
 import {
   useAsDragScroll,
@@ -136,7 +137,7 @@ function Typed({ column, field, inputId }: ControlProps) {
   const example =
     isTemporal && field.chips.length === 0 ? t("UI_FILTER_DATE_PLACEHOLDER") : undefined;
   return (
-    <div className="as-filter-field-input">
+    <div className="as-filter-field-input" onClick={focusBesideChips}>
       <Chips field={field} chipsRef={chipsRef} />
       <input
         {...text.inputProps}

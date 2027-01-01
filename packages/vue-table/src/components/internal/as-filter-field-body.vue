@@ -10,6 +10,7 @@ import {
   ComboboxViewport,
 } from "reka-ui";
 import { enterInOpenList, keepTabInDialog } from "@atscript/ui-core/form";
+import { focusBesideChips } from "@atscript/ui-core/table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useAsFilterField } from "../../composables/use-as-filter-field";
 import { useAsFullNames } from "../../composables/use-as-full-names";
@@ -108,6 +109,11 @@ function onPickerFocus() {
   scrollChipsToEnd();
 }
 
+function onFieldClick(event: MouseEvent) {
+  openPicker();
+  focusBesideChips(event);
+}
+
 function onPaste(event: ClipboardEvent) {
   if (paste(event.clipboardData?.getData("text") ?? "")) event.preventDefault();
 }
@@ -194,7 +200,7 @@ function onBackspace(event: KeyboardEvent) {
           <ComboboxAnchor as-child>
             <div
               class="as-filter-field-input"
-              @click="openPicker"
+              @click="onFieldClick"
               @keydown.capture="onKeydownFirst"
             >
               <div ref="chipsScrollEl" class="as-filter-field-chips">
@@ -307,7 +313,7 @@ function onBackspace(event: KeyboardEvent) {
         </ComboboxRoot>
 
         <!-- Plain input (no dropdown) -->
-        <div v-else class="as-filter-field-input">
+        <div v-else class="as-filter-field-input" @click="focusBesideChips">
           <div ref="chipsScrollEl" class="as-filter-field-chips">
             <span
               v-for="chip in chips"

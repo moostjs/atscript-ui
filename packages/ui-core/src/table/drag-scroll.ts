@@ -1,12 +1,14 @@
 import type { Ref, Unit } from "../reactivity";
 import { createAttachment } from "./attachment";
 import { INTERACTIVE_SELECTOR } from "./nav-controller";
+import { swallowClick } from "./pointer-drag";
 
 /**
  * Pointer-drag horizontal scroll for a container. Listens for pointerdown on
  * the container, then attaches pointermove / pointerup / pointercancel to
  * `window` so drag stays smooth even when the pointer leaves the container
- * (including dragging over an input or outside the viewport). Active while started.
+ * (including dragging over an input or outside the viewport). The click that ends a
+ * drag comes to no element. Active while started.
  */
 export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
   let startX = 0;
@@ -20,6 +22,7 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
     if (!dragging) {
       if (Math.abs(dx) < 4) return;
       dragging = true;
+      swallowClick();
     }
     el.value.scrollLeft = startScroll - dx;
     e.preventDefault();

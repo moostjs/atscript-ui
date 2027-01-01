@@ -12,6 +12,7 @@ import {
   gotoTable,
   MOBILE_VIEWPORT,
   openConfigDialog,
+  pillByLabel,
 } from "../helpers";
 import { settled } from "../z-totals/sales-page";
 
@@ -156,6 +157,67 @@ test("56.4 a filter: a tap picks a value, and a tap outside closes the list", as
   await page.touchscreen.tap(5, 5);
   await expect(list).toHaveCount(0);
 });
+
+// WHY: there the input was 0 px wide without the focus, and beside the chips of a date no press did
+// anything.
+for (const [name, hasList] of [
+  ["Sold at", false],
+  ["Country", true],
+] as const) {
+  test(`56.10 ${name}, full of chips: a press beside them goes to the input, a drag of them does not`, async ({
+    page,
+  }) => {
+    await page.goto(
+      "/sales-fold/2?country{DE,FR,NL,CH,GB,US}&soldAt{year,month,week,today}&$snapshot",
+    );
+    await page.locator(".as-filters-fold").tap();
+    const field = pillByLabel(page, name);
+    const input = field.locator(".as-filter-field-search");
+    const list = page.locator(".as-filter-field-dropdown");
+    const chips = field.locator(".as-filter-field-chip");
+    const row = field.locator(".as-filter-field-chips");
+    await expect(chips).toHaveCount(hasList ? 6 : 4);
+    const boxOf = async (part: Locator) => (await part.boundingBox())!;
+    const isUnused = async () => {
+      await expect(list).toHaveCount(0);
+      await expect(input).not.toBeFocused();
+    };
+    const isUsed = async () => {
+      await expect(input).toBeFocused();
+      await expect(list).toHaveCount(hasList ? 1 : 0);
+      if (hasList) await page.keyboard.press("Escape");
+      await input.blur();
+      await isUnused();
+    };
+
+    const place = await boxOf(input);
+    expect(place.width).toBeGreaterThan(10);
+    const y = place.y + place.height / 2;
+    await page.touchscreen.tap(place.x + place.width / 2, y);
+    await isUsed();
+    // Between two chips.
+    await row.evaluate((el) => (el.scrollLeft = 0));
+    const [first, second] = [await boxOf(chips.nth(0)), await boxOf(chips.nth(1))];
+    await page.mouse.click((first.x + first.width + second.x) / 2, y);
+    await isUsed();
+
+    await row.evaluate((el) => (el.scrollLeft = 0));
+    await page.mouse.move(second.x + 5, y);
+    await page.mouse.down();
+    await page.mouse.move(second.x - 35, y, { steps: 5 });
+    await page.mouse.up();
+    expect(await row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(30);
+    await isUnused();
+
+    await row.evaluate((el) => (el.scrollLeft = 0));
+    await chips
+      .first()
+      .getByRole("button", { name: /^Remove/u })
+      .tap();
+    await expect(chips).toHaveCount(hasList ? 5 : 3);
+    await isUnused();
+  });
+}
 
 test("56.4b a tap on the empty page closes a menu, that of a header, a panel and a dialog", async ({
   page,

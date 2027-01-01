@@ -27,6 +27,16 @@ const SHOWN = 10;
 const VALUE_CHIPS = 10;
 const SEARCH_DEBOUNCE_MS = 500;
 
+/**
+ * A press in the field beside its chips is one on its input. For the click of the element that
+ * holds the row of chips and the input.
+ */
+export function focusBesideChips(event: Pick<Event, "target" | "currentTarget">): void {
+  const field = event.currentTarget as HTMLElement;
+  const target = event.target as Node;
+  if (target === field || target.parentNode === field) field.querySelector("input")?.focus();
+}
+
 /** One condition of the filter, as a chip; more than 10 values are one chip ("200 values"). */
 export interface FilterChip {
   key: string;

@@ -221,6 +221,40 @@ describe("a filter field", () => {
     expect(table.getState().filters.status).toBeUndefined();
   });
 
+  it.each(["status", "price"])("%s: a press beside the chips is one on the input", async (path) => {
+    const { container, table } = await page(server(), <AsFilters />, {
+      defaultFilterFields: [path],
+      defaultFilters: { [path]: [{ type: "eq", value: [path === "price" ? 5 : "on"] }] },
+    });
+    const input = status(container);
+    const isOpen = () => !!document.querySelector("[role=listbox]");
+    const find = (part: string) =>
+      container.querySelector<HTMLElement>(`.as-filter-field-${part}`)!;
+    for (const part of ["chips", "input"]) {
+      await click(find(part));
+      expect([document.activeElement === input, isOpen()], part).toEqual([true, path === "status"]);
+      press(input, "Escape");
+      input.blur();
+      await settle();
+    }
+
+    // The click that ends a drag of the chips.
+    const send = (type: string, clientX: number) =>
+      find("chip-text").dispatchEvent(
+        new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, clientX }),
+      );
+    send("pointerdown", 50);
+    send("pointermove", 20);
+    send("pointerup", 20);
+    find("chips").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    await settle();
+    expect([document.activeElement === input, isOpen()]).toEqual([false, false]);
+
+    await click(find("chip-remove"));
+    expect([document.activeElement === input, isOpen()]).toEqual([false, false]);
+    expect(table.getState().filters[path]).toBeUndefined();
+  });
+
   it("keeps the list after a pick, and empties the input", async () => {
     const { container, table } = await page(server(), <AsFilters />, {
       defaultFilterFields: ["status"],
