@@ -5,6 +5,8 @@ import { swallowClick } from "./pointer-drag";
 
 /** These set their caret, or open, by the press itself. */
 const TEXT_INPUT = "input, select, textarea, [contenteditable]";
+/** A tap near it would remove a value. */
+const REMOVE = ".as-filter-field-chip-remove";
 
 /**
  * Pointer-drag horizontal scroll for a container. Listens for pointerdown on
@@ -15,6 +17,9 @@ const TEXT_INPUT = "input, select, textarea, [contenteditable]";
  *
  * A press in it moves the focus only as the click comes: what the focus changes around
  * it would take the button away from under the pointer.
+ *
+ * Browsers give the click of a finger to the closest button: for the one that removes a chip it
+ * counts only when the finger was on it, else it is a click on the container.
  */
 export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
   let startX = 0;
@@ -66,9 +71,32 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
     if (e.button === 0 && !(e.target as Element).closest(TEXT_INPUT)) e.preventDefault();
   }
 
-  // A dialog gives the focus back to the button that opened it.
+  // Where the finger is. Chromium moves the click, and the target of the touch itself, to the
+  // closest button.
+  let finger: Touch | undefined;
+  function onTouchStart(e: TouchEvent) {
+    finger = e.changedTouches[0];
+  }
+  // Comes before the `touchstart`, and without one for a mouse.
+  function onPress() {
+    finger = undefined;
+  }
+
   function onClick(e: MouseEvent) {
-    (e.target as Element).closest("button")?.focus();
+    const target = e.target as Element;
+    const remove = target.closest(REMOVE);
+    // A click of the keyboard, a screen reader or a script has no finger (`detail` is 0).
+    if (remove && finger && e.detail !== 0) {
+      const root = remove.getRootNode() as Document | ShadowRoot;
+      if (!remove.contains(root.elementFromPoint(finger.clientX, finger.clientY))) {
+        e.preventDefault();
+        e.stopPropagation();
+        el.value?.click();
+        return;
+      }
+    }
+    // A dialog gives the focus back to the button that opened it.
+    target.closest("button")?.focus();
   }
 
   // Convert vertical wheel to horizontal scroll; native horizontal wheel
@@ -88,11 +116,16 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
     node.addEventListener("mousedown", onMouseDown);
     node.addEventListener("click", onClick, true);
     node.addEventListener("wheel", onWheel, { passive: false });
+    // The finger may be beside the container.
+    window.addEventListener("pointerdown", onPress, true);
+    window.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
     return () => {
       node.removeEventListener("pointerdown", onDown);
       node.removeEventListener("mousedown", onMouseDown);
       node.removeEventListener("click", onClick, true);
       node.removeEventListener("wheel", onWheel);
+      window.removeEventListener("pointerdown", onPress, true);
+      window.removeEventListener("touchstart", onTouchStart, true);
       release();
     };
   });

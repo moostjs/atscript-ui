@@ -1,5 +1,6 @@
 import { ref } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { touch } from "../__tests__/dom-helpers";
 import { createDragScroll } from "./drag-scroll";
 
 beforeEach(() => vi.useFakeTimers());
@@ -51,4 +52,40 @@ it("a drag scrolls and makes no click, a press that stays makes one", async () =
   expect([row.scrollLeft, clicked.mock.calls.length]).toEqual([30, 1]);
   stop();
   document.body.removeEventListener("click", clicked);
+});
+
+it("a finger beside the × of a chip is one beside the chips, on it the click is that of the ×", () => {
+  const row = document.createElement("div");
+  row.innerHTML = `<span class="chip">A<span class="as-filter-field-chip-remove"><i></i></span></span><button>B</button>`;
+  document.body.append(row);
+  const [chip, button] = [...row.children] as HTMLElement[];
+  const remove = chip!.querySelector("span")!;
+  const clicked: string[] = [];
+  row.addEventListener("click", ({ target }) => clicked.push((target as Element).className));
+  row.className = "row";
+  button!.className = "button";
+  const stop = createDragScroll(ref(row)).start();
+  /** The browser has the click go to `target`, the finger was on `finger`; none for a mouse. */
+  const press = (finger: Element | undefined, target: Element, detail = 1) => {
+    clicked.length = 0;
+    if (finger) touch(target, finger);
+    else target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail });
+    target.dispatchEvent(click);
+    return [click.defaultPrevented, ...clicked];
+  };
+  const own = [false, remove.className];
+  for (const finger of [chip!, row, document.body]) {
+    expect(press(finger, remove)).toEqual([true, "row"]);
+  }
+  expect(press(remove.firstElementChild!, remove)).toEqual(own);
+  expect(press(chip!, button!)).toEqual([false, "button"]);
+  // A mouse after a finger, and the click of a keyboard or a screen reader.
+  expect(press(undefined, remove)).toEqual(own);
+  press(chip!, remove);
+  clicked.length = 0;
+  remove.click();
+  expect(clicked).toEqual([remove.className]);
+  stop();
+  expect(press(chip!, remove)).toEqual(own);
 });

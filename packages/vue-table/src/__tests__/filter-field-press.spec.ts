@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, expect, it } from "vitest";
+import { touch } from "../../../ui-core/src/__tests__/dom-helpers";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
 import { mockColumn, mountWithTableContext } from "./helpers";
 
@@ -47,6 +48,14 @@ it.each([
     await find("chips").trigger("click", { detail: 1 });
     await flushPromises();
     expect(isUsed()).toEqual([false, false]);
+
+    // The browser gives the click of a finger to the closest button: it was on the chip beside the ×.
+    touch(find("chip-remove").element, find("chip-text").element);
+    await find("chip-remove").trigger("click", { detail: 1 });
+    await flushPromises();
+    expect(isUsed()).toEqual([true, column === status]);
+    expect(state.filters.value[column.path]).toHaveLength(1);
+    await wrapper.find("input").trigger("keydown", { key: "Escape" });
 
     // A press on a chip leaves the focus where it is: nothing moves before the click.
     input.focus();

@@ -98,3 +98,16 @@ export function setBrowserOnline(isOnline: boolean): void {
   Object.defineProperty(navigator, "onLine", { configurable: true, get: () => isOnline });
   window.dispatchEvent(new Event(isOnline ? "online" : "offline"));
 }
+/**
+ * A finger comes down on `place`. As in Chromium, the events go to `target`, the closest button:
+ * only their point says where the finger is.
+ */
+export function touch(target: Element, place: Element): void {
+  const at = new DOMPoint(10, 20);
+  document.elementFromPoint = (x, y) => (x === at.x && y === at.y ? place : null);
+  target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true }));
+  const event = new Event("touchstart", { bubbles: true });
+  target.dispatchEvent(
+    Object.assign(event, { changedTouches: [{ clientX: at.x, clientY: at.y }] }),
+  );
+}

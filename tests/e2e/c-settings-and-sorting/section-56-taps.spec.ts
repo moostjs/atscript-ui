@@ -309,6 +309,53 @@ for (const width of [1440, 768, 390]) {
   });
 }
 
+// WHY: the browser gives the click of a finger to the closest button, and the tap between two chips
+// removed the first.
+test.describe("a finger", () => {
+  test.use({ isMobile: true });
+  for (const [name, hasList] of [
+    ["Sold at", false],
+    ["Country", true],
+  ] as const) {
+    test(`56.13 ${name}: a tap near the × of a chip removes nothing and goes to the input, one on it removes`, async ({
+      page,
+    }) => {
+      await page.goto("/sales?country{DE,FR}&soldAt{year,month}&$snapshot");
+      const field = pillByLabel(page, name);
+      const input = field.locator(".as-filter-field-search");
+      const list = page.locator(".as-filter-field-dropdown");
+      const chips = field.locator(".as-filter-field-chip");
+      const remove = chips.first().getByRole("button", { name: /^Remove/u });
+      await expect(chips).toHaveCount(2);
+      const chip = (await chips.first().boundingBox())!;
+      const last = (await chips.last().boundingBox())!;
+      const x = (await remove.boundingBox())!;
+      const [center, line] = [x.x + x.width / 2, x.y + x.height / 2];
+      for (const [left, top] of [
+        // Between the chips, behind the last, above and below the ×.
+        [chip.x + chip.width + 2, line],
+        [last.x + last.width + 2, line],
+        [center, chip.y - 3],
+        [center, chip.y + chip.height + 3],
+      ] as const) {
+        await page.touchscreen.tap(left, top);
+        await expect(input).toBeFocused();
+        await expect(list).toHaveCount(hasList ? 1 : 0);
+        await expect(chips).toHaveCount(2);
+        if (hasList) await page.keyboard.press("Escape");
+        await input.blur();
+        await expect(list).toHaveCount(0);
+      }
+      // The end of the chip is the ×.
+      await page.touchscreen.tap(chip.x + chip.width - 1.5, line);
+      await expect(chips).toHaveCount(1);
+      await remove.tap();
+      await expect(chips).toHaveCount(0);
+      await expect(input).not.toBeFocused();
+    });
+  }
+});
+
 test("56.4b a tap on the empty page closes a menu, that of a header, a panel and a dialog", async ({
   page,
 }) => {

@@ -18,6 +18,7 @@ import {
   type AsTableRootProps,
   type UseTableOptions,
 } from "../index";
+import { touch } from "../../../ui-core/src/__tests__/dom-helpers";
 import { coreOf } from "../hooks/table-handle";
 import { button, click, press, render, settle, type } from "./helpers";
 import { products, server } from "./server";
@@ -249,6 +250,16 @@ describe("a filter field", () => {
     find("chips").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     await settle();
     expect([document.activeElement === input, isOpen()]).toEqual([false, false]);
+
+    // The browser gives the click of a finger to the closest button: it was on the chip beside the ×.
+    touch(find("chip-remove"), find("chip-text"));
+    find("chip-remove").dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
+    );
+    await settle();
+    expect([document.activeElement === input, isOpen()]).toEqual([true, path === "status"]);
+    expect(table.getState().filters[path]).toHaveLength(1);
+    press(input, "Escape");
 
     // A press on a chip leaves the focus where it is: nothing moves before the click.
     input.focus();

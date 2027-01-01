@@ -1,4 +1,5 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
+import { whenCoarse } from "../form/_shared";
 import { scrollbarHidden } from "./_shared";
 
 /** A selected table row: combobox `data-state=checked`, standalone `aria-selected`. */
@@ -38,8 +39,11 @@ export const asFilterFieldShortcuts = defineShortcuts({
     [whenHover]: "underline",
   },
   "as-filter-field-chip-remove": {
-    "": "cursor-pointer opacity-70 size-fingertip-xs shrink-0 inline-grid place-items-center text-callout leading-none",
+    "": "cursor-pointer opacity-70 size-fingertip-xs shrink-0 inline-grid place-items-center text-callout leading-none relative",
     [whenHover]: "opacity-100",
+    // For a finger the whole end of the chip, up to its text, which may be a button.
+    [`${whenCoarse}after:`]:
+      "content-[''] absolute inset-is-[-0.15em] inset-ie-[-0.3em] inset-y-[-0.1em]",
   },
   // On a phone the chips get more of the room than the empty input, and nearly all until it is used.
   "as-filter-field-search": {
