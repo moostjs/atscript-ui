@@ -3,6 +3,8 @@ import { entryDeclarations } from "../../scripts/entry-declarations.mjs";
 
 export default defineConfig({
   test: {
+    // The specs expect en-US, whatever language the machine has.
+    env: { LC_ALL: "en_US.UTF-8" },
     globalSetup: "src/__tests__/global-setup.ts",
     setupFiles: "../ui-core/test-counts.ts",
   },

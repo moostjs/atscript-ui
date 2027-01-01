@@ -23,7 +23,7 @@ import { salesServer, type SaleRow } from "./sales";
 import { Tiles, TILES } from "./tiles";
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 9, 9, 12, 40) });
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 9, 9, 12, 40) });
 });
 afterEach(() => {
   vi.useRealTimers();

@@ -5,6 +5,8 @@ import { entryDeclarations } from "../../scripts/entry-declarations.mjs";
 export default defineConfig({
   plugins: [atscript()],
   test: {
+    // The specs expect en-US, whatever language the machine has.
+    env: { LC_ALL: "en_US.UTF-8" },
     environment: "happy-dom",
     // Node >= 25 ships its own `localStorage` global (undefined without
     // `--localstorage-file`), which shadows happy-dom's — turn it off.

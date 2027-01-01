@@ -7,6 +7,8 @@ import { reactCompiler } from "./react-compiler";
 export default defineConfig({
   plugins: [atscript()],
   test: {
+    // The specs expect en-US, whatever language the machine has.
+    env: { LC_ALL: "en_US.UTF-8" },
     environment: "happy-dom",
     globalSetup: "src/__tests__/global-setup.ts",
     setupFiles: "../ui-core/test-counts.ts",

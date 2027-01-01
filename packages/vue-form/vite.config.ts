@@ -7,6 +7,8 @@ import { getEntries } from "../../scripts/gen-exports.mjs";
 export default defineConfig({
   plugins: [vue() as never, atscript() as never],
   test: {
+    // The specs expect en-US, whatever language the machine has.
+    env: { LC_ALL: "en_US.UTF-8" },
     environment: "happy-dom",
     setupFiles: ["./test-setup.ts", "../ui-core/test-counts.ts"],
     globalSetup: "src/__tests__/global-setup.ts",
